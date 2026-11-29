@@ -10,3 +10,9 @@ yandex_refresh.txt
 # Python derleme artıkları
 __pycache__/
 *.pyc
+
+# Tarayici cookie dosyalari (tum hesap oturumu! get_token.py girdisi)
+cookies.json
+*cookies*.json
+authorize_debug.html
+allow_debug.html

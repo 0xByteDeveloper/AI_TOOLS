@@ -436,6 +436,52 @@ def normalize_trash(p):
     return "trash:" + (s or "/")
 
 
+def resolve_trash_path(path, token, timeout, retries):
+    """Resolve a user-friendly trash path to the real (hashed) trash path.
+
+    Yandex renames trashed items to '<name>_<40-hex-hash>' (e.g. deleting
+    'deneme.zip' produces 'deneme.zip_df5142ff...'), so a plain path like
+    'trash:/deneme.zip' usually 404s. This tries the literal path first;
+    if not found, it lists the parent trash folder and matches items whose
+    name equals the requested one or starts with '<name>_'.
+    Returns the resolved path; raises ApiError/ToolError if nothing matches.
+    """
+    try:
+        api("GET", "/trash/resources", {"path": path, "fields": "type,name"},
+            token=token, timeout=timeout, retries=retries)
+        return path                                   # literal path works
+    except ApiError as e:
+        if e.status != 404:
+            raise
+    rest = path[6:].strip("/")                        # part after 'trash:/'
+    if "/" in rest:
+        parent = "trash:/" + rest.rsplit("/", 1)[0]
+        want = rest.rsplit("/", 1)[1]
+    else:
+        parent, want = "trash:/", rest
+    if not want:
+        raise ToolError("Pick a specific item; see trash-list")
+    r = api("GET", "/trash/resources",
+            {"path": parent, "limit": 1000, "fields":
+             "_embedded.items.name,_embedded.items.path,_embedded.items.type,"
+             "_embedded.items.modified"},
+            token=token, timeout=timeout, retries=retries)
+    items = (r.get("_embedded") or {}).get("items") or []
+    exact = [i for i in items if (i.get("name") or "") == want]
+    hashed = [i for i in items
+              if (i.get("name") or "").startswith(want + "_")]
+    cands = exact or hashed
+    if not cands:
+        raise ToolError("No trash item matches '%s' under %s — run "
+                        "trash-list to see the exact paths" % (want, parent))
+    if len(cands) > 1:                                # newest deletion wins
+        cands.sort(key=lambda i: i.get("modified") or "", reverse=True)
+    real = cands[0].get("path")
+    if not real:
+        raise ToolError("Trash item has no path; run trash-list")
+    return real
+
+
 def ensure_dir(path, token, timeout, retries):
     """Create a remote folder (and its parents); ignores 'already exists'."""
     path = normalize_remote(path)
@@ -914,14 +960,16 @@ def cmd_trash_delete(a):
     path = normalize_trash(a.path)
     if path == "trash:/":
         raise ToolError("Refusing to delete the whole trash; use empty-trash")
-    r = api("DELETE", "/trash/resources", {"path": path},
+    real = resolve_trash_path(path, token, a.timeout, a.retries)
+    r = api("DELETE", "/trash/resources", {"path": real},
             token=token, timeout=a.timeout, retries=a.retries)
     if isinstance(r, dict) and r.get("href"):
         wait_operation(r["href"], token)
     if a.json:
-        out_json({"ok": True, "deleted_permanently": path})
+        out_json({"ok": True, "requested": path, "deleted_permanently": real})
     else:
-        print("Deleted permanently from trash: %s" % path)
+        note = "" if real == path else "  (resolved from %s)" % path
+        print("Deleted permanently from trash: %s%s" % (real, note))
     return 0
 
 
@@ -930,7 +978,8 @@ def cmd_trash_restore(a):
     path = normalize_trash(a.path)
     if path == "trash:/":
         raise ToolError("Pick a specific item; see trash-list")
-    params = {"path": path,
+    real = resolve_trash_path(path, token, a.timeout, a.retries)
+    params = {"path": real,
               "overwrite": "true" if a.overwrite else "false"}
     if a.name:
         params["name"] = a.name
@@ -939,12 +988,12 @@ def cmd_trash_restore(a):
     if isinstance(r, dict) and r.get("href"):
         wait_operation(r["href"], token)
     if a.json:
-        out_json({"ok": True, "restored_from": path, "new_name": a.name,
-                  "overwritten": bool(a.overwrite)})
+        out_json({"ok": True, "restored_from": real, "requested": path,
+                  "new_name": a.name, "overwritten": bool(a.overwrite)})
     else:
         extra = " as '%s'" % a.name if a.name else ""
         note = " (overwrote existing)" if a.overwrite else ""
-        print("Restored from trash%s: %s%s" % (extra, path, note))
+        print("Restored from trash%s: %s%s" % (extra, real, note))
     return 0
 
 

@@ -8,6 +8,7 @@ uygulanır.
 | Özellik | Değer |
 |---|---|
 | Araç dosyası | `yandex_tool.py` (tek dosya) |
+| Token alma yardımcısı | `get_token.py` (tek dosya) |
 | Bağımlılık | **Yok** — yalnızca Python 3.7+ standart kütüphanesi |
 | İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Cloud_Yandex/yandex_tool.py |
 | Depo | https://github.com/0xByteDeveloper/AI_TOOLS/tree/main/Cloud_Yandex |
@@ -17,6 +18,7 @@ uygulanır.
 
 ```bash
 curl -fsSL -o yandex_tool.py https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Cloud_Yandex/yandex_tool.py
+curl -fsSL -o get_token.py   https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Cloud_Yandex/get_token.py
 python3 yandex_tool.py --help
 ```
 
@@ -34,20 +36,39 @@ Kullanıcı token'ı genelde mesaj içinde verir:
 
 > Yandex Token: y0_AgAAAAAxxxxxxxxxxxxxxxxxxxx
 
-Bazen de "ClientID / Client secret" verir. **Dikkat:** ClientID ve Client
-secret token DEĞİLDİR; bunlar OAuth akışında kullanılan uygulama kimlik
-bilgileridir ve araç içinde hazırdır. Disk işlemleri için gerekli olan şey
-OAuth token'dır. Token'ın başında "OAuth " yazıyorsa araç otomatik temizler.
+Bazen de "ClientID / Client secret" ya da **tarayıcı cookie'ları** verir.
+**Dikkat — gerçek API testleriyle doğrulanmış gerçekler:**
 
-Ajan için en pratik yöntem:
+| Verilen | Disk API'de işe yarar mı? | Yapılacak şey |
+|---|---|---|
+| OAuth token (`y0__...` / `y0_Ag...`) | ✅ EVET — tek geçerli kimlik | doğrudan kullan |
+| Tarayıcı cookie'ları | ⚠️ Doğrudan HAYIR (API 401 verir), AMA `get_token.py` ile otomatik OAuth token'a çevrilebilir | `get_token.py --cookies` çalıştır |
+| ClientID + Client secret | ❌ HAYIR — bunlarla alınan app token'ı kullanıcı verisine yetkisiz (401) | kullanıcıdan token/cookie iste |
+
+### a) Token mesajda verilmişse
 
 ```bash
-echo "y0_AgAAAAA..." > yandex_token.txt
+echo "y0__wgBE..." > yandex_token.txt
 python3 yandex_tool.py info        # doğrulama: kota + kullanıcı görünmeli
 ```
 
-Token yoksa / 401 hatası alındıysa, kullanıcıdan yeni token isteyin VEYA
-cihaz akışını başlatın (kullanıcı tarayıcıdan onaylar):
+### b) Tarayıcı cookie'ları verilmişse (otomatik yöntem)
+
+Kullanıcı `disk.yandex.com.tr` adresindeki cookie'ları kopyalayıp verdiyse
+(JSON ya da `k=v; k=v` metni), cookie'yi `cookies.json` dosyasına kaydedin ve:
+
+```bash
+python3 get_token.py --cookies cookies.json
+# → oauth onay formu otomatik onaylanır, gerçek OAuth token alınır,
+#   yandex_token.txt'e yazılır ve Disk API ile doğrulanır.
+python3 yandex_tool.py info
+```
+
+- Cookie'ler hesabın TAM OTURUMUDUR; asla repoya commit etmeyin, loga yazmayın
+  (`.gitignore` cookies.json'ı kapsar).
+- "Oturum bulunamadı" hatası: cookie süresi dolmuş → kullanıcıdan güncel cookie iste.
+
+### c) Token yoksa / 401 alındıysa
 
 ```bash
 python3 yandex_tool.py auth-device
@@ -55,6 +76,9 @@ python3 yandex_tool.py auth-device
 # onaylamasını bekleyin. Araç token'ı otomatik alıp
 # yandex_token.txt + yandex_auth.json dosyalarına yazar.
 ```
+
+Alternatif: `python3 get_token.py` yetkilendirme URL'si basar; kullanıcı
+tarayıcıda onayladıktan sonra son URL'yi `get_token.py --paste` ile işleyin.
 
 ## 3) Görev sözlüğü: kullanıcı cümlesi -> komut
 
@@ -138,15 +162,16 @@ python3 yandex_tool.py rename /deneme.zip yeni.zip
 
 ```bash
 python3 yandex_tool.py delete /eski.zip                 # 1) çöp kutusuna atar
-python3 yandex_tool.py trash-list                       # 2) çöpte ne var? (yolları buradan al)
+python3 yandex_tool.py trash-list                       # 2) çöpte ne var?
 python3 yandex_tool.py trash-restore trash:/eski.zip    # geri getirmek istersen
 python3 yandex_tool.py trash-delete trash:/eski.zip     # çöpten KALICI sil
 python3 yandex_tool.py empty-trash                      # çöp kutusunun TAMAMINI boşalt
 ```
 
-- `trash-delete` / `trash-restore` yolları `trash:/` ile başlar; çöpteki ad
-  orijinalden farklı olabilir — daima `trash-list` çıktısındaki `at ...`
-  değerini kullan.
+- `trash-delete` / `trash-restore` yolları `trash:/` ile başlar. Yandex çöpteki
+  ögeleri `<ad>_<40-hex-hash>` olarak yeniden adlandırır; araç **düz adı
+  otomatik çözümler** — `trash:/eski.zip` yazmanız yeterli (hash'li gerçek
+  yolu kendisi bulur). Aynı adlı birden çok öge varsa en son silinen seçilir.
 - Kalıcı silme geri alınamaz: kullanıcı açıkça istemedikçe `delete`
   (çöpe atma) tercih et; `trash-delete`/`empty-trash`/`--permanently`
   öncesi kullanıcıdan teyit al.

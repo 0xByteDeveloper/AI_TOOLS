@@ -20,6 +20,9 @@ AI ajanı için kullanım kılavuzu: [SKILL.md](SKILL.md)
 - **URL'den diske** — dosyayı bilgisayara indirmeden Yandex'e çektir (`save-url`)
 - **OAuth dahili** — cihaz akışı (`auth-device`), kod değişimi (`auth-code`),
   token yenileme (`auth-refresh`); uygulama kimlik bilgileri gömülü
+- **Cookie'den token** — `get_token.py --cookies cookies.json`: tarayıcı
+  cookie'leriyle OAuth onayını otomatik verir, gerçek token'ı alıp
+  doğrular (gerçek API üzerinde test edildi)
 - **Ajan dostu** — `--json` makine çıktısı, anlamlı çıkış kodları, otomatik
   yeniden deneme (429/5xx), token'ı argüman/ortam değişkeni/dosyadan bulma
 - **Bağımlılık yok** — `pip install` gerekmez
@@ -42,12 +45,18 @@ echo "y0_AgAAAAA..." > yandex_token.txt
 python3 yandex_tool.py info
 ```
 
-Token edinme yolları:
+Token edinme yolları (önemli gerçekler gerçek API testleriyle doğrulandı —
+ClientID/secret ile alınan app token'ı Disk'e erişemez, cookie'ler API'ye
+DOĞRUDAN gönderilemez ama token'a çevrilebilir):
 
-1. **Kullanıcıdan almak** — en hızlısı; kullanıcı OAuth token'ını mesajla verir.
-2. **Cihaz akışı** — `python3 yandex_tool.py auth-device`; çıkan kodu
+1. **Kullanıcıdan almak** — en hızlısı; kullanıcı OAuth token'ını mesajla verir
+   (`Yandex Token: y0__...`).
+2. **Tarayıcı cookie'lerinden** — `python3 get_token.py --cookies
+   cookies.json` → onay formu otomatik onaylanır, token `yandex_token.txt`
+   dosyasına yazılır ve Disk API ile doğrulanır.
+3. **Cihaz akışı** — `python3 yandex_tool.py auth-device`; çıkan kodu
    `https://ya.ru/device` adresinde onaylayın, araç token'ı alıp kaydeder.
-3. **Yetkilendirme kodu** — `auth-url` ile açılan sayfada izin verin,
+4. **Yetkilendirme kodu** — `auth-url` ile açılan sayfada izin verin,
    yönlendirme adresindeki `?code=...` değerini `auth-code <KOD>` ile
    değiştirin (uygulamada Redirect URI tanımlı olmalı).
 
@@ -81,6 +90,13 @@ uygulaması kullanmak isterseniz: `--client-id` / `--client-secret` veya
 | `auth-code` | `yandex_tool.py auth-code <KOD>` | Tek kullanımlık kodu token'a çevir |
 | `auth-device` | `yandex_tool.py auth-device` | Cihaz akışı: onay bekler, token'ı kaydeder |
 | `auth-refresh` | `yandex_tool.py auth-refresh` | Access token'ı yenile |
+| `get_token.py` | `get_token.py --cookies cookies.json` | Cookie'den otomatik OAuth token (`--paste` ile manuel URL de)
+
+**Uygulama izinleri:** Disk API'sinin tüm komutları çalışsın diye OAuth
+uygulamasında `cloud_api:disk.read` + `cloud_api:disk.write` +
+`cloud_api:disk.info` izinlerinin işaretli olması gerekir (bu deponun
+uygulamasında zaten etkin). Eksikse `oauth.yandex.com.tr` → uygulama →
+"Yandex.Disk REST API" bölümünden ekleyin.
 
 Ortak bayraklar (alt komuttan önce veya sonra kullanılabilir):
 `-t/--token`, `--json`, `--timeout`, `--retries`, `--client-id`,
@@ -125,6 +141,10 @@ Downloaded: /deneme.zip -> deneme.zip (3.20 MB)
   Yandex OAuth konsolundan uygulamayı silip yenisiyle değiştirebilir ve
   ortam değişkenleriyle araç üzerinden geçebilirsiniz.
 - `--no-save` ile auth komutları token'ı diske yazmadan yalnızca çıktı verir.
+- Tarayıcı cookie'leri hesabınızın TAM OTURUMUDUR (şifre gibidir):
+  `cookies.json` dosyasını asla repoya koymayın, kimseyle paylaşmayın
+  (`.gitignore` kapsamındadır); işiniz bitince tarayıcıda oturumu
+  yenileyerek geçersiz kılabilirsiniz.
 
 ## Teknik notlar
 
