@@ -95,19 +95,61 @@ python3 yandex_tool.py info
 
 ```bash
 python3 yandex_tool.py list /                      # klasör içerigi
+python3 yandex_tool.py list / --recursive          # tüm alt klasörler dahil
 python3 yandex_tool.py list /yedekler --limit 100
 python3 yandex_tool.py exists /deneme.zip          # var mi? (exit 3 = yok)
 python3 yandex_tool.py mkdir /yedekler/2026        # üst klasörler dahil
-python3 yandex_tool.py move /proje.zip /arsiv/proje.zip
-python3 yandex_tool.py copy /proje.zip /yedek/proje.zip
+python3 yandex_tool.py move /proje.zip /arsiv/proje.zip   # üst klasörler açilir
+python3 yandex_tool.py copy /proje.zip /yedek/proje.zip   # üst klasörler açilir
+python3 yandex_tool.py rename /deneme.zip yeni.zip # isim degistir (yerinde)
 python3 yandex_tool.py delete /eski.zip            # çöp kutusuna
-python3 yandex_tool.py delete /eski.zip --permanently   # kalici sil
+python3 yandex_tool.py delete /eski.zip --permanently   # direkt kalici sil
+python3 yandex_tool.py trash-list                  # çöp kutusu içerigi
+python3 yandex_tool.py trash-restore trash:/eski.zip    # çöpten geri yükle
+python3 yandex_tool.py trash-delete trash:/eski.zip     # çöpten KALICI sil
+python3 yandex_tool.py empty-trash                 # çöp kutusunu tamamen bosalt
 python3 yandex_tool.py publish /proje.zip          # herkese açik bağlanti
 python3 yandex_tool.py unpublish /proje.zip
 python3 yandex_tool.py save-url https://site.com/dosya.zip /arsiv/dosya.zip
 # save-url: dosyayı önce İNDİRMEDEN Yandex'in sunucusuna çeker
 python3 yandex_tool.py auth-refresh                # token yenile (refresh token ile)
 ```
+
+### "diskimdeki dosya ve klasörlerin isimlerini göster"
+
+```bash
+python3 yandex_tool.py list /               # kök klasör
+python3 yandex_tool.py list /yedekler       # belirli bir klasör
+python3 yandex_tool.py list / --recursive   # TÜM alt klasörler (ağaç görünümü)
+```
+
+`--json` ile her ögenin tam yolu (`disk:/...`) da gelir.
+
+### "şunun adını değiştir"
+
+```bash
+python3 yandex_tool.py rename /deneme.zip yeni.zip
+```
+
+- Yeni ad düz bir ad olmalı (`/` içeremez; başka klasöre taşımak için `move`).
+- Aynı adda öge varsa exit 4 gelir; üzerine yazmak istiyorsa `--overwrite`.
+
+### "sil" + "çöpten de sil"
+
+```bash
+python3 yandex_tool.py delete /eski.zip                 # 1) çöp kutusuna atar
+python3 yandex_tool.py trash-list                       # 2) çöpte ne var? (yolları buradan al)
+python3 yandex_tool.py trash-restore trash:/eski.zip    # geri getirmek istersen
+python3 yandex_tool.py trash-delete trash:/eski.zip     # çöpten KALICI sil
+python3 yandex_tool.py empty-trash                      # çöp kutusunun TAMAMINI boşalt
+```
+
+- `trash-delete` / `trash-restore` yolları `trash:/` ile başlar; çöpteki ad
+  orijinalden farklı olabilir — daima `trash-list` çıktısındaki `at ...`
+  değerini kullan.
+- Kalıcı silme geri alınamaz: kullanıcı açıkça istemedikçe `delete`
+  (çöpe atma) tercih et; `trash-delete`/`empty-trash`/`--permanently`
+  öncesi kullanıcıdan teyit al.
 
 ## 4) Çıkış kodları ve aksiyonlar
 
@@ -135,6 +177,8 @@ python3 yandex_tool.py auth-refresh                # token yenile (refresh token
   yazımları da otomatik düzeltir).
 - Kullanıcı "yandexe yükle" dediğinde hedef belirtmezse dosyayı disk
   köküne (`/dosyaadı`) yükle; yalnızca düzenli arşiv gerekiyorsa klasör aç.
+- Kalıcı silme (`--permanently`, `trash-delete`, `empty-trash`) geri alınamaz:
+  kullanıcı açıkça istemedikçe kullanma; şüphede kal çöpe at (`delete`).
 - Token'ın süresi biterse (401): önce `auth-refresh` dene; olmazsa
   kullanıcıya `auth-device` çıktısındaki bağlantıyı gönderip onay iste.
 

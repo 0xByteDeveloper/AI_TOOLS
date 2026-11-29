@@ -12,7 +12,7 @@ kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 
 | Klasör | Araç | Amaç |
 |---|---|---|
-| [Cloud_Yandex](Cloud_Yandex/) | `yandex_tool.py` | Yandex Disk: dosya yükle / indir / yönet (kota, klasör, publish, OAuth) |
+| [Cloud_Yandex](Cloud_Yandex/) | `yandex_tool.py` | Yandex Disk: yükle / indir / listele, klasör, isim değiştir, sil, çöp kutusu, publish, OAuth |
 
 ## Yeni araç ekleme kuralı
 

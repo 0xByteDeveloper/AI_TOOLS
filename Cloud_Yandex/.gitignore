@@ -6,3 +6,7 @@ yandex_refresh.txt
 
 # Yarım kalan aktarım geçici dosyaları
 *.part
+
+# Python derleme artıkları
+__pycache__/
+*.pyc

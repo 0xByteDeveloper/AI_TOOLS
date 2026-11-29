@@ -12,7 +12,10 @@ AI ajanı için kullanım kılavuzu: [SKILL.md](SKILL.md)
 
 - **Yükleme / indirme** — büyük dosyalarda akış (streaming) + ilerleme raporu
 - **Kota bilgisi** — toplam / kullanılan / boş alan (`info`)
-- **Dosya yönetimi** — listele, klasör aç, sil, taşı, kopyala
+- **Dosya yönetimi** — listele (`-R` ile tüm alt klasörler), klasör aç,
+  isim değiştir, sil, taşı, kopyala
+- **Çöp kutusu** — listele, geri yükle, tek ögeyi kalıcı sil veya tamamını
+  boşalt (`trash-list`, `trash-restore`, `trash-delete`, `empty-trash`)
 - **Yayınlama** — dosyaya herkese açık bağlantı ver (`publish`)
 - **URL'den diske** — dosyayı bilgisayara indirmeden Yandex'e çektir (`save-url`)
 - **OAuth dahili** — cihaz akışı (`auth-device`), kod değişimi (`auth-code`),
@@ -61,10 +64,15 @@ uygulaması kullanmak isterseniz: `--client-id` / `--client-secret` veya
 | `info` | `yandex_tool.py info` | Kota: toplam/kullanılan/boş alan, kullanıcı |
 | `upload` | `yandex_tool.py upload proje.zip -r /yedekler/ --overwrite` | Yerel dosyayı diske yükle (üst klasörler otomatik açılır) |
 | `download` | `yandex_tool.py download /deneme.zip -o /tmp/` | Diskten dosyayı indir |
-| `list` | `yandex_tool.py list /yedekler --limit 100` | Klasör içeriği |
+| `list` | `yandex_tool.py list / --recursive` | Klasör içeriği (`-R`: alt klasörler dahil) |
 | `exists` | `yandex_tool.py exists /deneme.zip` | Yol var mı? (exit 3 = yok) |
 | `mkdir` | `yandex_tool.py mkdir /a/b/c` | Klasör oluştur (üstler dahil) |
 | `delete` | `yandex_tool.py delete /eski.zip --permanently` | Sil (varsayılan: çöp kutusu) |
+| `rename` | `yandex_tool.py rename /deneme.zip yeni.zip` | İsmini değiştir (yerinde) |
+| `trash-list` | `yandex_tool.py trash-list` | Çöp kutusu içeriği |
+| `trash-restore` | `yandex_tool.py trash-restore trash:/eski.zip` | Çöpten geri yükle |
+| `trash-delete` | `yandex_tool.py trash-delete trash:/eski.zip` | Çöpten kalıcı sil |
+| `empty-trash` | `yandex_tool.py empty-trash` | Çöp kutusunu tamamen boşalt |
 | `move` / `copy` | `yandex_tool.py move /a.zip /arsiv/a.zip` | Taşı / kopyala |
 | `publish` | `yandex_tool.py publish /proje.zip` | Herkese açık bağlantı üret |
 | `unpublish` | `yandex_tool.py unpublish /proje.zip` | Yayını kaldır |

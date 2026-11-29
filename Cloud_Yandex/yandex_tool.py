@@ -26,6 +26,12 @@ Examples:
   python3 yandex_tool.py list /
   python3 yandex_tool.py mkdir /yedekler
   python3 yandex_tool.py delete /eski.zip --permanently
+  python3 yandex_tool.py rename /deneme.zip yeni.zip
+  python3 yandex_tool.py list / --recursive
+  python3 yandex_tool.py trash-list
+  python3 yandex_tool.py trash-restore trash:/deneme.zip
+  python3 yandex_tool.py trash-delete trash:/deneme.zip
+  python3 yandex_tool.py empty-trash
   python3 yandex_tool.py publish /proje.zip
   python3 yandex_tool.py save-url https://example.com/dosya.zip /arsiv/dosya.zip
   python3 yandex_tool.py auth-device
@@ -42,7 +48,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 API_BASE = "https://cloud-api.yandex.net/v1/disk"
 OAUTH_BASE = "https://oauth.yandex.ru"
@@ -383,6 +389,8 @@ def get_file_stream(href, out_path, label, timeout, overwrite, retries=3):
 
 def wait_operation(op_href, token, timeout=DEFAULT_OP_TIMEOUT, interval=1.0):
     """Wait for an async Yandex operation to finish."""
+    if not op_href or "/operations/" not in op_href:
+        return {}                       # not an async operation link
     start = time.time()
     while True:
         op = api("GET", op_href, token=token)
@@ -414,6 +422,18 @@ def normalize_remote(p):
 def remote_parent(remote):
     parent = remote.rsplit("/", 1)[0]
     return parent if parent.startswith("/") else None
+
+
+def normalize_trash(p):
+    """Normalize a trash path to 'trash:/...' ('' or '/' -> 'trash:/')."""
+    s = (p or "").strip()
+    if s.startswith("trash:"):
+        s = s[6:]
+    elif s.startswith("disk:"):
+        s = s[5:]
+    s = "/" + s.lstrip("/")
+    s = s.rstrip("/")
+    return "trash:" + (s or "/")
 
 
 def ensure_dir(path, token, timeout, retries):
@@ -608,9 +628,53 @@ def _list_item(i):
     return d
 
 
+def _list_recursive(a, token, root):
+    """Depth-first listing of every subfolder (100 items per page)."""
+    rows = []
+    queue = [(root, 0)]
+    listed_dirs = 0
+    while queue and listed_dirs < 300 and len(rows) < 10000:
+        cur, depth = queue.pop(0)
+        listed_dirs += 1
+        offset = 0
+        while True:
+            r = api("GET", "/resources",
+                    {"path": cur, "limit": 100, "offset": offset},
+                    token=token, timeout=a.timeout, retries=a.retries)
+            if r.get("type") == "file":
+                if offset == 0:
+                    rows.append((depth, r))
+                break
+            emb = r.get("_embedded") or {}
+            items = emb.get("items") or []
+            for i in items:
+                rows.append((depth + 1, i))
+                if i.get("type") == "dir":
+                    queue.append((i.get("path"), depth + 1))
+            if len(items) < 100:
+                break
+            offset += 100
+    if a.json:
+        out_json({"ok": True, "path": root, "recursive": True,
+                  "total": len(rows),
+                  "items": [dict(_list_item(i), depth=d) for d, i in rows]})
+    else:
+        print("Recursive contents of %s (%s items):" % (root, len(rows)))
+        for d, i in rows:
+            name = i.get("name") or "?"
+            if i.get("type") == "dir":
+                print("%s[DIR]   %s/" % ("  " * d, name))
+            else:
+                print("%s%-8s %s" % ("  " * d, human_size(i.get("size")),
+                                     name))
+    return 0
+
+
 def cmd_list(a):
     token, _ = require_token(a)
     path = normalize_remote(a.path or "/")
+    if getattr(a, "recursive", False):
+        return _list_recursive(a, token, path)
     r = api("GET", "/resources", {"path": path, "limit": a.limit,
                                   "offset": a.offset},
             token=token, timeout=a.timeout, retries=a.retries)
@@ -729,6 +793,9 @@ def cmd_unpublish(a):
 def cmd_move(a):
     token, _ = require_token(a)
     src, dst = normalize_remote(a.src), normalize_remote(a.dst)
+    parent = remote_parent(dst)
+    if parent:
+        ensure_dir(parent, token, a.timeout, a.retries)
     r = api("POST", "/resources/move",
             {"from": src, "path": dst,
              "overwrite": "true" if a.overwrite else "false"},
@@ -745,6 +812,9 @@ def cmd_move(a):
 def cmd_copy(a):
     token, _ = require_token(a)
     src, dst = normalize_remote(a.src), normalize_remote(a.dst)
+    parent = remote_parent(dst)
+    if parent:
+        ensure_dir(parent, token, a.timeout, a.retries)
     r = api("POST", "/resources/copy",
             {"from": src, "path": dst,
              "overwrite": "true" if a.overwrite else "false"},
@@ -755,6 +825,139 @@ def cmd_copy(a):
         out_json({"ok": True, "from": src, "to": dst})
     else:
         print("Copied: %s -> %s" % (src, dst))
+    return 0
+
+
+def cmd_rename(a):
+    token, _ = require_token(a)
+    path = normalize_remote(a.path)
+    if path == "/":
+        raise ToolError("Cannot rename the disk root")
+    new_name = (a.new_name or "").strip().strip("/")
+    if not new_name:
+        raise ToolError("New name must not be empty")
+    if "/" in new_name or "\\" in new_name:
+        raise ToolError("New name must be a plain name without '/' "
+                        "(use move for relocation): %r" % a.new_name)
+    parent = remote_parent(path) or "/"
+    dst = (parent if parent.endswith("/") else parent + "/") + new_name
+    r = api("POST", "/resources/move",
+            {"from": path, "path": dst,
+             "overwrite": "true" if a.overwrite else "false"},
+            token=token, timeout=a.timeout, retries=a.retries)
+    if isinstance(r, dict) and r.get("href"):
+        wait_operation(r["href"], token)
+    if a.json:
+        out_json({"ok": True, "from": path, "to": dst, "name": new_name})
+    else:
+        print("Renamed: %s -> %s" % (path, dst))
+    return 0
+
+
+def _trash_item(i):
+    d = {"name": i.get("name"), "type": i.get("type")}
+    if i.get("path"):
+        d["trash_path"] = i.get("path")
+    if i.get("origin_path"):
+        d["origin_path"] = i.get("origin_path")
+    if i.get("size") is not None:
+        d["size"] = i.get("size")
+    if i.get("modified"):
+        d["modified"] = i.get("modified")
+    return d
+
+
+def cmd_trash_list(a):
+    token, _ = require_token(a)
+    path = normalize_trash(a.path or "/")
+    r = api("GET", "/trash/resources",
+            {"path": path, "limit": a.limit, "offset": a.offset},
+            token=token, timeout=a.timeout, retries=a.retries)
+    if r.get("type") == "file":
+        if a.json:
+            out_json({"ok": True, "path": path, "items": [_trash_item(r)]})
+        else:
+            i = _trash_item(r)
+            print("%s  %s  from: %s" % (i.get("name"),
+                                        human_size(i.get("size")),
+                                        i.get("origin_path") or "?"))
+        return 0
+    emb = r.get("_embedded") or {}
+    items = emb.get("items") or []
+    total = emb.get("total", len(items))
+    if a.json:
+        out_json({"ok": True, "path": path, "total": total,
+                  "items": [_trash_item(i) for i in items]})
+    else:
+        print("Trash contents %s (%s items):" % (path, total))
+        if not items:
+            print("  (empty)")
+        for i in sorted(items, key=lambda x: (x.get("type") != "dir",
+                                              (x.get("name") or "").lower())):
+            name = i.get("name") or "?"
+            tpath = i.get("path") or (path.rstrip("/") + "/" + name)
+            origin = i.get("origin_path") or "-"
+            if i.get("type") == "dir":
+                print("  [DIR]   %-40s at %s  (from %s)" %
+                      (name + "/", tpath, origin))
+            else:
+                print("  %-8s %-40s at %s  (from %s)" %
+                      (human_size(i.get("size")), name, tpath, origin))
+        if items:
+            print("(permanently delete: trash-delete <path>; "
+                  "restore: trash-restore <path>)")
+    return 0
+
+
+def cmd_trash_delete(a):
+    token, _ = require_token(a)
+    path = normalize_trash(a.path)
+    if path == "trash:/":
+        raise ToolError("Refusing to delete the whole trash; use empty-trash")
+    r = api("DELETE", "/trash/resources", {"path": path},
+            token=token, timeout=a.timeout, retries=a.retries)
+    if isinstance(r, dict) and r.get("href"):
+        wait_operation(r["href"], token)
+    if a.json:
+        out_json({"ok": True, "deleted_permanently": path})
+    else:
+        print("Deleted permanently from trash: %s" % path)
+    return 0
+
+
+def cmd_trash_restore(a):
+    token, _ = require_token(a)
+    path = normalize_trash(a.path)
+    if path == "trash:/":
+        raise ToolError("Pick a specific item; see trash-list")
+    params = {"path": path,
+              "overwrite": "true" if a.overwrite else "false"}
+    if a.name:
+        params["name"] = a.name
+    r = api("PUT", "/trash/resources/restore", params,
+            token=token, timeout=a.timeout, retries=a.retries)
+    if isinstance(r, dict) and r.get("href"):
+        wait_operation(r["href"], token)
+    if a.json:
+        out_json({"ok": True, "restored_from": path, "new_name": a.name,
+                  "overwritten": bool(a.overwrite)})
+    else:
+        extra = " as '%s'" % a.name if a.name else ""
+        note = " (overwrote existing)" if a.overwrite else ""
+        print("Restored from trash%s: %s%s" % (extra, path, note))
+    return 0
+
+
+def cmd_empty_trash(a):
+    token, _ = require_token(a)
+    r = api("DELETE", "/trash/resources", None,
+            token=token, timeout=a.timeout, retries=a.retries)
+    if isinstance(r, dict) and r.get("href"):
+        wait_operation(r["href"], token)
+    if a.json:
+        out_json({"ok": True, "emptied": True})
+    else:
+        print("Trash emptied.")
     return 0
 
 
@@ -905,7 +1108,10 @@ DISPATCH = {
     "info": cmd_info, "upload": cmd_upload, "download": cmd_download,
     "list": cmd_list, "mkdir": cmd_mkdir, "delete": cmd_delete,
     "exists": cmd_exists, "publish": cmd_publish, "unpublish": cmd_unpublish,
-    "move": cmd_move, "copy": cmd_copy, "save-url": cmd_save_url,
+    "move": cmd_move, "copy": cmd_copy, "rename": cmd_rename,
+    "save-url": cmd_save_url, "trash-list": cmd_trash_list,
+    "trash-delete": cmd_trash_delete, "trash-restore": cmd_trash_restore,
+    "empty-trash": cmd_empty_trash,
     "auth-url": cmd_auth_url, "auth-code": cmd_auth_code,
     "auth-device": cmd_auth_device, "auth-refresh": cmd_auth_refresh,
 }
@@ -918,6 +1124,12 @@ EPILOG = """examples:
   %(prog)s list /
   %(prog)s mkdir /yedekler
   %(prog)s delete /eski.zip --permanently
+  %(prog)s rename /deneme.zip yeni.zip
+  %(prog)s list / --recursive
+  %(prog)s trash-list
+  %(prog)s trash-restore trash:/deneme.zip
+  %(prog)s trash-delete trash:/deneme.zip
+  %(prog)s empty-trash
   %(prog)s publish /proje.zip
   %(prog)s save-url https://example.com/dosya.zip /arsiv/dosya.zip
   %(prog)s auth-device
@@ -986,6 +1198,8 @@ def build_parser():
     sp = sub.add_parser("list", parents=[common],
                         help="list a remote folder")
     sp.add_argument("path", nargs="?", default="/", help="remote folder path")
+    sp.add_argument("-R", "--recursive", action="store_true",
+                    help="also list every subfolder (tree view)")
     sp.add_argument("--limit", type=int, default=100)
     sp.add_argument("--offset", type=int, default=0)
 
@@ -1022,6 +1236,36 @@ def build_parser():
     sp.add_argument("src", help="source path")
     sp.add_argument("dst", help="destination path")
     sp.add_argument("--overwrite", action="store_true")
+
+    sp = sub.add_parser("rename", parents=[common],
+                        help="rename a remote file/folder in place")
+    sp.add_argument("path", help="remote path")
+    sp.add_argument("new_name", help="new name (plain name, no '/')")
+    sp.add_argument("--overwrite", action="store_true",
+                    help="replace an existing item with the new name")
+
+    sp = sub.add_parser("trash-list", parents=[common],
+                        help="list the trash contents")
+    sp.add_argument("path", nargs="?", default="/",
+                    help="path inside the trash (default: trash root)")
+    sp.add_argument("--limit", type=int, default=100)
+    sp.add_argument("--offset", type=int, default=0)
+
+    sp = sub.add_parser("trash-delete", parents=[common],
+                        help="permanently delete one item from the trash")
+    sp.add_argument("path", help="trash path (e.g. trash:/deneme.zip -- "
+                                 "see trash-list)")
+
+    sp = sub.add_parser("trash-restore", parents=[common],
+                        help="restore an item from the trash")
+    sp.add_argument("path", help="trash path (e.g. trash:/deneme.zip)")
+    sp.add_argument("--name", default=None,
+                    help="restore under a different name")
+    sp.add_argument("--overwrite", action="store_true",
+                    help="replace an existing item at the restore location")
+
+    sp = sub.add_parser("empty-trash", parents=[common],
+                        help="permanently delete EVERYTHING in the trash")
 
     sp = sub.add_parser("save-url", parents=[common],
                         help="fetch a web URL directly onto the Disk "
