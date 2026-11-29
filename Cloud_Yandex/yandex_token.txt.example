@@ -1,0 +1,5 @@
+# Yandex Disk OAuth token'ını bu dosyanın İLK satırına yapıştırın.
+# ("OAuth " öneki varsa araç otomatik temizler, dert etmeyin.)
+# Örnek biçim:  y0_AgAAAAAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+# Bu dosyayı kopyalayıp 'yandex_token.txt' olarak yeniden adlandırın.
+y0_AgAAAAA_BURAYA_TOKENI_YAPISTIRIN

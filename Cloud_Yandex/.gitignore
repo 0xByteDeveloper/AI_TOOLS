@@ -1,0 +1,8 @@
+# Asla commit edilmemesi gerekenler: OAuth token dosyaları
+yandex_token.txt
+token.txt
+yandex_auth.json
+yandex_refresh.txt
+
+# Yarım kalan aktarım geçici dosyaları
+*.part
