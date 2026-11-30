@@ -13,6 +13,7 @@ kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 | Klasör | Araç | Amaç |
 |---|---|---|
 | [Cloud_Yandex](Cloud_Yandex/) | `yandex_tool.py` | Yandex Disk: yükle / indir / listele, klasör, isim değiştir, sil, çöp kutusu, publish, OAuth |
+| [Cloud_Google](Cloud_Google/) | `gdrive_tool.py` | Google Drive: yükle / indir / listele, klasör, isim değiştir, taşı, sil, çöp kutusu — cookie→token mint (OAuth ekranı yok) |
 
 ## Yeni araç ekleme kuralı
 

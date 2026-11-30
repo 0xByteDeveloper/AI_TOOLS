@@ -1,0 +1,7 @@
+# Kimlik dosyaları ASLA repoya girmez
+gdrive_cookies.txt
+gdrive_token.txt
+token.txt
+gdrive_gaia.txt
+.gdrive_token_cache.json
+cookies.json
