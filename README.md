@@ -14,6 +14,12 @@ kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 |---|---|---|
 | [Cloud_Yandex](Cloud_Yandex/) | `yandex_tool.py` | Yandex Disk: yükle / indir / listele, klasör, isim değiştir, sil, çöp kutusu, publish, OAuth |
 | [Cloud_Google](Cloud_Google/) | `gdrive_tool.py` | Google Drive: yükle / indir / listele, klasör, isim değiştir, taşı, sil, çöp kutusu — cookie→token mint (OAuth ekranı yok) |
+| [YouTube_Transcript](YouTube_Transcript/) | `youtube_transcript.py` | YouTube transkripti: metin/SRT/VTT/JSON, diller, çeviri — 4 katmanlı backend (watch → innertube → Invidious → Piped) + `--proxy` |
+| [Net_Stealth](Net_Stealth/) | `identity.py` + `stealth_get.py` | Bota benzemeyen istekler: tutarlı tarayıcı kimliği + Chrome TLS taklidi (curl_cffi) + `--check` öz-diyagnosti + açık kaynak rehberi (GUIDE.md) |
+| [Net_VPN](Net_VPN/) | `ip_check.py` + `proxy_test.py` | IP/ASN/datacenter teşhisi + proxy listesi testi + bedava VPN rehberi (WARP/wgcf/wireproxy) |
+
+Sıradaki araç önerileri: [ROADMAP.md](ROADMAP.md) — arama, web-okuyucu, medya indirme,
+Telegram teslimatı, Wayback ve dahası (doğrulanmış kaynaklarla).
 
 ## Yeni araç ekleme kuralı
 

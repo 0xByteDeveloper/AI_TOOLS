@@ -1,0 +1,5 @@
+# proxy listeleri ve kimlik içerebilecek dosyalar — commit ETME
+proxies*.txt
+p.txt
+*_token*.txt
+*.cookies

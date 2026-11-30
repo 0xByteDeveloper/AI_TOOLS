@@ -1,0 +1,6 @@
+# kimlik/çıktı dosyaları — repoya commit ETME
+*.json.bak
+kimlik*.json
+identity_dump*.json
+yandex_token*.txt
+*.cookies

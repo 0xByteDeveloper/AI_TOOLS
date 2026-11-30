@@ -1,0 +1,5 @@
+# çıktı dosyaları
+*.srt
+*.vtt
+transcript*.txt
+yt_out*
