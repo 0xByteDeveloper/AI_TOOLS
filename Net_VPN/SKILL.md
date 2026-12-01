@@ -10,9 +10,10 @@ kodlanmaz; bu skill uygulanır.
 | Proxy testi | `proxy_test.py` (tek dosya) |
 | **Bedava VPN (kurulum gerekmez!)** | `opera_vpn.py` — Opera VPN (SurfEasy) ağı: üyeliksiz, rootsuz, TUN'suz HTTPS-proxy |
 | **Bedava VPN #2 (47 ÜLKE seçimi!)** | `hola_vpn.py` — Hola ağı, HOLA KURULMAZ uç noktalarıyla zagent proxy'lerine bağlanır |
+| **Bedava VPN #3 (SINIRSIZ + YouTube)** | `warp_vpn.py` — Cloudflare WARP: saf Python kayıt (X25519 içte) + wireproxy (tek binary, sha256 doğrulamalı otomatik indirme) → lokal SOCKS5 |
 | Bedava VPN sunucuları (gerçek VPN) | `vpngate.py` (tek dosya) — VPN Gate API: list / get-config / connect |
-| Bağımlılık | `requests` (opera/ip_check); `curl_cffi` (hola bootstrap için önerilir) |
-| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/opera_vpn.py · .../Net_VPN/hola_vpn.py · .../Net_VPN/proxy_test.py · .../Net_VPN/vpngate.py |
+| Bağımlılık | `requests` (opera/ip_check); `curl_cffi` (hola bootstrap için önerilir); warp: YOK (curl yeterli) |
+| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/opera_vpn.py · .../Net_VPN/hola_vpn.py · .../Net_VPN/warp_vpn.py · .../Net_VPN/proxy_test.py · .../Net_VPN/vpngate.py |
 | Depo | https://github.com/0xByteDeveloper/AI_TOOLS/tree/main/Net_VPN |
 | Rehber | [`VPN_GUIDE.md`](VPN_GUIDE.md) — bedava VPN'ler, WARP/wgcf kurulumu, gerçekçi değerlendirme |
 
@@ -23,11 +24,13 @@ B=https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN
 curl -fsSL -o ip_check.py   $B/ip_check.py
 curl -fsSL -o opera_vpn.py  $B/opera_vpn.py
 curl -fsSL -o hola_vpn.py   $B/hola_vpn.py
+curl -fsSL -o warp_vpn.py   $B/warp_vpn.py
 curl -fsSL -o proxy_test.py $B/proxy_test.py
 curl -fsSL -o vpngate.py     $B/vpngate.py
 pip install requests curl_cffi && python3 opera_vpn.py register
 python3 opera_vpn.py check --all-regions
 python3 hola_vpn.py check --cc us,nl,jp
+python3 warp_vpn.py register && python3 warp_vpn.py check
 ```
 
 ## 2) Görev sözlüğü: kullanıcı cümlesi -> komut
@@ -163,12 +166,47 @@ curl -x http://127.0.0.1:18086 https://ipinfo.io/json
 1. python3 stealth_get.py --check        (Net_Stealth) → hangi katman ele veriyor?
 2. IP datacenter ise:
    a) Kullanıcı proxy veriyorsa → tüm araçlarda --proxy kullan
-   b) Hiçbir şey yoksa → python3 opera_vpn.py serve 18080 EU (bedava, anında)
-      ve tüm araçlarda --proxy http://127.0.0.1:18080
-   c) Kullanıcı WARP/wireproxy kuruluysa → --proxy socks5://127.0.0.1:1080
-      (kurulum: VPN_GUIDE.md — wgcf + wireproxy, bedava)
+   b) Hiçbir şey yoksa → python3 warp_vpn.py serve 1080 (bedava, SINIRSIZ,
+      YouTube dahil; wireproxy binary'sini kendisi indirir) VEYA
+      python3 opera_vpn.py serve 18080 EU (hiç indirme gerektirmez)
+   c) Tüm araçlarda --proxy socks5://127.0.0.1:1080 kullan
 3. IP temiz ama 403 alınıyorsa → Net_Stealth (başlık/TLS katmanı)
 ```
+
+### "bedava + SINIRSIZ VPN (YouTube dahil)" (warp_vpn.py — Cloudflare WARP)
+
+Cloudflare WARP hesabı **Android 1.1.1.1 uygulamasının API'siyle** saf
+Python'da açılır (X25519 araç içinde, RFC 7748'e göre doğrulanmış); tünel
+için **wireproxy** (userspace WireGuard — root/TUN YOK) kullanılır: resmî
+GitHub release'inden sha256 doğrulamasıyla INDERİR (`install` komutu /
+`serve` otomatik). Çıkış ASN'si **AS13335 Cloudflare** — "hosting" DC
+sınıfı DEĞİL; YouTube dahil çoğu servis WARP çıkışına izin verir.
+
+```bash
+python3 warp_vpn.py register              # anonim hesap (hesap/üyelik YOK)
+python3 warp_vpn.py account               # hesap türü/kota (canlı API)
+python3 warp_vpn.py install               # wireproxy binary (sha256 doğrulanmış)
+python3 warp_vpn.py serve 1080            # lokal SOCKS5 (kendi kendine kurar)
+python3 warp_vpn.py check                 # taban IP vs WARP çıkışı raporu
+python3 warp_vpn.py curl https://ipinfo.io/json   # tek istek tünelden
+curl -x socks5h://127.0.0.1:1080 https://youtube.com   # her araçla
+```
+
+**Canlı doğrulanmış davranış (2026-12-01, Alibaba HK datacenter IP):**
+- Kayıt API'si (`api.cloudflareclient.com`, v0a5641) datacenter IP'den
+  İLK DENEMEDE HTTP 200 (Hola'nın aksine ASN banı yok; bootstrap gereksiz).
+- El sıkışma **TEMBELDİR**: wireproxy ancak VERİ AKINCA WireGuard el
+  sıkışması başlatır. Araç bunu bilir: SOCKS5 probası yollar, el sıkışmayı
+  tetikler, logdan onaylar (1 sn tipik).
+- El sıkışma takılırsa (kaynak IP başına hız limiti — sık yeniden başlatma
+  sonrası) araç ENDPOINT ROTASYONU yapar: engage:2408 → 162.159.192.1:2408
+  → engage:500 → engage:4500. Hepsi takılırsa ~5 dk bekle.
+- Çıkış: IPv6 öncelikli (2a09:bac0::/... WARP havuzu) veya IPv4 104.28.x;
+  ip-api: `org=Cloudflare WARP, hosting=FALSE` (Opera/Hola çıkışlarının
+  aksine "hosting" işaretli değil!).
+- **YouTube: 65 dil altyazı + 4 SAAT 34 DAKİKALIK videonun TAM
+  transkripti (226 KB, 83 sn'de) çekildi** — tek istisna yok, süre limiti yok.
+- Hız: ölçülen ~1-8 MB/s (video indirme için yeterli, geo-test için fazlasıyla).
 
 ## 4) Doğrulanmış gerçekler (ajan bunları ezberlesin)
 
@@ -180,8 +218,10 @@ curl -x http://127.0.0.1:18086 https://ipinfo.io/json
   testten geliyordu (eski innertube clientVersion → her yerde HTTP 400);
   testler her zaman GÜNCEL istemci parametreleriyle yapılmalı.
 - Bedava proxy ile YouTube MÜMKÜN ama isabet oranı çok düşük (~1/1400) ve
-  kota hızlı dolar (timedtext 429). **Daha iyisi: opera_vpn.py serve EU**
-  (canlı doğrulandı: YouTube altyazıları tam geçiyor, kurulum yok).
+  kota hızla dolar (timedtext 429). **Daha iyisi: warp_vpn.py serve**
+  (Cloudflare çıkışı, SINIRSIZ, canlı doğrulandı: 4,5 saatlik transkript
+  bile tam indi) VEYA **opera_vpn.py serve EU** (hiç indirme gerektirmez,
+  YouTube doğrulandı).
 - **Hola'YI KURMA, uç noktalarını kullan:** Hola'nın P2P istemcisi cihaz IP'nizi
   başkalarına satışa çıkarır + Şubat-Mart 2026'da kendi update/zagent zinciri
   compromised olup kullanıcılara cryptominer dağıttı (resmi itiraf: hola.org blog,
@@ -199,6 +239,8 @@ curl -x http://127.0.0.1:18086 https://ipinfo.io/json
 `vpngate.py`: 0 başarı, 1 ağ/veri hatası, 2 geçersiz argüman, 3 ortam/bağımlılık eksik.
 `opera_vpn.py`: 0 başarı (check: tüm bölgelerde IP değişti), 1 hata, 2 kullanım hatası.
 `hola_vpn.py`: 0 başarı (check: tüm ülkeler MATCH), 1 hata/ban, 2 kullanım hatası.
+`warp_vpn.py`: 0 başarı (check: WARP çıkışı doğrulandı), 1 hata (el sıkışma/hepsi
+stalled → ~5 dk bekleyip tekrar), 2 kullanım hatası.
 
 ## 6) Ajan davranış kuralları
 

@@ -6,18 +6,25 @@ IP/ASN teşhisi, proxy testi ve **bedava VPN bağlantısı** — "bot sanılıyo
 
 | Dosya | Ne yapar |
 |---|---|
+| **`warp_vpn.py`** | **Cloudflare WARP istemcisi — SINIRSIZ bedava VPN, üyeliksiz!** Saf Python kayıt (X25519 içte, RFC 7748 doğrulamalı) + wireproxy (tek binary, resmî release'den sha256 doğrulamalı) → lokal SOCKS5. YouTube dahil (canlı kanıtlandı). root/TUN YOK |
 | **`opera_vpn.py`** | **Opera VPN (SurfEasy) istemcisi — üyeliksiz, rootsuz, TUN'suz bedava VPN!** `register` → `check` → `serve` (lokal proxy: her araca takılır) |
 | **`hola_vpn.py`** | **Hola VPN istemcisi — HOLA KURULMAZ, uç noktalarıyla doğrudan!** 47 ülke seçilebilir zagent çıkışı; `init` → `check` → `curl` → `serve`; API ban'ı varsa `--bootstrap opera` | 
 | `ip_check.py` | IP / ASN / kuruluş / datacenter-proxy-mobil sınıflandırması (ip-api.com + ipwho.is yedeği) |
 | `proxy_test.py` | Proxy listelerini paralel test eder: erişim + çıkış IP + ülke + DC işareti + gecikme |
 | `vpngate.py` | VPN Gate: bedava .ovpn sunucu listesi + config üretici (bağlantı root/TUN ister) |
-| `VPN_GUIDE.md` | Bedava VPN/proxy dünyasının dürüst rehberi: WARP+wgcf, wireproxy, ProtonVPN, Hola uyarısı |
+| `VPN_GUIDE.md` | Bedava VPN/proxy dünyasının dürüst rehberi: WARP (artık araç!), wgcf, ProtonVPN, Hola uyarısı, aday sağlayıcılar |
 | `SKILL.md` | AI ajan talimatı |
 
 ## Hızlı kullanım
 
 ```bash
-# 1) BEDAVA VPN (Opera ağı) — kurulum yok, hesap yok:
+# 0) BEDAVA + SINIRSIZ VPN (Cloudflare WARP) — YouTube dahil, root/TUN yok:
+python3 warp_vpn.py register              # anonim hesap (X25519 saf Python)
+python3 warp_vpn.py serve 1080 &          # wireproxy'yi de KENDISI indirir
+#   → tüm araçlarda: --proxy socks5://127.0.0.1:1080
+python3 warp_vpn.py check                 # taban vs WARP çıkış raporu
+
+# 1) BEDAVA VPN (Opera ağı) — hiç indirme yok:
 pip install requests
 python3 opera_vpn.py register              # anonim kayıt (~1 sn)
 python3 opera_vpn.py check --all-regions   # VPNsiz vs EU/AM/AS karşılaştırması
@@ -75,6 +82,14 @@ SONUÇ         : TÜM BÖLGELERDE IP DEĞİŞTİ ✔
 
 ## Testler
 
+- `warp_vpn.py` canlı (2026-12-01, Alibaba HK DC IP): kayıt API'si (v0a5641,
+  Android 1.1.1.1 protokolü) ilk denemede HTTP 200 — ASN banı yok.
+  wireproxy el sıkışması 1 sn (proba trafiğiyle tetiklenir — araç bunu
+  otomatik yapar; TEMBEL el sıkışma dersı TEST_RESULTS bölüm 8). Çıkış:
+  **AS13335 Cloudflare, ip-api hosting=FALSE**. **YouTube: 65 dil + 4 SAAT
+  34 DK'lık videonun TAM transkripti (226 KB / 83 sn)** kanıtlandı. El
+  sıkışma takılınca endpoint rotasyonu (engage:2408 → 162.159.192.1:2408
+  → :500 → :4500) canlı tetiklendi ve kurtardı.
 - `hola_vpn.py` canlı (2026-12-01, Alibaba HK DC IP): **protocol birebir
   çözüldü** (background_init + zgettunnels + zagent CONNECT; login
   `user-uuid-...-is_prem-0`, şifre `agent_key`, portlar 22222/22225).

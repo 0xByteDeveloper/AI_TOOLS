@@ -363,3 +363,89 @@ yeterli, video için değil).
   zinciri ele geçirildi ve kullanıcılara cryptominer dağıtıldı (resmî itiraf:
   hola.org blog, 2026-05-18). `hola_vpn.py` saf tüketici: P2P havuzuna IP
   vermez, Hola yazılımı çalıştırmaz.
+
+---
+
+## 8) CLOUDFLARE WARP (2026-12-01, dördüncü tur) — SINIRSIZ bedava VPN, saf Python + wireproxy; YouTube 4,5 SAAT kanıtlı
+
+**Yeni araç: `Net_VPN/warp_vpn.py`** — Cloudflare WARP hesabı Android
+1.1.1.1 uygulamasının kayıt API'siyle SAF PYTHON'da açılır (X25519 RFC 7748
+Montgomery merdiveni araç içinde — `cryptography` bile gerekmez, RFC test
+vektörleriyle öz-doğrulama); tünel userspace WireGuard (wireproxy, resmî
+GitHub release'inden sha256 doğrulamasıyla otomatik iner) → lokal SOCKS5.
+root yok, TUN yok, hesap yok, üyelik yok.
+
+### Protokol (wgcf v2 açık kaynağından çözüldü + canlı doğrulandı)
+
+| Adım | Uç nokta | Sonuç |
+|---|---|---|
+| 1 | `POST https://api.cloudflareclient.com/v0a5641/reg` — başlıklar: `User-Agent: 1.1.1.1/6.38.9-5641 (Android 16.0.0)`, `CF-Client-Version: a-6.38.9-5641`; gövde: X25519 pubkey + `tunnel_type=wireguard`, `key_type=curve25519` | HTTP 200 — `token`, `account.license`, `config.interface.addresses` (172.16.0.2 + IPv6), `config.peers[0].endpoint` (engage.cloudflareclient.com:2408) |
+| 2 | wireproxy: `[Interface] Address/PrivateKey` + `[Peer] Endpoint=engage:2408` + `[Socks5]` | SOCKS5 açılır; WireGuard el sıkışması VERİ AKINCA başlar |
+| 3 | Doğrulama: `ip-api.com` tünel çıkışından | `org=Cloudflare WARP, as=AS13335, hosting=FALSE` |
+
+Not: wgcf v2, API'yi Android TLS parmak iziyle (uTLS/Conscrypt, TLS 1.2)
+çağırıyor — AMA canlı testte **saf Python urllib bile HTTP 200 aldı**
+(datacenter IP'den, ilk denemede; Hola'nın ASN banı gibi bir engel yok).
+
+### Canlı sonuçlar (Alibaba HK datacenter IP'den)
+
+| Test | Sonuç |
+|---|---|
+| Kayıt API'si | **OK ilk denemede** — ASN/TLS engeli yok (Hola'nın aksine bootstrap gereksiz) |
+| wireproxy indirme (GitHub release) | OK — v1.1.3, sha256 checksums.txt ile doğrulandı |
+| UDP el sıkışma (engage:2408) | **OK, tipik 1 sn** (proba trafiğiyle tetiklenince) |
+| Çıkış IP | `2a09:bac1:...` (WARP IPv6 havuzu) / `104.28.x` (IPv4) — **AS13335 Cloudflare** |
+| ip-api sınıflandırma | `proxy=true` AMA **`hosting=FALSE`** — Opera/Hola DC çıkışlarından farklı: "hosting" sınıfı değil |
+| `check` komutu | taban 47.57.232.232 (Alibaba HK DC) → WARP çıkışı AS13335 raporlandı |
+| **YouTube `--list`** | **65 dil altyazı (kaynak: web), rc=0** |
+| **YouTube UZUN video** | **4 SAAT 34 DAKİKALIK "The Art of War" tam audiobook transkripti: 226.499 bayt, 83 saniyede, eksiksiz (Bölüm 1'den sona kadar)** — kanıt: `download/art_of_war_4sa_en.txt` |
+| YouTube innertube SEARCH | OK — uzun video avı bile tünelden yapıldı (4:34:26'lık video bulundu) |
+| `serve` komutu | OK — SOCKS5 11094 dinlemede; curl doğrulaması AS13335 |
+
+### Karşılaşılan sorunlar + çözümleri (ajan eğitimi)
+
+1. **TEMBEL EL SIKIŞMA (en büyük ders):** wireproxy, WireGuard el sıkışmasını
+   ancak ilk VERİ paketinde başlatır. Logda "Received handshake response"
+   beklerken hiç istek göndermezsen sonsuza dek beklersin — bu, "Cloudflare
+   beni blokladı" sanılan vakaların asıl nedeni. Çözüm: tünel açılır açılmaz
+   SOCKS5 CONNECT probası at (araç `_probe()` bunu yapar: ip-api.com:80).
+   Probadan sonra el sıkışma tipik 1 sn'de tamam.
+2. **Gerçek hız limiti (sık yeniden başlatmada):** kill + restart döngüsü
+   (10 dk'da ~10 kez) sonrası kaynak IP başına el sıkışma reddi geldi
+   (proba trafiği de yetmedi, taze anahtar da etkisiz). Çözüm: endpoint
+   rotasyonu **+ sabır**: engage:2408 → 162.159.192.1:2408 → engage:500 →
+   engage:4500 (araç sırayla dener; canlı testte rotasyon kurtardı). Hâlâ
+   takılıyorsa ~5 dk bekle. Tüneli bir kez aç, kapatma.
+3. **Çalışan endpointler (canlı ölçüldü):** engage:2408 ✓, 162.159.192.1:2408 ✓,
+   engage:500 ✓, engage:4500 ✓; 162.159.193.10:2408 ✗, engage:1701 ✗.
+4. **Süreç yaşam döngüsü (sandbox):** arka plan süreçleri Bash çağrıları
+   arasında kesilebilir → `serve` çıktısını `python3 -u` ile izle; ayrıca
+   print çıktıları dosyaya giderken tamponlanır (`-u` veya PYTHONUNBUFFERED).
+5. **X25519 bağımlılığı:** `cryptography` paketi olmadan da hesap açılabilir —
+   saf Python RFC 7748 merdiveni (~30 satır) + öz-test vektörleri; kayıt
+   başına 1 anahtar üretimi için yeterince hızlı.
+
+### Sınırlar (dürüst rapor)
+
+- **Ülke seçimi YOK:** WARP çıkışı en yakın PoP'tan (bizde HK) — TR/US/NL
+  gibi ülke zorlamak için `hola_vpn.py` (47 ülke) veya `opera_vpn.py`
+  (EU/AM/AS) kullanılmalı.
+- Resmî bir ürün değildir (kayıt API'si Android uygulamasınınkisi);
+  Cloudflare değiştirirse araç bozulur (wgcf de aynı riskte).
+- IPv6 öncelikli çıkış: IPv4 zorlamak isteyen bazı servisler için ek
+  çalışma gerekebilir.
+
+### Sağlayıcı araştırması (bu turda taranan adaylar)
+
+- **Psiphon** (Psiphon-Labs/psiphon-tunnel-core, açık kaynak, sağlam temel):
+  resmî release'lerde Linux console client BINARY YOK (yalnız
+  Android/iOS/Client kütüphane zip'leri — expanded_assets parse edildi) →
+  Go ile derleme gerekir. Derlendiğinde güçlü aday: üyeliksiz, root/TUN
+  gerektirmez, lokal SOCKS5+HTTP proxy sunar.
+- **Tor**: binary gerekir; YouTube innertube'u Tor çıkışlarına izin vermez
+  (genel bilgi + işaretli çıkışlar) — anonim tarama için iyi, YouTube için değil.
+- **Urban VPN**: Hola tarzı P2P (aynı risk sınıfı), uç noktaları belgelenmemiş.
+- **Browsec**: extension tabanlı, uç noktaları belgesiz — ayrı RE turu gerekir.
+- **ProtonVPN/Windscribe bedava katmanları**: hesap + root/TUN (kendi
+  makine); sunucu sahibi için gluetun (qdm12/gluetun) standart çözüm.
+- Ayrıntılı tablo: `Net_VPN/VPN_GUIDE.md` bölüm 3.

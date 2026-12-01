@@ -16,11 +16,12 @@ kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 | [Cloud_Google](Cloud_Google/) | `gdrive_tool.py` | Google Drive: yükle / indir / listele, klasör, isim değiştir, taşı, sil, çöp kutusu — cookie→token mint (OAuth ekranı yok) |
 | [YouTube_Transcript](YouTube_Transcript/) | `youtube_transcript.py` | YouTube transkripti: metin/SRT/VTT/JSON, diller, çeviri — 4 katmanlı backend + içerik-seviyesi aday düşürme + `--proxy` |
 | [Net_Stealth](Net_Stealth/) | `identity.py` + `stealth_get.py` | Bota benzemeyen istekler: tutarlı tarayıcı kimliği + Chrome TLS taklidi (curl_cffi) + `--check` öz-diyagnosti + açık kaynak rehberi (GUIDE.md) |
-| [Net_VPN](Net_VPN/) | `ip_check.py` + `proxy_test.py` + `vpngate.py` + `opera_vpn.py` + `hola_vpn.py` | IP/ASN/datacenter teşhisi + proxy listesi testi + VPN Gate sunucuları (`--proxy` bootstrap) + **Opera VPN ağı (üyeliksiz, rootsuz; YouTube geçer)** + **Hola ağı KURULMADAN (47 ülke, canlı 6/6 doğrulandı)** + WARP rehberi |
+| [Net_VPN](Net_VPN/) | `ip_check.py` + `proxy_test.py` + `vpngate.py` + `opera_vpn.py` + `hola_vpn.py` + `warp_vpn.py` | IP/ASN/datacenter teşhisi + proxy listesi testi + VPN Gate sunucuları (`--proxy` bootstrap) + **Opera VPN ağı (üyeliksiz, rootsuz; YouTube geçer)** + **Hola ağı KURULMADAN (47 ülke, canlı 6/6 doğrulandı)** + **Cloudflare WARP: saf Python kayıt + wireproxy — SINIRSIZ, üyeliksiz, YouTube dahil (65 dil + 4,5 saatlik transkript canlı kanıtı)** + WARP rehberi |
 
 **Canlı test raporu:** [TEST_RESULTS.md](TEST_RESULTS.md) — 2026-12-01, Alibaba
-HK datacenter IP'den birebir denendi: hangi araç/arka plan çalışıyor (65 dil
-TED transkripti proxy ile çekildi), hangisi çalışmıyor (yt-dlp ve
+HK datacenter IP'den birebir denendi (8 bölüm): hangi araç/arka plan çalışıyor
+(65 dil TED transkripti proxy ile; Opera EU/AM ile TR çeviri; WARP ile 4,5
+saatlik tam transkript), hangisi çalışmıyor (yt-dlp ve
 youtube-transcript-api proxy arkasında bile bot engelli; 6 araç bug'ı test
 sırasında bulundu ve düzeltildi).
 

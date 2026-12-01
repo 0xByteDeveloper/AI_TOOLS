@@ -4,3 +4,8 @@ p.txt
 *_token*.txt
 *.cookies
 opera_creds.json
+hola_session.json
+warp_session.json
+wireproxy
+wireproxy.conf
+warp-wg-quick.conf
