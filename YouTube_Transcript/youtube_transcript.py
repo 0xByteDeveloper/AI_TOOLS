@@ -41,6 +41,7 @@ Yetenekler
 
 import argparse
 import html as html_mod
+import http.client
 import json
 import os
 import re
@@ -56,7 +57,7 @@ try:
 except Exception:
     pass
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PROG = "youtube_transcript.py"
 
 # Uç noktalar (test için YT_BASE_URL ile ezilebilir)
@@ -73,20 +74,28 @@ INVIDIOUS_DEFAULT = ["https://inv.nadeko.net", "https://invidious.nerdvpn.de",
 PIPED_DEFAULT = ["https://pipedapi.kavin.rocks", "https://pipedapi.adminforge.de",
                  "https://api.piped.private.coffee", "https://pipedapi.leptons.xyz"]
 
-# Innertube istemcileri (sırayla denenir; 2026-12 itibarıyla canlı doğrulanan parametreler)
+# Innertube istemcileri (sırayla denenir; yt-dlp 2026.11.23 ile hizalı, 2026-12-01'de canlı)
+# Sıra önemli: PoToken istemeyen istemciler (ANDROID_VR, TVHTML5) önce denenir.
 INNERTUBE_CLIENTS = [
-    {"name": "ANDROID", "id": "3", "ver": "19.44.38", "extra": {"androidSdkVersion": 30},
-     "ua": "com.google.android.youtube/19.44.38 (Linux; U; Android 11) gzip"},
-    {"name": "IOS", "id": "5", "ver": "19.44.3", "extra": {"deviceModel": "iPhone16,2"},
-     "ua": "com.google.ios.youtube/19.44.3 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)"},
-    {"name": "ANDROID_VR", "id": "28", "ver": "1.60.19", "extra": {"androidSdkVersion": 32},
-     "ua": "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; "
-           "eureka-user Build/SQ3A.220705.004.A1) gzip"},
-    {"name": "WEB", "id": "1", "ver": "2.20241202.07.00", "extra": {},
+    {"name": "ANDROID_VR", "id": "28", "ver": "1.65.10",
+     "extra": {"androidSdkVersion": 32, "osName": "Android", "osVersion": "12L"},
+     "ua": "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; "
+           "eureka-user Build/SQ3A.220605.009.A1) gzip"},
+    {"name": "TVHTML5", "id": "7", "ver": "7.20260707.07.00",
+     "extra": {},
+     "ua": "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold "
+           "(unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)"},
+    {"name": "ANDROID", "id": "3", "ver": "21.26.364",
+     "extra": {"androidSdkVersion": 30, "osName": "Android", "osVersion": "11"},
+     "ua": "com.google.android.youtube/21.26.364 (Linux; U; Android 11) gzip"},
+    {"name": "IOS", "id": "5", "ver": "21.26.4",
+     "extra": {"deviceModel": "iPhone16,2", "osName": "iPhone", "osVersion": "18.3.2.22D82"},
+     "ua": "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"},
+    {"name": "WEB", "id": "1", "ver": "2.20260708.00.00", "extra": {},
      "ua": DESKTOP_UA},
-    {"name": "MWEB", "id": "2", "ver": "2.20241202.03.00", "extra": {},
-     "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1_0 like Mac OS X) AppleWebKit/605.1.15 "
-           "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"},
+    {"name": "MWEB", "id": "2", "ver": "2.20260708.05.00", "extra": {},
+     "ua": "Mozilla/5.0 (iPad; CPU OS 16_7_10 like Mac OS X) AppleWebKit/605.1.15 "
+           "(KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1,gzip(gfe)"},
 ]
 
 
@@ -159,6 +168,9 @@ def http_fetch(url, headers=None, data=None, proxy=None, timeout=20, method=None
         if isinstance(reason, OSError) and "timed out" in str(reason):
             raise ToolError(5, f"Zaman aşımı: {url}")
         raise ToolError(5, f"Ağ hatası: {reason}")
+    except (http.client.HTTPException, OSError, TimeoutError) as e:
+        # urllib, getresponse() hatalarını (RemoteDisconnected vb.) sarlamaz -> ham fırlatır
+        raise ToolError(5, f"Ağ hatası ({type(e).__name__}): {e}")
 
 
 # --------------------------------------------------------------------------- #
@@ -374,10 +386,21 @@ def backend_invidious(vid, ctx):
         except Exception:
             errors.append(f"{base}: bozuk JSON")
             continue
-        tracks = [{"lang": c.get("languageCode", ""), "label": c.get("label", ""),
-                   "kind": "asr" if "(auto" in c.get("label", "").lower() else "manual",
-                   "fetch_type": "invidious", "url": base + c.get("url", "")}
-                  for c in d.get("captions", []) if c.get("url")]
+        tracks = []
+        for c in d.get("captions", []):
+            url = c.get("url", "")
+            if not url:
+                continue
+            # Dil kodu instance'a göre 'languageCode' / 'language_code' olabilir;
+            # ?fields= filtresiyle bazen tamamen düşer -> URL'den çöz
+            lang = c.get("languageCode") or c.get("language_code") or ""
+            if not lang:
+                m = re.search(r"[?&]lang=([A-Za-z\-]{2,8})", url) or \
+                    re.search(r"[?&]v=[^&]*[?&]lang=([A-Za-z\-]{2,8})", url)
+                lang = m.group(1) if m else ""
+            tracks.append({"lang": lang, "label": c.get("label", ""),
+                          "kind": "asr" if "(auto" in c.get("label", "").lower() else "manual",
+                          "fetch_type": "invidious", "url": base + url})
         if not tracks:
             errors.append(f"{base}: altyazı yok")
             continue
@@ -433,29 +456,49 @@ BACKENDS = {"web": backend_web, "innertube": backend_innertube,
             "invidious": backend_invidious, "piped": backend_piped}
 
 
-def fetch_video_data(vid, ctx, backend="auto", verbose=False):
-    """Backend zincirini çalıştırır; (VideoData, diag) döner."""
+def fetch_video_candidates(vid, ctx, backend="auto", verbose=False):
+    """Backend zincirini çalıştırır; (aday listesi, diag) döner.
+
+    Bir backend parça listesi VERDİYSE aday olur ama zincirden ÇIKILMAZ —
+    diğer adaylar da toplanır. Nedeni: parça listesi veren bir backend'in
+    imzalı timedtext URL'si PoToken yüzünden BOŞ dönebilir; içerik aşamasında
+    sıradaki aday (ör. innertube:WEB) kurtarır. 0 parça dönen backend yumuşak
+    başarısızlıktır; zincir devam eder (web bazen bot şüphesiyle 0 parça verir)."""
     order = list(BACKENDS) if backend == "auto" else [backend]
     if backend not in BACKENDS and backend != "auto":
         raise ToolError(2, f"bilinmeyen backend: {backend}",
                        "Geçerli: auto, web, innertube, invidious, piped")
-    diag, blocked_seen, not_found_seen = [], False, False
+    candidates, diag = [], []
+    blocked_seen = not_found_seen = no_tracks_seen = False
     for name in order:
         if verbose:
             print(f"[backend] {name} deneniyor...", file=sys.stderr)
         try:
             vd = BACKENDS[name](vid, ctx)
-            if verbose:
-                print(f"[backend] {name} başarılı ({len(vd.tracks)} parça)", file=sys.stderr)
-            return vd, diag
         except BackendFail as e:
             diag.append(f"[{name}] {e.msg}")
             blocked_seen = blocked_seen or e.blocked
             not_found_seen = not_found_seen or e.not_found
             if verbose:
                 print(f"[backend] {name} başarısız: {e.msg}", file=sys.stderr)
+            continue
+        if not vd.tracks:
+            no_tracks_seen = True
+            diag.append(f"[{name}] 0 altyazı parçası")
+            if verbose:
+                print(f"[backend] {name} 0 parça döndürdü — zincir devam ediyor", file=sys.stderr)
+            continue
+        candidates.append(vd)
+        if verbose:
+            print(f"[backend] {name} başarılı ({len(vd.tracks)} parça) — aday olarak eklendi",
+                  file=sys.stderr)
+    if candidates:
+        return candidates, diag
     if not_found_seen:
         raise ToolError(3, "Video bulunamadı veya özel (private).", "ID'yi kontrol edin")
+    if no_tracks_seen and not blocked_seen:
+        raise ToolError(4, "Bu videoda (denenen backend'lerde) altyazı bulunamadı.",
+                       "--list ile kontrol edin; otomatik altyazısı olmayan videolar var")
     if blocked_seen:
         raise ToolError(
             6,
@@ -466,6 +509,12 @@ def fetch_video_data(vid, ctx, backend="auto", verbose=False):
             "(Cloudflare WARP + wgcf) 3) kendi makinenizden çalıştırın. "
             "Denenenler: " + " | ".join(diag))
     raise ToolError(5, "Video bilgisi alınamadı.", "; ".join(diag))
+
+
+def fetch_video_data(vid, ctx, backend="auto", verbose=False):
+    """Geriye dönük uyumluluk sarmalayıcısı: ilk adayı döner."""
+    cands, diag = fetch_video_candidates(vid, ctx, backend=backend, verbose=verbose)
+    return cands[0], diag
 
 
 # --------------------------------------------------------------------------- #
@@ -511,11 +560,19 @@ def parse_json3(body):
 
 def parse_timedtext_xml(body):
     events = []
+    # klasik format: <text start="12.34" dur="5.67">...</text> (saniye)
     for m in re.finditer(r'<text[^>]*start="([\d.]+)"[^>]*dur="([\d.]+)"[^>]*>(.*?)</text>', body, re.S):
         text = html_mod.unescape(re.sub(r"<[^>]+>", "", m.group(3))).strip()
         if text:
             events.append({"start_ms": _norm_ms(m.group(1), is_ms=False),
                            "dur_ms": _norm_ms(m.group(2), is_ms=False), "text": text})
+    if events:
+        return events
+    # "format=3" (t/p tabanlı) — ANDROID/ANDROID_VR istemcileri bunu döner
+    for m in re.finditer(r'<p[^>]*\bt="(\d+)"[^>]*\bd="(\d+)"[^>]*>(.*?)</p>', body, re.S):
+        text = html_mod.unescape(re.sub(r"<[^>]+>", "", m.group(3))).strip()
+        if text:
+            events.append({"start_ms": int(m.group(1)), "dur_ms": int(m.group(2)), "text": text})
     return events
 
 
@@ -652,9 +709,11 @@ def main(argv=None):
     ctx = {"proxy": args.proxy or os.environ.get("YT_PROXY"), "timeout": args.timeout}
     try:
         vid = resolve_video_id(args.video)
-        vd, _ = fetch_video_data(vid, ctx, backend=args.backend, verbose=args.verbose)
+        candidates, _ = fetch_video_candidates(vid, ctx, backend=args.backend,
+                                               verbose=args.verbose)
 
         if args.list:
+            vd = candidates[0]
             if args.json:
                 out_json(True, video_id=vid, title=vd.title, source=vd.source,
                          tracks=[{k: t[k] for k in ("lang", "label", "kind")} for t in vd.tracks])
@@ -662,13 +721,33 @@ def main(argv=None):
                 list_tracks(vd)
             return 0
 
-        track = pick_track(vd.tracks, args.lang)
-        if args.translate and track["fetch_type"] != "youtube":
-            raise ToolError(2, "--translate yalnızca youtube backend'lerinde çalışır",
-                            "--backend web veya innertube ile deneyin")
-        events = fetch_events(track, ctx, translate=args.translate)
+        # İçerik aşaması: adaylar sırayla denenir. Bir adayın parça listesi gelse
+        # bile imzalı timedtext URL'si PoToken yüzünden BOŞ dönebilir; sonraki
+        # aday (ör. innertube:WEB) kurtarır.
+        events, track, vd, last_err = None, None, candidates[0], None
+        for cand in candidates:
+            try:
+                cand_track = pick_track(cand.tracks, args.lang)
+            except ToolError as e:
+                last_err = e
+                continue
+            if args.translate and cand_track["fetch_type"] != "youtube":
+                last_err = ToolError(2, "--translate yalnızca youtube backend'lerinde çalışır",
+                                     "--backend web veya innertube ile deneyin")
+                continue
+            try:
+                cand_events = fetch_events(cand_track, ctx, translate=args.translate)
+            except ToolError as e:
+                last_err = e
+                if args.verbose:
+                    print(f"[içerik] {cand.source} başarısız: {e.msg} — sonraki aday deneniyor",
+                          file=sys.stderr)
+                continue
+            if cand_events:
+                events, track, vd = cand_events, cand_track, cand
+                break
         if not events:
-            raise ToolError(4, "Altyazı içeriği boş geldi.")
+            raise last_err or ToolError(4, "Altyazı içeriği boş geldi.")
 
         if args.format == "text":
             result = fmt_timestamped(events) if args.timestamps else fmt_text(events)

@@ -17,11 +17,17 @@ Kullanım
     # dosya biçimi: satır başına bir proxy (scheme://sunucu:port; scheme yoksa http)
     python3 proxy_test.py --list   # bilinen güncel bedava listeler
 
-Test edilmiş gerçekler (2026-12, Alibaba datacenter IP'den):
-  - 300 bedava HTTP proxy'den 0'ı YouTube innertube isteğini geçiremedi.
+Test edilmiş gerçekler (2026-12-01, Alibaba HK datacenter IP'den; detay: ../TEST_RESULTS.md):
+  - 1419 bedava proxy örnekleminde 360'ı ayakta (ip-api geçti), ~%25.
+  - Ayaktakilerden 1 TANESI YouTube innertube'ü geçti (FR, AS5065,
+    datacenter OLMAYAN çıkış) -> youtube_transcript.py --proxy ile 65 dil
+    altyazı çekildi. Isabet oranı ~1/1400; GÜNCEL innertube istemci
+    parametreleri şart (eski clientVersion -> her yerde HTTP 400, sahte
+    "0/300 geçti" bulgusu bundan gelmişti).
   - Bedava proxy'ler hızlı çürür; liste her seferinde yeniden test edilmeli.
-  - YouTube gibi servislerde ASIL ÇÖZÜM bedava proxy değil:
-    Cloudflare WARP (wgcf) veya ücretli residential proxy'dir. → VPN_GUIDE.md
+  - Ağır kullanımda YouTube timedtext uç noktası o IP'ye 429 dönmeye başlar.
+  - YouTube gibi sert engelli servislerde kalıcı çözüm: Cloudflare WARP
+    (wgcf) veya ücretli residential proxy'dir. -> VPN_GUIDE.md
 """
 
 import argparse

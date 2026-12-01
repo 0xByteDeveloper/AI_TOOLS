@@ -48,6 +48,22 @@ istemcilerinin tümü LOGIN_REQUIRED döner; araç bu durumu exit 6 + çözüm
   uç noktaları ez (test veya self-hosted instance).
 - `--backend web|innertube|invidious|piped` ile tek katman zorlanabilir.
 
+## Canlı test durumu (2026-12-01 — v1.1.0)
+
+Alibaba HK datacenter IP'den (AS45102) birebir denendi; tam hikâye:
+[`../TEST_RESULTS.md`](../TEST_RESULTS.md).
+
+- Datacenter IP, proxysiz: tüm innertube istemcileri LOGIN_REQUIRED, watch
+  429 → temiz exit 6 teşhisi. (yt-dlp ve youtube-transcript-api de aynı
+  ortamda başarısız.)
+- Bedava FR proxy ile (`--proxy`): **TAM BAŞARI** — 65 dil listelendi; TED
+  videosundan EN düz metin (17.5 KB), EN zaman damgalı (23.5 KB), TR SRT
+  (34.3 KB, manuel altyazı) üretildi; "Me at the zoo" ve Rick Astley de
+  çekildi.
+- Test sırasında 6 araç bug'ı bulundu ve düzeltildi (crash, eski istemci
+  sürümleri, format=3 XML, PoToken için aday zinciri, 0-parça, invidious
+  dil kodları). Mock suite: 23/23 PASS.
+
 ## Ajan kullanımı
 
 Aynı klasördeki [`SKILL.md`](SKILL.md) bir AI ajana aracı öğretir.

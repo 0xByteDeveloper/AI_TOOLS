@@ -47,8 +47,15 @@ SONUÇ: DATACENTER (risk: yüksek)
   socks hatası düzgün hata mesajı.
 - `proxy_test.py`: canlı mini-proxy ile başarı yolu (1/1, çıkış IP + DC
   sınıflandırma), sahte proxy'lerde hata dağılımı, `--json`.
-- 2026-12'de Alibaba DC IP'den 300 bedava proxy canlı test edildi: YouTube
-  innertube'u geçen 0. (Gerçekçi beklenti: bedava proxy ≠ engel çözümü.)
+- `vpngate.py` canlı (2026-12-01): VPN Gate API datacenter IP'ye HTML engel
+  sayfası döndü; **`--proxy` bootstrap ile 91 sunuculuk CSV geldi** (44 JP,
+  21 KR...), `get-config` 10 KB gerçek `.ovpn` üretti (`proto tcp 443`);
+  `connect` sandbox'ta root/TUN/binary eksikliğiyle net teşhis koydu.
+- **DÜZELTME (2026-12-01):** önceki "300 bedava proxy'den 0'ı YouTube'ü
+  geçti" bulgusu hatalı testten geliyordu (eski innertube clientVersion ile
+  her yerde HTTP 400). Güncel istemcilerle yapılan yeni testte 1419
+  örneklemden 360'ı ayakta çıktı ve 1 TANESI YouTube'ü geçti. Tam rapor:
+  [`../TEST_RESULTS.md`](../TEST_RESULTS.md).
 
 ## Ayrıca
 

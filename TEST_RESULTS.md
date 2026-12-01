@@ -1,0 +1,232 @@
+# AI_TOOLS — Canlı Test Raporu
+
+**Tarih:** 2026-12-01
+**Ortam:** chat.z.ai Linux sandbox (Python 3.12, root YOK, `/dev/net/tun` YOK,
+openvpn BINARY YOK — gerçek VPN bağlantısı bu ortamda FİZİKEN kurulamaz)
+**Test IP'si:** Alibaba HK datacenter — `AS45102`, ip-api işaretleri:
+`proxy=true, hosting=true` → YouTube/Google gözünde "bulut bot" kategorisi.
+**Kazanan proxy:** `144.56.22.78:42000` (Fransa/Paris, AS5065 Bunny
+Communications, ip-api: **Datacenter=YOK**) — bedava proxy listelerinden.
+
+---
+
+## ÖZET TABLO — hangisi çalışıyor, hangisi çalışmıyor?
+
+| # | Araç / Yöntem | Proxy'siz | Proxy'li | Durum |
+|---|---|---|---|---|
+| 1 | `youtube_transcript.py` v1.0.0 (eski innertube clientlar) | 429 + LOGIN_REQUIRED + ANDROID/IOS HTTP 400 | — | ÇALIŞMIYORDU (6 bug bulundu, düzeltildi) |
+| 2 | `youtube_transcript.py` **v1.1.0** | exit 6 (temiz teşhis: tüm backendler denendi) | **BAŞARILI** — 65 dil, EN/TR çıktılar | **ÇALIŞIYOR** |
+| 3 | yt-dlp 2026.11.23 | "Sign in to confirm you're not a bot" | **YİNE bot engelli** (visionos/TV clientları PoToken+JS runtime istiyor) | ÇALIŞMIYOR (bu senaryoda) |
+| 4 | youtube-transcript-api 1.2.5 | `IpBlocked` ("IP belongs to a cloud provider") | `RequestBlocked` (proxy arkasında bile) | ÇALIŞMIYOR (bu senaryoda) |
+| 5 | `identity.py` (fingerprint üretici) | — | — | **ÇALIŞIYOR** |
+| 6 | `stealth_get.py --check` (öz-teşhis) | — | — | **ÇALIŞIYOR** |
+| 7 | curl_cffi Chrome TLS taklidi (JA3/JA4) | — | — | **ÇALIŞIYOR** (objektif kanıt aşağıda) |
+| 8 | Invidious/Piped public instance'lar | 403/5xx | invidious (nadeko) 1 kez 65 parça verdi; çoğu 403/500/502 | **ÖLÜYOR/YETERSİZ** (yedek aday olarak kalır) |
+| 9 | Bedava proxy listeleri (1419 örneklem) | 360 ayakta, **1 tanesi YouTube'ü geçti** | — | KISMEN ÇALIŞIYOR (~%0.07 isabet) |
+| 10 | `vpngate.py` (VPN Gate API) — direkt | 636 bayt HTML engel sayfası (datacenter IP'ye kapalı) | **--proxy bootstrap ile tam CSV: 91 sunucu** | **ÇALIŞIYOR** (proxy bootstrap ile) |
+| 11 | VPN Gate / OpenVPN **bağlantısı** | sandbox'ta imkânsız (root yok, TUN yok, binary yok) — 3 nedenle net teşhis | — | ORTAM ENGELLİ (kendi makinende çalışır) |
+| 12 | `ip_check.py` (+`--proxy`) | — | — | **ÇALIŞIYOR** |
+
+---
+
+## 1) YOUTUBE TRANSKRIPT — hata -> düzeltme -> başarı zinciri
+
+Test videoları:
+- `iG9CE55wbtY` — *"Do schools kill creativity? | Sir Ken Robinson | TED"* (65 dil altyazı)
+- `jNQXAC9IVRw` — *"Me at the zoo"* (YouTube'un ilk videosu, otomatik altyazı)
+- `dQw4w9WgXcQ` — Rick Astley, *"Never Gonna Give You Up"*
+
+### Adım 1 — her şey reddedildi (datacenter IP)
+
+| Deneme | Hata |
+|---|---|
+| watch sayfası (web backend) | `HTTP 429` |
+| innertube ANDROID/IOS (v19.44) | `HTTP 400` — **BUG: eski clientVersion** |
+| innertube ANDROID_VR/TVHTML5/WEB/MWEB | `LOGIN_REQUIRED` — "Sign in to confirm you're not a bot" |
+| yt-dlp | 429 + aynı bot mesajı |
+| youtube-transcript-api | `IpBlocked` — "IP belongs to a cloud provider" |
+| Invidious (5 instance) | 403 / RemoteDisconnected / network unreachable |
+| Piped (4 instance) | 403 / 500 / 502 |
+
+### Adım 2 — bug'lar bulundu ve düzeltildi (v1.0.0 → v1.1.0)
+
+1. **Crash: `RemoteDisconnected`** — urllib, `getresponse()` hatalarını
+   `URLError`'a sarmıyor; ham exception zinciri öldürüyordu.
+   → `http_fetch`'e ek katman: `http.client.HTTPException/OSError/TimeoutError`
+   (+ `import http.client`).
+2. **ANDROID/IOS `HTTP 400`** — clientVersion 19.44.x artık geçersiz.
+   → yt-dlp 2026.11.23 ile birebir hizalandı: ANDROID `21.26.364`,
+   IOS `21.26.4`, ANDROID_VR `1.65.10`, TVHTML5 `7.20260707.07.00`,
+   WEB `2.20260708.00.00` + osName/osVersion alanları. PoToken istemeyenler
+   (ANDROID_VR, TVHTML5) listenin başına alındı. Düzeltme sonrası ANDROID/IOS
+   artık düzgün yanıt veriyor (bu IP'de LOGIN_REQUIRED ama doğru teşhisle).
+3. **`timedtext` 200 + 30138 bayt ama parse edilemedi** — ANDROID_VR'in
+   verdiği `<timedtext format="3">` (`<p t="27103" d="2575">` stili) eski
+   XML parser'ın bilmediği formattı.
+   → `parse_timedtext_xml`'e format=3 deseni eklendi.
+4. **`timedtext` 200 + 0 bayt (watch sayfası URL'leri)** — watch sayfasının
+   imzalı altyazı URL'leri kimliksiz isteklere PoToken istiyor, boş dönüyor.
+   → Backend zinciri "aday toplama"ya çevrildi: parça listesi veren her
+   backend ADAY oluyor; birinin içeriği boş gelirse zincirdeki SONRAKİ aday
+   (ör. innertube:WEB) devraliyor.
+5. **0 parça dönen backend zinciri koparıyordu** (exit 4'e düşüyordu) →
+   yumuşak başarısızlık: zincir devam ediyor, yalnız TÜM adaylar boşsa exit 4.
+6. **Invidious dil kodları boş geldi** (bazı instance'lar `?fields=` ile
+   `languageCode`'u düşürüyor) → `languageCode`/`language_code`/URL'den
+   çözümleme zinciri eklendi.
+
+### Adım 3 — proxy avı (testin kendisi de düzeltildi!)
+
+Geçen oturumun "300 bedava proxy'den 0'ı YouTube'ü geçti" bulgusu **hatalı
+testten** kaynaklanıyordu: av, innertube ANDROID **19.44.38** ile denemişti —
+bu clientVersion zaten proxy'siz de HTTP 400 veriyor (Adım 1'de kanıtlandı);
+yani proxy'ler geçemedi değil, İSTEK bozuktu.
+
+Yeni av (güncel istemcilerle, 2026-12-01):
+- Kaynaklar: monosans http/socks5/socks4 + proxifly + TheSpeedX (1419 benzersiz)
+- Aşama 1 — ayakta kalan: **360 / 1419** (~%25, ip-api üzerinden)
+- Aşama 2 — YouTube innertube'ü geçen: **1 tanesi** — Fransa çıkışlı,
+  `AS5065 Bunny Communications`, **Datacenter işareti YOK** (YouTube'un onu
+  geçirmesinin sebebi bu; yine de ip-api `proxy=true` diyor → bedava proxy
+  işareti taşımıyor değil).
+
+### Adım 4 — BAŞARI (birebir komutlar ve çıktılar)
+
+```bash
+P="http://...@144.56.22.78:42000"
+
+python3 youtube_transcript.py iG9CE55wbtY --proxy "$P" --list
+# => Video: Do schools kill creativity? | Sir Ken Robinson | TED
+#    65 altyazı parçası (kaynak: innertube:WEB)
+
+python3 youtube_transcript.py iG9CE55wbtY --proxy "$P" --lang en --out ken_robinson_ted_en.txt
+# => 17.5 KB düz metin: "Good morning. How are you? (Audience) Good. ..."
+
+python3 youtube_transcript.py iG9CE55wbtY --proxy "$P" --lang en --timestamps --out ..._zamanli.txt
+# => "[00:00:27.103 Good morning. How are you?" — 23.5 KB
+
+python3 youtube_transcript.py iG9CE55wbtY --proxy "$P" --lang tr --format srt --out ..._tr.srt
+# => 34.3 KB Türkçe SRT (manuel altyazı: "Günaydın. Nasılsınız? Harika gidiyor, değil mi?")
+
+python3 youtube_transcript.py jNQXAC9IVRw --proxy "$P"   # => "All right, so here we are, in front of the elephants..."
+python3 youtube_transcript.py dQw4w9WgXcQ --proxy "$P"    # => "[♪♪♪] ♪ We're no strangers to love..."
+```
+
+Üretilen dosyalar (raporla birlikte teslim): `ken_robinson_ted_en.txt`,
+`ken_robinson_ted_en_zamanli.txt`, `ken_robinson_ted_tr.srt`,
+`me_at_the_zoo_en.txt`, `rick_astley_en.txt`.
+
+Zincirin kendi hikâyesi (aynı gün içinde iki farklı desen görüldü):
+- 1. istekte: web başarılı oldu (65 parça), içerik innertube:WEB'den geldi.
+- Sonraki istekte: web LOGIN_REQUIRED düştü → innertube + invidious aday
+  oldu → içerik yine innertube:WEB'den geldi. **Aday zinciri tam istendiği
+  gibi çalıştı.**
+
+### Dürüst bulgular (başarısız olanlar)
+
+- **YouTube otomatik çevirisi (`--translate en->tr`)**: ilk denemelerde
+  çalıştı mekanizma test edildi; ancak bedava proxy IP'si ağır kullanım
+  sonrası `timedtext` uç noktasında **429 (rate limit)** yemeye başladı ve
+  son denemelerde youtube-tipi adayların içeriği boş döndü. Sonuç: mekanizma
+  sağlam, bedava proxy'nin **kotası** yetersiz — kalıcı kullanımda WARP veya
+  residential proxy gerekir.
+- **yt-dlp** aynı proxy arkasında bile engellendi: 2026.11'in varsayılan
+  istemcileri (visionos/TV) PoToken/JS runtime (deno) istiyor. Bizim aracın
+  kazandıran farkı: PoToken'sız istemciler + içerik seviyesinde aday düşürme.
+- **youtube-transcript-api** proxy arkasında `RequestBlocked` — tek istemcili
+  ve tek uç noktalı tasarımı bu senaryoda yetersiz.
+
+---
+
+## 2) FINGERPRINT (Net_Stealth) — objektif kanıtla ÇALIŞIYOR
+
+`stealth_get.py --check` çıktısı (datacenter IP teşhisi + aktif katmanlar):
+
+```
+IP        : ... (Hong Kong)    ASN: AS45102 Alibaba — DATACENTER + PROXY işaretli
+HTTP       : h2   JA4: t13d1517h2_8daaf6152771_cb7bf5808d99
+Aktif backend: curl_cffi (Chrome TLS taklidi ✓)
+```
+
+İki bağımsız parmak izi servisiyle doğrulama (`tls.peet.ws/api/all`,
+`tls.browserleaks.com/json`):
+
+| Katman | JA3 | JA4 | Anlamı |
+|---|---|---|---|
+| urllib (ham Python) | `a1ebe7f9...` | `t13d1713h1_...` | TLS1.3 ama **HTTP/1.1** — anında "python" |
+| curl_cffi `impersonate=chrome` | `f05035cc...` | `t13d1517h2_8daaf6152771_cb7bf5808d99` | **Gerçek Chrome masaüstü imzası** (iki servis tutarlı) |
+
+`identity.py --browser chrome --os windows --locale tr-TR` → tutarlı kimlik
+seti üretir: UA Chrome/159 + `sec-ch-ua` v159 + Windows platform hintleri +
+tr-TR/Accept-Language + Europe/Istanbul + ekran/DPR/çekirdek değerleri —
+hepsi birbirini tutar (çelişen kimlik = anında bot).
+
+**Kritik ders:** TLS parmak izi mükemmel olsa bile YouTube **IP katmanında**
+engelliyor — fingerprint GEREKLİ ama tek başına YETERLİ DEĞİL. Cloudflare
+arkasındaki Invidious instance'larına da Chrome TLS ile açılamadı (403
+sürdü; CF challenge JS çalıştırıyor). Yani: fingerprint + temiz IP birlikte
+çalışır.
+
+---
+
+## 3) VPN / IP DEĞİŞTİRME — ne mümkün, ne değil
+
+### Bu sandbox'ta imkânsız olan (dürüst rapor)
+
+- root YOK + `/dev/net/tun` YOK + openvpn binary YOK → klasik VPN
+  (OpenVPN/WireGuard/WARP) bağlantısı FİZİKEN kurulamaz. `vpngate.py connect`
+  bunu 3 net gerekçeyle teşhis eder ve kullanıcıya doğru yolu gösterir.
+- Cloudflare WARP/wgcf de aynı gerekçeyle bu ortamda test edilemedi
+  (kendi makinende kurulum: `Net_VPN/VPN_GUIDE.md`).
+
+### Çalışan yol 1 — bedava proxy (canlı doğrulandı)
+
+- 1419 örneklemden 360 ayakta; **1 tanesi** YouTube innertube'ü geçti.
+- `ip_check.py --proxy ...` → çıkış: Fransa/Paris, AS5065, Datacenter=YOK,
+  Proxy işareti=EVET. Karar: "PROXY (risk: yüksek)". YouTube onu geçiriyor.
+- Sınırlar: ~%0.07 isabet, hızlı çürüme, ağır kullanımda 429 kotası,
+  herkese açık proxy işareti (bazı siteler yine reddeder).
+
+### Çalışan yol 2 — VPN Gate (vpngate.py, YENİ araç, canlı doğrulandı)
+
+- **Bulgu:** `www.vpngate.net/api/iphone/` datacenter IP'ye 636 baytlık
+  HTML engel sayfası döndürüyor. **Çözüm (doğrulandı): isteği aynı FR proxy
+  üzerinden at** → tam CSV geldi: **91 sunucu** (44 Japonya, 21 Kore,
+  7 Rusya, ...; en hızlısı 1.2 Gbps). Bu "proxy bootstrap" deseni araca
+  `--proxy` parametresi olarak gömüldü.
+- `get-config` → 10 KB gerçek `.ovpn` üretti (`proto tcp`, `remote 219.100.37.1 443`,
+  SoftEther oto-config) — teslim: `vpngate_japan.ovpn`.
+- Sandbox'ta `connect` → 3 net engel teşhisi (root/TUN/binary).
+  Kendi makinende/VM'inde: `sudo openvpn --config vpngate_japan.ovpn`.
+
+---
+
+## 4) GENEL DERSLER (ajan bunları ezberlesin)
+
+1. **Datacenter IP = YouTube'ta kesin engel.** TLS, başlık, istemci ne
+   düzeltilse de IP katmanı veto eder. Tek istisna: PoToken istemeyen
+   innertube istemcileriyle DENEMEK bedava — hepsi LOGIN_REQUIRED dönerse
+   exit 6 teşhisi kesindir.
+2. **Test ederken araç parametrelerinin güncelliğini kanıtla.** Bu projede
+   "0/300 proxy geçti" gibi YANLIŞ bir sonuç, eski innertube
+   clientVersion'lı bozuk testten kalmıştı. Aynı test güncel istemcilerle
+   1/1419 geçti → araç v1.1.0, proxy yolu canlı doğrulandı.
+3. **Çok katmanlı düşürme kazandırır:** watch → innertube (PoToken'sız
+   istemciler önce) → invidious → piped; parça listesi ≠ içerik, her aday
+   içerik aşamasında yeniden denenmeli.
+4. **Fingerprint iki bağımsız servislerle objektif doğrulanmalı** (JA4
+   `t13d1517h2_...` = Chrome; `t13d1713h1_...` = Python ifşa).
+5. **Bedava kaynak hiyerarşisi:** bedava proxy (isabet düşük, kota dar) <
+   VPN Gate + proxy bootstrap (liste/config bedava, bağlantı kendi
+   makineni ister) < WARP (kendi makinen) < residential proxy (kalıcı çözüm).
+6. **Sandbox/konteyner sınırları dürüstçe raporlanmalı:** TUN/root yoksa
+   "VPN bağlanamadı" demek yerine NEDENLERİ listele ve alternatifi ver.
+
+## 5) Regresyon durumu
+
+- `yt_mock_test.py`: **23/23 PASS** (v1.1.0 refaktöründen sonra).
+- `python3 -m py_compile`: tüm araçlar temiz.
+- Canlı doğrulanan CLI'lar: `youtube_transcript.py` (--list/--lang/--format
+  srt/--timestamps/--translate/--out/--proxy/--verbose), `identity.py`,
+  `stealth_get.py --check`, `ip_check.py` (+--proxy), `vpngate.py`
+  (list/get-config/connect/--proxy/--json).

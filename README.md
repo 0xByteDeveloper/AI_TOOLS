@@ -14,9 +14,15 @@ kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 |---|---|---|
 | [Cloud_Yandex](Cloud_Yandex/) | `yandex_tool.py` | Yandex Disk: yükle / indir / listele, klasör, isim değiştir, sil, çöp kutusu, publish, OAuth |
 | [Cloud_Google](Cloud_Google/) | `gdrive_tool.py` | Google Drive: yükle / indir / listele, klasör, isim değiştir, taşı, sil, çöp kutusu — cookie→token mint (OAuth ekranı yok) |
-| [YouTube_Transcript](YouTube_Transcript/) | `youtube_transcript.py` | YouTube transkripti: metin/SRT/VTT/JSON, diller, çeviri — 4 katmanlı backend (watch → innertube → Invidious → Piped) + `--proxy` |
+| [YouTube_Transcript](YouTube_Transcript/) | `youtube_transcript.py` | YouTube transkripti: metin/SRT/VTT/JSON, diller, çeviri — 4 katmanlı backend + içerik-seviyesi aday düşürme + `--proxy` |
 | [Net_Stealth](Net_Stealth/) | `identity.py` + `stealth_get.py` | Bota benzemeyen istekler: tutarlı tarayıcı kimliği + Chrome TLS taklidi (curl_cffi) + `--check` öz-diyagnosti + açık kaynak rehberi (GUIDE.md) |
-| [Net_VPN](Net_VPN/) | `ip_check.py` + `proxy_test.py` | IP/ASN/datacenter teşhisi + proxy listesi testi + bedava VPN rehberi (WARP/wgcf/wireproxy) |
+| [Net_VPN](Net_VPN/) | `ip_check.py` + `proxy_test.py` + `vpngate.py` | IP/ASN/datacenter teşhisi + proxy listesi testi + VPN Gate bedava VPN sunucuları (`--proxy` bootstrap ile) + WARP rehberi |
+
+**Canlı test raporu:** [TEST_RESULTS.md](TEST_RESULTS.md) — 2026-12-01, Alibaba
+HK datacenter IP'den birebir denendi: hangi araç/arka plan çalışıyor (65 dil
+TED transkripti proxy ile çekildi), hangisi çalışmıyor (yt-dlp ve
+youtube-transcript-api proxy arkasında bile bot engelli; 6 araç bug'ı test
+sırasında bulundu ve düzeltildi).
 
 Sıradaki araç önerileri: [ROADMAP.md](ROADMAP.md) — arama, web-okuyucu, medya indirme,
 Telegram teslimatı, Wayback ve dahası (doğrulanmış kaynaklarla).

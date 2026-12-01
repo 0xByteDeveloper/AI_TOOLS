@@ -7,7 +7,7 @@ kodlanmamalı; bu skill uygulanır.
 
 | Özellik | Değer |
 |---|---|
-| Araç dosyası | `youtube_transcript.py` (tek dosya) |
+| Araç dosyası | `youtube_transcript.py` (tek dosya, v1.1.0) |
 | Bağımlılık | **Yok** — yalnızca Python 3.7+ (socks proxy için curl) |
 | İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/YouTube_Transcript/youtube_transcript.py |
 | Depo | https://github.com/0xByteDeveloper/AI_TOOLS/tree/main/YouTube_Transcript |
@@ -74,17 +74,34 @@ script/ajan kullanımında tercih edin.
 
 ## 4) Backend zinciri ve bot engeli (ÖNEMLİ GERÇEKLER)
 
-Araç sırayla dener: **web (watch sayfası) → innertube (ANDROID → IOS →
-ANDROID_VR → WEB → MWEB) → Invidious instance'ları → Piped instance'ları.**
+Araç sırayla dener: **web (watch sayfası) → innertube (ANDROID_VR →
+TVHTML5 → ANDROID → IOS → WEB → MWEB — PoToken istemeyenler önce) →
+Invidious instance'ları → Piped instance'ları.**
 
-**Canlı testlerle doğrulanmış gerçekler (2026-12, Alibaba datacenter IP'den):**
+Parça listesi veren backend'ler ADAY olarak toplanır; birinin imzalı
+altyazı URL'si boş dönerse (PoToken) zincirdeki SONRAKİ aday devreye girer.
+
+**Canlı testlerle doğrulanmış gerçekler (2026-12-01, Alibaba HK datacenter
+IP AS45102'den; tam rapor: ../TEST_RESULTS.md):**
 
 | Durum | Sonuç |
 |---|---|
-| Datacenter IP (AWS/Azure/GCP/Alibaba...) | TÜM innertube istemcileri `LOGIN_REQUIRED` ("Sign in to confirm you're not a bot") döner |
+| Datacenter IP (AWS/Azure/GCP/Alibaba...) | TÜM innertube istemcileri `LOGIN_REQUIRED` döner; watch sayfası HTTP 429 |
 | Datacenter IP'den Invidious/Piped | instance'lar da 403/5xx döner (onlar da Cloudflare arkasında) |
-| Bedava HTTP proxy'ler (300 test edildi) | 0 tanesi YouTube innertube'u geçemedi |
-| Temiz/residential IP veya WARP | zincirin ilk adımı (web/innertube:ANDROID) genelde çalışır |
+| yt-dlp 2026.11.23 (aynı datacenter IP) | bot-blocked; hatta FR proxy arkasında bile "Sign in to confirm you're not a bot" |
+| youtube-transcript-api 1.2.5 (aynı IP) | `IpBlocked`; FR proxy arkasında bile `RequestBlocked` |
+| Bedava proxy (1419 örneklem, 2026-12-01) | 360'sı ayakta; **1 tanesi YouTube'ü geçti** (FR, AS5065, datacenter DEĞİL) → `--proxy` ile TAM BAŞARI (65 dil, EN/TR çıktılar) |
+| Bedava proxy'nin kotası | ağır kullanımda timedtext uç noktası 429 yemeye başlar → aday zinciri sonraki backend'e düşer |
+| Temiz/residential IP veya WARP | zincirin ilk adımı (web/innertube) genelde çalışır |
+
+**Birebir çalışmış komut (canlı doğrulandı, 2026-12-01):**
+
+```bash
+python3 youtube_transcript.py iG9CE55wbtY \
+  --proxy "http://KULLANICI:SIFRE@144.56.22.78:42000" \
+  --lang tr --format srt --out ken_robinson_ted_tr.srt
+# => 65 dil mevcut; 34 KB Türkçe SRT (manuel altyazı, zaman damgalı) üretti
+```
 
 ### exit 6 (BOT ENGELİ) alınırsa — ajan aksiyon planı
 

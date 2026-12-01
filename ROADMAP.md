@@ -5,6 +5,9 @@ Net_Stealth, Net_VPN) benzer felsefeyle eklenebilecek araç önerileridir:
 tek dosya, sıfır bağımlılık, AI-dostu CLI, `SKILL.md` ile birlikte.
 Tüm GitHub bağlantıları API ile doğrulandı (2026-11-30).
 
+**Canlı test notu (2026-12-01):** mevcut araçların tamamı gerçek ortamda
+denendi — sonuçlar ve "test etme yöntemi dersleri" için [TEST_RESULTS.md](TEST_RESULTS.md).
+
 ## Yüksek öncelik (bir AI ajanına en çok değer katanlar)
 
 | # | Klasör önerisi | Ne yapar | Neden değerli | Başvuru |

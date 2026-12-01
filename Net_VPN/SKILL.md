@@ -8,8 +8,9 @@ kodlanmaz; bu skill uygulanır.
 |---|---|
 | IP teşhisi | `ip_check.py` (tek dosya) |
 | Proxy testi | `proxy_test.py` (tek dosya) |
-| Bağımlılık | **Yok** (socks proxy için curl) |
-| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/proxy_test.py |
+| Bedava VPN sunucuları | `vpngate.py` (tek dosya) — VPN Gate API: list / get-config / connect |
+| Bağımlılık | **Yok** (socks proxy için curl; bağlanmak için openvpn) |
+| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/proxy_test.py · .../Net_VPN/vpngate.py |
 | Depo | https://github.com/0xByteDeveloper/AI_TOOLS/tree/main/Net_VPN |
 | Rehber | [`VPN_GUIDE.md`](VPN_GUIDE.md) — bedava VPN'ler, WARP/wgcf kurulumu, gerçekçi değerlendirme |
 
@@ -19,6 +20,7 @@ kodlanmaz; bu skill uygulanır.
 B=https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN
 curl -fsSL -o ip_check.py   $B/ip_check.py
 curl -fsSL -o proxy_test.py $B/proxy_test.py
+curl -fsSL -o vpngate.py     $B/vpngate.py
 python3 ip_check.py
 ```
 
@@ -60,6 +62,24 @@ python3 proxy_test.py --list        # bilinen güncel liste kaynakları
 `DC` (datacenter, bot filtreleri yine engelleyebilir) / `PROXY` (işaretli) /
 `temiz` (datacenter değil).
 
+### "bedava VPN bul / .ovpn config indir" (vpngate.py)
+
+```bash
+python3 vpngate.py list --top 10                  # en hızlı sunucular
+python3 vpngate.py list --country JP --json       # ülke filtresi + JSON
+python3 vpngate.py list --proxy http://u:p@h:port # API engellendiyse (bkz. not)
+python3 vpngate.py get-config --index 1 --out vpn.ovpn
+python3 vpngate.py connect vpn.ovpn               # root + /dev/net/tun gerekir
+```
+
+**Canlı doğrulanmış davranış (2026-12-01, Alibaba HK datacenter IP'den):**
+- VPN Gate API direkt istekte 636 baytlık HTML engel sayfası döndü
+  (datacenter IP'ye kapalı). **--proxy ile istenince tam CSV geldi** (91 sunucu:
+  44 JP, 21 KR, ...) → bu "bootstrap" desenini unutma.
+- `get-config` 10 KB'lık gerçek .ovpn üretti (`proto tcp`, `remote 219.100.37.1 443`).
+- Sandbox/konteynerde `connect` 3 net nedenle reddeder: root yok, /dev/net/tun
+  yok, openvpn binary yok. Bu ortamlarda IP değişimi = proxy (yukarıda).
+
 ## 3) Bot engeli genel aksiyon planı (çok sık gerekir)
 
 ```text
@@ -74,10 +94,16 @@ python3 proxy_test.py --list        # bilinen güncel liste kaynakları
 
 ## 4) Doğrulanmış gerçekler (ajan bunları ezberlesin)
 
-- **Canlı test (2026-12, Alibaba DC IP):** YouTube innertube istemcilerinin
-  TÜMÜ `LOGIN_REQUIRED` döndü; Invidious/Piped instance'ları 403/5xx;
-  300 bedava HTTP proxy'nin 0'ı geçemedi. → Datacenter IP'de bedava proxy
-  çözümü değil, WARP veya residential proxy gerekir.
+- **Canlı test (2026-12-01, Alibaba DC IP; tam rapor: ../TEST_RESULTS.md):**
+  YouTube innertube istemcilerinin TÜMÜ `LOGIN_REQUIRED` döndü. Bedava
+  proxy örnekleminden (1419) 360'ı ayakta kaldı ve **1 tanesi YouTube'ü geçti**
+  (FR, AS5065, datacenter olmayan IP) → `youtube_transcript.py --proxy ...`
+  ile 65 dil altyazı çekildi. DİKKAT: önceki '0/300 geçti' bulgusu hatalı
+  testten geliyordu (eski innertube clientVersion → her yerde HTTP 400);
+  testler her zaman GÜNCEL istemci parametreleriyle yapılmalı.
+- Bedava proxy ile YouTube MÜMKÜN ama isabet oranı çok düşük (~1/1400) ve
+  kota hızlı dolar (timedtext 429). Ciddi kullanım için: WARP (wgcf) veya
+  residential proxy.
 - **Hola VPN KULLANMA:** P2P modeli — cihazınızın IP'si başkalarına çıkış
   olarak satılır; güvenlik riski (botnet davaları). VPN_GUIDE.md'ye bakın.
 - **Opera VPN betiklenemez:** tarayıcı içi proxy'dir; betiklere SOCKS5
@@ -89,6 +115,7 @@ python3 proxy_test.py --list        # bilinen güncel liste kaynakları
 
 `ip_check.py`: 0 başarı, 1 IP bilgisi alınamadı.
 `proxy_test.py`: 0 test bitti (çalışan 0 olsa bile), 2 proxy verilmedi.
+`vpngate.py`: 0 başarı, 1 ağ/veri hatası, 2 geçersiz argüman, 3 ortam/bağımlılık eksik.
 
 ## 6) Ajan davranış kuralları
 
