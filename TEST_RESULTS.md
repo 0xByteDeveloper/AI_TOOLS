@@ -806,3 +806,40 @@ Aynı gün, aynı IP, `--delay 0.05`, ölçüm: token ölünceye dek yürütüld
 - `download/arama_python_tutorial_tum_sonuclar.jsonl` — 607 tekil
   (533 video, 39 kurs, 25 playlist, 10 kanal), doğal dibe kadar.
 - `download/arama_python_views_top100.csv` — izlenme sıralı ilk 100 video.
+
+## 11. Yorum Benchmark'ı — hız / max duvar / paralel (2026-12-01)
+
+### 11.1 Keşif: en çok yorumlu video
+Arama ("100k comments", "most commented video", "giveaway çekiliş") + künye taraması:
+jNQXAC9IVRw (Me at the zoo) **10M gösterimiyle lider** → benchmark ve max testi bu videoda.
+Gangnam Style 5,4M · Despacito 4,4M · Shape of You 1,2M. (Künye aramada yorum sayısı
+görünmez; aday → künye doğrulaması zinciri çalışır.)
+
+### 11.2 Hız (aynı video, 5K yorum)
+- delay 0 / 0.05 / 0.1 / 0.25 → 87 / **114** / 88 / 50 yorum/sn (0 hata hepsinde)
+- **delay=0.05 > delay=0**: arka arkaya isteklerde YouTube ort. gecikmeyi 0,23 sn'ye
+  çeker; 0,05 sn arayla 0,12 sn'ye düşer. `süre ≈ istek × (gecikme + delay)`.
+- 20K uzun koşu: 92/sn (1.001 istek, 0 hata). lang=en: 139/sn (ağ şansı, dil etkisi yok).
+- top pencere bu gün 1.238 yorumda bitti (dinamik; dün 1.219 idi).
+
+### 11.3 MAX DUVAR: 300.013 YORUM, 0 HATA/0 429/0 BOŞ SAYFA
+8 parçalı checkpoint+resume tırmanışı: 39.443 → 78.725 → 120.544 → 152.064 →
+185.505 → 201.009 → 256.448 → **300.013**. Birçok parça 600 sn bash timeout'unda
+kill edildi — checkpoint hiçbir şey kaybettirmedi (parça sonrası resume 3 istekle
+devam). Tepe hız 1.414 yorum/sn (resume sıçrama fazı). **Duvar yok: YouTube
+10M gösteriyor, biz süre bütçesinde durduk.** İki günlük toplam ~23.000 istek,
+0 hata, 0 tane 429. Veri: download/youtube_zoo_yorumlar_300013.jsonl.gz (36 MB).
+
+### 11.4 Paralel (aynı IP)
+- 2 süreç (zoo newest+top): duvar saati 44,3 sn, ikisi de 0 hata.
+- 4 süreç (zoo+Gangnam × newest+top): 3'ü bitti (11.000 yorum/58 sn ≈ 187/sn
+  toplam verim), 1'i (zoo top) boş-sayfa yumuşak kısıt döngüsüne girdi; 429: 0.
+- Yorum zinciri stateless token dizisi olduğundan **tek video tek zincir = seri**
+  (sayfa N+1'in token'ı sayfa N'den çıkar). Paralel kanallar: top+newest,
+  çoklu video, replies (bağımsız token'lar), dil varyantları.
+
+### 11.5 Client karşılaştırması
+WEB: 20 yorum/istek (tüm ölçümler). ANDROID/IOS `next` çağrısı bu şekliyle
+yorum continuation döndürmez (mobil mimarisi farklı) → "büyük sayfa" kısayolu yok.
+
+Rapor: download/youtube_yorum_benchmark_raporu.md
