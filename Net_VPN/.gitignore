@@ -3,3 +3,4 @@ proxies*.txt
 p.txt
 *_token*.txt
 *.cookies
+opera_creds.json

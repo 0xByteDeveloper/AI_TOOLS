@@ -230,3 +230,58 @@ sürdü; CF challenge JS çalıştırıyor). Yani: fingerprint + temiz IP birlik
   srt/--timestamps/--translate/--out/--proxy/--verbose), `identity.py`,
   `stealth_get.py --check`, `ip_check.py` (+--proxy), `vpngate.py`
   (list/get-config/connect/--proxy/--json).
+
+---
+
+## 6) OPERA VPN (2026-12-01, ikinci tur) — bedava VPN sandmarkta BAĞLANDI
+
+**Yeni araç: `Net_VPN/opera_vpn.py`** — Opera tarayıcısı KURMADAN Opera VPN'in
+(SurfEasy) proxy ağına bağlanır. Önceki "Opera VPN betiklenemez" notu ÇÜRÜTÜLDÜ.
+
+| Adım | Sonuç | Kanıt |
+|---|---|---|
+| register (anonim, üyeliksiz) | İLK DENEMEDE OK — API datacenter IP'yi engellemedi | device_id `se0316-...`, creds dosyaya yazıldı |
+| geos | OK — 3 bölge: EU / AM / AS | `AM Americas, AS Asia, EU Europe` |
+| discover | OK — her bölgede 4 sunucu (77.111.24x.x:443) | TLS sertifika `*.sec-tunnel.com` CA-valid |
+| **VPN bağlantısı (HTTPS CONNECT tüneli)** | **OK — sandbox'ta, root/TUN olmadan!** | ipinfo: `77.111.247.29 Amsterdam NL` |
+| check --all-regions | **TÜM BÖLGELERDE IP DEĞİŞTİ** | HK/Alibaba → EU=NL, AM=US, AS=SG (AS205016 HERN Labs AB) |
+| serve (lokal proxy 18080) | OK — curl dahil her araç tünelden geçti | `curl -x http://127.0.0.1:18080 ipinfo.io` = Amsterdam |
+| **YouTube transcript via Opera VPN** | **EU=BAŞARILI, AM=BAŞARILI, AS=başarısız** | TR çeviri 2636 kelime indi (EU ve AM) |
+
+### YouTube karşılaştırması (video: iG9CE55wbtY — TED, Sir Ken Robinson)
+
+| Bağlantı | Sonuç |
+|---|---|
+| VPNsiz (Alibaba HK DC) | LOGIN_REQUIRED — 6 innertube istemcisinin TÜMÜ bot bloğu (exit 6) |
+| Opera EU (Amsterdam NL) | BAŞARILI — `--lang tr` 2636 kelimelik çeviri dosyayı yazdı |
+| Opera AM (ABD) | BAŞARILI — aynı şekilde |
+| Opera AS (Singapur SG) | BAŞARISIZ — YouTube bağlantı seviyesinde reset (HTTP 000, 0.25sn) |
+
+Kanıt dosyaları: `download/youtube_transcript_OPERA_VPN_EU_TR.txt`,
+`download/youtube_transcript_OPERA_VPN_AM_TR.txt`.
+
+### Karşılaşılan hatalar + çözümleri (ajman eğitimi için)
+
+1. `geo_list: HTTP 401` (boş gövde) → kayıt ile liste arasında **subscriber_login**
+   eksikti; creds'e anonim e-posta+şifre kaydedilip süreç başında login eklendi.
+2. `SSLError: certificate is not valid for '77.111.247.80'` → proxy sertifikası
+   `*.sec-tunnel.com` adına; IP ile bağlanınca SNI/hostname uyuşmuyor. Çözüm:
+   elle TLS bağlantısında `server_hostname="eu0.sec-tunnel.com"` gönder
+   (DNS'te çözümlenmez, keşfedilen IP'ye bağlan ama SNI'yi elle ver).
+3. `SSLError: UNEXPECTED_MESSAGE` (iç TLS el sıkışması) → Python'da
+   SSLSocket'i SSLSocket'e sarmak güvenilmez. Çözüm: **MemoryBIO** ile elle
+   sıkışma (`ssl.SSLContext.wrap_bio`) + ham tünelden `inb.write(chunk)`.
+4. Süreç SIGKILL (exit 137) + "takılma" → aslında **meşgul döngüsü**: iç TLS'te
+   `close_notify` gelince `obj.read()` sonsuza dek `b""` döndürüyor ve bellek
+   `parts.append` ile şişiyordu. Çözüm: `if not data: break` (temiz kapanış).
+5. reallyfreegeoip.org ve whatismyipaddress.com tünelden 403 (proxy bloklama) —
+   bunlar "whatismyip" doğrulaması için KULLANILMAZ; ipinfo.io + ip-api.com +
+   ipwho.is kullan.
+6. ip-api.com Opera IP'lerinde de `proxy=true, hosting=true` bayrağı veriyor —
+   ama YouTube innertube YİNE DE geçiyor: **bayrak ≠ otomatik engel**.
+
+### Sonuç hiyerarşisi (bedava çözümler, sandbox'ta kanıtlanmış)
+
+1. **Opera VPN (opera_vpn.py)** — anında, üyeliksiz, kurulusuz; YouTube dahil (EU/AM)
+2. Bedava proxy listeleri — isabet ~1/1400, kota dar
+3. VPN Gate — liste+config OK; bağlantı root/TUN ister (sandbox'ta imkânsız)

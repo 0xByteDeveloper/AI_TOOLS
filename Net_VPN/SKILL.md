@@ -8,9 +8,10 @@ kodlanmaz; bu skill uygulanır.
 |---|---|
 | IP teşhisi | `ip_check.py` (tek dosya) |
 | Proxy testi | `proxy_test.py` (tek dosya) |
-| Bedava VPN sunucuları | `vpngate.py` (tek dosya) — VPN Gate API: list / get-config / connect |
-| Bağımlılık | **Yok** (socks proxy için curl; bağlanmak için openvpn) |
-| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/proxy_test.py · .../Net_VPN/vpngate.py |
+| **Bedava VPN (kurulum gerekmez!)** | `opera_vpn.py` — Opera VPN (SurfEasy) ağı: üyeliksiz, rootsuz, TUN'suz HTTPS-proxy |
+| Bedava VPN sunucuları (gerçek VPN) | `vpngate.py` (tek dosya) — VPN Gate API: list / get-config / connect |
+| Bağımlılık | **Yok** (`opera_vpn.py` ve `ip_check.py` için: `pip install requests`; vpngate connect için openvpn+root) |
+| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/opera_vpn.py · .../Net_VPN/proxy_test.py · .../Net_VPN/vpngate.py |
 | Depo | https://github.com/0xByteDeveloper/AI_TOOLS/tree/main/Net_VPN |
 | Rehber | [`VPN_GUIDE.md`](VPN_GUIDE.md) — bedava VPN'ler, WARP/wgcf kurulumu, gerçekçi değerlendirme |
 
@@ -19,9 +20,11 @@ kodlanmaz; bu skill uygulanır.
 ```bash
 B=https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN
 curl -fsSL -o ip_check.py   $B/ip_check.py
+curl -fsSL -o opera_vpn.py  $B/opera_vpn.py
 curl -fsSL -o proxy_test.py $B/proxy_test.py
 curl -fsSL -o vpngate.py     $B/vpngate.py
-python3 ip_check.py
+pip install requests && python3 opera_vpn.py register
+python3 opera_vpn.py check --all-regions
 ```
 
 ## 2) Görev sözlüğü: kullanıcı cümlesi -> komut
@@ -78,7 +81,47 @@ python3 vpngate.py connect vpn.ovpn               # root + /dev/net/tun gerekir
   44 JP, 21 KR, ...) → bu "bootstrap" desenini unutma.
 - `get-config` 10 KB'lık gerçek .ovpn üretti (`proto tcp`, `remote 219.100.37.1 443`).
 - Sandbox/konteynerde `connect` 3 net nedenle reddeder: root yok, /dev/net/tun
-  yok, openvpn binary yok. Bu ortamlarda IP değişimi = proxy (yukarıda).
+  yok, openvpn binary yok. Bu ortamlarda IP değişimi = **opera_vpn.py** (aşağıda)
+  veya proxy.
+
+### "bedava VPN'e bağlan" (opera_vpn.py — Opera/SurfEasy ağı, DAHA İYİSİ)
+
+Opera tarayıcısının "VPN"i aslında **kimlik doğrulamalı HTTPS CONNECT proxy ağı**
+dır; TUN/root gerekmez, sandbox'ta bile çalışır. Üyelik yok: araç anonim
+e-posta ile cihaz kaydı yapar (`register`), opera_creds.json'a kaydeder.
+
+```bash
+python3 opera_vpn.py register              # anonim kayıt (1 kez, ~1 sn)
+python3 opera_vpn.py geos                  # bölgeler: EU / AM / AS
+python3 opera_vpn.py discover EU           # bölge sunucuları (77.111.24x.x)
+python3 opera_vpn.py check --all-regions   # VPNsiz vs 3 bölge IP karşılaştırması
+python3 opera_vpn.py curl https://ipinfo.io/json EU   # tek istek tünelden
+python3 opera_vpn.py serve 18080 EU         # LOKAL PROXY: her araca takılır!
+```
+
+**`serve` = herhangi bir aracı Opera VPN'e bağlamanın yolu:**
+
+```bash
+python3 opera_vpn.py serve 18080 EU &      # arka planda
+# artık tüm --proxy destekleyen araçlarda:
+python3 youtube_transcript.py VIDEO_ID --proxy http://127.0.0.1:18080
+curl -x http://127.0.0.1:18080 https://ipinfo.io/json
+yt-dlp --proxy http://127.0.0.1:18080 URL
+```
+
+**Canlı doğrulanmış davranış (2026-12-01, Alibaba HK datacenter IP'den):**
+- Kayıt API'si (api2.sec-tunnel.com) datacenter IP'yi ENGELLEMEDİ (ilk denemede OK).
+- 3 bölge: EU=Amsterdam (NL/SE çıkış havuzu), AM=ABD, AS=Singapur — hepsi
+  AS205016 HERN Labs AB (Opera'nın ASN'i). IP her 3 bölgede de değişti.
+- **YouTube (en sert engel): VPNsiz=LOGIN_REQUIRED tam blok iken; Opera EU ve
+  AM üzerinden 65 dil altyazı + TR çeviri TAM ÇEKİLDİ** (transcript dosyası
+  kanıtlarında). AS (Singapur) YouTube'da bağlantı seviyesinde reset yiyor —
+  YouTube işi EU/AM bölgesiyle yap.
+- ip-api işaretleri: Opera IP'lerinde de proxy=true, hosting=true →
+  "temiz IP" DEĞİL ama YouTube innertube'i YİNE DE geçiyor (ip-api bayrağı
+  her şey değildir).
+- Sorun giderme: 401 → creds yok/eski → `register` yeniden; TLS hatası →
+  `--insecure` deneyebilirsin; AS YouTube resetliyorsa EU/AM kullan.
 
 ## 3) Bot engeli genel aksiyon planı (çok sık gerekir)
 
@@ -86,9 +129,10 @@ python3 vpngate.py connect vpn.ovpn               # root + /dev/net/tun gerekir
 1. python3 stealth_get.py --check        (Net_Stealth) → hangi katman ele veriyor?
 2. IP datacenter ise:
    a) Kullanıcı proxy veriyorsa → tüm araçlarda --proxy kullan
-   b) Kullanıcı WARP/wireproxy kuruluysa → --proxy socks5://127.0.0.1:1080
+   b) Hiçbir şey yoksa → python3 opera_vpn.py serve 18080 EU (bedava, anında)
+      ve tüm araçlarda --proxy http://127.0.0.1:18080
+   c) Kullanıcı WARP/wireproxy kuruluysa → --proxy socks5://127.0.0.1:1080
       (kurulum: VPN_GUIDE.md — wgcf + wireproxy, bedava)
-   c) Hiçbiri yoksa → kullanıcıya VPN_GUIDE.md'den kurulum önerebilirsin
 3. IP temiz ama 403 alınıyorsa → Net_Stealth (başlık/TLS katmanı)
 ```
 
@@ -102,12 +146,12 @@ python3 vpngate.py connect vpn.ovpn               # root + /dev/net/tun gerekir
   testten geliyordu (eski innertube clientVersion → her yerde HTTP 400);
   testler her zaman GÜNCEL istemci parametreleriyle yapılmalı.
 - Bedava proxy ile YouTube MÜMKÜN ama isabet oranı çok düşük (~1/1400) ve
-  kota hızlı dolar (timedtext 429). Ciddi kullanım için: WARP (wgcf) veya
-  residential proxy.
+  kota hızlı dolar (timedtext 429). **Daha iyisi: opera_vpn.py serve EU**
+  (canlı doğrulandı: YouTube altyazıları tam geçiyor, kurulum yok).
 - **Hola VPN KULLANMA:** P2P modeli — cihazınızın IP'si başkalarına çıkış
   olarak satılır; güvenlik riski (botnet davaları). VPN_GUIDE.md'ye bakın.
-- **Opera VPN betiklenemez:** tarayıcı içi proxy'dir; betiklere SOCKS5
-  vermez. Alternatif: WARP + wireproxy.
+- **Opera VPN betiklenemez** ~~~ÇÜRÜTÜLDÜ~~~ → `opera_vpn.py` tam çalışıyor:
+  üyeliksiz, rootsuz, sandbox'ta bile; YouTube dahil (bkz. yukarıda).
 - Bedava proxy'ler saat içinde ölür; kullanmadan önce daima
   `proxy_test.py` ile test et.
 
@@ -116,6 +160,7 @@ python3 vpngate.py connect vpn.ovpn               # root + /dev/net/tun gerekir
 `ip_check.py`: 0 başarı, 1 IP bilgisi alınamadı.
 `proxy_test.py`: 0 test bitti (çalışan 0 olsa bile), 2 proxy verilmedi.
 `vpngate.py`: 0 başarı, 1 ağ/veri hatası, 2 geçersiz argüman, 3 ortam/bağımlılık eksik.
+`opera_vpn.py`: 0 başarı (check: tüm bölgelerde IP değişti), 1 hata, 2 kullanım hatası.
 
 ## 6) Ajan davranış kuralları
 

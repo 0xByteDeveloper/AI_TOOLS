@@ -1,27 +1,39 @@
 # Net_VPN
 
-IP/ASN teşhisi ve proxy testi — "bot sanılıyoruz çünkü IP datacenter"probleminin iki adımı.
+IP/ASN teşhisi, proxy testi ve **bedava VPN bağlantısı** — "bot sanılıyoruz çünkü IP datacenter" probleminin çözüm merkezi.
 
 ## Dosyalar
 
 | Dosya | Ne yapar |
 |---|---|
+| **`opera_vpn.py`** | **Opera VPN (SurfEasy) istemcisi — üyeliksiz, rootsuz, TUN'suz bedava VPN!** `register` → `check` → `serve` (lokal proxy: her araca takılır) |
 | `ip_check.py` | IP / ASN / kuruluş / datacenter-proxy-mobil sınıflandırması (ip-api.com + ipwho.is yedeği) |
 | `proxy_test.py` | Proxy listelerini paralel test eder: erişim + çıkış IP + ülke + DC işareti + gecikme |
+| `vpngate.py` | VPN Gate: bedava .ovpn sunucu listesi + config üretici (bağlantı root/TUN ister) |
 | `VPN_GUIDE.md` | Bedava VPN/proxy dünyasının dürüst rehberi: WARP+wgcf, wireproxy, ProtonVPN, Hola uyarısı |
 | `SKILL.md` | AI ajan talimatı |
 
 ## Hızlı kullanım
 
 ```bash
+# 1) BEDAVA VPN (Opera ağı) — kurulum yok, hesap yok:
+pip install requests
+python3 opera_vpn.py register              # anonim kayıt (~1 sn)
+python3 opera_vpn.py check --all-regions   # VPNsiz vs EU/AM/AS karşılaştırması
+python3 opera_vpn.py serve 18080 EU &      # LOKAL PROXY aç
+curl -x http://127.0.0.1:18080 https://ipinfo.io/json   # artık her araçta
+
+# 2) Teşhis:
 python3 ip_check.py                          # nerden çıkıyoruz? DC mi?
 python3 ip_check.py --proxy socks5://127.0.0.1:1080   # proxy arkasından görünüm
-python3 ip_check.py --json                   # yapılandırılmış
 
-python3 proxy_test.py --file proxies.txt --top 10     # listede çalışanlar
-python3 proxy_test.py http://1.2.3.4:8080 socks5://5.6.7.8:1080
-python3 proxy_test.py --download p.txt --file p.txt   # bedava listeleri indir + test
-python3 proxy_test.py --list                # bilinen liste kaynakları
+# 3) Proxy listeleri:
+python3 proxy_test.py --file proxies.txt --top 10
+python3 proxy_test.py --download p.txt --file p.txt
+
+# 4) Gerçek VPN (root + TUN gerekir):
+python3 vpngate.py list --top 10
+python3 vpngate.py get-config --index 1 --out vpn.ovpn
 ```
 
 ## Örnek çıktı
@@ -41,8 +53,25 @@ SONUÇ: DATACENTER (risk: yüksek)
   1     83  http://127.0.0.1:8790     47.57.232.232   Hong  DC
 ```
 
+```
+=============== WHAT IS MY IP — KARŞILAŞTIRMA ===============
+servis          VPNsiz (gerçek IP)                Opera EU ...
+ipinfo.io       47.57.242.119 (HK)                77.111.247.32 (NL)
+ip-api.com      47.57.232.232 (HK)                77.111.247.32 (SE)
+ipwho.is        8.212.10.159 (HK)                 2001:67c:2660:... (SE)
+SONUÇ         : TÜM BÖLGELERDE IP DEĞİŞTİ ✔
+```
+
 ## Testler
 
+- `opera_vpn.py` canlı (2026-12-01, Alibaba HK DC IP): anonim kayıt ilk
+  denemede OK; 3 bölge (EU/AM/AS) keşfedildi; **YouTube VPNsizken tam
+  LOGIN_REQUIRED bloklu iken Opera EU (Amsterdam) ve AM (ABD) üzerinden TR
+  çevirili transcript TAM ÇEKİLDİ** (2636 kelime; kanıt:
+  `../download/youtube_transcript_OPERA_VPN_EU_TR.txt`). AS (Singapur)
+  YouTube'da bağlantı resetliyor — YouTube işi EU/AM ile yapın.
+  Protokol notu: iç TLS Python'da çift-SSLSocket sarımı güvenilmez →
+  MemoryBIO (wrap_bio) ile elle sıkışma yapılır (`_tls_handshake_bio`).
 - `ip_check.py` canlı: Alibaba DC IP doğru teşhis; `--proxy` yolu canlı;
   socks hatası düzgün hata mesajı.
 - `proxy_test.py`: canlı mini-proxy ile başarı yolu (1/1, çıkış IP + DC
