@@ -1,0 +1,140 @@
+---
+ad: YouTube_Video
+aciklama: >-
+  YouTube künye (başlık, açıklama, kanal, tarih, beğeni, görüntülenme, TOPLAM
+  YORUM SAYISI, kapak) + yorum çekme ("En Popüler"/"Son Yorumlar", sayfalama,
+  yanıtlar, CHECKPOINT + KESİNTİSİZ DEVAM — delta + siçrama, 100K+ kanıtlı) + video/ses indirme (2026 n-challenge + GVS PO Token reçetesi).
+  Tek dosya, sıfır bağımlılık (indirme yt-dlp/node varsa onları kullanır).
+sürüm: 2.0.0
+---
+
+# SKILL — YouTube_Video (ajan talimatı)
+
+## Ne zaman kullan
+
+- Kullanıcı bir YouTube videosunun **künyesini** (başlık, açıklama, kanal, tarih,
+  beğeni, görüntülenme, yorum sayısı, kapak fotoğrafı) istiyorsa → `youtube_data.py`
+- **Yorumları** istiyorsa (hangi sıralama, kaç tane) → `youtube_comments.py`
+- **Video/ses dosyası** indirmek istiyorsa → `youtube_download.py`
+
+## Kurulum (sıfır bağımlılık; indirme için ekler)
+
+```bash
+# künye + yorumlar: sadece python3 (curl sistemde var yeter)
+python3 youtube_data.py jNQXAC9IVRw
+
+# indirme ekleri (yalnız youtube_download.py için):
+pip install yt-dlp                                   # n-challenge için
+# node da gerekli (EJS çözücü): apt/https ile kur
+# HD + ses-only için (bir kez): bgutil PO token sunucusu
+git clone --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider
+cd bgutil-ytdlp-pot-provider/server && npm ci && npx tsc
+node build/main.js &        # localhost:4416
+```
+
+## Komut desenleri
+
+### 1) Künye (+ kapak, + tam sayılar)
+
+```bash
+python3 youtube_data.py <URL|ID>                       # okunur tablo
+python3 youtube_data.py <ID> --json                    # yapılandırılmış (açıklama tam)
+python3 youtube_data.py <ID> --save-thumb kapak.jpg    # maxres→sd→hq zinciri
+python3 youtube_data.py <ID> --lang tr                  # Türkçe tarih/sayı biçimi
+```
+
+- Beğeni/görüntülenme piped kaynağından TAM SAYI gelir; piped ölmüşse `next`
+  kaynağı kısaltmalı verir ("20M") — çıktıda kaynak etiketiyle ayrıştırılır.
+- TOPLAM YORUM SAYISI YouTube arayüzündeki gibi kısaltmalıdır ("10M");
+  kesin sayı gerekiyorsa yorumları uçuna kadar çek ya da Data API anahtarı iste.
+
+### 2) Yorumlar (v2.0.0 — checkpoint + resume)
+
+```bash
+python3 youtube_comments.py <ID> --sort top    --max 1000 --out p.json  # En Popüler
+python3 youtube_comments.py <ID> --sort newest --max 1000 --out n.json  # Son Yorumlar
+python3 youtube_comments.py <ID> --max 500 --delay 0.25 --stats          # 250ms ritim
+python3 youtube_comments.py <ID> --replies 10 --max 50                   # yanıtlar dahil
+python3 youtube_comments.py <ID> --format csv --out y.csv               # csv|json|jsonl|txt
+
+# ÇOK BÜYÜK ÇEKİMLER (çekiliş/analiz, 100K+ KANITLANMIŞ) — checkpoint'li:
+python3 youtube_comments.py <ID> --sort newest --max 100000 \
+    --checkpoint cekim.jsonl --stats
+# yarım kaldıysa / arada yeni yorumlar geldiyse: AYNI komut + --resume
+python3 youtube_comments.py <ID> --sort newest --max 100000 \
+    --checkpoint cekim.jsonl --resume --stats
+```
+
+- İstek başına **20 yorum**; `--max` kadar sayfalar. `--stats` ile hız/throttle raporu.
+- **SAYI/SAAT LİMİTİ YOK** (ölçüm: tek IP ≈5.400 istek / 103.000 yorum / 0 hata;
+  100.004 benzersiz yorum ~35 dk). Çekiliş videoları için rahat çek.
+- `--sort top` ~1220 yorumda token'ı kendiliğinden keser (61 sayfa × 20,
+  "popüler penceresi"); `--sort newest` SİNİRSIZ — derin arşiv için newest.
+- **--resume algoritması**: (1) taze p1'den yürüyüp son checkpoint'ten sonra
+  gelen YENİ yorumları topla (delta), (2) kayıtlı derin token ile bilinen
+  bölgeyi tek istekte atla (token'lar idempotent konum imlecidir — 31 dk sonra
+  bile aynı sayfa), (3) kaldığın yerden sürdür. Ölü token sessizce 0 yorum
+  döner → otomatik fallback. Her yerde ID-dedup → kopya/boşluk imkânsız.
+- Checkpoint dosyaları: `cekim.jsonl` (yorumlar, satır satır) + `cekim.jsonl.state`
+  (imleç: son token, sınır ID'si, sayaçlar — atomik yazılır).
+- Yorum alanları: `id, text, author, author_channel_id, published (göreli),
+  likes, replies (sayı), verified, is_creator, replies_data (--replies ile metinleri)`.
+- `next` uç noktası datacenter IP'de bile açıktır: yorumlar için proxy ŞART DEĞİL.
+
+### 3) İndirme
+
+```bash
+python3 youtube_download.py <ID> --list-formats
+python3 youtube_download.py <ID> --quality 360  --proxy http://127.0.0.1:18080
+python3 youtube_download.py <ID> --quality 1080 --proxy http://127.0.0.1:18080  # token dansı otomatik
+python3 youtube_download.py <ID> --audio-only --mp3 --proxy http://127.0.0.1:18080
+```
+
+- **Proxy kuralı**: datacenter IP'de `player` engelli → Opera VPN EU/AM
+  (`Net_VPN/opera_vpn.py serve 18080 EU`) veya WARP/temiz IP kullan.
+- Kalite kuralı: `--quality 240|360` token GEREKMEZ (tek dosya, itag 18);
+  `720|1080|best` + `--audio-only` için bgutil sunucusu (--pot-server) çalışır
+  olmalı, araç token'ı kendisi üretip yt-dlp'ye enikler.
+- WARP çıkışı `player`'ı çoğunlukla reddeder; Opera EU/AM geçti (canlı kanıt).
+
+## Hata teşhisi (exit kodları)
+
+| Kod | Anlamı | Yapılacak |
+|---|---|---|
+| 6 | player bot engeli | `--proxy` ver (Opera EU önerilir); `youtube_comments.py`/`youtube_data.py` zaten proxy'siz çalışır |
+| 4 | veri yok (yorumlar kapalı / kalite yok) | `--list-formats` ile bak; yorumlar için videoya açılmış mı kontrol et |
+| 5 | ağ/indirme | `--verbose`; timedtext 429 ise IP tükenmiştir → proxy değiştir |
+| 3 | video özel/silinmiş | başka kaynak yok, kullanıcıya bildir |
+
+## Bilinmesi gereken 2026 gerçeği
+
+Google üç koruma katmanı kullandı: (1) `player`'ı datacenter IP'lerine kapatır,
+(2) akış URL'lerinde **n-challenge** imzası ister (yt-dlp + node EJS çözer),
+(3) HD/ses akışları için **GVS PO Token** ister (bgutil sunucusu üretir).
+`next` (künye+yorumlar) ve `i.ytimg.com` (kapak) açık kaldı — araçların
+sıralaması bu gerçeğe göre tasarlandı. Ayrıntılı canlı kanıt: TEST_RESULTS.md bölüm 9.
+
+### Yanıtlar (--replies) — mimari notlar
+
+- Yanıtlar ana saygılamaya girmez: her üst yorumun yanıtları kendi zincirinde
+  (ilk sayfa 10, sonra 20 yanıt/istek; token `button.buttonRenderer.command` içinde).
+- `--replies N` + `--checkpoint`: yanıtlar `parent` alanıyla ayrı JSONL satırları;
+  `--resume` onları geri takar (istek atmadan). Yarım kalanlar: `--replies-sweep`.
+- Silinme dayanıklılığı: ID-tabanlı algoritma; ölü/sabote token testinde 0 kayıp
+  ("siçrama: ESKİMİŞ" → otomatik doğal yürüyüş devamı).
+
+## Arama sonuçları — youtube_search.py v1.0.0
+
+- Anahtar/giriş gereksiz, `next` gibi her IP'de açık: `/youtubei/v1/search`.
+- Çekim: `python3 youtube_search.py "sorgu" [--type video] [--sort views]
+  [--date year] [--features 4k,hd] [--max N] [--format csv] [--out f]`
+- Filtreler = tarayıcı Filtreler menüsü (protobuf params, saf Python üretir).
+- **Derinlik tavanı (canlı):** sorgu ne olursa olsun ~34-40 sayfa /
+  ~370-620 tekil sonuçta continuation token kendiliğinden ölür; "10M sonuç"
+  gösterimi aldatıcıdır. Daha fazlası için filtre kombinasyonları
+  (type/date/duration/sort her biri ayrı ~500-600'lük pencere açar)
+  veya sorgu varyasyonları (sen/çeviriler, yazım çeşitleri) kullan.
+- Çıktı alanları: kind/id/title/author/channel_id/views(+sayı)/published/
+  length(+sn)/live/badges/snippet/url (+kanalda subscribers+handle,
+  playlist/kursta video_count). json|jsonl|csv|txt.
+- Hız ~20-34 sonuç/sn; 429 hiçbir ölçümde görülmedi.

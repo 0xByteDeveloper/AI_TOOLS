@@ -449,3 +449,360 @@ Not: wgcf v2, API'yi Android TLS parmak iziyle (uTLS/Conscrypt, TLS 1.2)
 - **ProtonVPN/Windscribe bedava katmanları**: hesap + root/TUN (kendi
   makine); sunucu sahibi için gluetun (qdm12/gluetun) standart çözüm.
 - Ayrıntılı tablo: `Net_VPN/VPN_GUIDE.md` bölüm 3.
+
+---
+
+## 9) YOUTUBE_VIDEO (2026-12-01, beşinci tur) — künye + YORUMLAR + video indirme; canlı kanıtlarla
+
+**Yeni modül: `YouTube_Video/`** — üç araç: `youtube_data.py` (künye+kapak),
+`youtube_comments.py` (yorumlar, sıralama+limit), `youtube_download.py`
+(video/ses). Test IP'si aynı: Alibaba HK datacenter + WARP (AS13335) + Opera EU
+(SurfEasy 77.111.247.80).
+
+### 9.1 KRİTİK KEŞİF — hangi YouTube uç noktası açık, hangisi kapalı?
+
+| Uç nokta | Datacenter IP (direkt) | WARP çıkışı | Opera EU |
+|---|---|---|---|
+| `player` (akış+künye) | ✗ LOGIN_REQUIRED | ✗ LOGIN_REQUIRED (itibar dalgalı: bazen format verir) | ✓ (istemciden bağımsız bazen ANDROID_VR bazen IOS geçer) |
+| `watch` sayfası | ✗ | ✗ | ✓ |
+| **`next`** (künye+yorumlar+beğeni) | **✓ AÇIK (proxy'siz!)** | ✓ | ✓ |
+| `i.ytimg.com` (kapak CDN) | **✓ AÇIK** | ✓ | ✓ |
+| `oembed` | **✓ AÇIK** | ✓ | ✓ |
+| `timedtext` (transkript) | ✗/429 | ~ | ~ (kota hızlı doluyor) |
+| googlevideo akışı | — (URL alınamıyor) | **✗ 403 (n-challenge çözülmeden)** | ✓* |
+
+\* yalnız n-challenge çözülmüşse (EJS) ve HD/ses için GVS PO Token ile.
+
+**Sonuç:** künye + TOPLAM yorum sayısı + yorumların TÜMÜ `next` uç noktasından
+DATACENTER IP'DEN PROXY'SİZ çekilebildi. Proxy şartı yalnız indirme (player)
+için geçerli.
+
+### 9.2 youtube_data.py — künye (canlı çıktı, jNQXAC9IVRw "Me at the zoo")
+
+```
+Başlık       : Me at the zoo
+Kanal        : jawed  (6.75M subscribers)  [UC4QobU6STFB0P71PMvOGN5A]
+Tarih        : Apr 23, 2005  (21 years ago)
+Görüntülenme : 449.893.141          <- piped, TAM SAYI
+Beğeni       : 20.159.563           <- piped, TAM SAYI
+Dislike      : 453.033 (piped tahmini)
+TOPLAM YORUM : ~10.000.000 (10M)    <- YouTube arayüz değeri (kısaltmalı)
+Kapak        : hqdefault.jpg 15.921 bayt (maxres/sd yok → hq'ya düştü)
+```
+
+- Kaynak zinciri: innertube `WEB next` (proxy'siz çalışır) → piped `/streams`
+  (kesin sayılar; çalışan instance: `api.piped.private.coffee`) → oembed (yedek).
+  Kapak `i.ytimg.com`'dan proxy'siz maxres→sd→hq→mq zinciriyle.
+- `youtube-transcript-api` paketi DC IP'de `RequestBlocked` (geçen turdaki
+  bulgu aynen sürüyor) — künye aracı bunu yaşamaz, `next` kullanır.
+
+### 9.3 youtube_comments.py — sıralama + SAYFALAMA LİMİTLERİ (kullanıcının soruları)
+
+**Soru: "1 IP ile kaç yorum? zaman limiti var mı? part+Nms bekle+part deseni
+sınırsız mı?"**
+
+| Ölçüm (canlı) | Sonuç |
+|---|---|
+| İstek başına yorum | **20** (sabit, her istekte) |
+| Direkt DC IP, 15 sayfa art arda | 300 yorum / 7.0 sn istek süresi, **0 hata** |
+| Direkt DC IP, 1000 yorum `--sort top` | 51 istek / 30.3 sn / **33.0 yorum/sn**, **0 hata, 0 throttle** |
+| Direkt DC IP, 1000 yorum `--sort newest` | 51 istek / 23.6 sn / **42.4 yorum/sn**, **0 hata, 0 throttle** |
+| 250ms bekleme deseni (`--delay 0.25`) | 500 yorum / 26 istek / 18.7 sn, **0 hata** — desen çalışır AMA GEREKMEZ (0 gecikme de 0 hata) |
+| Sert IP/saat limiti | **GÖZLENMEDİ** — aynı gün tek IP'den toplam ~150+ `next` isteği / 3400+ yorum / 0 adet 429 |
+| ASIL SINIR: sıralama penceresi | `--sort top` TED videosunda (13K yorum) **1219'da kendiliğinden bitti** (YouTube "popüler yorumlar penceresi"); `--sort newest` **2000/2000 eksiksiz** |
+
+**Cevap özeti:** part1+250ms bekle+part2 deseni fiilen sınırsız çalışıyor; saatlik
+/IP limiti bu ölçekte yok (101 istek üst üste 0 hata). Gerçek duvar, istek sayısı
+değil, **"En Popüler" sıralamasının ~1200 civarındaki pencere sınırı** — derin
+arşiv için "Son Yorumlar" (`newest`) kullan.
+
+**İki sıralamanın gerçekten farklı olduğu kanıtı (jNQXAC9IVRw):**
+
+```
+TOP ilk 5    : 4.8M, 423K, 116K, 49, 215K beğenili yorumlar (ort. ilk-20 yaşı 1070 gün)
+NEWEST ilk 5 : 3, 5, 6, 7 DAKİKA önce yazılmış yorumlar   (ort. ilk-20 yaşı 109 gün)
+kesişim 756 / yalnız-top 244 / yalnız-newest 244  → iki akış gerçekten farklı
+```
+
+- Yorum başına alanlar: metin, yazar, kanal ID, göreli tarih, beğeni ("4.8M"),
+  yanıt sayısı, doğrulanmış/kanal sahibi bayrakları, commentId.
+- `--replies N`: her yorumun N yanıtını da çeker (yanıtlar `commentViewModel`
+  olarak gelir — sarmasız; v1.0'daki bu bug canlı testte bulundu, düzeltildi).
+- `--lang tr`: "6 yıl önce", "4,8 Mn beğeni", "985 yanıt" — Türkçe arayüz çalışıyor.
+
+### 9.4 youtube_download.py — video indirme (2026'nın ÜÇ katmanı ve reçetesi)
+
+Canlı test zinciri (her adım kanıtlı):
+
+1. **innertube player zinciri** (ANDROID_VR→TVHTML5→IOS→ANDROID→WEB→MWEB):
+   DC IP + WARP: LOGIN_REQUIRED. Opera EU: bazen ANDROID_VR, bazen IOS geçer
+   (itibar dalgalı) → akış URL'leri gelir ama **n-challenge'siz indirme 403**.
+2. **yt-dlp 2026.11.23** `player_client=android_vr`: format 18 (240p, sesli)
+   listelendi; indirme **403** — 2026'da akış URL'leri imzalı (n-challenge).
+   **Çözüm: `--js-runtimes node --remote-components ejs:github`** (yt-dlp'nin
+   EJS çözücüsü GitHub'dan iner, node'da çalışır) → **240p MP4 İNDİ: 614 KB,
+   h264+aac 18.9 sn, ffprobe doğrulaması ✓**.
+3. **HD + ses-only**: 2026 bunlara da **GVS PO Token** istiyor. Çözüm:
+   `bgutil-ytdlp-pot-provider` sunucusu (git clone + `npm ci` + `npx tsc` +
+   `node build/main.js` → localhost:4416). Token **visitorData'ya bağlı**
+   üretilmeli (`POST /get_pot {"content_binding": visitorData, "proxy": ...}` —
+   proxy alanı ZORUNLU: token'ı kullanacak tünelin IP'sinden üretilmeli!).
+   Sonuç: **720p+ video+ses ayrı akışlardan inip ffmpeg ile birleştirildi**
+   (474 KB webm, av1+opus, ffprobe ✓) ve **ses-only** (opus, 19.0 sn, 246 KB) ✓.
+   NOT: mweb istemcisi SABR-only deneyinde (URL'siz format), tv istemcisi
+   "page needs to be reloaded" — istemci sıralaması: android_vr + token.
+4. **Piped `/streams` video URL'leri**: `proxy.piped.private.coffee/videoplayback`
+   **403** döndürüyor (instance googlevideo'a PoToken'siz gidemiyor; görsel
+   proxy'si `/vi/` ÇALIŞIYOR — kapak için güvenli). Piped indirme kaynağı
+   olarak güvenilmez, künye kaynağı olarak mükemmel.
+5. **Opera tünel hızı**: ~37 KB/s — 1 saatlik video için değil; WARP hızlı
+   ama player'ı reddediyor. Kalıcı çözüm: temiz IP + yt-dlp reçetesi.
+
+Araç bu dansın tamamını yapar: innertube → yt-dlp(+EJS) → (+bgutil token) → piped.
+
+### 9.5 Transkript ALTERNATİFLERİ (istek üzerine tarandı — 6 yol)
+
+| # | Yol | Sonuç (canlı) | Not |
+|---|---|---|---|
+| 1 | `youtube_transcript.py` v1.1.0 (ana araç, watch→innertube→invidious→piped) | ✓ ÇALIŞIYOR (regresyon OK: Opera EU ile "Me at the zoo" tam metin) | mevcut referans |
+| 2 | **youtube-transcript-api paketi** + `HTTPS_PROXY=http://127.0.0.1:18080` | **✓ ÇALIŞTI** (6 parça: "All right, so here we are, in front of the elephants") | DC IP'de `RequestBlocked`; proxy env'yi dinliyor |
+| 3 | **Piped `/streams` → `subtitles[].url`** (proxy CDN'li timedtext XML) | **✓ ÇALIŞTI** (200, 1204 bayt tt XML; zoo: en+de) | dil listesi instance'a/videoya göre değişiyor (TED: 0 dil geldi) |
+| 4 | innertube **`get_transcript`** (WEB next paneli `params`'ı) | ⚠️ OYNAK | çoğunlukla `400 Precondition check failed`; bir kez 311 KB gerçek yanıt geldi (oturum bağlılığı şüpheli) — dene, tutmazsa vazgeç |
+| 5 | **yt-dlp** `--write-auto-subs --js-runtimes node --remote-components ejs:github` | ⚠️ mekanizma ✓, içerimi ✗ | parça listesi geldi; timedtext çekimi **429** (IP kotası doldu — bu test gününde yüzlerce istek attık; temiz IP'de çalışır) |
+| 6 | Invidious `/api/v1/captions` | ✓ (ana aracın 3. backend'i; WARP üzerinden yine çalıştı) | `/api/v1/videos` ise tüm instance'larda kapalı/ölü |
+
+### 9.6 Bu turda bulunan ve düzeltilen bug'lar (ajan eğitimi)
+
+1. **Sayfa 2+ yanıtları `appendContinuationItemsAction`** (Command değil Action!)
+   anahtarını kullanıyor — yanlış anahtar arayınca sayfa 2 boş görünüyordu.
+2. **Yanıt yorumları `commentViewModel` olarak SARMASIZ** gelir (üst seviye
+   `commentThreadRenderer` ile karıştırılmamalı).
+3. **Beğeni sayısı yeni API'de `segmentedLikeDislikeButtonViewModel`**
+   içindedir: `...toggleButtonViewModel.defaultButtonViewModel.buttonViewModel.title`
+   = "20M" (eski "like this video along with N people" kalıbı WEB'de yok).
+4. **TOPLAM yorum sayısı** video seviyesi `next` yanıtının
+   `engagementPanels[].header.contextualInfo`'sundadır ("10M"); sayfalama
+   yanıtlarındaki `commentsHeaderRenderer` BOŞ gelir.
+5. **GVS PO Token `proxy` alanıyla üretilmelidir**: bgutil `/get_pot`'ya
+   `{"proxy": <indirmenin yapılacağı tünel>}` geçilmezse token IP uyuşmazlığı
+   yüzünden 403 verir.
+6. **Opera/WARP tünelleri boşta bayatlayınca sessizce ölüyor** (HTTP 000):
+   her uzun test öncesi proba at, gerekirse yeniden başlat (`warp_restart.sh`).
+7. **yt-dlp mweb SABR-only + tv "page needs to be reloaded"**: 2026 istemci
+   tablosu hızla değişiyor; kazanan kombinasyon: `mweb,android_vr` + EJS
+   (240p/360p için), HD/ses için `android_vr` + manuel `po_token`.
+8. **Piped görsel proxy'si (`/vi/`) çalışırken video proxy'si (`/videoplayback`)
+   403 verir** — kapak için piped güvenli, akış için değil.
+
+### 9.7 YORUM ÇEKİM DERİN ANALİZ (altıncı tur — kullanıcının 3 kesin sorusu)
+
+**Tarih:** 2026-12-01 · **Araç:** `youtube_comments.py` **v2.0.0** (bu turda yazıldı:
+checkpoint + resume + delta + sıçrama) · **Test IP:** aynı Alibaba DC IP'si
+(dünkü "150 istek" testiyle AYNI IP — karşılaştırma için kritik)
+
+---
+
+**SORU 1: "1219 dediğin şey 1219 yorum mu, 1219 part mı?"**
+
+**CEVAP: 1219 YORUM (= 61 part × 20).** Kanıt (TED `iG9CE55wbtY`, 13K yorum,
+`--sort top`, 120 sayfalık izole yürüyüş, sayfa sayfa "yeni yorum" sayımı):
+
+```
+sayfa   1..61 : her biri 20 öğe, 20 YENİ  → 61×20 = 1220 benzersiz
+sayfa  61 sonunda: YouTube "devam token"ı VERMEZ (kendiliğinden biter)
+tekrar sayfası: YOK (61. sayfa = doğal son)
+```
+
+Pencere sınırı dinamiktir: dün 1219, bugün 1220/1227 ölçüldü (beğeniler
+değiştikçe "popüler penceresi" hafifçe kayar). Mantık da imkânsızı eler:
+1219 part olsaydı 1219×20 = 24.380 yorum gerekirdi — videonun TOPLAMI 13K.
+
+---
+
+**SORU 2: "p1..p200'ü biliyorum, 218 yeni geldi; yenip1→eskip1 delta + eski
+p200'e sıçrama + devam. Bu doğru yol mu, yapabilir misin?"**
+
+**CEVAP: YOL DOĞRU — ve artık YAPILIYOR.** Önce token doğası ölçüldü:
+
+| Test | Sonuç |
+|---|---|
+| Aynı token iki kez çağrıldı | **BİREBİR AYNI sayfa** (ID dizisi aynı) → token = stateless konum imleci, sunucu oturumu DEĞİL |
+| 31 dk önce kaydedilen token (arada onlarca yeni yorum) yeniden çağrıldı | **YİNE birebir aynı sayfa** → token konum-çapası sabit, yeni yorumlar sayfayı kaydırmıyor; günler sonra bile aynı noktaya döner |
+| Bozuk/eskimiş token | **HTTP hatası YOK** — sessizce 0 yorum + token yok döner → v2 bunu yakalar, otomatik fallback |
+
+Simülasyon (zoo `jNQXAC9IVRw`, ground truth = newest p1..p15 düz yürüyüş):
+eski DB = pozisyon 21..200 + kayıtlı derin token; "sonra gelenler" = p1 (20
+yeni). Resume çalıştı: **delta 20 yeni + sıçrama + derin devam 100 → birleşim
+300/300 ground truth ile ÖRTÜŞTÜ (0 eksik, 0 fazla, 0 kopya).**
+
+v2.0.0 algoritması (gerçek çekimlerde 10 kez üst üste çalıştı):
+```
+1. DELTA : taze p1'den yürü → checkpoint'in en yeni ID'sine (boundary) değinceye
+           kadar SADECE yeni yorumları topla
+2. SIÇRAMA: kayıtlı derin token geçerliyse (idempotent!) bilinen bölgenin dibine
+           ATLA (bilinen 500 sayfayı tek istekte geç)  — ölçüm: "siçrama: OK"
+3. DERİN : kaldığın yerden hedefe (100K) kadar sürdür — ID dedup her yerde
+           token ölmüşse (sessiz boş sayfa): delta imleciyle otomatik devam
+```
+`top` sıralamasında yeni yorumlar ARAYA girer (en üste gelmez) → delta
+yalnız `newest` için geçerlidir; `top` için tam yeniden çekim + ID dedup yapılır
+(pencere ~1220 olduğu için zaten ucuz).
+
+---
+
+**SORU 3: "150 istek × 20 = 3000 mü, 3400+ mı? Sınıra gelince timeout mu olur?
+100 bin yorumu nasıl çekerim?"**
+
+**CEVAP: KALICI SAYI/SAAT LİMİTİ YOK — "sınır" dün testin durduğu yerdi.**
+Aynı IP'ten bugün tek gün (düne ek olarak):
+
+| Aşama | İstek | Yorum | Hata/429 | Süre |
+|---|---|---|---|---|
+| TED `top` pencere analizi (2 koşu) | 327 | ~2.400 | 0 / 0 | 37+18 sn |
+| Token/resume simülasyon testleri | ~50 | ~600 | 0 / 0 | — |
+| Zoo `newest` 10K (tek koşu) | 501 | 10.000 | 0 / 0 | 162 sn |
+| 9 × resume parçası (20K→100K) | 4.518 | 90.000 | 0 / 0 | ~19 dk |
+| **TOPLAM (bugün, tek IP)** | **≈ 5.400** | **≈ 103.000** | **0 / 0** | ~35 dk |
+
+- **100.004 benzersiz yorum** (39 MB checkpoint) tek IP, datacenter kategorisi,
+  0 bekleme (`--delay 0`) ile **0 hata / 0 throttle / 0 boş sayfa**.
+- Hız: ilk parça 62 yorum/sn → son parça 875 yorum/sn (YouTube yavaşlatmak
+  bir yana, ısınıp HIZLANDI — bakış açısı: throttle YOK, dizilim ısınması var).
+- "150 istek/3400 yorum" dünkü ÖLÇÜM sınırıydı, YouTube sınırı değil.
+- Teorik tavan yok; `next` uç noktası quota'sız (Data API 3'ün 10.000/gün
+  birim kotası BURADA GEÇERLİ DEĞİL — innertube iç API'dir).
+- **Risk hâlâ gerçek** (ölçülmedi çünkü tetiklenmedi): IP başına ANLIK İSTEK
+  HIZI çok aşıldığında (paralel/ani patlama) yumuşak kısıt (429/boş yanıt)
+  gelir. v2 karşılığı hazır: `--delay 0.25` yumuşatma, 429'da üstel geri
+  çekilme, boş sayfada 10 sn + aynı token tekrarı (idempotent olduğundan
+  güvenli), proxy ile IP rotasyonu (Net_VPN modülü), checkpoint sayesinde
+  yarıda kalan çekim saniyesiyle kaybetsiz devam.
+
+**100K reçetesi (kanıtlanmış):** `--sort newest --max 100000 --checkpoint
+cekim.jsonl` → tek seferde ~30 dk; tek Bash çağrısı kesiyorsa 10 binlik
+parçalarla `--resume` (yukarıdaki tablo aynen budur).
+
+---
+
+**Bu turda doğrulanan yeni bulgular (ajan eğitimi):**
+
+9. **Yorum continuation token'ları STATELESS konum imlecidir** (idempotent,
+   31+ dk sonra bile aynı sayfa) → checkpoint'e kaydedilip sonra oynatılabilir.
+10. **Ölü token sessiz ölüyor** (HTTP hatası değil, 0 yorum + token yok) →
+    resume mantığı "boş sayfa" durumunu token-ölümü sanmalı ve fallback'e geçmeli.
+11. **`--sort top` ~1220 yorumda token'ı KESER** (popülerlik penceresi):
+    derin arşiv için `newest` şart; `top` için tam yeniden çekim ucuz.
+12. **Süreklilik (v2 dosya düzeni):** `--checkpoint c.jsonl` yorumları satır
+    satır yazar; `c.jsonl.state` = atomik yazılan imleç (token/boundary/sayıç).
+    Yarım kalan son satır JSONL okunurken atlanır → çekim asla bozulmaz.
+
+### 9.8 YANIT (REPLY) MİMARİSİ + SİLİNME DAYANIKLILIĞI (yedinci tur — takip soruları)
+
+**Soru A: "eskip1'e giderken arada silinmiş yorumlar varsa?"**
+
+**CEVAP: Algoritma ID-tabanlı, konum-tabanlı değil → silinmelere karşı kendini
+onarır.** Kanıt senaryosu (gerçek silme yapamayacağımız için en ağır eşdeğerleri
+test edildi — state'e bilerek BOZUK derin token + sahte boundary_id yazıldı):
+1. 40 üst yorum + 14 yanıt checkpoint'e alındı, state sabote edildi
+   (derin token öldü + boundary "silindi").
+2. `--resume`: "siçrama: ESKİMİŞ (fallback: delta imleciyle devam)" — ölü
+   token sessizce yakalandı, delta fazı boundary YOKKEN bile "tamamen-bilinen
+   sayfa" kuralıyla doğru yerde durdu, derin faz doğal imleçle sürdü → 60 üst.
+3. Doğrulama: eski 40'tan KAYBOLAN = **0**; yanıtlar 14 → 18 (eski 14
+   checkpoint'ten geri takıldı, yeni 4 eklendi).
+
+Silinme mantığı: yeni yorumlar daima en üste gelir → delta yürüyüşü bilinen
+İLK sayfada durur (hangi yorumun silindiği önemsiz); silinen eski yorumlar
+DB'mizde yaşamaya DEVAM EDER (YouTube'dan silinmiş yorumun kopyası = arşiv
+avantajı); ölü token'ın etkisi = atlamak yerine doğal yürüyüş = yavaş ama
+asla kayıpsız.
+
+**Soru B: "yorumlara yapılan yorumlar p saygısına nasıl girer?"**
+
+**CEVAP: HİÇ GİRMEZ — yanıt zincirleri ana sayfalamadan BAĞIMSIZ.** Canlı ölçüm
+(SanDiegoZoo'un 4.8M beğenili sabit yorumu, "1K yanıt"):
+
+```
+ana zincir (p1..pN) : 20 ÜST yorum/istek — yanıtlar bu sayfalarda YOK
+yanıt zinciri s.1   : 10 yanıt
+yanıt zinciri s.2+  : 20 yanıt/istek ("Show more replies" buton token'ı)
+```
+
+- Yanıt sayfalarının devam token'ı **`continuationItemRenderer.button.buttonRenderer.command.continuationCommand.token`** içindedir (ana zincirin `continuationEndpoint` yolunda DEĞİL!) — bunu bilmeyen kod her başlıktan sadece ilk 10 yanıtı görür (v1'in gizli bug'ı böyleydi; v2.1.0'da düzeltildi).
+- YouTube ağacı 2 SEVİYEDİR: üst yorum → yanıt. "Yanıtın yanıtına" yazmak da AYNI zincire düz yanıt olarak düşer (3. seviye yoktur) → yanıt sayfalama hep tek liste.
+- TOPLAM yorum sayısı ("10M") yanıtları DAHİL eder.
+- Maliyet matematiği: `--replies N` = her yanetlı üst yorum için 1 istek (≤10 yanıt) + her 20 yanıt için +1 istek. Ölçüm: 40 üst yorum → 2 ana istek + 88 yanıt isteği = 1.690 yanıt.
+
+**v2.1.0 değişiklikleri:** `--replies` artık checkpoint/resume akışına tam
+bağlı (yanıtlar `parent` alanıyla JSONL'ye ayrı satır; resume'da geri takılır,
+yeniden istek ATMAZ); yarım kalmış yanıt çekimleri için `--replies-sweep`
+(ana zinciri yeniden tarar, eksik yanıtları tamamlar); `_`-önekli iç alanlar
+checkpoint'e yazılmaz (temiz dosya).
+
+**Ekipman eğitim notları:**
+13. Yanıt zinciri token'ı BUTON içindedir (`button.buttonRenderer.command`),
+    `continuationEndpoint`'te değil.
+14. `--replies` resume'da eski üst yorumların yanıtlarını yeniden ÇEKMEZ
+    (checkpoint'ten geri takar); eski üst yoruma SONRADAN gelen yeni yanıtlar
+    için `--replies-sweep` gerekir (ana zincir yeniden taranır).
+15. İlk yanıt sayfası 10, "Show more replies" sayfaları 20 yanıt verir.
+
+## 10. YouTube ARAMA sonuçları — youtube_search.py v1.0.0 (2026-12-02)
+
+### 10.1 Uç nokta ve erişim
+- `POST /youtubei/v1/search` (innertube WEB, anahtar YOK, giriş YOK, proxy YOK) → HTTP 200.
+- `next` ile aynı çerçeve; sandbox IP'sinde sorunsuz. 400+ arama isteği / 0 hata / 0 adet 429.
+
+### 10.2 Yanıt yapısı (ölçüldü)
+- İlk yanıt: `contents.twoColumnSearchResultsRenderer.primaryContents.sectionListRenderer
+  .contents[0].itemSectionRenderer.contents[]` (~20 öge) + `[1].continuationItemRenderer` (token).
+- Devam yanıtı: `onResponseReceivedCommands[].appendContinuationItemsAction
+  .continuationItems[]` (dikkat: `next`'in `onResponseReceivedEndpoints`'i DEĞİL;
+  continuation item'ları sarmalayan `itemSectionRenderer` de gelebilir).
+- Öge türleri: `videoRenderer` (klasik video) + `lockupViewModel` (yeni format:
+  PLAYLIST/COURSE contentType) + `gridShelfViewModel.contents[].shortsLockupViewModel`
+  (shorts rafı) + `channelRenderer` + `playlistRenderer` + `radioRenderer` (miks).
+- Kanal sonuçunda YouTube'un alan adları TERS: `videoCountText`='418 B abone'
+  (ABONE sayısı), `subscriberCountText`='@GitarDersiOG' (kullanıcı adı).
+- 'B' kısaltması yerelere göre ters anlamda: TR'de 'B'=bin, EN'de 'B'=billion —
+  çözümleyici metindeki TR/EN ipuçlarına göre ayırt eder.
+
+### 10.3 Filtre params kodlayıcı (birim testi: bilinen UI değerleriyle birebir)
+- type=video→`EgIQAQ==` · date=today→`EgIIAg==` · date=week→`EgIIAw==`
+- duration=long→`EgIYAg==` · duration=short→`EgIYAQ==` · features=hd→`EgIoAQ==`
+- sort=views+type=video→`CAMSAhAB` — 8/8 eşleşti.
+- Çoklu filtre canlı: "week+video"→hepsi ≤7 gün; "hour+short"→hepsi son saat + <4dk.
+- Yerleşim notu: YouTube'un gerçek UI params'ında alt mesaj alanı 2'nin İÇİNE
+  koymakla eşdeğer anlamlı kodlamalar geçerlidir (canlı doğrulandı).
+
+### 10.4 DERİNLİK TAVANI — bu bölümün ana bulgusu
+Aynı gün, aynı IP, `--delay 0.05`, ölçüm: token ölünceye dek yürütüldü:
+
+| Sorgu | Sayfa | Tekil sonuç |
+|---|---|---|
+| python tutorial (filtresiz) | 38 | 587 |
+| python tutorial (tekrar) | 38 | 616 |
+| müzik | 40 | 467 |
+| gitar dersi | 38 | 600 |
+| python tutorial (views sıralı) | 36 | 618 |
+| yemek tarifi | 34 | 373 |
+| zx spectrum 1980 mikro | 37 | 505 |
+
+- **Sonuç: sorgudan bağımsız ~34-40 sayfa / ~370-620 tekil sonuçta continuation
+  token kendiliğinden ölür (doğal son).** "YouTube tahmini: 10,8M sonuç"
+  gösterimini API karşılamıyor — WEB arama penceresi ~500-600'de kapanıyor.
+- `--type video` filtresiyle pencere biraz daralır (27 sayfa / 430).
+- Hata ayıklama notu: continuationCommand token'ları yanıtta ÇOĞUL gelir
+  (raflarınkiler de dahil); DOĞRU token yalnızca ana listedeki
+  `continuationItemRenderer`'dandır (yoksa aynı raf tekrar döner).
+- **Pencere genişletme (ölçüldü):** her filtre kombinasyonu ayrı pencere açar —
+  temel 565 · +type=video 428 · +date=year 523 · +type+year 413 · +duration=long 417.
+  Aynı konuda 4-5 kombinasyon = ~2.000+ tekil sonuç (ID-dedup ile birleşir).
+
+### 10.5 Hız
+- ~0,6 sn/istek · 100 sonuç ≈ 3 sn (6 istek) · tam pencere ~600 ≈ 30 sn (38 istek).
+
+### 10.6 Teslim edilen örnek veri setleri
+- `download/arama_python_tutorial_tum_sonuclar.jsonl` — 607 tekil
+  (533 video, 39 kurs, 25 playlist, 10 kanal), doğal dibe kadar.
+- `download/arama_python_views_top100.csv` — izlenme sıralı ilk 100 video.

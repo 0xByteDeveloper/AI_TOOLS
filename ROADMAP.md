@@ -14,7 +14,7 @@ denendi — sonuçlar ve "test etme yöntemi dersleri" için [TEST_RESULTS.md](T
 |---|---|---|---|---|
 | 1 | `Search_Meta` | Google engellerken anahtarsız web araması: SearXNG public instance'ları + DuckDuckGo HTML | Ajanın en sık ihtiyacı; API anahtarı yok, JSON çıkış | [searxng](https://github.com/searxng/searxng) (~40k), [ddgs](https://github.com/deedy5/ddgs) (~3.1k) |
 | 2 | `Web_Reader` | URL → LLM dostu metin/markdown (ana içerik + metadata, reklam sil) | Her tıklı araştırma görevinde; readability + zero-dep | [trafilatura](https://github.com/adbar/trafilatura) (~7.3k), [markit-down](https://github.com/microsoft/markitdown) (~199k) |
-| 3 | `Media_Download` | yt-dlp sarmalayıcı: video/ses/yalnız altyazı, format seçimi | YouTube_Transcript'in kardeşi; kullanıcı "videoyu indir" deyince | [yt-dlp](https://github.com/yt-dlp/yt-dlp) (~212k) |
+| 3 | ~~`Media_Download`~~ **TAMAMLANDI** → `YouTube_Video/youtube_download.py` (2026-12-01) | video/ses indirme, kalite seçimi, ses-only/MP3 | yt-dlp EJS + bgutil GVS PO Token reçetesi otomatik (bölüm 9) | [yt-dlp](https://github.com/yt-dlp/yt-dlp) (~212k) |
 | 4 | `Msg_Telegram` | Bot token ile mesaj/dosya gönder-al (kullanıcıya teslimat kanalı) | Ajan çıktılarını kullanıcıya/cihaza itmenin en basit yolu; API basit | [Telegram Bot API](https://core.telegram.org/bots/api) — zero-dep mümkün |
 | 5 | `Archive_Wayback` | Wayback Machine'e kaydet / arşivden getir / ilk snapshot | Ölmüş/değişmiş sayfalar; kanıt saklama | [waybackpy](https://github.com/akamhy/waybackpy) (~0.6k) |
 
