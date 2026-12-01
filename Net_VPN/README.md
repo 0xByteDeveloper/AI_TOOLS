@@ -7,6 +7,7 @@ IP/ASN teşhisi, proxy testi ve **bedava VPN bağlantısı** — "bot sanılıyo
 | Dosya | Ne yapar |
 |---|---|
 | **`opera_vpn.py`** | **Opera VPN (SurfEasy) istemcisi — üyeliksiz, rootsuz, TUN'suz bedava VPN!** `register` → `check` → `serve` (lokal proxy: her araca takılır) |
+| **`hola_vpn.py`** | **Hola VPN istemcisi — HOLA KURULMAZ, uç noktalarıyla doğrudan!** 47 ülke seçilebilir zagent çıkışı; `init` → `check` → `curl` → `serve`; API ban'ı varsa `--bootstrap opera` | 
 | `ip_check.py` | IP / ASN / kuruluş / datacenter-proxy-mobil sınıflandırması (ip-api.com + ipwho.is yedeği) |
 | `proxy_test.py` | Proxy listelerini paralel test eder: erişim + çıkış IP + ülke + DC işareti + gecikme |
 | `vpngate.py` | VPN Gate: bedava .ovpn sunucu listesi + config üretici (bağlantı root/TUN ister) |
@@ -22,6 +23,16 @@ python3 opera_vpn.py register              # anonim kayıt (~1 sn)
 python3 opera_vpn.py check --all-regions   # VPNsiz vs EU/AM/AS karşılaştırması
 python3 opera_vpn.py serve 18080 EU &      # LOKAL PROXY aç
 curl -x http://127.0.0.1:18080 https://ipinfo.io/json   # artık her araçta
+
+# 1b) BEDAVA VPN (Hola ağı, 47 ÜLKE SEÇİMİ — kurulmaz!):
+pip install curl_cffi
+python3 hola_vpn.py init --cc us           # oturum + zagent listesi
+python3 hola_vpn.py countries               # 47 ülke
+python3 hola_vpn.py check --cc us,nl,jp     # taban IP vs çıkış doğrulaması
+python3 hola_vpn.py serve 18086 us &        # lokal proxy (US çıkış)
+curl -x http://127.0.0.1:18086 https://ipinfo.io/json
+# API "blocked: true" derse (datacenter ASN ban):
+python3 hola_vpn.py init --cc us -b opera  # opera_vpn.py üzerinden bootstrap
 
 # 2) Teşhis:
 python3 ip_check.py                          # nerden çıkıyoruz? DC mi?
@@ -64,6 +75,16 @@ SONUÇ         : TÜM BÖLGELERDE IP DEĞİŞTİ ✔
 
 ## Testler
 
+- `hola_vpn.py` canlı (2026-12-01, Alibaba HK DC IP): **protocol birebir
+  çözüldü** (background_init + zgettunnels + zagent CONNECT; login
+  `user-uuid-...-is_prem-0`, şifre `agent_key`, portlar 22222/22225).
+  `check --cc us,nl,jp` → **3/3 ÜLKE DOĞRULANDI** (HK taban → US-Clifton /
+  NL-Amsterdam / JP-Ebara; hepsi MATCH). `countries` → 47 ülke. Dikkat
+  edilenler: (1) API datacenter ASN'lere temp ban atıyor (~30 dk) →
+  `--bootstrap opera` veya bekle; (2) peer portları (P2P residential)
+  ücretsiz oturumlara 407; (3) kötü itibarlı IP'den (ücretsiz paylaşımlı
+  proxy) oluşturulan oturumla zagent'a direkt bağlanmak "407 suspicious"
+  yiyor — temiz IP ile oturum aç, aynı IP ile bağlan.
 - `opera_vpn.py` canlı (2026-12-01, Alibaba HK DC IP): anonim kayıt ilk
   denemede OK; 3 bölge (EU/AM/AS) keşfedildi; **YouTube VPNsizken tam
   LOGIN_REQUIRED bloklu iken Opera EU (Amsterdam) ve AM (ABD) üzerinden TR

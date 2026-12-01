@@ -285,3 +285,81 @@ Kanıt dosyaları: `download/youtube_transcript_OPERA_VPN_EU_TR.txt`,
 1. **Opera VPN (opera_vpn.py)** — anında, üyeliksiz, kurulusuz; YouTube dahil (EU/AM)
 2. Bedava proxy listeleri — isabet ~1/1400, kota dar
 3. VPN Gate — liste+config OK; bağlantı root/TUN ister (sandbox'ta imkânsız)
+
+---
+
+## 7) HOLA VPN (2026-12-01, üçüncü tur) — HOLA KURULMADAN, uç noktalarıyla BAĞLANDI
+
+**Yeni araç: `Net_VPN/hola_vpn.py`** — Hola'nın istemcisi/extension'ı HİÇ
+indirilmeden, tersine mühendislikle çözülmüş protokol uç noktaları kullanıldı
+(kaynak: hola-proxy açık kaynak istemcisi + canlı deney; Chrome Web Store'dan
+doğrulanan extension sürümü `1.263.77`).
+
+### Protokol (canlı çözüldü + doğrulandı)
+
+| Adım | Uç nokta | Sonuç |
+|---|---|---|
+| 1 | `POST client.hola.org/client_cgi/background_init?uuid=<32hex>` (body: `login=1&ver=1.263.77`) | `{key, country}` — session anahtarı |
+| 2 | `POST client.hola.org/client_cgi/zgettunnels?country=us&...&session_key=...` (browser=chrome, product=cws, is_premium=0) | `agent_key` (şifre) + `ip_list` (zagent'lar) + port haritası |
+| 3 | `CONNECT <zagent ip>:22225` (TLS, **SNI yok**, cert `*.hola.org`), `Proxy-Authorization: basic b64(user-uuid-<uuid>-is_prem-0 : agent_key)` | **HTTP 200 = tünel** |
+| 4 | `vpn_countries.json` | **47 ülke** (ar, at, au, ... uk, us) |
+
+Port haritası: direct=22222, peer=22223, hola=22224, **trial=22225**, trial_peer=22226.
+**peer/trial_peer portları (P2P residential çıkış) ücretsiz oturumlara
+`407 Auth Failed suspicious`** — yalnız trial/direct (datacenter zagent) çalışır.
+
+### whatismyip doğrulaması (VPN'siz taban vs Hola tünelleri)
+
+Taban (VPN'siz): **47.57.232.232 — Hong Kong, AS45102 Alibaba** (datacenter).
+
+| İstenen ülke | zagent | Çıkış IP'si | Görülen ülke | Doğrulama |
+|---|---|---|---|---|
+| us | zagent2681 (Vultr) | 104.131.179.223 | US, Clifton | **MATCH** |
+| nl | zagent2810 (DO) | 165.22.195.21 | NL, Amsterdam | **MATCH** |
+| jp | zagent1001 (DO) | 139.180.192.151 | JP, Ebara | **MATCH** |
+| gb | zagent2850 (DO) | 188.166.145.130 | GB, London | **MATCH** |
+| fr | zagent512 (OVH) | 141.94.17.28 | FR, Gravelines | **MATCH** |
+| ca | zagent2793 (DO) | 159.203.40.97 | CA, Toronto | **MATCH** |
+
+**6/6 ülke doğrulandı** (ipinfo.io + ip-api.com + ipwho.is üçlüsüyle; istenen
+ülke = çıkış ülkesi). `serve` lokal proxy'si (18086/18087) https + http
+trafiğini taşıdı (curl testleri OK). Hız: ~376 KB/s (trial portu; geo-test için
+yeterli, video için değil).
+
+### Karşılaşılan engeller + çözümleri (ajan eğitimi)
+
+1. **API datacenter ASN'lere ban**: `background_init` direkt istekte
+   `{"blocked":true,"permanent":false}` (Alibaba HK + Vultr AS'leri;
+   TLS parmak izi önemsiz — Chrome TLS ile de aynı cevap). **Geçici**: ~30-40
+   dk'da kalkıyor. Kalıcı çözüm: `--bootstrap opera` (API çağrılarını
+   opera_vpn.py tünellinden geçirme — aracın `-b auto` modu bunu kendiliğinden
+   yapar; gb/fr/ca koşusunda canlı tetiklendi: "[bootstrap] escalated to
+   opera"). Hola'nın resmî fallback'i (cloud_failover.conf → 49 zagent, port
+   22224) ise datacenter kaynaklı olduğundan **bu banı aşamaz**.
+2. **Kimlik itibarı kuralı**: oturumu KÖTÜ itibarlı bir IP'den (paylaşımlı
+   bedava proxy) açıp zagent'a BAŞKA IP'den bağlanınca `407 Auth Failed
+   suspicious`. Temiz IP ile açılan oturumla (Opera çıkışı veya direkt
+   ev IP'si) zagent'a direkt bağlantı **kabul ediliyor**. Yani Hola "sahte
+   IP" istemez — kimliği açan ile tünelenin bağlanan aynı/temiz olması yeter.
+3. **zgettunnels rate-limit**: art arda ~3-4 çağrıdan sonra exit IP
+   `blocked:true` yiyor. Araç oturumu `hola_session.json`'a önbellekler,
+   `--pace 8` (sn) ile ülkeler arasında bekler, ban gelince transport yükseltir.
+4. **YouTube Hola çıkışlarında reset**: US (Vultr) ve NL (DO) tünellerinde
+   innertube istekleri bağlantı seviyesinde timeout/reset yiyor (Opera'nın AS
+   bölgesindeki davranışla aynı). **YouTube işi için Opera EU/AM kalır**;
+   Hola = geo/IP testi aracı (6/6 ülke), YouTube aracı değil.
+5. **Python iç TLS çoklu sarması**: `SSLSocket` içinde `SSLSocket` sarmak
+   `UNEXPECTED_MESSAGE` veriyor (bilinen Python sorunu, opera_vpn.py'de de
+   yaşandı) → tüm iç TLS'ler `wrap_bio` (MemoryBIO) ile elle pompalanır.
+6. **Sertifika SAN bug'ı**: `getpeercert()` SAN demetini `(tip, değer)`
+   ikilileri olarak verir; "değer listesi" sanıp karakter karakter gezmek
+   yanlış negatif üretti → doğrusu `for typ, v in san_listesi`.
+
+### Güvenlik notu (aracın tasarım gerekçesi)
+
+- Hola'nın Windows istemcisi **kurulmadı** — hem P2P satış modelinden
+  (bedava kullanıcıların IP/bant genişliği başkalarına satılır) hem de
+  Şubat-Mart 2026 olayından kaçınıldı: Hola'nın zagent + BunnyCDN update
+  zinciri ele geçirildi ve kullanıcılara cryptominer dağıtıldı (resmî itiraf:
+  hola.org blog, 2026-05-18). `hola_vpn.py` saf tüketici: P2P havuzuna IP
+  vermez, Hola yazılımı çalıştırmaz.

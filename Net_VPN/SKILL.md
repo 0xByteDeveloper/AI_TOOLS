@@ -9,9 +9,10 @@ kodlanmaz; bu skill uygulanır.
 | IP teşhisi | `ip_check.py` (tek dosya) |
 | Proxy testi | `proxy_test.py` (tek dosya) |
 | **Bedava VPN (kurulum gerekmez!)** | `opera_vpn.py` — Opera VPN (SurfEasy) ağı: üyeliksiz, rootsuz, TUN'suz HTTPS-proxy |
+| **Bedava VPN #2 (47 ÜLKE seçimi!)** | `hola_vpn.py` — Hola ağı, HOLA KURULMAZ uç noktalarıyla zagent proxy'lerine bağlanır |
 | Bedava VPN sunucuları (gerçek VPN) | `vpngate.py` (tek dosya) — VPN Gate API: list / get-config / connect |
-| Bağımlılık | **Yok** (`opera_vpn.py` ve `ip_check.py` için: `pip install requests`; vpngate connect için openvpn+root) |
-| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/opera_vpn.py · .../Net_VPN/proxy_test.py · .../Net_VPN/vpngate.py |
+| Bağımlılık | `requests` (opera/ip_check); `curl_cffi` (hola bootstrap için önerilir) |
+| İndirme (ham) | https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN/ip_check.py · .../Net_VPN/opera_vpn.py · .../Net_VPN/hola_vpn.py · .../Net_VPN/proxy_test.py · .../Net_VPN/vpngate.py |
 | Depo | https://github.com/0xByteDeveloper/AI_TOOLS/tree/main/Net_VPN |
 | Rehber | [`VPN_GUIDE.md`](VPN_GUIDE.md) — bedava VPN'ler, WARP/wgcf kurulumu, gerçekçi değerlendirme |
 
@@ -21,10 +22,12 @@ kodlanmaz; bu skill uygulanır.
 B=https://raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/Net_VPN
 curl -fsSL -o ip_check.py   $B/ip_check.py
 curl -fsSL -o opera_vpn.py  $B/opera_vpn.py
+curl -fsSL -o hola_vpn.py   $B/hola_vpn.py
 curl -fsSL -o proxy_test.py $B/proxy_test.py
 curl -fsSL -o vpngate.py     $B/vpngate.py
-pip install requests && python3 opera_vpn.py register
+pip install requests curl_cffi && python3 opera_vpn.py register
 python3 opera_vpn.py check --all-regions
+python3 hola_vpn.py check --cc us,nl,jp
 ```
 
 ## 2) Görev sözlüğü: kullanıcı cümlesi -> komut
@@ -123,6 +126,37 @@ yt-dlp --proxy http://127.0.0.1:18080 URL
 - Sorun giderme: 401 → creds yok/eski → `register` yeniden; TLS hatası →
   `--insecure` deneyebilirsin; AS YouTube resetliyorsa EU/AM kullan.
 
+### "bedava VPN'e bağlan ama ülke seçebileyim" (hola_vpn.py — Hola ağı, 47 ülke)
+
+Hola'nın Windows/extension İSTEMCİSİ KURULMAZ; protokol uç noktaları
+(2026-12-01'de canlı çözüldü) doğrudan kullanılır: `background_init` →
+`zgettunnels` → zagent CONNECT proxy (şifre = agent_key). Peer portları
+(P2P residential) ücretsiz oturumlara 407 — trial/direct portları kullanılır
+(araç varsayılanı doğru).
+
+```bash
+python3 hola_vpn.py countries                # 47 ülke (ar, at, ..., tr YOK, uk, us...)
+python3 hola_vpn.py init --cc us            # oturum + zagent listesi (hola_session.json)
+python3 hola_vpn.py check --cc us,nl,jp    # taban IP vs çıkış IP/ülke matrisi
+python3 hola_vpn.py curl https://ipinfo.io/json --cc nl
+python3 hola_vpn.py serve 18086 de &        # lokal proxy: ALMANYA çıkışı
+curl -x http://127.0.0.1:18086 https://ipinfo.io/json
+```
+
+**Canlı doğrulanmış davranış (2026-12-01, Alibaba HK datacenter IP):**
+- `check --cc us,nl,jp` → **3/3 MATCH**: HK taban → US-Clifton, NL-Amsterdam,
+  JP-Ebara (zagent Vultr/DO çıkışları; istenen ülke = alınan ülke).
+- `client.hola.org` API'si datacenter ASN'lere **temp ban** atıyor
+  (`{"blocked":true,"permanent":false}`, ~30 dk'da kalkıyor) → araç `blocked`
+  görünce otomatik `-b opera`'ya yükseltir (opera_vpn.py yanındaysa) veya bekle.
+- Kimlik İTİBARI kuralı: oturumu kötü itibarlı bir IP'den (paylaşımlı bedava
+  proxy) açıp zagent'a BAŞKA IP'den bağlanmak → `407 Auth Failed suspicious`.
+  Çözüm: aynı/temiz IP ile oturum aç (araç: otomatik aynı transport).
+- `zgettunnels` rate-limit'li: ülke başına çağrı pahalı — araç oturumu
+  `hola_session.json`'a önbellekler, `--pace` (8 sn) ile ülke arası bekler.
+- ÇIKIŞLAR DATACENTER (Vultr/DO) — geo testi için ideal; YouTube gibi sert
+  engellerde Opera EU/AM (canlı doğrulama: transcript geçiyor) daha iyi.
+
 ## 3) Bot engeli genel aksiyon planı (çok sık gerekir)
 
 ```text
@@ -148,8 +182,11 @@ yt-dlp --proxy http://127.0.0.1:18080 URL
 - Bedava proxy ile YouTube MÜMKÜN ama isabet oranı çok düşük (~1/1400) ve
   kota hızlı dolar (timedtext 429). **Daha iyisi: opera_vpn.py serve EU**
   (canlı doğrulandı: YouTube altyazıları tam geçiyor, kurulum yok).
-- **Hola VPN KULLANMA:** P2P modeli — cihazınızın IP'si başkalarına çıkış
-  olarak satılır; güvenlik riski (botnet davaları). VPN_GUIDE.md'ye bakın.
+- **Hola'YI KURMA, uç noktalarını kullan:** Hola'nın P2P istemcisi cihaz IP'nizi
+  başkalarına satışa çıkarır + Şubat-Mart 2026'da kendi update/zagent zinciri
+  compromised olup kullanıcılara cryptominer dağıttı (resmi itiraf: hola.org blog,
+  2026-05-18). `hola_vpn.py` SADECE TÜKETİCİDİR: P2P havuzuna IP vermez,
+  istemci kurmaz. Çıkışları datacenter olduğundan geo-test için idealdir.
 - **Opera VPN betiklenemez** ~~~ÇÜRÜTÜLDÜ~~~ → `opera_vpn.py` tam çalışıyor:
   üyeliksiz, rootsuz, sandbox'ta bile; YouTube dahil (bkz. yukarıda).
 - Bedava proxy'ler saat içinde ölür; kullanmadan önce daima
@@ -161,6 +198,7 @@ yt-dlp --proxy http://127.0.0.1:18080 URL
 `proxy_test.py`: 0 test bitti (çalışan 0 olsa bile), 2 proxy verilmedi.
 `vpngate.py`: 0 başarı, 1 ağ/veri hatası, 2 geçersiz argüman, 3 ortam/bağımlılık eksik.
 `opera_vpn.py`: 0 başarı (check: tüm bölgelerde IP değişti), 1 hata, 2 kullanım hatası.
+`hola_vpn.py`: 0 başarı (check: tüm ülkeler MATCH), 1 hata/ban, 2 kullanım hatası.
 
 ## 6) Ajan davranış kuralları
 

@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+opera_creds.json
+hola_session.json
+yandex_token.txt
+*.ovpn

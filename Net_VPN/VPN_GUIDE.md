@@ -90,8 +90,8 @@ kullanılacak VPN'in cevabı gluetun'dur.
 
 | Şey | Neden kaçınılmalı |
 |---|---|
-| **Hola VPN** | P2P modeli: cihazınızın IP'si başkalarına çıkış olarak satılır (sizi botnet parçası yapar). Kurumsal ağlarda yasal sorumluluk doğurur. |
-| **Opera "VPN"** | Tarayıcı içi proxy'dir; betiklerinize SOCKS5/HTTP proxy vermez. Ayrıca kullanım için tarayıcı da gerektirir. |
+| **Hola VPN (İSTEMCİSİNİ KURMAK)** | P2P modeli: cihazınızın IP'si başkalarına çıkış olarak satılır (sizi botnet parçası yapar). Üstelik Şubat-Mart 2026'da Hola'nın kendi update/zagent zinciri ele geçirilip kullanıcılara cryptominer dağıtıldı (resmî itiraf). **İSTEMCİ KURMADAN uç nokta kullanımı için: `hola_vpn.py`** — P2P havuzuna IP vermez, sadece tüketir; 47 ülke seçilebilir datacenter çıkışı (~3 Mbps). |
+| **Opera "VPN" (tarayıcı)** | Tarayıcı içi proxy'dir; tarayıcı kurmadan betiklerinize SOCKS5/HTTP proxy veremezsiniz... **AMA ağın kendisi betiklenebilir: `opera_vpn.py`** (üyeliksiz, rootsuz, sandbox'ta bile; YouTube EU/AM çıkışlarıyla geçiyor). |
 | "sınırsız bedava VPN" siteleri / eklentiler | Çoğu trafiğinizi satan MITM proxy'dir. Açık kaynak olmayan hiçbirine güvenmeyin. |
 | Bedava proxy + giriş/şifre | HTTPS dışına çıkamaz ama HTTP trafiğinizi okuyabilir/çarpıtabilir. |
 
@@ -100,11 +100,14 @@ kullanılacak VPN'in cevabı gluetun'dur.
 | Yol | Bedava | Hız | Engelleri aşar mı? | Root | Betik dostu |
 |---|---|---|---|---|---|
 | **WARP + wgcf + wireproxy** | ✅ sınırsız | iyi | YouTube dahil çoğu servis | ❌ (wireproxy) | ✅ SOCKS5 |
+| **opera_vpn.py (Opera ağı)** | ✅ sınırsız | orta | **YouTube: EU/AM geçiyor (canlı)** | ❌ | ✅ HTTP serve |
+| **hola_vpn.py (Hola ağı)** | ✅ sınırsız | ~3 Mbps (trial) | geo-test: 47 ülke; YouTube: DC çıkışta reset | ❌ | ✅ HTTP serve |
 | ProtonVPN bedava | ✅ (5 sunucu) | orta | çoğu | ✅ TUN | CLI ile |
 | Windscribe + gluetun | 10GB/ay | iyi | çoğu | Docker | ✅ SOCKS5/HTTP |
-| Bedava proxy listeleri | ✅ | kötü-orta | nadiren | ❌ | ✅ (test ederek) |
+| Bedava proxy listeleri | ✅ | kötü-orta | nadiren (~1/1400) | ❌ | ✅ (test ederek) |
 | Residential proxy (satın) | ❌ | iyi | en iyisi | ❌ | ✅ |
-| Hola / Opera | — | — | — | — | ❌ kullanma |
 
-**Altın kural:** datacenter IP'den YouTube'a ulaşmanın ücretsiz tek sağlam
-yolu WARP'tır. Bedava proxy'lerle vakit kaybetmeden önce onu deneyin.
+**Altın kural:** datacenter IP'den YouTube'a ulaşmanın bedava yolları: WARP
+(rootsuz makinede **opera_vpn.py serve EU/AM** — canlı doğrulandı) veya iyi
+görünümlü bedava proxy. Ülke seçilebilir geo/IP testi için: **hola_vpn.py**
+(47 ülke, kurulmaz).
