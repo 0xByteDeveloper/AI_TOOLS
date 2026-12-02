@@ -3,9 +3,12 @@ ad: YouTube_Video
 aciklama: >-
   YouTube künye (başlık, açıklama, kanal, tarih, beğeni, görüntülenme, TOPLAM
   YORUM SAYISI, kapak) + yorum çekme ("En Popüler"/"Son Yorumlar", sayfalama,
-  yanıtlar, CHECKPOINT + KESİNTİSİZ DEVAM — delta + siçrama, 100K+ kanıtlı) + video/ses indirme (2026 n-challenge + GVS PO Token reçetesi).
+  yanıtlar, CHECKPOINT + KESİNTİSİZ DEVAM — delta + siçrama, 100K+ kanıtlı) +
+  FAST yorum çekme (keep-alive + çok thread + çok video: tek zincir 262 yorum/sn,
+  24 thread 5.434/sn — 654K yorum/17 dk kanıtlı) + video/ses indirme (2026
+  n-challenge + GVS PO Token reçetesi).
   Tek dosya, sıfır bağımlılık (indirme yt-dlp/node varsa onları kullanır).
-sürüm: 2.0.0
+sürüm: 2.1.0
 ---
 
 # SKILL — YouTube_Video (ajan talimatı)
@@ -14,7 +17,8 @@ sürüm: 2.0.0
 
 - Kullanıcı bir YouTube videosunun **künyesini** (başlık, açıklama, kanal, tarih,
   beğeni, görüntülenme, yorum sayısı, kapak fotoğrafı) istiyorsa → `youtube_data.py`
-- **Yorumları** istiyorsa (hangi sıralama, kaç tane) → `youtube_comments.py`
+- **Yorumları** istiyorsa (hangi sıralama, kaç tane) → `youtube_comments.py`;
+  10K+ yorum veya birden çok video veya hız önemliyse → `youtube_comments_fast.py`
 - **Video/ses dosyası** indirmek istiyorsa → `youtube_download.py`
 
 ## Kurulum (sıfır bağımlılık; indirme için ekler)
@@ -66,10 +70,14 @@ python3 youtube_comments.py <ID> --sort newest --max 100000 \
 ```
 
 - İstek başına **20 yorum**; `--max` kadar sayfalar. `--stats` ile hız/throttle raporu.
-- **SAYI/SAAT LİMİTİ YOK** (ölçüm: tek IP ≈5.400 istek / 103.000 yorum / 0 hata;
-  100.004 benzersiz yorum ~35 dk). Çekiliş videoları için rahat çek.
 - `--sort top` ~1220 yorumda token'ı kendiliğinden keser (61 sayfa × 20,
   "popüler penceresi"); `--sort newest` SİNİRSIZ — derin arşiv için newest.
+- **Limit gerçekliği (2026-12-02/03)**: hafif tempo (≈23K istek/2 gün) = 0 hata;
+  48 eşzamanlı kısa patlama = 0 hata; ama sürekli ağır tempo (~54 istek/sn
+  sürekli, ~60K+/gün kümülatif) sonrası innertube `next` **HTTP 403** verdi
+  (watch sayfası 200 kaldı → uç nokta bazlı anti-abuse). Reçete: 100-150K'lık
+  parçalar + 2-5 dk soğuma + checkpoint/resume; çok IP gerekirse
+  `youtube_comments.py --proxy`.
 - **--resume algoritması**: (1) taze p1'den yürüyüp son checkpoint'ten sonra
   gelen YENİ yorumları topla (delta), (2) kayıtlı derin token ile bilinen
   bölgeyi tek istekte atla (token'lar idempotent konum imlecidir — 31 dk sonra
@@ -80,6 +88,30 @@ python3 youtube_comments.py <ID> --sort newest --max 100000 \
 - Yorum alanları: `id, text, author, author_channel_id, published (göreli),
   likes, replies (sayı), verified, is_creator, replies_data (--replies ile metinleri)`.
 - `next` uç noktası datacenter IP'de bile açıktır: yorumlar için proxy ŞART DEĞİL.
+
+### 2b) FAST yorumlar (v1.0.0 — keep-alive + çok thread; 10K+ için ÖNERİLEN)
+
+```bash
+# tek video, tek zincir: 100K ≈ 6,4 dk (262 yorum/sn)
+python3 youtube_comments_fast.py <ID> --max 100000 --checkpoint c.jsonl --stats
+# yarım kaldıysa: AYNI komut + --resume
+python3 youtube_comments_fast.py <ID> --max 100000 --checkpoint c.jsonl --resume --stats
+
+# ÇOK VİDEO (paralel zincirler, paylaşımlı hedef): 1M hedef ≈ 10 dk teorik
+python3 youtube_comments_fast.py ID1 ID2 ID3 ... --max 1000000 \
+    --threads 16 --checkpoint c.jsonl --stats
+
+# yanıtlar dahil (yanıt zincirleri paralel akar; parent alanıyla üstüne bağlanır)
+python3 youtube_comments_fast.py <ID> --max 50000 --replies 20 --threads 12 \
+    --checkpoint c.jsonl
+```
+
+- Çıktı biçimi `youtube_comments.py` ile aynı (+ çok videoda `video` alanı,
+  yanıtlarda `parent`); `--format jsonl|json|csv|txt --out dosya`.
+- Zincir fiziği: tek videonun üst yorum zinciri doğası gereği SERİDİR (sayfa
+  N+1'in token'ı sayfa N'den çıkar) → tek videoda benzersiz üst yorum hızı
+  ~262/sn tavan. Paralelliği açan: çok video, newest+top (2 kök), --replies.
+- 403/boş sayfa görürsen DUR ve soğuma ver; inatlaşmak bloğu kalıcılaştırır.
 
 ### 3) İndirme
 

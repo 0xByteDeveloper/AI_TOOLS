@@ -843,3 +843,52 @@ WEB: 20 yorum/istek (tüm ölçümler). ANDROID/IOS `next` çağrısı bu şekli
 yorum continuation döndürmez (mobil mimarisi farklı) → "büyük sayfa" kısayolu yok.
 
 Rapor: download/youtube_yorum_benchmark_raporu.md
+
+## 12. FAST araç + 1M koşusu + GERÇEK DUVAR: 403 (2026-12-02/03, yedinci tur)
+
+**Araç:** `YouTube_Video/youtube_comments_fast.py v1.0.0` (YENİ) — keep-alive +
+çok thread + çok video + paralel yanıt zincirleri. Tek dosya, stdlib, youtube_comments.py
+ile aynı JSONL biçimi. Detaylı rapor: `YouTube_Video/BENCHMARK_yorumlar.md` §5-7.
+
+### 12.1 Keep-alive ölçümleri (zoo, newest, aynı IP)
+| Kurulum | Hız | Gecikme/istek | Hata/429 |
+|---|---|---|---|
+| curl-tabanlı tek süreç (önceki rekor) | 114-139/sn | 0,12-0,23 sn | 0/0 |
+| keep-alive 1 thread | 262/sn | 0,076 sn | 0/0 |
+| keep-alive 8 thread | 1.931/sn | 0,072-0,080 sn | 0/0 |
+| keep-alive 16 thread | 3.748/sn | 0,081 sn | 0/0 |
+| keep-alive 24 thread | 5.434/sn | 0,084 sn | 0/0 |
+| keep-alive 48 thread | 6.055/sn | 0,153 sn | 0/0 |
+
+Teşhis: curl süreç doğumu + TLS handshake her istekte ~0,05-0,15 sn yiyordu; kalıcı
+bağlantıyla gecikme 0,076 sn'ye düştü → tek zincir 2-3 kat hızlandı. Süreç-paralel
+testler (12/16/24/32 süreç): zirve ~1.222 yorum/sn @24 süreç (CPU'ya takıldı).
+
+### 12.2 Doğruluk
+- 2 video × 2.000: 2.020 satır = 2.020 benzersiz ID; alanlar dolu.
+- Yanıt modu: 2.340 üst + 665 yanıt; 323 parent'ın tamamı kümede + hepsinin
+  replyCount>0; parent-child tutarlılığı %100.
+
+### 12.3 1M koşusu (15 video × 16 thread, paylaşımlı hedef)
+- Parça 1 (588 sn): 648.342 benzersiz (~1.100/sn ort.) — 7 zincir boş-sayfa
+  yumuşak kısıtında erken durdu; retry sağlamlaştırıldı (8 deneme, artan bekleme).
+- Parça 2 (resume): +6.030 sonra **tüm zincirler HTTP 403** (gecikme 3,55 sn).
+- Toplam: **654.372 benzersiz / ~17 dk / tek IP**; bugünkü kümülatif ~66.000 istek.
+
+### 12.4 DUVARIN ANATOMİSİ (asıl bulgu)
+- Duvar 429 DEĞİL: innertube `next` **403**; aynı anda `watch` sayfası 200 →
+  uç nokta bazlı anti-abuse, IP geneli ban değil.
+- Eşzamanlılık suçlu değil: 48 thread × 24 sn = 0 hata. Suçlu: SÜREKLİ yüksek
+  oran (54 istek/sn × 10 dk) + kümülatif günlük hacim (~60K+).
+- Hafif tempo temiz: 23K istek/2 gün = 0 hata. Kısa patlamalar temiz.
+- Erken uyarı: gecikme tırmanışı (0,08→0,14→3,5 sn), boş sayfalar, zincir ölümleri.
+- Reçete: 100-150K'lık parçalar + 2-5 dk soğuma + checkpoint/resume; çok IP =
+  `youtube_comments.py --proxy` (fast araca v1.1'de proxy).
+
+### 12.5 Güncel hız tablosu
+| Hedef | Yöntem | Süre |
+|---|---|---|
+| 100K (tek video) | fast, tek zincir | ~6,4 dk |
+| 300K (tek video) | fast, tek zincir | ~19 dk |
+| 1M (çok video) | fast, 16 thread | ~10 dk teorik; 654K/17 dk kanıtlı (403'e çarptı) |
+| 1M+ (güvenli) | IP rotasyonu / soğumalı parçalar | ~15-20 dk |

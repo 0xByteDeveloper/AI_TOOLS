@@ -15,7 +15,7 @@ kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 | [Cloud_Yandex](Cloud_Yandex/) | `yandex_tool.py` | Yandex Disk: yükle / indir / listele, klasör, isim değiştir, sil, çöp kutusu, publish, OAuth |
 | [Cloud_Google](Cloud_Google/) | `gdrive_tool.py` | Google Drive: yükle / indir / listele, klasör, isim değiştir, taşı, sil, çöp kutusu — cookie→token mint (OAuth ekranı yok) |
 | [YouTube_Transcript](YouTube_Transcript/) | `youtube_transcript.py` | YouTube transkripti: metin/SRT/VTT/JSON, diller, çeviri — 4 katmanlı backend + içerik-seviyesi aday düşürme + `--proxy` |
-| [YouTube_Video](YouTube_Video/) | `youtube_data.py` + `youtube_comments.py` + `youtube_download.py` | **Künye** (başlık, açıklama, kanal, tarih, beğeni, görüntülenme, TOPLAM YORUM SAYISI, kapak — proxy'siz çalışır) + **yorumlar** ("En Popüler"/"Son Yorumlar" sıralaması, 20 yorum/istek sayfalama, yanıtlar, hız/limit istatistikleri) + **video/ses indirme** (2026 n-challenge + GVS PO Token reçetesi: yt-dlp+EJS+bgutil zinciri otomatik) |
+| [YouTube_Video](YouTube_Video/) | `youtube_data.py` + `youtube_comments.py` + `youtube_comments_fast.py` + `youtube_download.py` | **Künye** (başlık, açıklama, kanal, tarih, beğeni, görüntülenme, TOPLAM YORUM SAYISI, kapak — proxy'siz çalışır) + **yorumlar** ("En Popüler"/"Son Yorumlar" sıralaması, 20 yorum/istek sayfalama, yanıtlar, hız/limit istatistikleri) + **FAST yorumlar** (keep-alive + çok thread + çok video: tek zincir 262 yorum/sn, 24 thread 5.434/sn — kanıt: 654K yorum/17 dk; hız/limit ölçümleri: [BENCHMARK_yorumlar.md](YouTube_Video/BENCHMARK_yorumlar.md)) + **video/ses indirme** (2026 n-challenge + GVS PO Token reçetesi: yt-dlp+EJS+bgutil zinciri otomatik) |
 | [Net_Stealth](Net_Stealth/) | `identity.py` + `stealth_get.py` | Bota benzemeyen istekler: tutarlı tarayıcı kimliği + Chrome TLS taklidi (curl_cffi) + `--check` öz-diyagnosti + açık kaynak rehberi (GUIDE.md) |
 | [Net_VPN](Net_VPN/) | `ip_check.py` + `proxy_test.py` + `vpngate.py` + `opera_vpn.py` + `hola_vpn.py` + `warp_vpn.py` | IP/ASN/datacenter teşhisi + proxy listesi testi + VPN Gate sunucuları (`--proxy` bootstrap) + **Opera VPN ağı (üyeliksiz, rootsuz; YouTube geçer)** + **Hola ağı KURULMADAN (47 ülke, canlı 6/6 doğrulandı)** + **Cloudflare WARP: saf Python kayıt + wireproxy — SINIRSIZ, üyeliksiz, YouTube dahil (65 dil + 4,5 saatlik transkript canlı kanıtı)** + WARP rehberi |
 
@@ -23,7 +23,8 @@ kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 HK datacenter IP'den birebir denendi (9 bölüm): hangi araç/arka plan çalışıyor
 (65 dil TED transkripti proxy ile; Opera EU/AM ile TR çeviri; WARP ile 4,5
 saatlik tam transkript; `next` uç noktasıyla proxy'siz künye + 2000 yorum/0
-hata; n-challenge+PO Token reçetesiyle video/ses indirme), hangisi çalışmıyor
+hata; n-challenge+PO Token reçetesiyle video/ses indirme; 300.013 yorum 0 hata;
+654.372 yorum/17 dk fast araçla), hangisi çalışmıyor
 (yt-dlp ham hâliyle ve youtube-transcript-api proxy'siz bot engelli; 14 araç
 bug'ı test sırasında bulundu ve düzeltildi).
 
