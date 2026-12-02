@@ -1,12 +1,12 @@
 # YouTube_Video — künye + yorumlar + video/ses indirme
 
-YouTube'un 2026'da halen **açık** uç noktalarını (`next` + CDN) kullanan dört araç (tam hız/limit ölçümleri: [BENCHMARK_yorumlar.md](BENCHMARK_yorumlar.md)):
+YouTube'un 2026'da halen **açık** uç noktalarını (`next` + CDN) kullanan dört araç (tam hız/limit ölçümleri: [BENCHMARK_yorumlar.md](BENCHMARK_yorumlar.md); hız yöntemleri kataloğu: [SPEEDMODS.md](SPEEDMODS.md) — `speedmod_1`...`speedmod_N`):
 
 | Araç | Ne yapar | Proxy gerekir mi?* |
 |---|---|---|
 | `youtube_data.py` | Başlık, açıklama, kanal (+ID/abone), tarih, görüntülenme, beğeni (+dislike), **TOPLAM YORUM SAYISI**, süre, **kapak fotoğrafı** | **Hayır** |
 | `youtube_comments.py` **v2** | Yorumları çek: **"En Popüler" / "Son Yorumlar"** sıralaması, 20 yorum/istek sayfalama, yanıt (reply) çekme, hız/limit istatistikleri, **CHECKPOINT + KESİNTİSİZ DEVAM (delta + siçrama)**, `--proxy` — kanıt: tek IP 300.013 yorum / 0 hata | **Hayır** |
-| `youtube_comments_fast.py` **v1** **YENİ** | Aynı iş, **5-20× daha hızlı**: keep-alive kalıcı bağlantı + çok thread + çok video + paralel yanıt zincirleri. Tek zincir 262 yorum/sn, 24 thread = 5.434/sn; 15 video × 16 thread ile 661.392 yorum ~17,5 dk | **Hayır** (v1.0'da proxy yok — proxy için youtube_comments.py) |
+| `youtube_comments_fast.py` **v1.1** | Aynı iş, **5-20× daha hızlı**: keep-alive kalıcı bağlantı + çok thread + çok video + paralel yanıt zincirleri + `--pace` (duvar-altı hız tavanı) + `--wall-sleep` (403 soğuma uykusu + aynı token'la devam). Tek zincir 262 yorum/sn, 24 thread = 5.434/sn; 15 video × 16 thread ile 661.392 yorum ~17,5 dk | **Hayır** (v1.1'de proxy yok — proxy için youtube_comments.py) |
 | `youtube_download.py` | Video/ses indir: kalite seçimi, ses-only, MP3, birleştirme — 2026 n-challenge + GVS PO Token reçetesiyle | **Evet** (datacenter IP'de) |
 
 \* "Proxy" = `Net_VPN/opera_vpn.py serve 18080 EU` gibi bir tünel ya da kendi
@@ -34,7 +34,8 @@ python3 youtube_download.py dQw4w9WgXcQ --audio-only --mp3 --proxy http://127.0.
 
 ## Yorum limitleri (2026-12-01/02 üçü tur canlı ölçüm — TEST_RESULTS.md §9.3+9.7+§12)
 
-- **İstek başına 20 yorum** (sabit; `next` continuation).
+- **İstek başına 20 yorum** (sabit; `next` continuation — WEB dışı client'lar
+  yorum paneli bile vermiyor: WEB_REMIX/embedded/TV/creator ölçüldü, BENCHMARK §9).
 - **Eşzamanlılık cezası yok — duvar SÜREKLİLİKTE:** 48 eşzamanlı keep-alive
   bağlantısıyla bile kısa süre 0 hata / 0 429; ama aynı IP'ten aynı gün
   ~60K+ istek + ~54 istek/sn sürekli tempo sonrası innertube `next`
@@ -80,12 +81,25 @@ python3 youtube_comments.py VIDEO_ID --sort newest --max 100000 \
 ### 1M+ yorum reçetesi (paralel zincirler — dikkatli kullan)
 
 ```bash
-# 15 video, paylaşılan hedef, 16 thread (~10 dk teorik; 654K/17 dk kanıtlı
-# ama tek IP'de gün içi ağır tempo 403 duvarına çarpabilir — BENCHMARK §6):
+# DUVARSIZ (önerilen, v1.1): --pace 32 tetiğin altında (sürdürülebilir
+# ~54 istek/sn duvar tetikliyor) → ~640 yorum/sn sürekli, 1M ≈ 26 dk;
+# yine de 403 gelirse --wall-sleep otomatik uyandırıp kaldığı token'dan
+# sürdürür (token idempotent → aynı sayfa güvenli)
+python3 youtube_comments_fast.py V1 V2 V3 ... --max 1000000 \
+    --threads 16 --pace 32 --wall-sleep 1200 --wall-tries 6 \
+    --checkpoint cekim.jsonl --stats
+# yarıda kaldıysa: AYNI komut + --resume
+
+# MAKSİMUM HIZLI (~10 dk teorik; 654K/17 dk kanıtlı — ama tek IP'de
+# gün içi ağır tempo 403 duvarına çarpar, BENCHMARK §6):
 python3 youtube_comments_fast.py V1 V2 V3 ... --max 1000000 \
     --threads 16 --checkpoint cekim.jsonl --stats
-# daha güvenli: 8 thread + parçalar arası soğuma + --resume
 ```
+
+**Not:** UA/TLS parmak izi rotasyonu duvarı ATLATAMAZ (ölçüldü — BENCHMARK §8:
+6 UA + curl TLS + başlık/client varyantları, hepsi aynı ~%30-50 rastgele
+geçiş; sürekli yükte hepsi %0'a sertleşir). Duvar (IP × uç nokta) durum
+bazlı; tek yol --pace ya da IP/proxy rotasyonu.
 
 Zincir fiziği: bir videonun üst yorum sayfaları doğası gereği SERİDİR
 (sayfa N+1'in token'ı sayfa N'den çıkar) → tek videoda benzersiz üst

@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-youtube_comments_fast.py — YouTube yorum çekici v1.0.0 "FAST"
+youtube_comments_fast.py — YouTube yorum çekici v1.1.0 "FAST"
 Kalıcı (keep-alive) HTTPS bağlantısı + çok kanallı (multi-thread) mimari.
 Kardeşi youtube_comments.py (v2.1, curl-tabanlı) ile AYNI çıktı biçimi,
 ama 5-20 KAT daha hızlı. Tek dosya, sıfır bağımlılık (stdlib).
+
+v1.1.0 yenilikleri — duvar-farkında zamanlama (SPEEDMODS.md speedmod_6):
+  --wall-sleep SN : kalıcı 403 duvarında SN sn uyu, AYNI token'la devam
+                    (token idempotent → aynı sayfa güvenli; checkpoint korur)
+  --wall-tries N  : zincir başına en fazla N duvar uykusu (varsayılan 3)
+  --pace İST/SN  : küresel istek hızı tavanı; sürdürülebilir ~50 ist/sn duvarı
+                    tetiklediği için güvenli bölge ~30-35 ist/sn
+                    (günlük IP bütçesi ~73K istek → 1M yorum ≈ 50K istek
+                    TEK GÜN bütçesine sığar: --pace 32 → ~26 dk)
 
 NEDEN HIZLI? (ölçümlü — bkz. YouTube_Video/BENCHMARK_yorumlar.md §5)
 --------------------------------------------------------------------
@@ -75,7 +84,7 @@ import sys
 import threading
 import time
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 WEB_CLIENT = {"clientName": "WEB", "clientVersion": "2.20260708.00.00"}
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -93,15 +102,44 @@ SORT_ALIASES = {
 
 # ---------------------------------------------------------------- http
 
+class Pace:
+    """Küresel istek hız sınırlayıcı: saniyede en fazla R istek (0 = sınırsız).
+
+    Ölçüm (BENCHMARK §6): sürdürülebilir ağır tempo (~54 ist/sn × 10 dk) next
+    uç noktasında HTTP 403 duvarını tetikliyor. --pace 32 gibi bir tavan,
+    günlük ~73K istek bütçesini duvara takılmadan harcatır.
+    """
+
+    __slots__ = ("rate", "lock", "next_t")
+
+    def __init__(self, rate):
+        self.rate = float(rate) if rate else 0.0
+        self.lock = threading.Lock()
+        self.next_t = time.time()
+
+    def acquire(self):
+        if not self.rate:
+            return
+        while True:
+            with self.lock:
+                now = time.time()
+                if now >= self.next_t:
+                    self.next_t = now + 1.0 / self.rate
+                    return
+                w = self.next_t - now
+            time.sleep(min(w, 0.25))
+
+
 class KeepAlive:
     """Thread başına tek HTTPS bağlantısı; koparsa yeniden kurar."""
 
-    __slots__ = ("conn", "reconnects", "stats")
+    __slots__ = ("conn", "reconnects", "stats", "pace")
 
-    def __init__(self, stats=None):
+    def __init__(self, stats=None, pace=None):
         self.conn = None
         self.reconnects = 0
         self.stats = stats
+        self.pace = pace
 
     def _connect(self):
         self.conn = http.client.HTTPSConnection(HOST, timeout=25, context=SSL_CTX)
@@ -121,6 +159,8 @@ class KeepAlive:
     def post(self, body, retries=3):
         last = None
         for attempt in range(retries + 1):
+            if self.pace is not None:
+                self.pace.acquire()
             if self.conn is None:
                 self._connect()
             t0 = time.time()
@@ -285,6 +325,7 @@ class Stats:
         self.replies = 0
         self.pages = 0
         self.empty_pages = 0
+        self.wall_sleeps = 0       # 403 duvarı uykuları (--wall-sleep)
 
     def lat_avg(self):
         return self.lat_sum / self.lat_n if self.lat_n else None
@@ -469,12 +510,11 @@ def get_sort_token(cli, video_id, sort, ctx):
 class ChainWorker(threading.Thread):
     """Bir video × bir sıralama = bir üst yorum zinciri."""
 
-    def __init__(self, video, sort, store, stats, args, ctx, reply_q):
+    def __init__(self, video, sort, store, stats, args, ctx, reply_q, pace=None):
         super().__init__(daemon=True, name=f"chain:{video[:6]}:{sort}")
         self.video, self.sort = video, sort
-        self.store, self.stats = store, stats
-        self.args, self.ctx, self.reply_q = args, ctx, reply_q
-        self.cli = KeepAlive(stats)
+        self.store, self.stats, self.args, self.ctx, self.reply_q = store, stats, args, ctx, reply_q
+        self.cli = KeepAlive(stats, pace)
         self.dead = None
 
     def run(self):
@@ -496,6 +536,9 @@ class ChainWorker(threading.Thread):
                 return
         maxper = self.args.max
         empty = 0
+        wall_n = 0
+        wall_sleep = getattr(self.args, "wall_sleep", 0) or 0
+        wall_tries = getattr(self.args, "wall_tries", 3) or 3
         while token and not self.store.stop.is_set():
             if self.stats.total >= maxper:
                 break
@@ -503,12 +546,22 @@ class ChainWorker(threading.Thread):
                 d = self.cli.post({"context": {"client": self.ctx},
                                    "continuation": token},
                                   retries=self.args.retries)
-            except Exception:
+            except Exception as e:
                 # token bayat olabilir (resume): taze baştan dene
                 if pulled == 0:
                     token, _, _ = get_sort_token(self.cli, self.video, self.sort, self.ctx)
                     if token is None:
                         return
+                    continue
+                # 403 DUVARI: token idempotent → uyu ve AYNI sayfayı yeniden dene
+                if wall_sleep > 0 and wall_n < wall_tries:
+                    wall_n += 1
+                    with self.stats.lock:
+                        self.stats.wall_sleeps += 1
+                    sys.stderr.write(
+                        f"[{self.name}] 403 duvarı ({e}) — {wall_sleep:.0f} sn uyu "
+                        f"({wall_n}/{wall_tries}), aynı token'la devam\n")
+                    time.sleep(wall_sleep)
                     continue
                 raise
             items, token2, reply_jobs = parse_page(d)
@@ -553,11 +606,10 @@ class ChainWorker(threading.Thread):
 class ReplyWorker(threading.Thread):
     """Yanıt zincirlerini paralel çeker (her üst yorum bağımsız zincir)."""
 
-    def __init__(self, store, stats, args, ctx, reply_q, name):
+    def __init__(self, store, stats, args, ctx, reply_q, name, pace=None):
         super().__init__(daemon=True, name=name)
-        self.store, self.stats = store, stats
-        self.args, self.ctx, self.reply_q = args, ctx, reply_q
-        self.cli = KeepAlive(stats)
+        self.store, self.stats, self.args, self.ctx, self.reply_q = store, stats, args, ctx, reply_q
+        self.cli = KeepAlive(stats, pace)
 
     def run(self):
         while not self.store.stop.is_set() and not self.store.all_stop.is_set():
@@ -621,6 +673,16 @@ def main():
                     help="istekler arası bekleme saniyesi (varsayılan 0)")
     ap.add_argument("--retries", type=int, default=3,
                     help="429/hata yeniden deneme (varsayılan 3)")
+    ap.add_argument("--wall-sleep", type=float, default=0.0, metavar="SANİYE",
+                    help="kalıcı 403 (duvar) durumunda SN sn uyu ve AYNI token'la "
+                         "devam et (token idempotent → güvenli; ölçülen soğuma "
+                         "~20 dk → öneri --wall-sleep 1200; 0 = kapalı)")
+    ap.add_argument("--wall-tries", type=int, default=3,
+                    help="zincir başına en fazla duvar uykusu sayısı (varsayılan 3)")
+    ap.add_argument("--pace", type=float, default=0.0, metavar="İST/SN",
+                    help="küresel istek/sn tavanı (0 = sınırsız). Duvar tetiği "
+                         "sürdürülebilir ~50 ist/sn: güvenli bölge ~30-35 "
+                         "(örn. --pace 32 → ~640 yorum/sn, duvarsız)")
     ap.add_argument("--lang", help="arayüz dili (örn. tr)")
     ap.add_argument("--checkpoint", help="yorumları bu JSONL dosyasına akıt + durum kaydet")
     ap.add_argument("--resume", action="store_true",
@@ -669,11 +731,12 @@ def main():
     sorts = ["newest", "top"] if args.sort == "both" else [args.sort]
     if args.sort not in ("newest", "top", "both"):
         ap.error("--sort: newest | top | both")
+    pace = Pace(args.pace)
     reply_q = queue.Queue()
     chains = []
     for v in videos:
         for s in sorts:
-            chains.append(ChainWorker(v, s, store, stats, args, ctx, reply_q))
+            chains.append(ChainWorker(v, s, store, stats, args, ctx, reply_q, pace))
     nchains = len(chains)
     nreply = max(0, args.threads - nchains) if args.replies > 0 else 0
     if args.replies > 0 and nreply == 0:
@@ -689,7 +752,7 @@ def main():
     for c in chains:
         c.start()
     # yanıt işçileri
-    rws = [ReplyWorker(store, stats, args, ctx, reply_q, f"reply:{i}")
+    rws = [ReplyWorker(store, stats, args, ctx, reply_q, f"reply:{i}", pace)
            for i in range(nreply)]
     for r in rws:
         r.start()
@@ -739,6 +802,8 @@ def main():
             "avg_latency": round(stats.lat_avg(), 4) if stats.lat_n else None,
             "requests": stats.lat_n, "errors": stats.errors,
             "throttled": stats.throttled, "reconnects": stats.reconnects,
+            "wall_sleeps": stats.wall_sleeps, "pace": args.pace,
+            "wall_sleep": args.wall_sleep,
             "elapsed": round(elapsed, 2),
             "comments_per_sec": round(stats.total / elapsed, 1) if elapsed else None,
             "unique_ids": len(store.known),
@@ -760,6 +825,9 @@ def main():
         print(f"hata/429     : {s['errors']} hata, {s['throttled']} throttle, "
               f"{s['reconnects']} yeniden bağlantı, {s['empty_pages']} boş sayfa",
               file=sys.stderr)
+        if s.get("wall_sleeps"):
+            print(f"duvar uykusu : {s['wall_sleeps']} (403 soğuma atlatıldı)",
+                  file=sys.stderr)
         print(f"benzersiz ID : {s['unique_ids']:,} | ölü zincir: {dead or 'yok'}", file=sys.stderr)
     if stats.total == 0:
         sys.exit(3)

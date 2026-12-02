@@ -89,7 +89,7 @@ python3 youtube_comments.py <ID> --sort newest --max 100000 \
   likes, replies (sayı), verified, is_creator, replies_data (--replies ile metinleri)`.
 - `next` uç noktası datacenter IP'de bile açıktır: yorumlar için proxy ŞART DEĞİL.
 
-### 2b) FAST yorumlar (v1.0.0 — keep-alive + çok thread; 10K+ için ÖNERİLEN)
+### 2b) FAST yorumlar (v1.1.0 — keep-alive + çok thread; 10K+ için ÖNERİLEN)
 
 ```bash
 # tek video, tek zincir: 100K ≈ 6,4 dk (262 yorum/sn)
@@ -97,7 +97,15 @@ python3 youtube_comments_fast.py <ID> --max 100000 --checkpoint c.jsonl --stats
 # yarım kaldıysa: AYNI komut + --resume
 python3 youtube_comments_fast.py <ID> --max 100000 --checkpoint c.jsonl --resume --stats
 
-# ÇOK VİDEO (paralel zincirler, paylaşımlı hedef): 1M hedef ≈ 10 dk teorik
+# 1M+ DUVARSIZ (v1.1): --pace 32 ile tetiğin altında (~640 yorum/sn sürekli,
+# 1M ≈ 26 dk, tek IP, tek gün); 403 gelirse --wall-sleep uykudan sonra
+# kaldığı token'dan devam eder (token idempotent → aynı sayfa güvenli)
+python3 youtube_comments_fast.py ID1 ID2 ID3 ... --max 1000000 \
+    --threads 16 --pace 32 --wall-sleep 1200 --wall-tries 6 \
+    --checkpoint c.jsonl --stats
+
+# ÇOK VİDEO MAKSİMUM HIZ (≈10 dk teorik; tek IP'de gün içi ağır tempo
+# 403 duvarını tetikler — BENCHMARK §6-8)
 python3 youtube_comments_fast.py ID1 ID2 ID3 ... --max 1000000 \
     --threads 16 --checkpoint c.jsonl --stats
 
@@ -112,6 +120,10 @@ python3 youtube_comments_fast.py <ID> --max 50000 --replies 20 --threads 12 \
   N+1'in token'ı sayfa N'den çıkar) → tek videoda benzersiz üst yorum hızı
   ~262/sn tavan. Paralelliği açan: çok video, newest+top (2 kök), --replies.
 - 403/boş sayfa görürsen DUR ve soğuma ver; inatlaşmak bloğu kalıcılaştırır.
+- **Parmak izi rotasyonu duvarı atlatamaz** (ölçüldü: 6 UA + curl TLS + client
+  varyantları — BENCHMARK §8). Duvar (IP × uç nokta) durum bazlı: tek çare
+  `--pace` (altında kal) veya IP/proxy rotasyonu.
+- Hız yöntemleri kataloğu: `SPEEDMODS.md` (speedmod_1...N).
 
 ### 3) İndirme
 

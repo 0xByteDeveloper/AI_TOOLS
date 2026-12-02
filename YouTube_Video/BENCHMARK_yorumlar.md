@@ -135,3 +135,90 @@ Aynı gün, tek IP, `--sort newest --checkpoint --resume` ile 8 parçalı tırma
 5. "1M'i 10 dakikada" hayali TEKNİK olarak mümkün (5.434/sn ölçtük) — sınır makine değil, IP'nin günlük itibarı. N tane temiz IP = N×bütçe.
 
 **Araçlar:** `youtube_comments_fast.py` (keep-alive, çok video, yanıtlar, checkpoint/resume, 5-20× hızlı) + `youtube_comments.py` (proxy, kanıtlanmış, yavaş) — ikisi de tek dosya, sıfır bağımlılık, aynı JSONL biçimi.
+
+---
+
+# ÜÇÜNCÜ GÜN: PARMAK İZİ BYPASS DENEMESİ, DUVARIN KİMLİĞİ, SPEEDMOD KATALOĞU
+
+> Bu bölümün hız yöntemleri `SPEEDMODS.md` kataloğunda `speedmod_N` olarak numaralanır.
+
+## 8) SORU: PARMAK İZİ (fingerprint) DUVARI ATLATIR MI? — CEVAP: HAYIR
+
+Hipotez: duvar IP-banı değil (blok sırasında `watch` 200 veriyor) → belki UA/TLS
+parmak izine göre açılır → rotasyonla soğuma atlatılır. **Üç deney, net ret:**
+
+### 8.1 Matris: parmak izleri blok sırasında eşit geçiyor
+Blok sırasında (bir gün sonraki kümülatif ~73K istek sonrası), 3 istek/sn çevrede:
+| Varyant | Sonuç |
+|---|---|
+| WEB + Chrome131 / Firefox133 / Firefox115ESR / Edge131 / Chrome130-linux / Opera (3'er tekrar) | hepsinde karışık 200/403 — **geçiş oranı UA'dan bağımsız** (~%30-50) |
+| + Accept-Language / X-YouTube-Client-* başlıkları | fark yok |
+| curl TLS'i (Python TLS'inden farklı JA3) | aynı ~%40 (8'lik burst 3-4 geçer) |
+| WEB_REMIX / WEB_EMBEDDED / TVHTML5 / WEB_CREATOR / ANDROID / IOS | blok sırasında aynı; ilk denemede Firefox'un "açması" rastgelelikti |
+
+### 8.2 Sürdürülebilir yük: rotasyon da sabit UA da eşit derecede çöker
+İki zincir aynı anda, 90 sn, hedged retry (403'ler 7-9 sn yavaş geldiğinden 1,5 sn
+sonra bağlantı terk edilip yenisi denenir):
+| Zincir | Sonuç |
+|---|---|
+| SABİT Chrome UA | 2 sayfa sonra ~45 sn boyunca 0×200 → göçtü |
+| 6 UA ROTASYONLU | 2 sayfa sonra ~45 sn boyunca 0×200 → **aynı yerde göçtü** |
+
+### 8.3 Duvarın gerçek kimliği (üç günün birleşik tablosu)
+- **(IP × uç nokta) durum bazlı, parmak izine kör.** UA/TLS/başlık/client rotasyonu
+  geçmiyor; 403 o anki IP itibar durumuna göre stokastik (~%30-50 taze hasarda,
+  sürdürülebilir hızda %0).
+- **Histerezis var:** bir kez takılan IP, saatlerce SONRA hafif tempoda bile
+  tetikleniyor (12 istek/30 sn'lik nazik bir test dizisi bile 403'lü 5,2 sn
+  yanıt çekti).
+- 403 yavaş (7-9 sn), 200 hızlı (~0,5 sn) → yanıt süresi tek başına "duvar mı?"
+  sinyali.
+- Reçete değişmedi: parçalar + soğuma + checkpoint; hızlı büyük çekiş için
+  IP/proxy rotasyonu (speedmod_6) YA DA duvar tetiğinin altında `--pace`
+  (speedmod_5).
+
+## 9) CLIENT SAYFA BOYUTU — TEK ZİNCİR TAVANI 20/SAYFA
+Duvar açıkken (tek isteklerle, nazik tempo) tüm client'lar tek tek ölçüldü:
+| client | yorum paneli | üst yorum/sayfa |
+|---|---|---|
+| **WEB** | VAR | **20** |
+| WEB + hl=tr | VAR | 20 |
+| WEB_REMIX / WEB_EMBEDDED_PLAYER / TVHTML5 | yok | — |
+| WEB_CREATOR | 403 (auth'sız) | — |
+
+**Sonuç:** "büyük sayfa" kısayolu yok — 20 yorum/istek WEB client'ının sabiti.
+Tek zincir tavanı gecikme kaynaklı: 20 ÷ 0,076 sn ≈ 262/sn. Bundan sonraki
+hız ancak zincir sayısıyla (speedmod_3/4) veya gecikmeyle (hedefe yakın sunucu,
+HTTP/2 — ölçülemedi: duvar yüzünden) gelir.
+
+## 10) REPLIES ZİNCİRLERİ — TEK VİDEODAKİ BENZERSİZ TAVAN (speedmod_4)
+
+**Koşu:** zoo, `--sort both --replies 100 --threads 10 --max 150000`
+(2 üst zincir + 8 yanıt işçisi), 275 sn (bash timeout kesintisi):
+| Ölçüm | Değer |
+|---|---|
+| Benzersiz yorum | **58.766** (~%33 yanıt) |
+| Benzersiz hız | **214/sn** (duvar yumuşarken; gecikme 0,076→~0,14 sn) |
+| — üst | 143/sn (39.353 adet) |
+| — yanıt | 71/sn (19.413 adet; 5.106 üstten) |
+| İstek sayısı | ~3.911 → **15,0 yorum/istek** (saf üst tarama: 20,0) |
+| Yanıt yoğunluğu | 20 üstten 2,6'sı yanıt iş parçacığı doğurur; ort. 3,8 yanıt/iş parçacığı |
+
+- Sağlıklı-duvar tahmini: 262 üst + ~130 yanıt ≈ **~390-400 benzersiz/sn tek video**
+  (koşu sırasında hasarlı IP itibarı gecikmeyi 2 katına çıkardı → ölçülen 214/sn
+  alt sınır; üst zincir 7,15 sayfa/sn'de çalıştı, sağlıklı hız 13,1'dir).
+- **Kural 1:** tek videoda replies tavanı ~%50 yükseltir (262 → ~390) ama yanıt
+  ARZI üst zincirin seri hızıyla sınırlı — sonsuz yanıt işçisi eklemek katmaz.
+- **Kural 2 (istek bütçesi):** yanıt sayfası ~10 yorum/istek verir (üst: 20) →
+  istek bütçesi kıt olduğunda (duvar ~73K istek/gün) replies verimsizdir:
+  tamamlık (depth) istiyorsan replies, hız/bütçe istiyorsan daha çok video.
+
+## 11) GÜN SONU HIZ TABLOSU (üç günün birleşimi)
+| Hedef | Yöntem | Süre | Not |
+|---|---|---|---|
+| 100K, tek video | fast tek zincir | ~6,4 dk | 262/sn |
+| 100K, tek video + tam yanıtlar | fast + --replies | ~7-8 dk | ~390/sn sağlıklı tahmini |
+| 300K, tek video | fast tek zincir | ~19 dk | kanıtlandı (75 dk'dan düştü) |
+| 1M, çok video | fast 16 thread | ~10 dk teorik | 661K/17,5 dk kanıtlı, sonra 403 |
+| **1M, tek IP GÜVENLİ** | **fast + --pace 32** | **~26 dk** | 50K istek < 73K bütçe, duvarsız |
+| 1M, 10 DK | 2 IP × --pace 42 (WARP rotasyon) | ~10 dk | speedmod_6; fast araca proxy v1.2'de |

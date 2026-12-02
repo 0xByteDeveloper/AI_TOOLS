@@ -893,3 +893,45 @@ testler (12/16/24/32 süreç): zirve ~1.222 yorum/sn @24 süreç (CPU'ya takıld
 | 300K (tek video) | fast, tek zincir | ~19 dk |
 | 1M (çok video) | fast, 16 thread | ~10 dk teorik; 654K/17 dk kanıtlı (403'e çarptı) |
 | 1M+ (güvenli) | IP rotasyonu / soğumalı parçalar | ~15-20 dk |
+
+## 13. Parmak izi bypass ret + SPEEDMOD kataloğu + v1.1.0 (2026-12-02, sekizinci tur)
+
+**Soru:** duvar IP-banı değilse (watch 200 dönerken next 403), UA/TLS parmak
+izi rotasyonu 20 dk'lık soğumayı atlatır mı? **Cevap: HAYIR** (BENCHMARK §8).
+
+### 13.1 Kanıt zinciri
+- 6 UA × 3 tekrar + Accept-Language + X-YouTube-* başlıkları (blok sırasında):
+  hepsinde ~%30-50 RASTGELE geçiş — UA'dan bağımsız.
+- curl TLS'i (Python'dan farklı JA3): aynı ~%40.
+- İki zincir 90 sn (sabit Chrome vs 6 UA rotasyonlu, hedged retry): ikisi de
+  2 sayfada göçtü — rotasyon duvarı geciktiremiyor.
+- Histerezis: bir kez takılan IP, saatlerce sonra 12 istek/30 sn'lik
+  nazik dizide bile 403'lü 5,2 sn yanıt çekiyor.
+- Duvarın kimliği: **(IP × uç nokta) durum bazlı, parmak izine kör**; 403
+  yavaş (7-9 sn), 200 hızlı (~0,5 sn) → yanıt süresi duvar sinyali.
+
+### 13.2 Client sayfa boyutu (duvar açıkken ölçüldü)
+WEB: 20 üst yorum/sayfa (sabit); WEB+hl: aynı; WEB_REMIX/EMBEDDED/TVHTML5:
+yorum paneli yok; WEB_CREATOR: 403. → "büyük sayfa" kısayolu yok, tek zincir
+tavanı gecikme kaynaklı: 20 ÷ 0,076 ≈ 262/sn.
+
+### 13.3 SPEEDMOD kataloğu doğdu
+Yeni yöntemler artık `YouTube_Video/SPEEDMODS.md`'de speedmod_N olarak
+numaralanıyor (kullanıcı sözleşmesi): speedmod_1 delay=0.05 · _2 keep-alive
+· _3 çok zincir · _4 replies · _5 duvar-farkında --pace/--wall-sleep · _6
+IP/proxy rotasyonu. Negatif sonuçlar "Kapalı Kapılar"da.
+
+### 13.4 youtube_comments_fast.py v1.1.0
+- `--pace İST/SN`: küresel istek/sn tavanı (duvar tetiği ~54 istek/sn'nin
+  altında kalır; --pace 32 → ~640 yorum/sn sürekli, duvarsız).
+- `--wall-sleep SN` + `--wall-tries N`: kalıcı 403'te uyu + AYNI token'la
+  devam (token idempotent → güvenli; checkpoint zaten kaydeder).
+- 1M tek IP reçetesi: 1M ≈ 50K istek < ~73K günlük bütçe → `--pace 32` ile
+  ~26 dk, tek günde, duvara hiç çarpmadan.
+
+### 13.5 Replies ölçümü (speedmod_4 — BENCHMARK §10)
+zoo, `--sort both --replies 100 --threads 10`, 275 sn: **58.766 benzersiz**
+(214/sn; üst 143/sn + yanıt 71/sn; %33 yanıt). ~3.911 istek → 15,0 yorum/istek
+(saf üst tarama 20,0). Sağlıklı-duvar tahmini ~390-400 benzersiz/sn tek video.
+Kural: replies tek videoda tavanı ~%50 artırır ama yanıt arzı seri üst zincirle
+sınırlı; istek bütçesi kıtsa daha çok video, veri tamamlığı isteniyorsa replies.
