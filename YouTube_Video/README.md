@@ -1,6 +1,6 @@
 # YouTube_Video — künye + yorumlar + video/ses indirme
 
-YouTube'un 2026'da halen **açık** uç noktalarını (`next` + CDN) kullanan dört araç (tam hız/limit ölçümleri: [BENCHMARK_yorumlar.md](BENCHMARK_yorumlar.md); hız yöntemleri kataloğu: [SPEEDMODS.md](SPEEDMODS.md) — `speedmod_1`...`speedmod_N`):
+YouTube'un 2026'da halen **açık** uç noktalarını (`next` + CDN) kullanan dört araç (tam hız/limit ölçümleri: [BENCHMARK_yorumlar.md](BENCHMARK_yorumlar.md); hız kataloğu: [SPEEDMODS.md](SPEEDMODS.md) — MOD evrim çizelgesi `mod_1` ilk hal → `mod_7` IP rotasyonu + teknik kataloğu `speedmod_1`...`speedmod_N`):
 
 | Araç | Ne yapar | Proxy gerekir mi?* |
 |---|---|---|

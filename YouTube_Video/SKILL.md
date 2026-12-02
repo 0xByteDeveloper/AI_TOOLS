@@ -123,7 +123,9 @@ python3 youtube_comments_fast.py <ID> --max 50000 --replies 20 --threads 12 \
 - **Parmak izi rotasyonu duvarı atlatamaz** (ölçüldü: 6 UA + curl TLS + client
   varyantları — BENCHMARK §8). Duvar (IP × uç nokta) durum bazlı: tek çare
   `--pace` (altında kal) veya IP/proxy rotasyonu.
-- Hız yöntemleri kataloğu: `SPEEDMODS.md` (speedmod_1...N).
+- Hız kataloğu: `SPEEDMODS.md` — MOD evrim çizelgesi (`mod_1` ilk hal 87/sn →
+  `mod_7` IP rotasyonu; her mod bir commit'e eşleşir) + teknik kataloğu
+  (`speedmod_1`...N).
 
 ### 3) İndirme
 

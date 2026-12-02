@@ -935,3 +935,31 @@ zoo, `--sort both --replies 100 --threads 10`, 275 sn: **58.766 benzersiz**
 (saf üst tarama 20,0). Sağlıklı-duvar tahmini ~390-400 benzersiz/sn tek video.
 Kural: replies tek videoda tavanı ~%50 artırır ama yanıt arzı seri üst zincirle
 sınırlı; istek bütçesi kıtsa daha çok video, veri tamamlığı isteniyorsa replies.
+
+## 14. MOD evrim çizelgesi — hız kataloğu iki katmanlı oldu (2026-12-02, dokuzuncu tur)
+
+**Kullanıcı istedi:** evreler ayrı ayrı modlaşsın — "ilk hal mod_1, hızlısı
+mod_2, mega hızlısı mod_3, 3.'cü mod + parmak izi mod_4, xx li mod..."
+
+**Yapıldı:** `SPEEDMODS.md` başına MOD EVRİM ÇİZELGESİ eklendi; her mod
+commit geçmişiyle eşleştirildi (kullanıcı talimatı: "commit geçmişine bak,
+dosya geçmişinden anlarsın nerenin değiştiğinden"):
+
+| MOD | Evre | Kanıt commit'i | Ölçüm |
+|---|---|---|---|
+| mod_1 | ilk hal (curl çağı, seri) | `1349f36` | 87,3/sn |
+| mod_2 | hızlı (delay=0.05) | `1652f61` | 114-139/sn; 300.013 yorum |
+| mod_3 | mega hızlı (fast v1.0.0: keep-alive + thread) | `224e2c4` | 262/sn tek zincir; 5.434/sn @24 thr |
+| mod_4 | mod_3 + parmak izi rotasyonu → **GEÇEMEDİ** | `12de72e` | duvar (IP × uç nokta) durum bazlı |
+| mod_5 | duvar-farkında (fast v1.1.0: --pace/--wall-sleep) | `12de72e` | ~640/sn sürekli; 1M ≈ 26 dk |
+| mod_6 | derinlik (--replies) | `12de72e` | 214 benzersiz/sn tek video |
+| mod_7 | kota çoğaltma (IP/proxy rotasyonu) | yol haritası | 2 IP × --pace 42 ≈ 1.700/sn |
+
+Sözleşme iki katmanlı netleşti: araç kodunu değiştiren evre = `mod_N` (bir
+commit'e eşleşir); evrenin içindeki ölçülmüş teknik = `speedmod_N` (kanıt
+yoksa numara yok; işe yaramayanlar "Kapalı Kapılar"da). fast.py başlığındaki
+speedmod_5/speedmod_6 çapraz referans hatası düzeltildi; README/SKILL güncel.
+
+**Evrimin özeti:** mod_1→mod_3 hızı 62 kat artırdı (87 → 5.434/sn tepe);
+mod_4 kapandı (duvar parmak izine kör); mod_5 hızlı+SÜRDÜRÜLEBİLİR reçeteyi
+verdi; kalan tek gerçek hız yolu mod_7 (çok IP = çok kota = çok hız).

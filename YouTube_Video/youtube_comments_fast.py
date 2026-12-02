@@ -6,7 +6,7 @@ Kalıcı (keep-alive) HTTPS bağlantısı + çok kanallı (multi-thread) mimari.
 Kardeşi youtube_comments.py (v2.1, curl-tabanlı) ile AYNI çıktı biçimi,
 ama 5-20 KAT daha hızlı. Tek dosya, sıfır bağımlılık (stdlib).
 
-v1.1.0 yenilikleri — duvar-farkında zamanlama (SPEEDMODS.md speedmod_6):
+v1.1.0 yenilikleri — duvar-farkında zamanlama (SPEEDMODS.md speedmod_5 / mod_5):
   --wall-sleep SN : kalıcı 403 duvarında SN sn uyu, AYNI token'la devam
                     (token idempotent → aynı sayfa güvenli; checkpoint korur)
   --wall-tries N  : zincir başına en fazla N duvar uykusu (varsayılan 3)
