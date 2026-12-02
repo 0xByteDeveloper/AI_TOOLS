@@ -1,12 +1,14 @@
 # YouTube_Video — künye + yorumlar + video/ses indirme
 
-YouTube'un 2026'da halen **açık** uç noktalarını (`next` + CDN) kullanan dört araç (tam hız/limit ölçümleri: [BENCHMARK_yorumlar.md](BENCHMARK_yorumlar.md); hız kataloğu: [SPEEDMODS.md](SPEEDMODS.md) — MOD evrim çizelgesi `mod_1` ilk hal → `mod_7` IP rotasyonu + teknik kataloğu `speedmod_1`...`speedmod_N`):
+YouTube'un 2026'da halen **açık** uç noktalarını (`next` + `search` + CDN) kullanan beş araç (tam hız/limit ölçümleri: [BENCHMARK_yorumlar.md](BENCHMARK_yorumlar.md); hız kataloğu: [SPEEDMODS.md](SPEEDMODS.md) — MOD evrim çizelgesi `mod_1` ilk hal → `mod_8` arama hız modu + teknik kataloğu `speedmod_1`...`speedmod_N`):
 
 | Araç | Ne yapar | Proxy gerekir mi?* |
 |---|---|---|
 | `youtube_data.py` | Başlık, açıklama, kanal (+ID/abone), tarih, görüntülenme, beğeni (+dislike), **TOPLAM YORUM SAYISI**, süre, **kapak fotoğrafı** | **Hayır** |
 | `youtube_comments.py` **v2** | Yorumları çek: **"En Popüler" / "Son Yorumlar"** sıralaması, 20 yorum/istek sayfalama, yanıt (reply) çekme, hız/limit istatistikleri, **CHECKPOINT + KESİNTİSİZ DEVAM (delta + siçrama)**, `--proxy` — kanıt: tek IP 300.013 yorum / 0 hata | **Hayır** |
 | `youtube_comments_fast.py` **v1.1** | Aynı iş, **5-20× daha hızlı**: keep-alive kalıcı bağlantı + çok thread + çok video + paralel yanıt zincirleri + `--pace` (duvar-altı hız tavanı) + `--wall-sleep` (403 soğuma uykusu + aynı token'la devam). Tek zincir 262 yorum/sn, 24 thread = 5.434/sn; 15 video × 16 thread ile 661.392 yorum ~17,5 dk | **Hayır** (v1.1'de proxy yok — proxy için youtube_comments.py) |
+| `youtube_search.py` **v1.0** | Arama: tüm türler, filtreler (tür/tarih/süre/sıralama/özellik), CSV/JSONL — tek zincir ~0,6 sn/istek | **Hayır** |
+| `youtube_search_fast.py` **v1.0** | Aynı iş **ÇOK daha derin + hızlı**: pencere genişletme (`--expand single`=27, `pairs`=110 pencere/sorgu; `--windows` elle 3'lü+ çaprazlar) + çok sorgu positional + keep-alive + thread + `--pace`/`--wall-sleep`. Tek sorgu 613 → **10.072 tekil** (110 pencere); 5 sorgu = **40.462 / 3,3 dk**; **~210-250 tekil/sn** sürekli; `--stream-out` her sonucu anında diske | **Hayır** |
 | `youtube_download.py` | Video/ses indir: kalite seçimi, ses-only, MP3, birleştirme — 2026 n-challenge + GVS PO Token reçetesiyle | **Evet** (datacenter IP'de) |
 
 \* "Proxy" = `Net_VPN/opera_vpn.py serve 18080 EU` gibi bir tünel ya da kendi
@@ -222,3 +224,37 @@ abone sayısı+kullanıcı adı; playlist/kursta video sayısı. ID-dedup.
 - **Pencere genişletme**: her filtre kombinasyonu KENDİ penceresini açar
   (temel 565 · +type=video 428 · +date=year 523 · +duration=long 417...
   → aynı konuda filtreleri kombinleyerek ~4 pencere = ~2.000 sonuç toplanır)
+
+## Arama FAST: youtube_search_fast.py v1.0.0 (mod_8 / speedmod_7 — TEST_RESULTS §15)
+
+Pencere genişletmenin OTOMATİK hali + paralellik: her (sorgu × filtre
+kombinasyonu) bağımsız zincir, thread'ler pencere kuyruğunu eşzamanlı tarar.
+
+```bash
+# tek sorguyu 27 pencereye aç (~4,5K tekil, ~40 sn)
+python3 youtube_search_fast.py "python tutorial" --expand single --stats
+
+# 110 pencere (~10K tekil tek sorguda) — ~48 sn
+python3 youtube_search_fast.py "python tutorial" --expand pairs \
+    --threads 32 --out sonuc.jsonl --format jsonl --stats
+
+# 5 sorgu × 110 pencere: 40.462 tekil / 3,3 dk — her sonuç ANINDA diske
+python3 youtube_search_fast.py "python tutorial" "müzik" "yemek tarifi" \
+    "haber" "spor" --expand pairs --threads 32 \
+    --stream-out --out hepsi.jsonl --stats
+
+# elle 3'lü+ çapraz pencere (pairs'te olmayan derinlik)
+python3 youtube_search_fast.py "doga belgeseli" \
+    --windows "type=video,date=year,duration=long" \
+    --windows "type=playlist,date=year,sort=views" --threads 6 --stats
+```
+
+Ölçülmüş (tek IP, 2 çekirdek): 16 thr 114 · 32 thr **210** · 64 thr 247
+tekil/sn sürekli (kutu tavanı ~50 istek/sn — darboğaz kendi CPU/GIL'imiz,
+sunucu gecikmesi 1→64 thread'de sabit ~0,5-0,66 sn). **Duvar yok**: ~25K
+istek/gün, 50,8 istek/sn sürekli tempo → 0 hata / 0 429 / 0 403
+(`--pace`/`--wall-sleep` yine de savunmada hazır). keep-alive tek zinciri
+hızlandırmıyor (arama darboğazı sunucu tarafı — SPEEDMODS Kapalı Kapılar 6);
+hız ve derinlik PENCERE PARALELLİĞİNDEN gelir. Not: arka plan süreç katli
+durumunda `--stream-out` veriyi kurtardı (16.019 tekil) — uzun koşularda
+`--stream-out --out` reçete.

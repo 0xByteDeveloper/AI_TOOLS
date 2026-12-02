@@ -963,3 +963,59 @@ speedmod_5/speedmod_6 çapraz referans hatası düzeltildi; README/SKILL güncel
 **Evrimin özeti:** mod_1→mod_3 hızı 62 kat artırdı (87 → 5.434/sn tepe);
 mod_4 kapandı (duvar parmak izine kör); mod_5 hızlı+SÜRDÜRÜLEBİLİR reçeteyi
 verdi; kalan tek gerçek hız yolu mod_7 (çok IP = çok kota = çok hız).
+
+## 15. Arama hız modu — youtube_search_fast.py v1.0.0 (2026-12-02, onuncu tur)
+
+**Kullanıcı istedi:** "searchda da yapacağız — max kaç aratabiliriz, kaç
+hızda; yorumdaki mod tekniklerinin aynılarını kullanabilir misin; işe
+yaramazsa gereken düzeltmeyi/güçlendirmeyi yapar denersin."
+
+**Soru 1 — speedmod teknikleri aramaya transfer mi?**
+- speedmod_2 (keep-alive): GECİKME KAZANCI YOK — tek zincirde curl 0,52 sn vs
+  keep-alive 0,65 sn; arama darboğazı SUNUCU taraflı işleme (~0,5-0,66
+  sn/istek), yorumlardaki 0,12→0,076 düşüşü burada YOK → Kapalı Kapılar 6.
+- speedmod_3 (çok zincir): TAM ÇALIŞIR — düzeltme/güçlendirme: aramanın doğal
+  paralellik birimi "PENCERE"dir (sorgu × filtre kombinasyonu), her pencere
+  bağımsız kök. Yeni araç: `youtube_search_fast.py` — `--expand single/pairs`
+  (27/110 pencere otomatik) + `--windows` (elle 3'lü+ çaprazlar) + çok sorgu
+  positional + keep-alive + `--pace`/`--wall-sleep` (speedmod_5 analogu) →
+  speedmod_7 / mod_8.
+- speedmod_5 (duvar-farkında): taşındı ama duvar TETİKLENMEDİ (aşağıda);
+  savunmada hazır.
+
+**Soru 2 — max kaç aratabiliriz?** (tek sorgu penceresi ~610-650 tekil;
+YouTube "10.935.848" der, WEB penceresi ~600-650 tekille sınırlı)
+
+| Yapı | Pencere | İstek | Tekil | Süre | Tekil/sn | Gecikme | Hata |
+|---|---|---|---|---|---|---|---|
+| curl kardeşi (taban) | 1 | 2 | 40 | 1,0 sn | 38,1 | 0,52 sn | 0 |
+| fast, 1 zincir | 1 | 37 | 613 | 24,6 sn | 24,9 | 0,658 sn | 0 |
+| fast, 16 thread | 27 | 751 | 4.522 | 39,8 sn | 113,6 | 0,574 sn | 0 |
+| fast, 32 thread | 110 | 2.235 | 10.072 | 47,8 sn | 210,5 | 0,535 sn | 0 |
+| fast, 32 thr, 3 sorgu | 330 | 6.009 | 25.465 | 136,1 sn | 187,2 | 0,619 sn | 0 |
+| fast, 64 thr (per-win 15) | 110 | 357 | 1.856 | 7,5 sn | 246,5 | 0,467 sn | 0 |
+| fast, 32 thr, 5 sorgu | 550 | 9.954 | 40.462 | 195,6 sn | 206,8 | 0,586 sn | 0 |
+| 3'lü çapraz (--windows) | 5 | 96 | 1.537 | 17,9 sn | 86,0 | 0,505 sn | 0 |
+
+- Tek sorgu derinlik merdiveni: 613 (1 pencere) → 4.522 (27) → **10.072
+  (110 pencere, ~16×)**; 3'lü çapraz pencere ~307 YENİ tekil/pencere verir
+  (pairs'te olmayan derinlik: type×date×duration, ×sort...).
+- Çok sorgu doğrusal: 5 sorgu × 110 pencere = **40.462 tekil / 3,3 dk**.
+- Not: arka plan koşusundan biri süreç katliyle öldü — `--stream-out`
+  veriyi KURTARDI (16.019 tekil dosyada kaldı), istatistikler kayboldu:
+  uzun koşularda `--stream-out --out` reçete.
+
+**Soru 3 — kaç hızda?** kutu tavanı ~50 istek/sn (2 çekirdek + GIL/JSON):
+32 ve 64 thread aynı toplam istek hızında (~47-51/sn); sunucu gecikmesi
+1→64 thread'de SABİT (0,47-0,66 sn) — eşzamanlılık cezası yok, darboğaz
+kendi kutumuz. Sürekli tavan: **~210-250 tekil/sn** (yeni pencerelerde
+tekil/istek yüksek: ~6-16; doygun pencerelerde düşer).
+
+**Duvar:** yorumlardaki tetik bölgesinde (~50 istek/sn sürekli + ~25K
+istek/gün kümülatif) arama uç noktası hiç tepki vermedi: **0 hata / 0 429 /
+0 403**. Yorumlardaki 403 duvarı aramada (bu tempoda) tetiklenmiyor;
+`--pace`/`--wall-sleep` yine de savunmada hazır.
+
+**Maksimum derinlik reçetesi:** 1 sorgu: `--expand pairs` (110 pencere)
+≈ 10K tekil · daha derin: `--windows` ile 3'lü çaprazlar · çok sorgu:
+positional, doğrusal ölçek (5 sorgu ≈ 40K / 3,3 dk).

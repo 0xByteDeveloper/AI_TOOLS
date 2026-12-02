@@ -184,3 +184,16 @@ sıralaması bu gerçeğe göre tasarlandı. Ayrıntılı canlı kanıt: TEST_RE
   length(+sn)/live/badges/snippet/url (+kanalda subscribers+handle,
   playlist/kursta video_count). json|jsonl|csv|txt.
 - Hız ~20-34 sonuç/sn; 429 hiçbir ölçümde görülmedi.
+
+## Arama FAST — youtube_search_fast.py v1.0.0 (mod_8 / speedmod_7)
+
+- Derin pencere + paralel: `python3 youtube_search_fast.py "s1" "s2" ...
+  --expand single|pairs --threads 32 [--per-window N] [--pace R]
+  [--wall-sleep S] [--stream-out --out f.jsonl]`
+- Pencere genişletme: `--expand single` = 27 pencere/sorgu, `pairs` = 110;
+  `--windows "type=video,date=year,duration=long"` ile 3'lü+ çaprazlar.
+  Her pencere ~600-650 tekil kendi penceresini açar; ID-dedup birleştirir.
+- Ölçüm (tek IP): tek sorgu 613 → 10.072 tekil (110 pencere); 5 sorgu =
+  40.462 / 3,3 dk; ~210-250 tekil/sn sürekli; duvar yok (25K istek 0×403).
+- keep-alive tek zincir hızlandırmaz (arama darboğazı sunucu tarafı);
+  hız/derinlik pencere paralelliğinden gelir. Uzun koşularda `--stream-out`.

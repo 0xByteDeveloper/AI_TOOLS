@@ -26,6 +26,7 @@ kanıtı olmadan numara verilmez; numaralanamayan (işe yaramayan) yöntemler
 | `mod_5` | **Duvar-farkında zamanlama** | `youtube_comments_fast.py v1.1.0` (commit `12de72e`) | `--pace 32` (duvar tetiğinin altında) + `--wall-sleep` (403'te uyu, aynı token'la devam) + checkpoint (speedmod_5) | sürekli **~640/sn DUVARSIZ**; 1M tek IP ≈ **26 dk** | BENCH §6 |
 | `mod_6` | **Derinlik (replies)** | `youtube_comments_fast.py --replies` (commit `12de72e`) | yanıt zincirleri = tek videoda bağımsız paralel zincirler (speedmod_4) | **214 benzersiz/sn tek video** (58.766/275 sn) | BENCH §10 |
 | `mod_7` | **Kota çoğaltma (IP rotasyonu)** | `youtube_comments.py --proxy` + `Net_VPN/warp_vpn.py` | hız değil KOTA kazancı: her IP kendi ~73K günlük bütçesiyle açılır (speedmod_6) | 2 IP × `--pace 42` ≈ **1.700/sn → 1M ≈ 10 dk** | BENCH §11, Net_VPN |
+| `mod_8` | **Arama hız modu** | `youtube_search_fast.py v1.0.0` | keep-alive taşıma + ÇOK ZİNCİR = PENCERE GENİŞLETME (speedmod_7: sorgu × filtre kombinasyonu = bağımsız zincir) + --pace/--wall-sleep (speedmod_5 analog) | **210-247 tekil/sn** sürekli; tek sorgu 613 → 10.072 tekil; 5 sorgu = **40.462 / 3,3 dk**; duvar yok | TEST_RESULTS §15 |
 
 Her mod git geçmişinde yaşar — evrenin kodunu görmek için:
 
@@ -39,7 +40,9 @@ git show 12de72e --stat   # mod_4/5/6: parmak izi ret + v1.1.0 --pace/--wall-sle
 **Evrim özeti:** mod_1→mod_3 hızı 62 kat artırdı (87 → 5.434/sn tepe); mod_4
 kapandı (duvar parmak izine kör); mod_5 hızın SÜRDÜRÜLEBİLİR halini verdi
 (~640/sn, duvara hiç çarpmadan); mod_6 tek videoda benzersiz derinlik tavanını
-yükseltti; mod_7 kalan tek gerçek hız yolu (çok IP).
+yükseltti; mod_7 kalan tek gerçek hız yolu (çok IP); **mod_8 aynı teknik
+ailesini aramaya taşıdı** (pencere paralelliği — tek sorguda 16 kat derinlik,
+40K sonuç/3,3 dk).
 
 ---
 
@@ -53,6 +56,7 @@ yükseltti; mod_7 kalan tek gerçek hız yolu (çok IP).
 | speedmod_4 | replies zincirleri (tek videoda benzersiz derinlik) | [bu dosyanın altında] | BENCHMARK §10 |
 | speedmod_5 | duvar-farkında zamanlama: --pace + --wall-sleep + checkpoint | duvarsız ~640/sn sürekli; 1M tek IP ≈ 26 dk | BENCHMARK §6, v1.1.0 |
 | speedmod_6 | IP/proxy rotasyonu (WARP vb.) | bütçe sıfırlama (hız değil, KOTA kazancı) | Net_VPN/warp_vpn.py |
+| speedmod_7 | arama pencere genişletme (sorgu × filtre = bağımsız zincir) | tek sorgu 613 → 10.072 tekil (110 pencere); 5 sorgu 40.462/3,3 dk | TEST_RESULTS §15 |
 
 ---
 
@@ -105,6 +109,22 @@ Hız değil, KOTA kazancı: her IP kendi ~73K günlük bütçesiyle açılır.
 sınırsız tünelle IP havuzu: `Net_VPN/warp_vpn.py`. 1M/10 dk HEDEFİ için:
 2 IP × --pace 42 ≈ 1.700/sn → ~10 dk. (Proxy'li fast aracı henüz yok.)
 
+### speedmod_7 — arama pencere genişletme [`mod_8`]
+Aramada her (sorgu × filtre kombinasyonu) BAĞIMSIZ zincirdir; her biri kendi
+~610-650 tekil penceresini açar: `youtube_search_fast.py --expand single`
+(27 pencere/sorgu) · `--expand pairs` (110 pencere) · `--windows` elle
+(3'lü+ çaprazlar dahil: type=video,date=year,duration=long).
+ÖLÇÜM (2026-12-02, "python tutorial", tek IP, 2 çekirdek):
+- 1 pencere 613 tekil → 27 pencere 4.522 → 110 pencere **10.072** (~16×)
+- 3'lü çapraz pencere: ~307 YENİ tekil/pencere (pairs'te olmayan derinlik)
+- 5 sorgu × 110 pencere: **40.462 tekil / 3,3 dk** (206,8 tekil/sn sürekli)
+- eşzamanlılık cezası yok: gecikme 1→64 thread'de 0,47-0,66 sn sabit
+- aramada DUVAR YOK: ~25K istek/gün, 50,8 istek/sn sürekli → 0×403 0×429
+KURAL: YouTube "10,9M sonuç" der ama WEB penceresi ~600-650 tekille sınırlı:
+derinlik = pencere sayısı (filtre çaprazları), hız = thread (kutu ~50
+istek/sn tavanına kadar). Not: keep-alive tek zinciri hızlandırmaz (Kapalı
+Kapılar 6) — hız ve derinlik pencere paralelliğinden gelir.
+
 ---
 
 ## Kapalı Kapılar — negatif sonuçlar (ölçüldü, işe yaramadı)
@@ -124,3 +144,8 @@ sınırsız tünelle IP havuzu: `Net_VPN/warp_vpn.py`. 1M/10 dk HEDEFİ için:
 4. **delay=0" (boşlama)** — gecikme shaping'e takılır, 0.05'ten yavaş (bkz. speedmod_1).
 5. **HTTP/2** — duvar yüzünden ölçülemedi (403'lü 5,2 sn yanıt); stdlib zaten
    desteklemez. Teorik kazanç düşük (gecikme değil sadece başlık tasarrufu).
+6. **Keep-alive arama gecikmesini düşürmüyor** (2026-12-02, TEST_RESULTS §15,
+   [`mod_8`]) — yorumlardaki 0,12→0,076 sn/istek düşüşü aramada YOK: tek
+   zincirde curl 0,52 sn vs keep-alive 0,65 sn; arama darboğazı SUNUCU
+   taraflı işleme (~0,5-0,66 sn/istek). Keep-alive yalnız eşzamanlı 64
+   bağlantıyı verimli taşır; hız pencere paralelliğinden gelir (speedmod_7).
