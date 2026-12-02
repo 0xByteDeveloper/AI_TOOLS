@@ -1313,3 +1313,94 @@ C++ hiçbir ölçümdü Python'ın altında değil: arama %6, yorum 3,5x, kanal 
 önde — ve TLS fingerprint Python'la yapısal olarak aynı olduğu için başka
 makinelerde (GnuTLS flavor ruleti, macOS LibreSSL, Schannel...) geri düşme
 riski de kalmadı.
+
+## 22. TÜM METRİKLER CANLI BENCHMARK + 3 KRİTİK C++ DÜZELTMESİ (2026-12-03, on beşinci tur)
+
+**Hedef:** "hangi metrikte hangi hızda Python ve C++? listele + geride olan
+yerleri güncelle" ve bekleyen liste ("çok çekirdekli benchmark, --expand
+3'lü çapraz canlı test, video beğenenler listesi, kanal takip ilişkileri
+— hepsini test et"). Tümü CANLI ölçüldü (sandbox 2 vCPU, Python 3.12.16 vs
+g++ 14.2 -O2; sürücü: `scripts/tum_metrik_bench.py`, ham sonuçlar
+`/tmp/tmb/*.json`).
+
+### Ana metrik tablosu (canlı, 2026-12-03)
+
+| Metrik | Python | C++ | Fark |
+|---|---|---|---|
+| Arama single 400 (8 zincir; 3 tur ort. duvar) | 1,73 sn | **1,69 sn** | **%2,7 hızlı** |
+| — ortalama istek gecikmesi | 0,360 sn | **0,350 sn** | %2,8 |
+| Arama TRIPLES 1200 (--expand triples, 3 tur ort.) | 4,74 sn | **4,53 sn** | **%4,3 hızlı** (86 istek ≡ 86 istek; tekil 1317 ≈ 1314) |
+| Yorum 1200 (8 zincir; 2 tur ort. duvar) | 6,32 sn / 194,7 yorum/sn | **5,39 sn / 223,3 yorum/sn** | **%15 duvar, %15 throughput** |
+| Yorum 2400, TEK zincir | 13,07 sn / 184,5/sn | **10,26 sn / 234,0/sn** | **%27 throughput** |
+| Yorum 2400, 32 zincir (ağ tavanı) | 9,32 sn / 259,3/sn | **9,26 sn / 259,3/sn** | eşit (tavan) |
+| Kanal TED TÜMÜ (5.915 video, duvar) | 18,0 sn (iç 11,5) / 514/sn | **4,55 sn (iç 4,1) / 1.431/sn** | **3,95x duvar, 2,8x iç** |
+| Arama --procs 2 × 8 zincir (16 zincir) | 2,09 sn / 405,7 tekil/sn | **1,93 sn / 426,7 tekil/sn** | **%5** |
+| Beğenenler probu (5 uç × 2 video) | 2,06 sn | **1,98 sn** | %4 (aynı bulgu: liste YOK) |
+| Künye youtube_data (JSON + kapak) | 2,93 sn | **2,43 sn** | **%17** (views/likes eşit, kapak sha1 BİREBİR) |
+| Transkript (bu IP'de engelli) | 28,73 sn, exit 4 | **27,05 sn, exit 4** | parite (aynı hata, aynı kod) |
+
+**Sonuç: C++ hiçbir metrikte Python'ın altında değil** — bugünkü ağ
+koşullarında yorum tarafı ~260/sn tavana oturduğu için küçük hacimlerde
+fark daralıyor (eşit), ama tek zincir ve büyük hacimde C++ %15-27 önde;
+kanal 4x; arama %3-4 önde.
+
+### Çok çekirdek ölçekleme (yorum 2400, sandbox 2 vCPU)
+
+| Zincir | PY /sn | C++ /sn | C++ farkı |
+|---|---|---|---|
+| 1 | 184,5 | **234,0** | +%27 |
+| 4 | 234,0 | **259,3** | +%11 |
+| 8 | 239,8 | **252,5** | +%5 |
+| 16 | 72,7 (!) | **259,3** | Python bir tur 403/429 dalgalanması yaşadı, C++ sabit |
+| 32 | 259,3 | **259,3** | eşit — ağ tavanı |
+
+- Tavan ~259/sn SUNUCU tarafı (istek gecikmesi 0,073-0,104 sn): 2 vCPU'da
+  daha fazla zincir hız eklemez, doluluk arttıkça gecikme büyür.
+- C++ her zincir sayısında Python ≥; Python'un t=16 dalgası (gecikme
+  0,27 sn'ye fırladı) C++'ta görülmedi — yeniden deneme/keep-alive yolu
+  daha kararlı.
+- Önceki oturumdaki "3-5x tavan" beklentisi bu ağ koşulunda (sunucu istek
+  başına ~80-100 ms ceza) realize olmuyor: darboğaz CPU değil bağlantı
+  gecikmesi. Farklı gün/tavan ölçümleriyle karşılaştırılmalı.
+
+### Bulgu: C++ kanal aracında 3 GERÇEK hata (düzeltildi — "geride kalan yer")
+
+1. **numFromTextB ondalık hatası (PARİTE + hız):** "5.9K" → nokta silinip
+   "59"×1000 = 59.000 bulunuyordu (doğrusu 5.900; Python `_num_from_text`
+   5.900 buluyor). Sonuç: `skipTabs` tetiklenmedi → C++ gereksiz SEKME
+   katmanına girdi (Python sekmeleri atlıyordu) → ek istekler + duvar
+   süresi 8,15 sn + aşağıdaki çökme. Düzeltme: ondalık nokta korunur,
+   binler ayracı atılır ("1,234"→1234, "5.9"→5.9).
+2. **Thread çökmesi (SIGABRT, exit -6):** sekme zincirinin İLK isteği HTTP
+   400 ("Request contains an invalid argument") döndüğünde `jt::HttpError`
+   yakalanmıyordu → std::thread içinde yakalanmayan istisna → terminate.
+   Python'da thread sessizce ölür, süreç yaşar. Düzeltme: Python semantiği
+   ("zincir hatası yalnız zinciri öldürür") tüm 3 araca işlendi — kanal
+   (pencere/sekme/probe), yorum (zincir/yanıt/writer), arama (pencere/
+   çocuk iş parçacıkları) = 9 call-site try/catch sigortası.
+3. **Sarkan referans yakalama (UB):** `TabWalkCtx t` döngü yereli lambda'da
+   `[&]` ile yakalanıyordu → sonraki tur üstüne yazar (dangling). Python
+   karşılığı `def run_tab(tw=tw)` değerle bağler. Düzeltme: `[&, t]` değer
+   yakalama; yorum/arama tarafında aynı desen (v, s, i, name) düzeltildi.
+
+**Düzeltme sonrası kanal ölçümü:** çöken (exit -6, 5.913/5.915, 8,15 sn)
+yerine **temiz 5.915/5.915 (fark 0), 4,55 sn, 1.431 video/sn** — hem
+daha hızlı hem tam parite.
+
+### Kanal takip ilişkileri (canlı doğrulama, 0,39 sn)
+- **Featured channels ÇALIŞIYOR:** @LofiGirl → 6 kanal (lofi hip hop
+  radio, deep sleep, christmas lofi, lofi house, synthwave, study) —
+  `browse(channelId, params=b64({2:"channels"}))`; §19 bulgusu canlı
+  doğrulandı.
+- **Takipçi (abone) LİSTESİ YOK:** yalnız sayı — gizlilik; kanal sahibinin
+  oturumu dışında hiçbir uç listeyi vermiyor (Kapalı Kapılar 10 sürüyor).
+
+### Beğenenler probu (canlı, PY 2,06 sn vs C++ 1,98 sn)
+İki taraf aynı ölçüme ulaştı: like düğümleri yalnız SAYI taşır,
+`like_dugumu_icinde_kimlik = 0` — beğenen KİMLİK listesi hiçbir uçtan
+çıkmıyor (Kapalı Kapılar 13 sürüyor). Kamuya açık tek kimlik izdüşümü
+yorumcular (youtube_comments*.py).
+
+### transkript paritesi
+Bu sandbox IP'sinde iki taraf da aynı engeli yer (exit 4, ~27-29 sn;
+backend zinciri tükenene dek denemeler). Hata YOLU ve çıkış kodu birebir.

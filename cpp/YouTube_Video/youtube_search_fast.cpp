@@ -496,12 +496,24 @@ int main(int argc, char** argv) {
                     };
                     std::vector<std::thread> ths;
                     for (int t = 0; t < nThr; t++)
-                        ths.emplace_back([&] { childWorkerRun(workq, workqM, store, stop, cfg, sharedAcquire); });
+                        ths.emplace_back([&] {
+                            try {
+                                childWorkerRun(workq, workqM, store, stop, cfg, sharedAcquire);
+                            } catch (std::exception& e) {
+                                std::cerr << "[child] is parcacigi sonlandi: " << e.what() << "\n";
+                            }
+                        });
                     for (auto& t : ths) t.join();
                 } else {
                     std::vector<std::thread> ths;
                     for (int t = 0; t < nThr; t++)
-                        ths.emplace_back([&] { windowWorker(0, workq, workqM, store, stop, cfg, nullptr); });
+                        ths.emplace_back([&] {
+                            try {
+                                windowWorker(0, workq, workqM, store, stop, cfg, nullptr);
+                            } catch (std::exception& e) {
+                                std::cerr << "[w] is parcacigi sonlandi: " << e.what() << "\n";
+                            }
+                        });
                     for (auto& t : ths) t.join();
                 }
                 if (strm) fclose(strm);
@@ -670,7 +682,13 @@ int main(int argc, char** argv) {
     long nThr = std::max(1L, std::min((long)cfg.threads, (long)workq.size()));
     std::vector<std::thread> ths;
     for (int i = 0; i < nThr; i++)
-        ths.emplace_back([&] { windowWorker(i, workq, workqM, store, stop, cfg, pacePtr); });
+        ths.emplace_back([&, i] {
+            try {
+                windowWorker(i, workq, workqM, store, stop, cfg, pacePtr);
+            } catch (std::exception& e) {
+                std::cerr << "[w" << i << "] is parcacigi sonlandi: " << e.what() << "\n";
+            }
+        });
     for (auto& t : ths) t.join();
     double duration = nowSec() - t0;
     if (store.stream) { fclose(store.stream); store.stream = nullptr; }

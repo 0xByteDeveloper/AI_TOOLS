@@ -257,20 +257,29 @@ static ChannelHeaderInfo channelHeader(const std::string& cid, HttpClient& http)
 }
 
 static long long numFromTextB(const std::string& t) {
-    // ([\d.,]+)\s*([KMB]?)
+    // Python _num_from_text paritesi: float("5.9") * 1000 = 5900.
+    // (v1 hatasi: nokta SILINIYORDU -> "5.9K" 59000 cikti -> skipTabs tetiklenmedi
+    //  -> gereksiz sekme katmani + cikis paritesi bozuldu)
     size_t i = 0, n = t.size();
     while (i < n && !isdigit((unsigned char)t[i])) i++;
     size_t start = i;
     while (i < n && (isdigit((unsigned char)t[i]) || t[i] == '.' || t[i] == ',')) i++;
     if (i == start) return 0;
     std::string num = t.substr(start, i - start);
+    // binler ayiraci virgul atilir, ondalik nokta KALIR ("1,234"->"1234"; "5.9"->"5.9")
+    std::string clean;
+    for (char c : num) if (c != ',') clean += c;
+    // coklu nokta guvenligi: ilkinden sonrakileri kirp
+    size_t dot = clean.find('.');
+    if (dot != std::string::npos) {
+        size_t dot2 = clean.find('.', dot + 1);
+        if (dot2 != std::string::npos) clean.erase(dot2);
+    }
     while (i < n && (t[i] == ' ' || (unsigned char)t[i] == 0xC2)) i++;  // NBSP atla
     char suf = 0;
     if (i < n && (t[i] == 'K' || t[i] == 'M' || t[i] == 'B')) suf = t[i];
-    std::string digits;
-    for (char c : num) if (isdigit((unsigned char)c)) digits += c;
-    if (digits.empty()) return 0;
-    double v = std::stod(digits);
+    if (clean.empty() || clean == ".") return 0;
+    double v = atof(clean.c_str());
     if (suf == 'K') v *= 1000;
     else if (suf == 'M') v *= 1000000;
     else if (suf == 'B') v *= 1000000000;
@@ -471,7 +480,7 @@ struct TabWalkCtx {
     std::string chipToken;
 };
 
-static jt::JsonPtr tabPost(TabWalkCtx& t, HttpClient& http, const Json& body) {
+static jt::JsonPtr tabPost(const TabWalkCtx& t, HttpClient& http, const Json& body) {
     try {
         return http.post(PATH_BROWSE, body, 2);
     } catch (Http403&) {
@@ -491,14 +500,21 @@ static const char* TAB_PARAMS(const std::string& tab) {
     return "EgdzdHJlYW1z8gYECgJ6AA%3D%3D";  // live
 }
 
-static long tabWalk(TabWalkCtx& t, HttpClient& http, std::atomic<bool>& stopFlag, long long maxNew) {
+static long tabWalk(const TabWalkCtx& t, HttpClient& http, std::atomic<bool>& stopFlag, long long maxNew) {
     std::string key = "tab_" + t.tab + (t.root == "oldest" ? "_old" : "");
     jt::JsonPtr d;
     {
         auto body = mkBody();
         if (t.root == "oldest" && !t.chipToken.empty()) body->set("continuation", t.chipToken);
         else { body->set("browseId", t.cid); body->set("params", urlDecode(TAB_PARAMS(t.tab))); }
-        d = tabPost(t, http, *body);
+        // Python paritesi: ilk istek hata verirse zincir sessizce biter (surec degil)
+        try {
+            d = tabPost(t, http, *body);
+        } catch (std::exception& e) {
+            t.stats->err();
+            std::cerr << "[" << key << "] ilk istek hatasi: " << e.what() << " — zincir sonlandi\n";
+            return 0;
+        }
     }
     auto items = parseItems(*d);
     long newN = t.store->add(items, key);
@@ -601,7 +617,12 @@ int main(int argc, char** argv) {
             long long s1 = std::min(off + zone, end);
             ths.emplace_back([&, off, s1] {
                 HttpClient h(HOST, &stats, pacePtr, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", 30000);
-                windowWalk(w, h, off, s1, stopFlag, stats);
+                try {
+                    windowWalk(w, h, off, s1, stopFlag, stats);
+                } catch (std::exception& e) {
+                    stats.err();
+                    std::cerr << "[" << w.key << "] is parcacigi sonlandi: " << e.what() << "\n";
+                }
             });
             off = s1;
         }
@@ -631,7 +652,14 @@ int main(int argc, char** argv) {
     {
         std::vector<std::thread> plThreads;
         for (auto& [plid, key] : plSpecs)
-            plThreads.emplace_back([&] { runWindow(plid, key); });
+            plThreads.emplace_back([&] {
+                try {
+                    runWindow(plid, key);
+                } catch (std::exception& e) {
+                    stats.err();
+                    std::cerr << "[" << key << "] pencere is parcacigi sonlandi: " << e.what() << "\n";
+                }
+            });
         for (auto& t : plThreads) t.join();
     }
     std::cerr << "pencere katmani bitti: " << store.count() << " tekil video, "
@@ -666,9 +694,18 @@ int main(int argc, char** argv) {
                          (tab != "videos" && root == "latest") ? 0 : 4,
                          root == "latest" ? 700 : 0,
                          root == "oldest" ? chips.count("Oldest") ? chips["Oldest"] : "" : ""};
-            tabThs.emplace_back([&] {
+            // t DONGU YERELI: referansla yakalarsak sonraki tur uzerine yazar (dangling).
+            // Python karsiligi: def run_tab(tw=tw) -> DEGERLE bagla
+            tabThs.emplace_back([&, t] {
                 HttpClient h(HOST, &stats, pacePtr, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", 30000);
-                tabWalk(t, h, stopFlag, ap.getInt("max") ? ap.getInt("max") : 0);
+                // Python semantigi: zincir hatasi YALNIZ zinciri oldurur, sureci degil
+                try {
+                    tabWalk(t, h, stopFlag, ap.getInt("max") ? ap.getInt("max") : 0);
+                } catch (std::exception& e) {
+                    stats.err();
+                    std::cerr << "[tab_" << t.tab << (t.root == "oldest" ? "_old" : "")
+                              << "] is parcacigi sonlandi: " << e.what() << "\n";
+                }
             });
         }
         for (auto& t : tabThs) t.join();

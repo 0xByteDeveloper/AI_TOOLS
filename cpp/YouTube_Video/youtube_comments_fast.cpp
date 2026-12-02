@@ -711,7 +711,13 @@ int main(int argc, char** argv) {
     }
 
     double t0 = nowSec();
-    std::thread wt([&] { store.writer(); });
+    std::thread wt([&] {
+        try {
+            store.writer();
+        } catch (std::exception& e) {
+            std::cerr << "[writer] is parcacigi sonlandi: " << e.what() << "\n";
+        }
+    });
     std::vector<std::thread> chainThreads;
     std::vector<std::atomic<bool>*> chainAlive;
     std::vector<std::unique_ptr<std::atomic<bool>>> aliveFlags;
@@ -720,14 +726,27 @@ int main(int argc, char** argv) {
             aliveFlags.push_back(std::make_unique<std::atomic<bool>>(true));
             std::atomic<bool>* flag = aliveFlags.back().get();
             chainAlive.push_back(flag);
-            chainThreads.emplace_back([&] { chainRun(v, s, store, stats, cfg, ctx, replyQM, replyQ, pacePtr, *flag); });
+            chainThreads.emplace_back([&, v, s, flag] {
+                // v/s döngü kopyaları DEĞERLE bağlanır (Python: varsayılan argüman deseni)
+                try {
+                    chainRun(v, s, store, stats, cfg, ctx, replyQM, replyQ, pacePtr, *flag);
+                } catch (std::exception& e) {
+                    std::cerr << "[zincir] is parcacigi sonlandi: " << e.what() << "\n";
+                }
+            });
         }
     std::vector<std::thread> replyThreads;
     std::vector<std::unique_ptr<std::atomic<bool>>> replyAlive;
     for (size_t i = 0; i < nreply; i++) {
         replyAlive.push_back(std::make_unique<std::atomic<bool>>(true));
         std::atomic<bool>* flag = replyAlive.back().get();
-        replyThreads.emplace_back([&] { replyRun(store, stats, cfg, ctx, replyQM, replyQ, pacePtr, store.chainsDone, "reply", *flag); });
+        replyThreads.emplace_back([&, flag, name = std::string("reply"), i] {
+            try {
+                replyRun(store, stats, cfg, ctx, replyQM, replyQ, pacePtr, store.chainsDone, name, *flag);
+            } catch (std::exception& e) {
+                std::cerr << "[yanit] is parcacigi sonlandi: " << e.what() << "\n";
+            }
+        });
     }
 
     while (true) {
