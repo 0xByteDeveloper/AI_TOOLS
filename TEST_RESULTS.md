@@ -1388,10 +1388,11 @@ yerine **temiz 5.915/5.915 (fark 0), 4,55 sn, 1.431 video/sn** — hem
 daha hızlı hem tam parite.
 
 ### Kanal takip ilişkileri (canlı doğrulama, 0,39 sn)
-- **Featured channels ÇALIŞIYOR:** @LofiGirl → 6 kanal (lofi hip hop
-  radio, deep sleep, christmas lofi, lofi house, synthwave, study) —
+- **Featured channels ÇALIŞIYOR:** @LofiGirl kanallar sekmesi 53 lockup
+  döndürür: **5 alt kanal** (Lofi Girl - Guitar/Piano/Ambient/Synthwave +
+  Lofi Records; UC-id'li) + 48 ortak çalma listesi/kilidi — uç
   `browse(channelId, params=b64({2:"channels"}))`; §19 bulgusu canlı
-  doğrulandı.
+  doğrulandı (5 alt kanal birebir tutuyor).
 - **Takipçi (abone) LİSTESİ YOK:** yalnız sayı — gizlilik; kanal sahibinin
   oturumu dışında hiçbir uç listeyi vermiyor (Kapalı Kapılar 10 sürüyor).
 
