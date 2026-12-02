@@ -39,6 +39,30 @@ inline const std::vector<std::string>& FIELDS() {
                                             "subscribers", "subscribers_n", "handle", "video_count"};
     return v;
 }
+// SIRALI anahtar listeleri — Python dict EKLEME sırasının birebir karşılığı.
+// Pencere üretimi (singleSpecs/crossSpecs) bunlarla dönmeli: unordered_map
+// sırası belirsiz olduğu için C++ başka pencereler işleyip farklı kopya
+// desenleri üretiyordu (Python ↔ C++ parite bozuluyordu).
+inline const std::vector<std::string>& SORT_KEYS() {
+    static const std::vector<std::string> v{"relevance", "rating", "date", "views", "popularity"};
+    return v;
+}
+inline const std::vector<std::string>& DATE_KEYS() {
+    static const std::vector<std::string> v{"hour", "today", "week", "month", "year"};
+    return v;
+}
+inline const std::vector<std::string>& TYPE_KEYS() {
+    static const std::vector<std::string> v{"video", "channel", "playlist", "movie", "shorts"};
+    return v;
+}
+inline const std::vector<std::string>& DURATION_KEYS() {
+    static const std::vector<std::string> v{"short", "medium", "long", "under3", "3to20"};
+    return v;
+}
+inline const std::vector<std::string>& FEATURE_KEYS() {
+    static const std::vector<std::string> v{"hd", "subtitles", "cc", "3d", "live", "purchased", "4k", "360", "location", "hdr", "vr180"};
+    return v;
+}
 
 // ---- protobuf filtre parametresi (Python encode_params) ----
 inline std::string encodeParams(const std::string& sort, const std::string& date,

@@ -316,7 +316,12 @@ def piped_formats(video_id, proxy=None, verbose=False):
 # ---------------------------------------------------------------- seçim + indirme (innertube/piped yolu)
 
 def pick_video(fmts, quality):
-    want = 10_000 if quality == "best" else int(quality)
+    # '240p' gibi girisleri de kabul et (C++ portu aynisini yapar) —
+    # ValueError ile cokmek yerine temiz hata
+    try:
+        want = 10_000 if quality == "best" else int(str(quality).rstrip("pP"))
+    except ValueError:
+        raise SystemExit(f"HATA: --quality 240 / 360 / 720 / 1080 / best bekliyordu: {quality!r}")
     combined = [f for f in fmts if f["tip"] == "video_sesli"]
     video_only = [f for f in fmts if f["tip"] == "video"]
     audio = [f for f in fmts if f["tip"] == "ses"]

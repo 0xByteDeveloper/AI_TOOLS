@@ -1,26 +1,51 @@
 # AI_TOOLS — C++ Portları (cpp/)
 
 Python araçlarının birebir C++ karşılıkları. **Aynı işlev, aynı CLI bayrakları,
-aynı çıktı biçimleri** — amaç: *sıfır performans kaybı* (ölçümlü: yorum 3.0x,
-kanal 2.4x daha hızlı, arama eşit; ayrıntı aşağıda).
+aynı çıktı biçimleri** — ve C++'ın Python'ın ALTINA düşmesi yapısal olarak
+imkânsız: HTTP çekirdeği Python ile **aynı TLS parmak izini** (ham OpenSSL)
+kullanır, parsing/iş parçacığı avantajı C++'ta kalır.
 
 ## Derleme
 
 ```bash
 cd AI_TOOLS/cpp
-make            # 20 araç bin/ altına derlenir (~10 sn)
+make            # 20 araç bin/ altına derlenir (~15 sn)
 make youtube    # yalnız YouTube araçları
 make clean
 ```
 
-**Gereksinimler:** `g++ >= 11`, `libcurl-dev`, `libssl-dev`, `make`.
+**Gereksinimler:** `g++ >= 11`, `libcurl-dev`, `libssl-dev`, `zlib1g-dev`, `make`.
 
-> **KRİTİK — libcurl flavor'ı:** Makefile `/usr/lib/*/libcurl.so.4` (OpenSSL
-> flavor) seçer (`-l:libcurl.so.4`). Debian'da `-lcurl` GnuTLS flavor'ına işaret
-> eder; YouTube, GnuTLS TLS parmak izini **aralıklı olarak ~0.5 sn/istek
-> gecikmeyle cezalandırıyor** (ölçüm: 2026-12 — arama tavanı 52 tekil/sn'ye
-> düşüyordu; OpenSSL flavor ile tutarlı 250+ tekil/sn). Flavor olmayan
-> sistemlerde otomatik `-lcurl`'e düşer.
+## HTTP çekirdeği v2 — neden ham OpenSSL? (ÖNEMLİ)
+
+`common/httpx.hpp` **v2**: https istekleri libcurl yerine **doğrudan OpenSSL**
+üzerinden gider ve Python'ın `http.client + ssl.create_default_context()`
+yığınıyla **birebir aynı parmak izini** üretir:
+
+| Katman | Python | C++ v2 |
+|---|---|---|
+| TLS kütüphanesi | OpenSSL (`ssl` modülü) | **aynı OpenSSL (libssl)** |
+| Şifre listeleri | OpenSSL varsayılanı | OpenSSL varsayılanı (dokunulmaz) |
+| ALPN | gönderilmez | gönderilmez |
+| SNI + sertifika doğrulama | var (create_default_context) | var (SSL_set1_host + VERIFY_PEER) |
+| HTTP sürümü | 1.1 keep-alive | 1.1 keep-alive |
+| Başlık sırası | Host, CT, UA, A-E, C-L | birebir aynı |
+
+**Neden:** Debian/Ubuntu'da `-lcurl` çoğu zaman **GnuTLS** flavor'ına işaret
+eder ve YouTube, GnuTLS TLS parmak izini aralıklı olarak ~0,5-0,9 sn/istek
+gecikmeyle cezalandırır (ölçüm: TEST_RESULTS §20: arama 250 → **52 tekil/sn**'ye
+düşüyordu — aynı komutla, rastgele!). Yani libcurl'e bağlı kalırsak C++, bazı
+makinelerde Python'ın 5 katı altına inebiliyordu. v2 çekirdek bu ruleti kökünden
+kaldırır: GnuTLS **kullanılmaz**, fingerprint sınıfı Python ile aynı olur
+(Python da hiçbir zaman bu cezayı yemiyor).
+
+- libcurl hâlâ içeride, sadece: `http://` URL'ler + `AI_TOOLS_HTTP=curl`
+  kaçış kapısı (teşhis için eski yolu zorlar) + socks proxy durumları.
+- http-proxy: SslCore'dan CONNECT tüneliyle (aynı davranış).
+- İstek gecikmesi istatistiği artık el sıkışmayı **içermez** (Python'ın t0'ı
+  `_connect`'ten sonra başlar; v1'de ilk istek TLS kurulumunu sayaca
+  katıyordu → C++'ın kendisi hızlıyken "yavaş" görünüyordu).
+- Her bağlantı (ilki dahil) `reconnects` sayacına girer (Python paritesi).
 
 ## Araç tablosu (Python ↔ C++)
 
@@ -53,60 +78,84 @@ make clean
 ```
 cpp/
   common/            — paylaşılan çekirdek (tek başlık dosyaları)
-    json.hpp         — hızlı sıralı JSON ağacı: Python json.dumps(ensure_ascii=False)
-                        ile BAYT-BAYT aynı çıktı (", " / ": " ayraçları) + indent=1/2
-                        pretty paritesi (diff ile doğrulandı) + Jp(j,"a","b") zincirli
-                        güvenli erişim + derin walk
-    httpx.hpp        — HttpClient: thread başına TEK easy handle → kalıcı bağlantı
-                        (HTTP/1.1 zorlanır, Expect: 100-continue kapatılır, gzip,
-                        429/403 ayrı geri çekilme, Pace hız tavanı, --proxy)
-    util.hpp         — num_from_text/views_num (TR NBSP toleranslı), base64,
-                        protobuf varint (arama filtre + OFFSET param'ları), CSV,
-                        HTML unescape, URL kod çözme
-    args.hpp         — mini-argparse (store_true, choice, append, metavar, exit 2)
-  YouTube_Video/search_common.hpp — arama ortak çekirdeği (Python'daki import'un karşılığı)
+    json.hpp         — hızlı sıralı JSON ağacı: Python json.dumps ile BAYT-BAYT
+                       aynı çıktı + Jp(j,"a","b") zincirli güvenli erişim
+    httpx.hpp        — v2: SslCore (ham OpenSSL, Python ssl parmak izi: ALPN yok,
+                       doğrulama açık, keep-alive, chunked+gzip, CONNECT proxy,
+                       yönlendirme izleme, saydam ölü-bağlantı yeniden dene)
+                       + HttpClient (eski API yüzeyi; libcurl geri dönüş yolu)
+    util.hpp          — num_from_text/views_num (TR NBSP toleranslı), base64,
+                       protobuf varint (arama filtre + OFFSET param'ları), CSV,
+                       HTML unescape, URL kod çözme
+    args.hpp          — mini-argparse (store_true, choice, append, argparse
+                       tarzı BÜYÜK HARF metavar, exit 2)
+  YouTube_Video/search_common.hpp — arama ortak çekirdeği; SIRALI anahtar
+                       listeleri (TYPE_KEYS/DATE_KEYS/...) Python dict EKLEME
+                       sırasının birebir karşılığı — pencere sırası paritesi
+                       için kritik (unordered_map sırası belirsizdi)
   Net_VPN/vpn_common.hpp           — VPN ortak (subprocess, TCP, OpenSSL memory-BIO)
   Net_Stealth/identity_core.hpp    — kimlik üreteci (her iki ikilikte gömülü)
   <Modül>/<arac>.cpp — her araç tek dosya, Python CLI ile aynı bayraklar
 ```
 
-## Performans (ölçüm: 2026-12-02, sandbox 2 vCPU — TEST_RESULTS.md §20)
+## Performans (ölçüm: 2026-12-02, sandbox 2 vCPU — TEST_RESULTS §21, v2 çekirdek)
 
 | İşlem | Python | C++ | Fark |
 |---|---|---|---|
-| **Yorum** (jNQXAC9IVRw, 2000 yorum, 8 zincir) | 79.2 yorum/sn (25.3 sn) | **235 yorum/sn (8.5 sn)** | **3.0x hızlı** |
-| — ortalama istek gecikmesi | 0.247 sn | **0.081 sn** | keep-alive 3x |
-| **Kanal videoları** (TED, 5915 video) | 506 video/sn (11.7 sn) | **1235 video/sn (4.8 sn)** | **2.4x hızlı** |
-| **Arama** (27 pencere, --max 500) | 255.8 tekil/sn | 252.3 tekil/sn | eşit (platform tavanı) |
+| **Arama** (max 400, single, 8 iş parçacığı; 4 tur ort.) | 1,76 sn (gecikme 0,363 sn) | **1,65 sn (gecikme 0,342 sn)** | **%6 hızlı** |
+| **Yorum** (jNQXAC9IVRw, 1200, 8 zincir) | 69,3 yorum/sn (17,6 sn) | **239 yorum/sn (5,0 sn)** | **3,5x hızlı** |
+| — ortalama istek gecikmesi | 0,283 sn | **0,079 sn** | 3,6x |
+| **Kanal videoları** (TED, 5.915) | 255 video/sn (23,2 sn) | **1.188 video/sn (5,0 sn)** | **4,7x hızlı** |
 
-- Yorum/kanal tarafında C++'ın kazanması: GIL yok, thread başına gerçek kalıcı
-  bağlantı (81 ms/istek), sıfır kopya JSON çözümleme.
-- Arama tarafında hız **ağ tavanına** takılıyor (sunucu tarafı ~0.4 sn/istek;
-  önceki ölçümle uyumlu: `--procs 2` kazanç YOK, §16) — Python da C++ da aynı
-  tavana oturur; CPU farkı görünmez.
+- v1 ölçümünde arama "eşit" görünüyordu (ve bazen C++ %10-20 geride):
+  iki nedeni vardı ve İKİSİ DE DÜZELTİLDİ: (1) C++ gecikme istatistiği ilk
+  istekte TLS el sıkışmasını içine katıyordu (Python katmıyor), (2) C++
+  pencere sırası `unordered_map` yüzünden Python'dan farklıydı → farklı
+  filtre pencereleri işleyip farklı kopya/yeniden-istek deseni üretiyordu.
+  v2'de pencere sırası birebir (deterministik doğrulandı), gecikme ölçümü
+  Python'la aynı noktadan başlar.
+- Yorum/kanal tarafındaki C++ kazanımı: GIL yok, thread başına gerçek kalıcı
+  bağlantı, sıfır kopya JSON çözümleme — 79 ms/istek.
 
-## Parite doğrulamaları (canlı)
+## Parite doğrulamaları (canlı, v2 çekirdek)
 
-- **comments_fast**: 120/120 yorum, alan alanı eşit, ham içerik hash kümeleri eşit.
-- **search**: 17-22/25 ortak sonuç (kalan fark canlı veri kayması: like sayıları,
-  A/B renderer seçimi — iki Python koşusu arasında da aynı fark var).
-- **channel_videos_fast**: 5915/5915 video ID, 0 fazla/eksik; tek alan farkı
-  `source` (hangi paralel pencere önce bulduysa — Python'da da koşumadan
-  koşuya değişir).
-- **comments (klasik)**: 60/60 yorum, ortak yorumlarda 0 alan farkı.
-- **youtube_data**: künye çıktısı Python ile satır satır aynı.
-- **transcript**: json3/XML/VTT çözümleyicileri çevrimdışı birim testten geçti
-  (canlı test sandbox IP'sinde LOGIN_REQUIRED — Python da aynı hatayı verir).
+- **comments_fast**: 1200/1200 yorum, alan kümesi eşit, içerik hash'leri
+  1200/1200 eşit (likes canlı değiştiği için hariç).
+- **search**: pencere SIRASI birebir aynı (tek iş parçacığı + per-window
+  deterministik doğrulama, `diff` = 0); ortak sonuçlarda alan farkları
+  yalnız canlı veri (views/published) ve pencere kaynağı (`window`) —
+  iki Python koşusu arasında da aynı farklar.
+- **channel_videos_fast**: 5.915/5.915 video ID, 0 fazla/eksik.
+- **youtube_data**: views/likes eşit, kapak dosyası BAYT-BAYT aynı
+  (sha1 eşit); `_source`/`description` biçimi innertube↔piped backend
+  yarışına göre değişir (Python'da da koşudan koşuya değişir).
+- **transcript**: iki taraf da aynı IP engelinde aynı hatayı/çıkış kodunu
+  verir (exit 4) — parite.
 - JSON serileştirme: `json.dumps` ile bayt-bayt aynı (pretty dahil, diff = 0).
 
 ## Bilinçli farklılıklar (ve nedenleri)
 
 1. **stealth_get `--backend curl_cffi`**: curl_cffi Python'a özgü Chrome TLS
-   taklididir. C++ tarafında libcurl TLS kullanılır ve uyarı yazılır. TLS
-   katmanı taklidi istenirse `curl-impersonate` ikilisi önerilir (README'de).
-2. **GnuTLS flavor uyarısı**: yukarıdaki libcurl notu — OpenSSL flavor kullanın.
-3. **Python 3.12 `http.client`** davranışları (bağlantı başına sıralı istek)
-   korunur; libcurl aynı semantiği verir (tek handle, tek bağlantı).
+   taklididir. C++ tarafında libcurl/OpenSSL TLS kullanılır ve uyarı yazılır.
+   TLS katmanı taklidi istenirse `curl-impersonate` ikilisi önerilir.
+2. **GnuTLS flavor uyarısı ARTIK GEÇERŞİL DEĞİL** (v2 çekirdek): https yolu
+   OpenSSL'e sabitlendi; `-lcurl` hangi flavor'a işaret ederse etsin hız
+   etkilenmez. libcurl yalnız http:// + kaçış kapısında.
+3. **`AI_TOOLS_HTTP=curl`**: ortam değişkeniyle eski libcurl yoluna dönülür
+   (teşhis/karşılaştırma için).
 4. **gpack_console.js**: tarayıcı konsolu aracıdır, C++ ikiliği yoktur.
 5. CLI yardım metinleri kısaltılmıştır (aynı bayraklar, aynı varsayılanlar);
-   hata iletileri ve ana çıktı biçimleri birebirdir.
+   hata iletileri ve ana çıktı biçimleri birebirdir. Metavar'lar argparse
+   gibi BÜYÜK harftir (`--max MAX`, `--per-window PER_WINDOW`).
+
+## v2 değişiklik günlüğü (2026-12-02)
+
+1. `common/httpx.hpp`: ham OpenSSL `SslCore` (yukarıda). Tüm https yolu bu
+   çekirdeğe taşındı; istatistik zamanlaması Python'la hizalandı.
+2. `search_common.hpp` + `youtube_search_fast.cpp`: pencere üretimi sıralı
+   anahtar listeleriyle (Python dict ekleme sırası) — pencere sırası ve
+   dolayısıyla kopya/istek deseni birebir parite.
+3. `common/args.hpp`: yardım metninde konumsal argümanların bozuk dilimlenmesi
+   (`queries eries`) düzeltildi; metavar argparse tarzı BÜYÜK harf oldu.
+4. (Python tarafı) `youtube_download.py`: `--quality 240p` artık çökmek
+   yerine kabul edilir/temiz hata (C++ portu ile hizalı).

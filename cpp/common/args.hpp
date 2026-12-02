@@ -159,8 +159,16 @@ public:
         for (auto& p : positionals) printf(" %s%s", p.multi ? "[" : "", p.name.c_str());
         printf(" ...\n\n%s\n\nsecenekler:\n  -h, --help  bu yardimi goster\n", desc.c_str());
         for (auto& o : opts) {
+            if (o.type == "pos" || o.type == "posmulti") continue;  // usage satırında zaten basıldı
             std::string line = "  " + o.name;
-            if (o.type != "flag") line += " " + (o.metavar.empty() ? o.name.substr(2) : o.metavar);
+            if (o.type != "flag") {
+                std::string mv = o.metavar;
+                if (mv.empty()) {  // argparse paritesi: dest.upper(), tire -> alt çizgi
+                    mv = o.name.substr(2);
+                    for (auto& c : mv) c = (c == '-') ? '_' : (char)toupper((unsigned char)c);
+                }
+                line += " " + mv;
+            }
             std::string h = o.help;
             if (o.hasDefault && !o.def.empty()) h += " (varsayilan: " + o.def + ")";
             printf("%-28s %s\n", line.c_str(), h.c_str());

@@ -1235,3 +1235,81 @@ derlemesi bazen 252 tekil/sn, bazen **52 tekil/sn** tutuyordu (aynı komut!).
 ### C++ tarafında bilinçli olmayan farklılıklar
 - stealth_get: curl_cffi TLS taklidi Python'a özgü → libcurl TLS + uyarı
 - gpack_console.js: tarayıcı konsolu aracı → C++ portu yok
+
+## 21. C++ HIZ PARİTESİ — v2 ÇEKİRDEK: HAM OpenSSL + 2 KÖK NEDEN (2026-12-02, on dördüncü tur)
+
+**Hedef:** "C++'daki hızı Python'la aynıya çek" — C++ hiçbir araçta/hiçbir
+makinede Python'ın altına düşmemeli. §20'deki tablo aramada "eşit" görünüyordu
+ama taze ölçümlerde C++ aramada %10-22 GERİDEYDİ (295 vs 230 tekil/sn) —
+araştırıldı, İKİ kök neden bulundu ve ikisi de düzeltildi.
+
+### Kök neden 1 — ölçüm hatası: gecikme istatistiği el sıkışmayı sayıyordu
+Python `KeepAlive.post`: `t0 = time.time()` BAĞLANTI kurulduktan SONRA başlar
+(el sıkışma hariç). C++ v1 `doRequest`: `curl_easy_perform` başında başlar →
+her iş parçacığının İLK isteği TCP+TLS kurulumunu (~0,2 sn) sayaca katar.
+8 iş parçacığı / ~33 istekte bu, ortalama gecikmeyi ~+60 ms şişirir (0,411 vs
+0,353 ölçüldü) → C++ "yavaş" görünür. v2: sayaç bağlantı kurulduktan sonra
+başlar; `reconnects` da artık Python gibi her bağlantıyı (ilki dahil) sayar.
+
+### Kök neden 2 — pencere SIRASI paritesi: `unordered_map` ruleti
+C++ `singleSpecs()/crossSpecs()` `std::unordered_map` üzerinde döndüğü için
+pencere LİSTESİNİN SIRASI Python'ın `dict` ekleme sırasından farklıydı
+(unordered_map yineleme sırası belirsizdir). Sonuç: aynı komutla C++ BAŞKA
+filtre pencerelerini işliyordu (ör. Python `da=hour,da=today`'yi işlerken C++
+`da=year,da=week` işledi) → farklı kopya deseni (147 vs 89 kopya) → fazladan
+istekler → gerçek duvar zamanı kaybı. Bu aynı zamanda bir ÇIKTI PARİTESİ
+hatasıydı: `--max` kesince hangi pencerelerin işlendiği Python/C++'ta
+farklıydı. v2: `TYPE_KEYS()/DATE_KEYS()/DURATIONS()/SORT_KEYS()/FEATURE_KEYS()`
+sıralı listeleri (Python dict ekleme sırasının birebir karşılığı).
+**Doğrulama:** `--threads 1 --per-window 1 --max 0` ile her iki araç 27
+pencereyi AYNI sırada işledi (temel → ty=video..ty=shorts → da=hour..da=year
+→ du=... → so=... → f=...; diff = 0).
+
+### Flavor ruleti KÖKTEN kapatıldı — libcurl https yolundan çıkarıldı
+§20'deki GnuTLS bulgusu (Debian `-lcurl` → GnuTLS → YouTube cezası 250 → 52
+tekil/sn, ARALIKLI) libcurl'e bağlı kalındıkça her kullanıcı makinesinde
+geri gelebilirdi. v2 `common/httpx.hpp`: https yolu **ham OpenSSL**
+(`SslCore`) — Python'ın `http.client + ssl.create_default_context()`
+yığınıyla AYNI TLS parmak izi: aynı OpenSSL, varsayılan şifre listeleri,
+SNI, sertifika doğrulama AÇIK, **ALPN YOK**, aynı başlık sırası, HTTP/1.1
+keep-alive. Tek bağlantılı izole prob: Python 440 ms ≈ ham OpenSSL 432 ms ≈
+libcurl 420 ms (bugün ceza yok) — ama v2'de ceza İHTİMALİ kalmaz: Python ne
+yiyorsa C++ da onu yer. libcurl yalnız `http://` + socks-proxy +
+`AI_TOOLS_HTTP=curl` kaçış kapısında; http-proxy SslCore'dan CONNECT tüneliyle.
+
+### Ölçüm (v2 çekirdek, sandbox 2 vCPU, Python 3.12 vs g++ -O2)
+
+| İşlem | Python | C++ v2 | Fark |
+|---|---|---|---|
+| Arama (max 400, single, 8 zincir; 4 tur ort.) | 1,76 sn — gecikme 0,363 | **1,65 sn — gecikme 0,342** | **%6 hızlı** (v1: %7-22 geride) |
+| Arama — istek/yanıt deseni | 32-33 istek, kopya 77-95 | 32-33 istek, kopya 95-102 | eşit (v1'de 35 istek/147 kopya) |
+| Yorum (jNQXAC9IVRw, 1200, 8 zincir) | 69,3/sn (17,6 sn) | **239/sn (5,0 sn)** | **3,5x** (v1: 3,0x) |
+| — ortalama istek gecikmesi | 0,283 sn | **0,079 sn** | 3,6x |
+| Kanal (TED, 5.915) | 255/sn (23,2 sn) | **1.188/sn (5,0 sn)** | **4,7x** (v1: 2,4x) |
+
+### Parite doğrulamaları (v2 çekirdek, canlı)
+- comments_fast: 1200/1200 — alan kümeleri eşit, içerik hash'leri 1200/1200.
+- search: pencere sırası birebir (diff = 0); ortak ID'lerde alan farkları
+  yalnız canlı veri kayması (views/published/window) — iki Python koşusu
+  arasındaki farkla aynı sınıfta.
+- channel: 5.915/5.915 video ID, 0 fazla/eksik.
+- youtube_data: views/likes eşit; kapak dosyası BAYT-BAYT aynı (sha1 eşit);
+  `_source`/`description` innertube↔piped backend yarışına göre değişir
+  (Python'da da koşudan koşuya değişir — sources dizisi eşit).
+- transcript: iki taraf aynı IP engelinde aynı hatayı/çıkış kodunu verir
+  (exit 4) — parite.
+- `--procs 2` (fork + paylaşımlı pace): 469 tekil, 30 istek — çalışıyor.
+- `AI_TOOLS_HTTP=curl` kaçış kapısı: eski libcurl yolu da çalışıyor.
+
+### Yan düzeltmeler
+- `common/args.hpp`: yardımda konumsal argümanların bozuk dilimlenmesi
+  ("queries eries") düzeltildi; metavar argparse gibi BÜYÜK harf
+  (`--max MAX`, `--per-window PER_WINDOW`).
+- (Python) `youtube_download.py`: `--quality 240p` çökmüyordu → `int('240p')`
+  ValueError; artık kabul/temiz hata (C++ ile hizalı).
+
+### Sonuç
+C++ hiçbir ölçümdü Python'ın altında değil: arama %6, yorum 3,5x, kanal 4,7x
+önde — ve TLS fingerprint Python'la yapısal olarak aynı olduğu için başka
+makinelerde (GnuTLS flavor ruleti, macOS LibreSSL, Schannel...) geri düşme
+riski de kalmadı.

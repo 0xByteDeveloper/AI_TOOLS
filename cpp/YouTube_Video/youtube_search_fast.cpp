@@ -76,18 +76,19 @@ static ParsedSpec parseSpec(const std::string& spec) {
 }
 
 static std::vector<std::string> singleSpecs() {
+    // Python _single_specs birebir: temel + boyutlar EKLEME sırasında (dict sırası)
     std::vector<std::string> specs{""};
-    auto pushDim = [&](const char* dim, const std::unordered_map<std::string, int>& m) {
-        for (auto& [k, v] : m) {
+    auto pushDim = [&](const char* dim, const std::vector<std::string>& keys) {
+        for (auto& k : keys) {
             if (std::string(dim) == "sort" && k == "relevance") continue;
             specs.push_back(std::string(dim) + "=" + k);
         }
     };
-    pushDim("type", TYPES());
-    pushDim("date", DATES());
-    pushDim("duration", DURATIONS());
-    pushDim("sort", SORTS());
-    for (auto& [k, v] : FEATURES()) specs.push_back("features=" + k);
+    pushDim("type", TYPE_KEYS());
+    pushDim("date", DATE_KEYS());
+    pushDim("duration", DURATION_KEYS());
+    pushDim("sort", SORT_KEYS());
+    for (auto& k : FEATURE_KEYS()) specs.push_back("features=" + k);
     return specs;
 }
 
@@ -102,14 +103,14 @@ static std::vector<std::string> crossSpecs(int k) {
     do {
         std::vector<std::string> combo;
         for (size_t i = 0; i < dims.size(); i++) if (sel[i]) combo.push_back(dims[i]);
-        // havuzlari kur (sort=relevance haric)
+        // havuzlari kur (sort=relevance haric) — Python dict EKLEME sırasıyla
         std::vector<std::vector<std::string>> pools;
         for (auto& d : combo) {
             std::vector<std::string> pool;
-            if (d == "type") for (auto& kv : TYPES()) pool.push_back(kv.first);
-            else if (d == "date") for (auto& kv : DATES()) pool.push_back(kv.first);
-            else if (d == "duration") for (auto& kv : DURATIONS()) pool.push_back(kv.first);
-            else if (d == "sort") for (auto& kv : SORTS()) if (kv.first != "relevance") pool.push_back(kv.first);
+            if (d == "type") pool = TYPE_KEYS();
+            else if (d == "date") pool = DATE_KEYS();
+            else if (d == "duration") pool = DURATION_KEYS();
+            else if (d == "sort") { for (auto& k : SORT_KEYS()) if (k != "relevance") pool.push_back(k); }
             pools.push_back(pool);
         }
         // cartes carpim (sira korunur)
