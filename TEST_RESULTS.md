@@ -873,7 +873,8 @@ testler (12/16/24/32 süreç): zirve ~1.222 yorum/sn @24 süreç (CPU'ya takıld
 - Parça 1 (588 sn): 648.342 benzersiz (~1.100/sn ort.) — 7 zincir boş-sayfa
   yumuşak kısıtında erken durdu; retry sağlamlaştırıldı (8 deneme, artan bekleme).
 - Parça 2 (resume): +6.030 sonra **tüm zincirler HTTP 403** (gecikme 3,55 sn).
-- Toplam: **654.372 benzersiz / ~17 dk / tek IP**; bugünkü kümülatif ~66.000 istek.
+- Parça 3 (~20 dk soğuma sonrası resume): +7.020 sonra 403 ANINDA geri döndü (313 hata) — soğuma tek istekleri açıyor, eşzamanlı baskıyı hâlâ reddediyor ("izleme listesi" davranışı).
+- Toplam: **661.392 benzersiz / ~17,5 dk etkin süre / tek IP**; bugünkü kümülatif ~73.000 istek.
 
 ### 12.4 DUVARIN ANATOMİSİ (asıl bulgu)
 - Duvar 429 DEĞİL: innertube `next` **403**; aynı anda `watch` sayfası 200 →

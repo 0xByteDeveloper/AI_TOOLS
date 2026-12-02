@@ -105,13 +105,16 @@ Aynı gün, tek IP, `--sort newest --checkpoint --resume` ile 8 parçalı tırma
 |---|---|
 | Parça 1 (588 sn) | **648.342 benzersiz yorum** (~1.100/sn ort.); 8 zincir ~80K derinliğe koştu; 7 zincir boş-sayfa yumuşak kısıtında erken durdu (retry'lar sağlamlaştırıldı: 8 deneme, artan bekleme) |
 | Parça 2 (resume, 422 sn) | +6.030 — sonra **TÜM zincirler HTTP 403** (270 hata, gecikme 3,55 sn'ye fırladı) |
-| **Toplam** | **654.372 benzersiz yorum / ~17 dk** — 1M hedefin %65'i, tek IP |
+| ~20 dk soğuma | tek isteklere yeniden 200 dönmeye başladı |
+| Parça 3 (resume, 399 sn) | +7.020 — sonra **403 YİNE anında geri geldi** (313 hata, gecikme 3,4 sn) |
+| **Toplam** | **661.392 benzersiz yorum / ~17,5 dk etkin süre** — tek IP, tek gün |
 
-**Duvarın anatomisi (bugünkü ~66.000 istek sonrası):**
+**Duvarın anatomisi (bugünkü ~73.000 istek sonrası):**
 - 403 **429 değil**: klasik "çok fazla istek" kodu bile gelmiyor — YouTube innertube `next` uç noktasını doğrudan yasaklıyor.
 - Blok NOKTA ATIŞI: `next` uç noktası 403 dönerken AYNI anda `watch` sayfası ve site kökü 200 veriyor → IP geneli ban değil, uç nokta bazlı anti-abuse.
 - **Gün içi kümülatif etkiyor:** birinci gün 23K istek/2 gün = 0 hata. İkinci gün 12→16→24→32→48'lik patlama testleri + 1M koşusu (~33K istek/10 dk, ort. 54 istek/sn) sonrası triplendi.
 - Eşzamanlılık tek başına suçlu değil: 48 thread × 24 sn = 0 hata. Suçlu olan SÜREKLİ yüksek oran + kümülatif hacim.
+- **Soğuma dinamiği:** ~20 dk sonra tek tük istekler açılıyor, ama eşzamanlı baskı görünce 403 ANINDA geri geliyor ("izleme listesi" davranışı) → hasarlı IP itibarının tam iyileşmesi daha uzun sürüyor. İnatlaşmak (`retry storm`) bloğu kalıcılaştırır.
 - Yumuşak kısıt sinyalleri (erken uyarı): gecikme 0,08→0,14→3,5 sn; boş sayfalar; bazı zincirlerin durması.
 
 ## 7) GÜNCEL ÖZET — HANGİ YÖNTEM, HANGİ SÜRE, HANGİ RİSK
@@ -121,7 +124,7 @@ Aynı gün, tek IP, `--sort newest --checkpoint --resume` ile 8 parçalı tırma
 | 5.000 yorum | fast, tek zincir | ~19 sn | 262/sn |
 | 100.000 yorum | fast, tek zincir, TEK VİDEO | **~6,4 dk** | 12-18 dk'dan 3 kat hızlı |
 | 300.000 yorum | fast, tek video (+yanıtlar ~340/sn) | **~19 dk** | 75 dk'dan düştü |
-| 1.000.000 yorum | fast, 15 video, 16 thread | **~10 dk** mümkün, ama… | …tek IP'de 403 riski ZİRVEDE: bugün 654K sonrası duvar |
+| 1.000.000 yorum | fast, 15 video, 16 thread | **~10 dk** mümkün, ama… | …tek IP'de 403 riski ZİRVEDE: bugün 661K sonrası duvar |
 | 1M+ güvenli | IP/proxy rotasyonu veya soğumalı parçalar | ~15-20 dk | her IP kendi bütçesiyle |
 
 **Kanıtlanmış pratik tarif:**

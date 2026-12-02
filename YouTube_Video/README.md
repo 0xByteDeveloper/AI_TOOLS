@@ -6,7 +6,7 @@ YouTube'un 2026'da halen **açık** uç noktalarını (`next` + CDN) kullanan d�
 |---|---|---|
 | `youtube_data.py` | Başlık, açıklama, kanal (+ID/abone), tarih, görüntülenme, beğeni (+dislike), **TOPLAM YORUM SAYISI**, süre, **kapak fotoğrafı** | **Hayır** |
 | `youtube_comments.py` **v2** | Yorumları çek: **"En Popüler" / "Son Yorumlar"** sıralaması, 20 yorum/istek sayfalama, yanıt (reply) çekme, hız/limit istatistikleri, **CHECKPOINT + KESİNTİSİZ DEVAM (delta + siçrama)**, `--proxy` — kanıt: tek IP 300.013 yorum / 0 hata | **Hayır** |
-| `youtube_comments_fast.py` **v1** **YENİ** | Aynı iş, **5-20× daha hızlı**: keep-alive kalıcı bağlantı + çok thread + çok video + paralel yanıt zincirleri. Tek zincir 262 yorum/sn, 24 thread = 5.434/sn; 15 video × 16 thread ile 654K yorum ~17 dk | **Hayır** (v1.0'da proxy yok — proxy için youtube_comments.py) |
+| `youtube_comments_fast.py` **v1** **YENİ** | Aynı iş, **5-20× daha hızlı**: keep-alive kalıcı bağlantı + çok thread + çok video + paralel yanıt zincirleri. Tek zincir 262 yorum/sn, 24 thread = 5.434/sn; 15 video × 16 thread ile 661.392 yorum ~17,5 dk | **Hayır** (v1.0'da proxy yok — proxy için youtube_comments.py) |
 | `youtube_download.py` | Video/ses indir: kalite seçimi, ses-only, MP3, birleştirme — 2026 n-challenge + GVS PO Token reçetesiyle | **Evet** (datacenter IP'de) |
 
 \* "Proxy" = `Net_VPN/opera_vpn.py serve 18080 EU` gibi bir tünel ya da kendi

@@ -24,7 +24,7 @@ HK datacenter IP'den birebir denendi (9 bölüm): hangi araç/arka plan çalış
 (65 dil TED transkripti proxy ile; Opera EU/AM ile TR çeviri; WARP ile 4,5
 saatlik tam transkript; `next` uç noktasıyla proxy'siz künye + 2000 yorum/0
 hata; n-challenge+PO Token reçetesiyle video/ses indirme; 300.013 yorum 0 hata;
-654.372 yorum/17 dk fast araçla), hangisi çalışmıyor
+661.392 yorum/17,5 dk fast araçla), hangisi çalışmıyor
 (yt-dlp ham hâliyle ve youtube-transcript-api proxy'siz bot engelli; 14 araç
 bug'ı test sırasında bulundu ve düzeltildi).
 
