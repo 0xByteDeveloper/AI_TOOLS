@@ -1195,3 +1195,43 @@ video_id üzerinden birleştirilebilir).
   1 isabet. Kombin: youtube_channel_videos_fast.py → video listesi →
   comments --author (günlük IP bütçesi ~73K istek ile sınırlı: 1M yorum ≈
   50K istek ≈ tek IP'te ~26 dk, --pace 32)
+
+## 20. C++ PORTLARI — TÜM ARAÇLAR + PERFORMANS PARİTESİ (2026-12-02, on üçüncü tur)
+
+**Hedef:** AI_TOOLS'un TÜM araçları C++'a taşındı (cpp/ altında 20 ikilik +
+gpack_console.js doğası gereği JS kalır). Aynı CLI bayrakları, aynı çıktı
+biçimleri; JSON serileştirmesi Python `json.dumps` ile BAYT-BAYT aynı
+(diff ile doğrulandı, pretty dahil).
+
+### Ölçüm (sandbox 2 vCPU, Python 3.12 vs g++ -O2 + libcurl OpenSSL flavor)
+| İşlem | Python | C++ | Fark |
+|---|---|---|---|
+| Yorum 2000 adet (8 zincir) | 79,2 yorum/sn (25,3 sn) | **235 yorum/sn (8,5 sn)** | **3,0x** |
+| — istek gecikmesi | 0,247 sn | **0,081 sn** | 3x (keep-alive) |
+| Kanal videoları (TED 5.915) | 506 video/sn (11,7 sn) | **1.235 video/sn (4,8 sn)** | **2,4x** |
+| Arama (27 pencere, max 500) | 255,8 tekil/sn | 252,3 tekil/sn | eşit (ağ tavanı) |
+
+Aramada fark yok: hız ağ tavanına takılı (sunucu ~0,4 sn/istek; §16'daki
+"procs=2 kazanç YOK" bulgusuyla uyumlu) — Python da C++ da aynı tavana oturur.
+
+### KRİTİK BULGU — libcurl flavor'ı (Kapalı Kapılar 12)
+Debian'da `-lcurl` → **GnuTLS flavor**. YouTube, GnuTLS TLS parmak izini
+**aralıklı olarak ~0,5-0,9 sn/istek gecikmeyle cezalandırıyor**: GnuTLS
+derlemesi bazen 252 tekil/sn, bazen **52 tekil/sn** tutuyordu (aynı komut!).
+`libcurl.so.4` (OpenSSL flavor, `-l:libcurl.so.4`) ile derlenince tutarlı
+250+ tekil/sn. Makefile bunu otomatik seçer; ipucu README_C++.md'de.
+
+### Parite doğrulamaları (canlı)
+- comments_fast: 120/120 yorum, alan alanı ==, ham hash kümeleri ==
+- channel_videos_fast: 5.915/5.915 video ID, 0 fark (tek fark `source` —
+  paralel pencere yarışı, Python'da da koşumadan koşumaya değişir)
+- comments klasik: 60/60, ortak yorumlarda 0 alan farkı
+- youtube_data: künye çıktısı satır satır aynı
+- transcript: json3/XML/VTT çözümleyicileri birim testten geçti (canlı
+  sandbox IP'sinde LOGIN_REQUIRED — Python da aynı)
+- python_vs_c++ çıktı farkları yalnız canlı veri kayması (like sayıları,
+  A/B renderer) — iki Python koşusu arasındaki farkla aynı
+
+### C++ tarafında bilinçli olmayan farklılıklar
+- stealth_get: curl_cffi TLS taklidi Python'a özgü → libcurl TLS + uyarı
+- gpack_console.js: tarayıcı konsolu aracı → C++ portu yok

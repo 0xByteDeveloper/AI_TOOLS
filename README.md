@@ -8,6 +8,12 @@ Bir ajan bu repoyu kullanırken: ilgili aracın `SKILL.md` dosyasını oku,
 araç dosyasını indir (`raw.githubusercontent.com/0xByteDeveloper/AI_TOOLS/main/<KLASOR>/<DOSYA>`),
 kullanıcıdan gerekiyorsa kimlik bilgisini/token'ı al ve çalıştır.
 
+**C++ portları:** TÜM araçlar ayrıca C++'ta mevcut ([cpp/](cpp/) — `make` ile
+20 ikilik; aynı CLI bayrakları + aynı çıktılar). Ölçüm: yorum **3,0x**, kanal
+videoları **2,4x** daha hızlı, arama eşit (ağ tavanı). Dikkat: OpenSSL
+flavor'lı libcurl bağlayın (GnuTLS ~0,5 sn/istek ceza yiyor — Kapalı Kapılar
+12, ayrıntı [cpp/README_C++.md](cpp/README_C++.md)).
+
 ## Araçlar
 
 | Klasör | Araç | Amaç |
