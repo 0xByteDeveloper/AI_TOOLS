@@ -1019,3 +1019,79 @@ istek/gün kümülatif) arama uç noktası hiç tepki vermedi: **0 hata / 0 429 
 **Maksimum derinlik reçetesi:** 1 sorgu: `--expand pairs` (110 pencere)
 ≈ 10K tekil · daha derin: `--windows` ile 3'lü çaprazlar · çok sorgu:
 positional, doğrusal ölçek (5 sorgu ≈ 40K / 3,3 dk).
+
+## 16. Arama FAST v1.1.0 — 3'lü çaprazlar + çok süreç + KUTU TAVANI ANALİZİ (2026-12-02, on birinci tur)
+
+**Kullanıcı istedi:** "çok çekirdekli kutuda test (tavan muhtemelen 3-5 kat
+çıkar) ya da --expand'ı 3'lü çaprazlara otomatik genişletmek — tamam yap."
+
+### 16.1 --expand triples (3'lü çaprazlar otomatik)
+`_cross_specs(k)` genel üretici: type(4)×date(5)×duration(3)×sort(3) boyutları
+arasında k'lı TÜM kombinasyonlar (relevance hariç; features bilinçli olarak tek
+boyut kalır — patlamayı önler). Ölçülen pencere sayıları (birim testi):
+- single=27 · pairs=110 (27+83) · **triples=311 (110+201)** — docs'taki ilk
+  "264" tahmini yanlıştı, gerçek 311 (sort=3 kullanılabilir değer).
+- `--windows` 3'lü ölçümüyle tutarlı: 3'lü pencere pairs'te olmayan derinlik
+  açar (~300+ yeni tekil/pencere).
+
+| Yapı (tek sorgu, tek IP) | Pencere | İstek | Tekil | Süre | Tekil/sn | İstek/sn | Hata |
+|---|---|---|---|---|---|---|---|
+| pairs (v1.0.0 taban) | 110 | 2.235 | 10.072 | 47,8 sn | 210,5 | ~47 | 0 |
+| **triples, 1 süreç × 32 zincir** | 311 | 4.340 | **13.055** | 95,2 sn | 137,1 | 45,6 | 0 |
+| **triples, 2 süreç × 16 zincir** | 311 | 4.340 | **13.121** | 96,3 sn | 136,2 | 45,1 | 0 |
+
+- Derinlik merdiveni (tek sorgu): 613 → 4.522 (27) → 10.072 (110) →
+  **13.055 (311 pencere, 21×)**. Marjinal getiri düşüyor (dar 3'lü pencereler
+  küçük) ama toplam hâlâ büyüyor; iki koşunun tekil kümeleri ∩=11.939
+  (fark ~%9 = arama indeksi kararması, tekrarlanabilirlik kanıtı).
+- İki koşu da 311/311 pencere DOĞAL SON, 0 hata / 0 429 / 0 403 (duvar yok).
+
+### 16.2 --procs N (çok süreç) — mekanizma ✓, bu kutuda hız Δ=0
+Mimari: pencere listesi round-robin bölünür; her çocuk süreç kendi GIL'i +
+`--threads` zinciri; küresel stop (mp.Event) + `--pace` (MPace: mp.Lock +
+mp.Value) süreçler arası; sonuçlar ID-dedup'la birleşir; `--stream-out`
+paylaşılan dosyaya akar, bitişte küresel dedup + atomik yeniden yaz
+(os.replace) — kill'e dayanıklılık korundu. Smoke: 3 pencere/2 süreç dedup ✓,
+stream-out çapraz kopya=0 ✓, istatistik birleşimi ✓.
+
+**SONUÇ (dürüst):** 2 süreç × 16 = 45,1 istek/sn vs 1 süreç × 32 = 45,6 —
+sıfır kazanç. Tavan Python-dışı; elenen adaylar (ölçüldü):
+| Hipotez | Ölçüm | Hüküm |
+|---|---|---|
+| GIL/JSON | 2 GIL = aynı hız; json.loads 10-24 ms + parse 0,4-1 ms (derin sayfa ~500-650 KB) | DEĞİL |
+| Python CPU | /proc utime+stime = 18,5 sn CPU / 88,8 sn koşu (16 zincir) = **8,4 ms CPU/istek, ~%21 çekirdek** | DEĞİL |
+| Bant genişliği | Cloudflare 50 MB: **84 MB/sn** (koşu sadece ~4 MB/sn kullanıyor) | DEĞİL |
+| cgroup kısıtı | cpu.max = -1 (limitsiz) | DEĞİL |
+| Sunucu gecikmesi | 16→64 zincirde SABİT ~0,47-0,66 sn; 0 hata/429/403 | ceza YOK |
+Kalan şüpheli: sanal ağ yolu (veth overlay, MTU 1450) — bu kutuda ~45-50
+istek/sn'yi Python dışında biçimliyor. **"Çok çekirdek 3-5×" hipotezi bu
+2-vCPU sandbox'ta DOĞRULANAMAZ; --procs mekanizması hazır ve doğru — gerçek
+çok çekirdekli kutuda procs=çekirdek ile test edilmeli.**
+
+### 16.3 Çıktı/kanıt
+- `/tmp` koşuları: bench_triples_p1.jsonl (13.055 satır), bench_triples_p2.jsonl
+  (13.121), spy_test/cpu_split kanıt zinciri (yukarıdaki ölçümler).
+
+## 17. "Videoyu kimler beğendi?" — liker listesi KAPALI KAPI (2026-12-02, on birinci tur)
+
+**Kullanıcı istedi:** "bir videoya beğeni atanların listesini görebilir miyiz?"
+
+**Yanıt: HAYIR — ölçümlü.** Yeni araç `youtube_likes_probe.py` (YouTube_Video/)
+5 uç yüzeyini yoklar; kanıt: `liker_sondaj_kanit.json` (2 video).
+
+| Uç nokta | HTTP | Beğeni SAYISI | Beğenen KİMLİKLERİ |
+|---|---|---|---|
+| `next` (WEB) — dQw4w9WgXcQ | 200 | ✓ "19.527.218 other people" (erişilebilirlik metni) | **YOK** — 37 like düğümü (likeButtonViewModel, likeCountEntity, likeEndpoint, likeStatus, dynamicLikeCountUpdateData...) hiçbirinde author*/channelId/username YOK |
+| `next` (WEB) — jNQXAC9IVRw | 200 | ✓ 20.161.749 | **YOK** — 36 like düğümü, aynı |
+| `player` (WEB) | 200 | videoDetails'ta like alanı yok (oynatılabilirlik LOGIN_REQUIRED/UNPLAYABLE ayrı) | **YOK** |
+| `get_video_metadata` | 404 | uç kapalı | — |
+| `like/like` (YAZMA, oturumsuz) | 401 | "You must be signed in" — beğeni YAZMA ucu; kimse LİSTE vermez | **YOK** |
+| `browse` LL (beğendiklerim) | 400 | LL = OTURUM SAHİBİNİN kendi beğendikleri — videoya beğenenler değil | — kavram farkı |
+
+Ek bilgi: Data API v3 `videos.list` yalnız `statistics.likeCount` döndürür;
+kanal sahibi Studio'da bile yalnız sayıyı görür (liste tüm yüzeylerden gizli).
+
+**En yakın alternatifler (hepsi mevcut):** beğeni SAYISI → `youtube_data.py`
+(watch `next` + piped /streams, tam sayı); kamuya açık tek kimlik izdüşümü
+**YORUMCULAR** → `youtube_comments.py` / `youtube_comments_fast.py`
+(author + authorChannelId + avatar, sıralama + sayfalama + 1M/26 dk reçetesi).

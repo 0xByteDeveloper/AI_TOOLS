@@ -26,7 +26,7 @@ kanıtı olmadan numara verilmez; numaralanamayan (işe yaramayan) yöntemler
 | `mod_5` | **Duvar-farkında zamanlama** | `youtube_comments_fast.py v1.1.0` (commit `12de72e`) | `--pace 32` (duvar tetiğinin altında) + `--wall-sleep` (403'te uyu, aynı token'la devam) + checkpoint (speedmod_5) | sürekli **~640/sn DUVARSIZ**; 1M tek IP ≈ **26 dk** | BENCH §6 |
 | `mod_6` | **Derinlik (replies)** | `youtube_comments_fast.py --replies` (commit `12de72e`) | yanıt zincirleri = tek videoda bağımsız paralel zincirler (speedmod_4) | **214 benzersiz/sn tek video** (58.766/275 sn) | BENCH §10 |
 | `mod_7` | **Kota çoğaltma (IP rotasyonu)** | `youtube_comments.py --proxy` + `Net_VPN/warp_vpn.py` | hız değil KOTA kazancı: her IP kendi ~73K günlük bütçesiyle açılır (speedmod_6) | 2 IP × `--pace 42` ≈ **1.700/sn → 1M ≈ 10 dk** | BENCH §11, Net_VPN |
-| `mod_8` | **Arama hız modu** | `youtube_search_fast.py v1.0.0` | keep-alive taşıma + ÇOK ZİNCİR = PENCERE GENİŞLETME (speedmod_7: sorgu × filtre kombinasyonu = bağımsız zincir) + --pace/--wall-sleep (speedmod_5 analog) | **210-247 tekil/sn** sürekli; tek sorgu 613 → 10.072 tekil; 5 sorgu = **40.462 / 3,3 dk**; duvar yok | TEST_RESULTS §15 |
+| `mod_8` | **Arama hız modu** | `youtube_search_fast.py v1.0.0` → **v1.1.0** | keep-alive taşıma + ÇOK ZİNCİR = PENCERE GENİŞLETME (speedmod_7: sorgu × filtre kombinasyonu = bağımsız zincir) + --pace/--wall-sleep (speedmod_5 analog) + **v1.1.0: `--expand triples` (311 pencere) + `--procs` çok süreç** | **210-247 tekil/sn** sürekli; tek sorgu 613 → 10.072 → **13.055 tekil** (311 pencere); 5 sorgu = **40.462 / 3,3 dk**; duvar yok | TEST_RESULTS §15-16 |
 
 Her mod git geçmişinde yaşar — evrenin kodunu görmek için:
 
@@ -149,3 +149,17 @@ Kapılar 6) — hız ve derinlik pencere paralelliğinden gelir.
    zincirde curl 0,52 sn vs keep-alive 0,65 sn; arama darboğazı SUNUCU
    taraflı işleme (~0,5-0,66 sn/istek). Keep-alive yalnız eşzamanlı 64
    bağlantıyı verimli taşır; hız pencere paralelliğinden gelir (speedmod_7).
+7. **Beğenenler (liker) listesi** (2026-12-02, TEST_RESULTS §17,
+   `youtube_likes_probe.py`) — videoyu beğenenlerin KİMLİKLERİ hiçbir uçtan
+   alınamıyor: `next` yanıtı 36-37 like düğümü taşır ama hiçbirinde
+   author/channelId yok (yalnız SAYI: "19.527.218 other people"); `player`'da
+   like alanı yok; `like/like` YAZMA ucu oturum ister (401); `browse` LL
+   oturum sahibinin KENDİ beğendikleridir. Kamuya açık tek izdüşüm
+   YORUMCULAR (youtube_comments*.py).
+8. **Çok süreç bu kutuda hız vermiyor** (2026-12-02, TEST_RESULTS §16,
+   [`mod_8` v1.1.0]) — 2 süreç × 16 zincir = 45,1 istek/sn vs 1 süreç ×
+   32 = 45,6: kazanç YOK. Elenen adaylar: GIL/JSON (2 GIL aynı hız;
+   json 10-24 ms + parse ≤1 ms), Python CPU (utime+stime 8,4 ms/istek,
+   ~%21 çekirdek), bant genişliği (84 MB/sn Cloudflare ölçümü), cgroup
+   (limitsiz). Tavan ~45-50 istek/sn platformun sanal ağ yolunda (veth
+   overlay) — gerçek çok çekirdekli kutuda test edilmeli; mekanizma hazır.

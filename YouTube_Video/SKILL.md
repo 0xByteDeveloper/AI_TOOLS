@@ -185,15 +185,34 @@ sıralaması bu gerçeğe göre tasarlandı. Ayrıntılı canlı kanıt: TEST_RE
   playlist/kursta video_count). json|jsonl|csv|txt.
 - Hız ~20-34 sonuç/sn; 429 hiçbir ölçümde görülmedi.
 
-## Arama FAST — youtube_search_fast.py v1.0.0 (mod_8 / speedmod_7)
+## Arama FAST — youtube_search_fast.py v1.1.0 (mod_8 / speedmod_7)
 
 - Derin pencere + paralel: `python3 youtube_search_fast.py "s1" "s2" ...
-  --expand single|pairs --threads 32 [--per-window N] [--pace R]
-  [--wall-sleep S] [--stream-out --out f.jsonl]`
-- Pencere genişletme: `--expand single` = 27 pencere/sorgu, `pairs` = 110;
-  `--windows "type=video,date=year,duration=long"` ile 3'lü+ çaprazlar.
-  Her pencere ~600-650 tekil kendi penceresini açar; ID-dedup birleştirir.
-- Ölçüm (tek IP): tek sorgu 613 → 10.072 tekil (110 pencere); 5 sorgu =
-  40.462 / 3,3 dk; ~210-250 tekil/sn sürekli; duvar yok (25K istek 0×403).
+  --expand single|pairs|triples --threads 32 [--procs 2] [--per-window N]
+  [--pace R] [--wall-sleep S] [--stream-out --out f.jsonl]`
+- Pencere genişletme: `--expand single` = 27, `pairs` = 110, `triples` = 311
+  pencere/sorgu; `--windows "type=video,date=year,duration=long"` ile 3'lü+
+  çaprazlar. Her pencere ~600-650 tekil kendi penceresini açar; ID-dedup
+  birleştirir.
+- Ölçüm (tek IP): tek sorgu 613 → 10.072 (110 pencere) → **13.055 tekil
+  (311 pencere, 21×)**; 5 sorgu = 40.462 / 3,3 dk; ~210-250 tekil/sn sürekli
+  (yeni pencerelerde); duvar yok (25K+ istek 0×403).
+- `--procs N` (v1.1.0): çok süreç — her süreç kendi GIL'i + zincirleri;
+  pencere kovaları round-robin, küresel stop/pace paylaşımlı, sonuç dedup'la
+  birleşir, stream-out kill'e dayanıklı. BU 2-vCPU kutuda kazanç YOK
+  (45,1 vs 45,6 istek/sn — tavan Python-dışı: utime 8,4 ms/istek, bant 84 MB/s,
+  cgroup sınırsız); gerçek çok çekirdekli kutuda procs=çekirdek dene.
 - keep-alive tek zincir hızlandırmaz (arama darboğazı sunucu tarafı);
   hız/derinlik pencere paralelliğinden gelir. Uzun koşularda `--stream-out`.
+
+## Beğenenler (liker) listesi — KAPALI KAPI — youtube_likes_probe.py
+
+- Kullanıcı sorusu "videoyu kimler beğendi?" → YANIT: HAYIR (ölçümlü,
+  TEST_RESULTS §17): `next` yanıtı 36-37 like düğümü taşır (likeCountEntity,
+  likeButtonViewModel, likeEndpoint...) ve HİÇBİRİNDE kimlik (author/
+  channelId/username) yok; `player`'da like alanı yok; `like/like` YAZMA ucu
+  oturum ister (401); Data API de yalnız sayı verir.
+- `python3 youtube_likes_probe.py VIDEO_ID [--json kanit.json]` — sözdizimi
+  kanıtı toplar (like düğüm sayısı, sayı metni, uç HTTP'leri).
+- Alternatifler: beğeni SAYISI → `youtube_data.py`; kamuya açık tek kimlik
+  izdüşümü YORUMCULAR → `youtube_comments*.py`.

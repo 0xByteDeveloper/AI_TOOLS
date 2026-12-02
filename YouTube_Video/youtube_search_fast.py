@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-youtube_search_fast.py — YouTube arama çekici v1.0.0 "FAST"
+youtube_search_fast.py — YouTube arama çekici v1.1.0 "FAST"
 Kardeşi youtube_search.py (curl-tabanlı, seri) ile AYNI çıktı biçimi, ama çok
 daha hızlı ve çok daha ÇOK sonuç toplar. Çözümleyiciyi (protobuf filtreler +
 yanıt ayrıştırma) youtube_search.py'den ithal eder; tek ek dosya, sıfır
@@ -19,23 +19,31 @@ NEDEN HIZLI / NEDEN ÇOK? (SPEEDMODS.md — yorum araçlarından taşınan tekni
    (sorgu × filtre kombinasyonu) KENDİ BAĞIMSIZ ZİNCİRİDİR — "arama penceresi"
    (~34-38 sayfa, ~610-650 tekil) filtre başına yeniden açılır:
      - birden çok SORGU (positional, istediğin kadar) → doğrusal ölçek
-     - --expand single|pairs → filtre pencere genişletmesi OTOMATİK:
-         single: temel + type×4 + date×5 + duration×3 + sort×3 + features×11 (27 pencere)
-         pairs : single + tüm 2'li çaprazlar (110 pencere)
+     - --expand single|pairs|triples → filtre pencere genişletmesi OTOMATİK:
+         single  : temel + type×4 + date×5 + duration×3 + sort×3 + features×11 (27 pencere)
+         pairs   : single + tüm 2'li çaprazlar (110 pencere)
+         triples : pairs + tüm 3'lü çaprazlar (311 pencere) — v1.1.0
      - --windows "type=video,date=year" ... → elle istediğin kombinasyon
        (3'lü+ çaprazlar da çalışır: type=video,date=year,duration=long ...)
+4. ÇOK SÜREÇ (--procs N, v1.1.0): her süreç kendi GIL'ini taşır → JSON
+   ayrıştırma / http.client işleri çekirdek başına paralel. Pencere listesi
+   round-robin bölünür, küresel stop + --pace süreçler arası paylaşımlı.
+   Toplam zincir = procs × threads. (2 çekirdekli kutuda ölçüldü — bkz.
+   TEST_RESULTS §16; büyük kutuda procs=çekirdek sayısı.)
 3. DUVAR-FARKINDA ZAMANLAMA (speedmod_5 analog): --pace N (küresel istek/sn
    tavanı) + --wall-sleep S (kalıcı 403'te uyu ve AYNI istekle devam).
 
-ÖLÇÜLMÜŞ (2026-12-02, tek IP, 2 çekirdek — TEST_RESULTS.md §15)
+ÖLÇÜLMÜŞ (2026-12-02, tek IP, 2 vCPU — TEST_RESULTS.md §15-16)
 ---------------------------------------------------------------
 - Tek zincir: ~0,65 sn/istek, 25-26 tekil/sn (curl kardeşiyle aynı — bkz. 1)
 - Paralel: 16 thread 114 · 32 thread 210 · 64 thread 247 tekil/sn
-  (kutu tavanı ~50 istek/sn: 2 çekirdek + GIL/JSON; sunucu gecikmesi
-  1→64 thread'de SABİT — eşzamanlılık cezası yok)
-- Pencere genişletme: tek sorgu 613 tekil (1 pencere) → 4.522 (27 pencere)
-  → 10.072 (110 pencere) · 5 sorgu × 110 pencere = 40.462 tekil / 3,3 dk
-- Duvar YOK: günlük ~25K arama isteği, 50,8 istek/sn sürekli tempo:
+  (kutu tavanı ~45-50 istek/sn — v1.1.0 ölçümü: GIL/JSON DEĞİL: Python
+  8,4 ms CPU/istek (~%21 çekirdek), bant 84 MB/sn, cgroup sınırsız → tavan
+  platformun sanal ağ yolu; --procs bu kutuda kazanç vermiyor: 45,1=45,6)
+- Pencere genişletme: tek sorgu 613 (1 pencere) → 4.522 (27) → 10.072
+  (110) → 13.055 (311, v1.1.0 --expand triples) · 5 sorgu × 110 pencere
+  = 40.462 tekil / 3,3 dk
+- Duvar YOK: ~35K+ arama isteği kümülatif, ~50 istek/sn sürekli tempo:
   0 hata / 0 429 / 0 403 (yorumlardaki 403 duvarı burada tetiklenmedi)
 - YouTube "10,9M sonuç" gösterir; WEB penceresi ~600-650 tekil — pencere
   sayısını filtre combinasyonlarıyla çoğaltmak TEK yol (bkz. --expand)
@@ -46,15 +54,19 @@ KULLANIM
     python3 youtube_search_fast.py "python tutorial" --stats
 
     # PENCERE GENİŞLETME: tek sorguyu 27 pencereye aç (~27 kat derinlik)
-    python3 youtube_search_fast.py "python tutorial" --expand single \\
+    python3 youtube_search_fast.py "python tutorial" --expand single \
         --threads 12 --out sonuc.jsonl --format jsonl --stats
 
     # 110 pencere + çok sorgu: binlerce tekil sonuç
-    python3 youtube_search_fast.py "müzik" "yemek tarifi" "python dersleri" \\
+    python3 youtube_search_fast.py "müzik" "yemek tarifi" "python dersleri" \
         --expand pairs --threads 16 --max 20000 --out hepsi.jsonl --stats
 
+    # 311 pencere (3'lü çaprazlar dahil) + 2 süreç × 16 zincir: tam tavan
+    python3 youtube_search_fast.py "python tutorial" --expand triples \
+        --procs 2 --threads 16 --out derin.jsonl --format jsonl --stats
+
     # duvar-farkında: küresel hız tavanı + 403 soğuma uykusu
-    python3 youtube_search_fast.py "haber" --expand single \\
+    python3 youtube_search_fast.py "haber" --expand single \
         --pace 30 --wall-sleep 1200 --stats
 
 ÇIKIŞ KODLARI: 0 başarı · 2 kötü argüman · 3 sonuç yok · 5 ağ hatası
@@ -63,7 +75,10 @@ KULLANIM
 import argparse
 import gzip
 import http.client
+import itertools
 import json
+import multiprocessing as mp
+import os
 import queue
 import ssl
 import sys
@@ -73,7 +88,7 @@ import time
 from youtube_search import (DATES, DURATIONS, FEATURES, FIELDS, SORTS, TYPES,
                             UA, encode_params, parse_response, write_output)
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HOST = "www.youtube.com"
 PATH = "/youtubei/v1/search?prettyPrint=false"
 SSL_CTX = ssl.create_default_context()
@@ -101,6 +116,27 @@ class Pace:
                 w = self.next_t - now
                 if w <= 0:
                     self.next_t = max(now, self.next_t) + 1.0 / self.rate
+                    return
+            time.sleep(min(w, 0.25))
+
+
+class MPace:
+    """Çok süreçte küresel istek/sn tavanı (Pace'in süreç-güvenli ikizi)."""
+
+    __slots__ = ("rate", "lock", "next_t")
+
+    def __init__(self, rate):
+        self.rate = float(rate)
+        self.lock = mp.Lock()
+        self.next_t = mp.Value("d", time.time())
+
+    def acquire(self):
+        while True:
+            with self.lock:
+                now = time.time()
+                w = self.next_t.value - now
+                if w <= 0:
+                    self.next_t.value = max(now, self.next_t.value) + 1.0 / self.rate
                     return
             time.sleep(min(w, 0.25))
 
@@ -298,20 +334,30 @@ def _single_specs():
     return specs
 
 
-def _pair_specs():
-    """single + tüm 2'li çaprazlar (type/date/duration/sort) = 27 + 83 = 110."""
-    specs = _single_specs()
+def _cross_specs(k):
+    """type/date/duration/sort boyutlarından k'lı TÜM çaprazlar (relevance hariç):
+    k=2 → 83, k=3 → 201 çapraz. (features tek boyut kalır — kombinasyon
+    patlamasını önler; features×tarih gibi dev boyutlar bilinçli dışarıda.)"""
+    specs = []
     dims = list(DIM_VALUES)
-    for i, a in enumerate(dims):
-        for b in dims[i + 1:]:
-            for va in DIM_VALUES[a]:
-                if a == "sort" and va == "relevance":
-                    continue
-                for vb in DIM_VALUES[b]:
-                    if b == "sort" and vb == "relevance":
-                        continue
-                    specs.append(f"{a}={va},{b}={vb}")
+    for combo in itertools.combinations(dims, k):
+        pools = [[v for v in DIM_VALUES[d] if not (d == "sort" and v == "relevance")]
+                 for d in combo]
+        for values in itertools.product(*pools):
+            specs.append(",".join(f"{d}={v}" for d, v in zip(combo, values)))
     return specs
+
+
+def _pair_specs():
+    """single + tüm 2'li çaprazlar = 27 + 83 = 110 pencere."""
+    return _single_specs() + _cross_specs(2)
+
+
+def _triple_specs():
+    """pairs + tüm 3'lü çaprazlar = 110 + 201 = 311 pencere (v1.1.0).
+    Pencereler daraldıkça marjinal getiri düşer ama pairs'te olmayan
+    derinliği açar (ölçüm: TEST_RESULTS §16)."""
+    return _pair_specs() + _cross_specs(3)
 
 
 def build_windows(queries, expand, custom):
@@ -320,6 +366,8 @@ def build_windows(queries, expand, custom):
         specs += _single_specs()
     elif expand == "pairs":
         specs += _pair_specs()
+    elif expand == "triples":
+        specs += _triple_specs()
     if not specs:
         specs = [""]  # varsayılan: tek temel pencere
     windows = []
@@ -447,6 +495,155 @@ class WindowWorker(threading.Thread):
                 return  # token bitti: pencerenin doğal sonu
 
 
+# ------------------------------------------------------------------ istatistik çıktısı
+
+def _print_stats(stats, n_windows, duration):
+    """Tek ve çok süreç yollarının paylaştığı istatistik yazıcısı."""
+    est = stats.estimated
+    est_avg = (sum(est) / len(est)) if est else 0
+    win_avg = stats.unique / max(1, stats.windows_done)
+    print(f"[istatistik] istek={stats.requests} sayfa={stats.pages} "
+          f"tekil={stats.unique} (kopya {stats.dupes}) süre={duration:.1f}sn "
+          f"hız={stats.unique / max(duration, 0.001):.1f} tekil/sn "
+          f"ort_gecikme={stats.lat_sum / max(stats.lat_n, 1):.3f}sn", file=sys.stderr)
+    print(f"[istatistik] pencere={stats.windows_done}/{n_windows} "
+          f"(doğal_son={stats.windows_nat_end} 403={stats.windows_403}) "
+          f"429={stats.throttled} hata={stats.errors} "
+          f"bağlantı_yeniden={stats.reconnects} duvar_uykusu={stats.wall_sleeps}",
+          file=sys.stderr)
+    if est:
+        print(f"[istatistik] YouTube tahmini (pencere ort.): {est_avg:,.0f} "
+              f"— gerçek pencere ortalaması: {win_avg:.0f} tekil "
+              f"(verim %{100 * win_avg / est_avg:.4f})", file=sys.stderr)
+
+
+# ------------------------------------------------------------------ çok süreç (v1.1.0)
+
+def _child_run(bucket, args, ctx, stop, pace, outq):
+    """Çocuk süreç: kendi pencere kovası + kendi GIL + --threads zincirleri.
+    Bitince (istatistik anlık görüntüsü, sonuçlar) kuyruğa yollar."""
+    stats = Stats()
+    store = Store(stats, stream_path=(args.out if args.stream_out else None))
+    args._pace = pace
+    workq = queue.Queue()
+    for w in bucket:
+        workq.put(w)
+    n_thr = max(1, min(args.threads, len(bucket)))
+    workers = [WindowWorker(i, workq, store, stats, args, stop, ctx)
+               for i in range(n_thr)]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
+    store.close()
+    with stats.lock:
+        snap = {k: (list(v) if isinstance(v, list) else v)
+                for k, v in stats.__dict__.items() if k != "lock"}
+    outq.put((snap, None if args.stream_out else store.results))
+
+
+class _MergedStats:
+    """Çocuk anlık görüntülerinin toplamı (tekil = küresel dedup sonrası)."""
+
+
+def _merge_snaps(snaps, unique_global, cross_dupes):
+    m = _MergedStats()
+    m.unique = unique_global
+    m.dupes = cross_dupes + sum(s.get("dupes", 0) for s in snaps)
+    m.estimated = []
+    for k in ("requests", "pages", "empty", "errors", "throttled", "http403",
+              "wall_sleeps", "reconnects", "lat_sum", "lat_n",
+              "windows_done", "windows_nat_end", "windows_403"):
+        setattr(m, k, sum(s.get(k, 0) for s in snaps))
+    for s in snaps:
+        m.estimated.extend(s.get("estimated") or [])
+    return m
+
+
+def _rededup_stream(path):
+    """Çocuklar paylaşılan dosyaya akıttı: küresel ID-dedup + atomik yeniden yaz.
+    (Bozuk satırlar —kill ortasındaki yazma— atılır: süreç katline dayanıklılık.)"""
+    if not path or not os.path.exists(path):
+        return [], 0
+    seen, kept, removed = set(), [], 0
+    with open(path, encoding="utf-8") as f:
+        for ln in f:
+            try:
+                it = json.loads(ln)
+            except json.JSONDecodeError:
+                removed += 1
+                continue
+            key = it.get("id") or it.get("title") or ""
+            if not key or key in seen:
+                removed += 1
+                continue
+            seen.add(key)
+            kept.append(it)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        for it in kept:
+            f.write(json.dumps(it, ensure_ascii=False) + "\n")
+    os.replace(tmp, path)
+    return kept, removed
+
+
+def _run_multi(windows, args, ctx):
+    """--procs N > 1: N çocuk süreç, her biri kendi GIL'iyle zincir taşır.
+    Pencereler round-robin bölünür; küresel stop + --pace paylaşımlı; sonuçlar
+    ID bazlı küresel dedup'la birleşir. (Ölçüm: TEST_RESULTS §16.)"""
+    n_proc = max(2, min(args.procs, len(windows)))
+    stop = mp.Event()
+    pace = MPace(args.pace) if args.pace > 0 else None
+    outq = mp.Queue()
+    buckets = [windows[i::n_proc] for i in range(n_proc)]
+    procs = [mp.Process(target=_child_run, args=(b, args, ctx, stop, pace, outq),
+                        daemon=True) for b in buckets]
+    t0 = time.time()
+    for p in procs:
+        p.start()
+    payloads = []
+    while len(payloads) < n_proc:
+        try:
+            payloads.append(outq.get(timeout=15))
+        except queue.Empty:
+            if not any(p.is_alive() for p in procs):
+                break  # ölen çocuk payload yollayamadı (kill/OOM) — akış dosyası umut
+    for p in procs:
+        p.join(timeout=30)
+    duration = time.time() - t0
+
+    results, seen, cross = [], set(), 0
+    for _, res in payloads:
+        if not res:
+            continue
+        for it in res:
+            key = it.get("id") or it.get("title") or ""
+            if not key or key in seen:
+                cross += 1
+                continue
+            seen.add(key)
+            results.append(it)
+    if args.stream_out:
+        # çocuklar zaten paylaşılan dosyaya akıttı; küresel dedup + atomik yeniden yaz
+        results, _ = _rededup_stream(args.out)
+
+    if not results:
+        print("Sonuç yok (sorgu çok dar, filtre çok katı ya da güvenli arama).",
+              file=sys.stderr)
+        return 3
+    if not args.stream_out:
+        try:
+            write_output(results, args.format, args.out)
+        except BrokenPipeError:
+            pass
+    if args.stats:
+        stats = _merge_snaps([s for s, _ in payloads], len(results), cross)
+        _print_stats(stats, len(windows), duration)
+        print(f"[istatistik] süreç={n_proc} × {args.threads} zincir = "
+              f"{n_proc * args.threads} toplam zincir", file=sys.stderr)
+    return 0
+
+
 # ------------------------------------------------------------------ akış
 
 def main(argv=None):
@@ -457,15 +654,22 @@ def main(argv=None):
     ap.add_argument("queries", nargs="+",
                     help="bir ya da ÇOK sorgu (her biri kendi zincirleriyle paralel)")
     ap.add_argument("--max", type=int, default=1000,
-                    help="küresel tekil sonuç hedefi (varsayılan 1000)")
+                    help="küresel tekil sonuç hedefi (varsayılan 1000; procs>1'de "
+                         "tetikleyen sürecin kendi sayacıyla kabaca küresel)")
     ap.add_argument("--per-window", type=int, default=0,
                     help="pencere başına en fazla tekil sonuç (0 = pencere sonu)")
-    ap.add_argument("--expand", choices=["none", "single", "pairs"], default="none",
-                    help="filtre penceresi genişletmesi: single=27, pairs=110 pencere/sorgu")
+    ap.add_argument("--expand", choices=["none", "single", "pairs", "triples"],
+                    default="none",
+                    help="filtre penceresi genişletmesi: single=27, pairs=110, "
+                         "triples=311 pencere/sorgu")
     ap.add_argument("--windows", action="append", default=[],
                     metavar="SPEC",
                     help="elle pencere: 'type=video,date=year' (tekrarlanabilir)")
-    ap.add_argument("--threads", type=int, default=8, help="paralel zincir sayısı")
+    ap.add_argument("--threads", type=int, default=8,
+                    help="paralel zincir sayısı (süreç başına)")
+    ap.add_argument("--procs", type=int, default=1,
+                    help="paralel SÜREÇ sayısı — çok çekirdek; her süreç --threads "
+                         "zincir taşır, toplam = procs × threads (çekirdek başına 1 süreç)")
     ap.add_argument("--pace", type=float, default=0,
                     help="küresel istek/sn tavanı (0 = sınırsız)")
     ap.add_argument("--wall-sleep", type=float, default=0,
@@ -502,6 +706,9 @@ def main(argv=None):
                       "hl": args.lang, "gl": args.gl},
            "request": {"useSsl": True}}
 
+    if args.procs > 1 and len(windows) > 1:
+        return _run_multi(windows, args, ctx)
+
     stats = Stats()
     store = Store(stats, stream_path=args.out if args.stream_out else None)
     stop = threading.Event()
@@ -533,22 +740,7 @@ def main(argv=None):
             pass
 
     if args.stats:
-        est = stats.estimated
-        est_avg = (sum(est) / len(est)) if est else 0
-        win_avg = stats.unique / max(1, stats.windows_done)
-        print(f"[istatistik] istek={stats.requests} sayfa={stats.pages} "
-              f"tekil={stats.unique} (kopya {stats.dupes}) süre={duration:.1f}sn "
-              f"hız={stats.unique / max(duration, 0.001):.1f} tekil/sn "
-              f"ort_gecikme={stats.lat_avg():.3f}sn", file=sys.stderr)
-        print(f"[istatistik] pencere={stats.windows_done}/{len(windows)} "
-              f"(doğal_son={stats.windows_nat_end} 403={stats.windows_403}) "
-              f"429={stats.throttled} hata={stats.errors} "
-              f"bağlantı_yeniden={stats.reconnects} duvar_uykusu={stats.wall_sleeps}",
-              file=sys.stderr)
-        if est:
-            print(f"[istatistik] YouTube tahmini (pencere ort.): {est_avg:,.0f} "
-                  f"— gerçek pencere ortalaması: {win_avg:.0f} tekil "
-                  f"(verim %{100 * win_avg / est_avg:.4f})", file=sys.stderr)
+        _print_stats(stats, len(windows), duration)
     return 0
 
 
