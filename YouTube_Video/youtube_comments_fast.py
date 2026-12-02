@@ -84,7 +84,7 @@ import sys
 import threading
 import time
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 WEB_CLIENT = {"clientName": "WEB", "clientVersion": "2.20260708.00.00"}
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -338,7 +338,8 @@ class Store:
     --out ayrıca istenen biçimde ikinci dosyaya yazılır).
     """
 
-    def __init__(self, out_path, fmt, ckpt, state, stats, want_video):
+    def __init__(self, out_path, fmt, ckpt, state, stats, want_video,
+                 author=None):
         self.q = queue.Queue(maxsize=20000)
         self.known = set()
         self.known_lock = threading.Lock()
@@ -350,14 +351,26 @@ class Store:
         self.stats = stats
         self.stop = threading.Event()
         self.want_video = want_video
+        self.author = author          # --author: UC-id (tam) veya isim (alt dizi)
         self._fh = None      # --out (biçim: jsonl|json|csv|txt)
         self._csv = None
         self._ckpt_fh = None  # --checkpoint (her zaman jsonl, append)
 
     # ---- dedup + kuyruğa it (zincir/yanıt işçileri çağırır)
     def emit(self, comments):
-        """Yorum sözlüklerini (halihazırda çözümlenmiş) dedup'la kuyruğa iter."""
+        """Yorum sözlüklerini (halihazırda çözümlenmiş) dedup'la kuyruğa iter.
+        --author varsa yalnız o yazarın yorumları (v1.2.0: kullanıcının
+        kanaldaki yorumları için pratik yol — API ucunun yerini tutar)."""
         for c in comments:
+            if self.author:
+                a = self.author
+                cid = c.get("author_channel_id") or ""
+                name = c.get("author") or ""
+                if a.startswith("UC"):
+                    if cid != a:
+                        continue
+                elif a.lower() not in name.lower():
+                    continue
             cid = c.get("id")
             if not cid:
                 continue
@@ -666,6 +679,10 @@ def main():
                          "önce, kalanlar yanıt işçisi olur)")
     ap.add_argument("--sort", default="newest",
                     help="newest (varsayılan) | top | both (both = videoda 2 bağımsız zincir)")
+    ap.add_argument("--author", default=None,
+                    help="yalnız bu yazarın yorumları: UC... kanal id (tam "
+                         "eşleşme) veya isim parçası (küçük harf duyarısız) — "
+                         "'kullanıcının kanaldaki tüm yorumları' sorgusu")
     ap.add_argument("--replies", type=int, default=0,
                     help="her üst yorumun en fazla N yanıtını da çek (yanıt "
                          "zincirleri paralel akar)")
@@ -719,7 +736,8 @@ def main():
                          "veri hiçbir yere yazılmayacak (yalnızca hız testi).\n")
 
     stats = Stats()
-    store = Store(args.out, args.format, ckpt, {}, stats, want_video=len(videos) > 1)
+    store = Store(args.out, args.format, ckpt, {}, stats, want_video=len(videos) > 1,
+                  author=args.author)
     store.chains_done = threading.Event()
     store.all_stop = threading.Event()
 

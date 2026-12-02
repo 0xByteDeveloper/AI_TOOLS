@@ -27,6 +27,7 @@ kanıtı olmadan numara verilmez; numaralanamayan (işe yaramayan) yöntemler
 | `mod_6` | **Derinlik (replies)** | `youtube_comments_fast.py --replies` (commit `12de72e`) | yanıt zincirleri = tek videoda bağımsız paralel zincirler (speedmod_4) | **214 benzersiz/sn tek video** (58.766/275 sn) | BENCH §10 |
 | `mod_7` | **Kota çoğaltma (IP rotasyonu)** | `youtube_comments.py --proxy` + `Net_VPN/warp_vpn.py` | hız değil KOTA kazancı: her IP kendi ~73K günlük bütçesiyle açılır (speedmod_6) | 2 IP × `--pace 42` ≈ **1.700/sn → 1M ≈ 10 dk** | BENCH §11, Net_VPN |
 | `mod_8` | **Arama hız modu** | `youtube_search_fast.py v1.0.0` → **v1.1.0** | keep-alive taşıma + ÇOK ZİNCİR = PENCERE GENİŞLETME (speedmod_7: sorgu × filtre kombinasyonu = bağımsız zincir) + --pace/--wall-sleep (speedmod_5 analog) + **v1.1.0: `--expand triples` (311 pencere) + `--procs` çok süreç** | **210-247 tekil/sn** sürekli; tek sorgu 613 → 10.072 → **13.055 tekil** (311 pencere); 5 sorgu = **40.462 / 3,3 dk**; duvar yok | TEST_RESULTS §15-16 |
+| `mod_9` | **Kanal videosu hız modu** | `youtube_channel_videos_fast.py v1.0.0` + `youtube_search.py v3 filter set` + `youtube_comments_fast.py v1.2.0 --author` | **speedmod_8 offset zanaati** (VL playlist params'ine PT offset göm → rastgele erişim → tek playlist N zincire bölünür) + pencere∪sekme iki katman (UU/UULF/UUSH/UULV ~20K pencere, 100/istek ∪ sınırsız sekme imleci) + iki uçlu Videos yürüyüşü (Oldest çipi) | TED **5.915 video/13 sn (%100)**; pencere katmanı 19.775/27 sn (~740/sn); 60K/367 sn; Aaj Tak 787K: shorts imleci 142/sn; 1M+ ≈ ~2 saat | TEST_RESULTS §18 |
 
 Her mod git geçmişinde yaşar — evrenin kodunu görmek için:
 
@@ -42,7 +43,21 @@ kapandı (duvar parmak izine kör); mod_5 hızın SÜRDÜRÜLEBİLİR halini ver
 (~640/sn, duvara hiç çarpmadan); mod_6 tek videoda benzersiz derinlik tavanını
 yükseltti; mod_7 kalan tek gerçek hız yolu (çok IP); **mod_8 aynı teknik
 ailesini aramaya taşıdı** (pencere paralelliği — tek sorguda 16 kat derinlik,
-40K sonuç/3,3 dk).
+40K sonuç/3,3 dk); **mod_9 kanal videolarına taşıdı** (offset zanaati —
+tek kanalın tamamı: 5,9K kanal 13 sn'de %100, dev kanallar pencere+imleç).
+
+---
+
+## YENİ (v1.2.0) — arama filter seti + post-filter + --author
+
+- **youtube_search.py filter seti (v3):** TYPES +shorts(5) · DURATIONS
+  +under3(4)/'3-20'(5) · SORTS +popularity(3 alias) — hepsi sunucuda ölçüldü;
+  playlist+views kombinasyonu SUNUCUDA BOŞ (Kapalı Kapılar 9)
+- **youtube_search_fast.py v1.2.0 POST-FILTER:** --min-len/--max-len SN ·
+  --min-views/--max-views · --shorts-only/--no-shorts --shorts-max SN
+  (2. yol: istediğimiz ARALIK — sonuçta length_s/views_n zaten var)
+- **youtube_comments_fast.py v1.2.0 --author:** kullanıcının kanaldaki tüm
+  yorumları sorgusu (mobil 'son 3 yorum' ucunun kapalı kapısının pratik yolu)
 
 ---
 
@@ -57,6 +72,7 @@ ailesini aramaya taşıdı** (pencere paralelliği — tek sorguda 16 kat derinl
 | speedmod_5 | duvar-farkında zamanlama: --pace + --wall-sleep + checkpoint | duvarsız ~640/sn sürekli; 1M tek IP ≈ 26 dk | BENCHMARK §6, v1.1.0 |
 | speedmod_6 | IP/proxy rotasyonu (WARP vb.) | bütçe sıfırlama (hız değil, KOTA kazancı) | Net_VPN/warp_vpn.py |
 | speedmod_7 | arama pencere genişletme (sorgu × filtre = bağımsız zincir) | tek sorgu 613 → 10.072 tekil (110 pencere); 5 sorgu 40.462/3,3 dk | TEST_RESULTS §15 |
+| speedmod_8 | kanal playlist OFFSET ZANAATI (params'e PT offset göm) + pencere∪sekme katmanları | TED 5.915/13 sn; pencere 19.775/27 sn; tek playlist N paralel zincir | TEST_RESULTS §18 |
 
 ---
 
@@ -125,6 +141,23 @@ derinlik = pencere sayısı (filtre çaprazları), hız = thread (kutu ~50
 istek/sn tavanına kadar). Not: keep-alive tek zinciri hızlandırmaz (Kapalı
 Kapılar 6) — hız ve derinlik pencere paralelliğinden gelir.
 
+### speedmod_8 — kanal playlist OFFSET ZANAATI [`mod_9`]
+`browse(VL<playlistId>)` params protobuf'una PT offset GÖMÜLEBİLİR:
+`params = b64({1:1, 15:"PT:"+b64({1: offset})})` — continuation token'a ve
+session'a gerek yok; sayfalama offset ARİTMETİĞİ olur (100 video/istek).
+KANIT (2026-12-02, TED): elle offset=400 == gerçek zincirin 400. konumu
+(birebir); 50/100/150/10000/19900 hepsi tuttu; tüm client'lar (WEB/ANDROID/
+IOS/TVHTML5) aynı davranıyor.
+Sonuç: yorum aracının "çok video = çok zincir" tekniğinin playlist uyarlaması
+— **TEK playlist N paralel zincire bölünür** (worker i offset i*bölge'den).
+SINIRLAR: pencere ~20.000 item/playlist (UUSH bazı dev kanallarda boş);
+nadir delikler (~200-400 item, araç atlar+raporlar); ötesi SEKME imleci
+(sınırsız, seri ~30-48 item/istek, 3,1-4,6 sayfa/sn/zincir).
+ÖLÇÜM: TED 5.915 video/13 sn (%100) · pencere 19.775/27 sn (~740/sn) ·
+TEDx pencere 19.648/41 sn + iki uçlu Videos (Latest 243 + Oldest 332 sayfa
+buluşmalı) → 30.022/129 sn · Aaj Tak 787K: shorts imleci 142/sn sürekli →
+1M+ kanal ≈ ~2 saat (pencere ~1 dk + imleç kuyruğu).
+
 ---
 
 ## Kapalı Kapılar — negatif sonuçlar (ölçüldü, işe yaramadı)
@@ -163,3 +196,21 @@ Kapılar 6) — hız ve derinlik pencere paralelliğinden gelir.
    ~%21 çekirdek), bant genişliği (84 MB/sn Cloudflare ölçümü), cgroup
    (limitsiz). Tavan ~45-50 istek/sn platformun sanal ağ yolunda (veth
    overlay) — gerçek çok çekirdekli kutuda test edilmeli; mekanizma hazır.
+9. **Arama: playlist + popularity sıralaması** (2026-12-02, TEST_RESULTS
+   §19) — type=playlist + sort=views SUNUCUDA BOŞ döner (web UI de bu
+   kombinasyonu sunmaz). Diğer tüm kombinasyonlar (video+views, 3'lü
+   short+video+views) çalışıyor.
+10. **Kanal takipçilerinin LİSTESİ** (2026-12-02, TEST_RESULTS §19) —
+   yalnız SAYI var (header); liste yalnız kanal sahibinin oturumunda.
+   Tam abonelik listesi de yok; KAMUYA AÇIK tek izdüşüm: featured channels
+   (`browse(channelId, params=b64({2:"channels"}))` — küratörlü liste,
+   ölçüldü: Lofi Girl 5, MrSuicideSheep 2).
+11. **Kullanıcının kanaldaki yorumları ucu** (2026-12-02, TEST_RESULTS §19)
+   — mobil uygulamanın 'bu kişinin bu kanaldaki son ~3 yorumu' sheet'inin
+   InnerTube ucu bulunamadı (browse user + params=comments → profil sheet,
+   token About paneline çıkıyor). PRATİK YOL: youtube_comments_fast.py
+   v1.2.0 --author (kanalın tüm yorumlarını hızla çek + yazarda süz).
+12. **Dev kanallarda Oldest çipi** (2026-12-02, TEST_RESULTS §18) — CNN
+   (170K uzun video) Oldest çip continuation'ı BOŞ dönüyor (reload zinciri
+   boş); küçük/orta kanallarda (TEDx) ÇALIŞIYOR. Dev kanal Videos yürüyüşü
+   tek uçlu (Latest) kalır.

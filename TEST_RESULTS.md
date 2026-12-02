@@ -1095,3 +1095,103 @@ kanal sahibi Studio'da bile yalnız sayıyı görür (liste tüm yüzeylerden gi
 (watch `next` + piped /streams, tam sayı); kamuya açık tek kimlik izdüşümü
 **YORUMCULAR** → `youtube_comments.py` / `youtube_comments_fast.py`
 (author + authorChannelId + avatar, sıralama + sayfalama + 1M/26 dk reçetesi).
+
+## 18. KANALIN TÜM VİDEOLARI — youtube_channel_videos_fast.py v1.0.0 (2026-12-02, on ikinci tur)
+
+**Soru:** bir kanala ait videoların HEPSİ (10 bin - 1 milyon+) çekilebilir mi, hangi hız gücü?
+
+### Yüzey haritası (keşif, InnerTube browse — hepsi ölçüldü)
+
+| Yüzey | Sayfa boyutu | Erişim | Derinlik | Not |
+|---|---|---|---|---|
+| UU/UULF/UUSH/UULV playlist (`browse` `VL`+id) | **100 video/istek** | **RASTGELE (offset!)** | **~20.000 pencere** | her tipin KENDİ 20K penceresi var |
+| Videolar/Canlı sekmeleri | 30/istek | seri imleç (SABR UUID) | **sınırsız** (CNN 45K+ hâlâ gidiyordu) | Latest/Popular/Oldest çipleri |
+| Shorts sekmesi | 48/istek | seri imleç | **sınırsız** (CNN 17.023 doğal son; Aaj Tak 5.760+ durmuyor) | çip yok (tek uçlu) |
+| `next` paneli (izleme sayfası) | ~89 toplam | seri | **~89'da ölür** | elendi (Kapalı Kapılar) |
+| kanal araması (browse search) | raf bazlı ~108 | yok (raf continuation'ları playlist bölümüne ait) | yüzeysel | elendi |
+
+### speedmod_8 — OFFSET ZANAATI (anahtar buluş, doğrulandı)
+`browse` VL playlist `params`'ine PT offset GÖMÜLEBİLİR: `params=b64({1:1,
+15:"PT:"+b64({1: offset})})` → **istediğin konuma zıpla**, continuation token'a
+gerek yok, session'a gerek yok. KANIT: elle üretilmiş offset=400 == gerçek
+zincirin 400. konumu (TED, birebir); offset=50/100/150/10000/19900 hepsi tuttu.
+Sonuç: **TEK playlist N paralel zincire bölünür** (yorum aracının çok-video
+tekniğinin playlist uyarlaması). Sayfalama = offset aritmetiği (100'er).
+- Pencere tavanı ~20.000 (tüm client'lar: WEB/ANDROID/IOS/TVHTML5 aynı; ikili
+  arama: TEDx UU son item 19.9xx; CNN UU 20000)
+- **Delikler:** pencerede ~200-400'lük boş aralıklar oluşabiliyor (TEDx UU:
+  [8000,8300) ve [16200,16400) ölçüldü; delik = sunucu gecikmesi, delik
+  öncesi/sonrası VERİLİ) → araç deliği atlar + raporlar; kalan itemler sekme
+  katmanından gelir
+- UUSH bazı dev kanallarda tamamen boş (CNN, Aaj Tak, ABP, India Today: hepsi
+  0 item — shorts yalnız sekmede)
+
+### Ölçümler (tek IP, 2 vCPU, 2026-12-02)
+
+| Kanal | Beyan | Sonuç | Süre | Hız |
+|---|---|---|---|---|
+| TED | 5,9K | **5.915 video (%100)** | **13,0 sn** | **456 video/sn** |
+| CNN | 190K | 19.775 (pencere) | 26,7 sn | **739 video/sn** |
+| CNN (--max 60K) | 190K | 60.022 | 366,8 sn | 164 video/sn (pencere+sekme karışık) |
+| TEDx | 275K | 19.648 pencere + 30.022 (--max 30K) | 129,4 sn | 232 video/sn |
+| Aaj Tak | 787K | pencere 20K; shorts sekmesi **142 item/sn**, videos **138/sn** sürekli | — | tek zincir tavanı |
+
+- Pencere katmanı: 16 zincir × 100/istek → 19.775 video/27 sn (CNN); tavan
+  kutunun ~45-50 istek/sn'i: **~4.500 video/sn teorik** (20K'lık pencere
+  saniyeler içinde biter)
+- Sekme katmanı: 3,0-4,6 sayfa/sn/zincir (~90-150 item/sn); zincirler paralel
+  (3 sekme + Videos iki uçlu: Latest + **Oldest çipi**)
+- **Oldest çipi** küçük/orta kanallarda ÇALIŞIYOR (TEDx: tab_videos 243 sayfa
+  + tab_videos_old 332 sayfa → ortada buluşma, 0 hata), dev kanallarda (CNN
+  170K) sunucu BOŞ dönüyor (reload zinciri boş — Kapalı Kapılar 10)
+- 1M+ kanal ekstrapolasyonu: pencere 20K (~1 dk) + kalan ~980K tek uçlu
+  shorts imleci 142/sn ≈ **~2 saat** (Aaj Tak 787K ölçümünden)
+
+### Çıktı alanları
+video_id, title, length_s, length (badge'den), source (uu/uulf/uush/uulv/
+tab_videos[_old]/tab_shorts/tab_live), channel, channel_id.
+NOT: playlist/sekme item'leri görüntülenme/tarih TAŞIMAZ (lockup render'da yok;
+bu veri youtube_search_fast.py sonuçlarında views/published olarak mevcut —
+video_id üzerinden birleştirilebilir).
+
+## 19. Arama detay filtreleri + takip/kullanıcı soruları (2026-12-02, on ikinci tur)
+
+### Sunucu tarafı filtreler (hepsi ölçüldü, youtube.com filtre panelinden çözüldü)
+- **Kategori (type):** video(1) / channel(2) / playlist(3) / movie(4) /
+  **shorts(5, EgIQCQ== — 2024+ UI çipi)** → shorts filtresi KISITLAMA DEĞİL
+  yeniden-sıralama (15 shorts + 16 video döndü) → gerçek shorts-only için
+  post-filter (süre proxy)
+- **Süre:** sunucuda 5 aralık: **3dkdan az(4)**, **3-20dk(5)** (2025 UI),
+  >20dk(2), <4dk(1, eski), 4-20dk(3=medium, eski — UI'da gizli ama sunucu
+  Kabul ediyor, ölçüldü) → **kullanıcının istediği "2dkdan az" gibi aralıklar
+  post-filter ile** (sonuçta length_s zaten var)
+- **Sıralama:** relevance / **views=popularity(sp=CAM=)** / date / rating
+  — UI'da "Popularity" çipi artık bağımsız
+- **Kombine:** --windows "type=video,sort=views" vb. her kombinasyon çalışıyor
+  (video+views doğrulandı: en çok izlenen döndü) — **İSTİSNA: playlist+views
+  SUNUCUDA BOŞ DÖNER** (ölçüldü; Kapalı Kapılar 9)
+- **POST-FILTER (v1.2.0):** --min-len/--max-len SN, --min-views/--max-views,
+  --shorts-only/--no-shorts --shorts-max SN (proxy: 60=kesin eski shorts,
+  180=2024+ 3dk dahil). Ölçüm: "python tutorial" 2-20dk + 100K+ görüntüleme
+  = 318 sonuç/6,3 sn; shorts-only(60sn) = 286 sonuç/1,8 sn (160/sn)
+
+### Kanalın takip ettikleri / takipçiler (ölçüldü)
+- **Featured channels ÇALIŞIYOR:** `browse(channelId, params=b64({2:"channels"}))`
+  — Lofi Girl: 5 alt kanal; MrSuicideSheep: 2; ama kanalın KENDİ seçtiği
+  küratörlü liste (sekmelerde "Channels" görünmüyorsa bile uç çalışıyor)
+- TAM abonelik listesi: YOK (gizlilik; Data API de oturum ister)
+- **Takipçi (subscriber) LİSTESİ: YOK** — yalnız SAYI (header subscriberCountText;
+  liste yalnız kanal sahibinin kendi oturumunda)
+
+### Kullanıcının kanaldaki yorumları (ölçüldü)
+- Mobil uygulama: profil sayfası sheet'i **son ~3 yorumu** "N comments on
+  this channel" ile gösterir (Reddit kaynaklı doğrulama) — ama bu ucun
+  InnerTube karşılığı YOK: browse(user, params=b64({2:"comments"})) →
+  profil-sheet döner, yorumu ayrı çağrıda — o çağrı bulunamadı (token About
+  paneline çıkıyor; Kapalı Kapılar 11)
+- **PRATİK YOL (yazıldı):** youtube_comments_fast.py **v1.2.0 --author** UC-id
+  veya isim parçası → kanalın tüm videolarının yorumlarını hızla çekip
+  yazarda süz: ölçüm @paulchambers8135 → 2.940 üst yoruma 147 istekte 30 sn'de
+  1 isabet. Kombin: youtube_channel_videos_fast.py → video listesi →
+  comments --author (günlük IP bütçesi ~73K istek ile sınırlı: 1M yorum ≈
+  50K istek ≈ tek IP'te ~26 dk, --pace 32)

@@ -255,14 +255,44 @@ class Stats:
 
 
 class Store:
-    """Küresel ID-dedup + sonuç deposu (tüm zincirler paylaştırır)."""
+    """Küresel ID-dedup + sonuç deposu (tüm zincirler paylaştırır).
 
-    def __init__(self, stats, stream_path=None):
+    Post-filter (v1.2.0): --min-len/--max-len/--min-views/--max-views/
+    --shorts-only/--no-shorts — sunucu filtresi DEĞİL, çekilen sonuç üzerinde
+    süreye/görüntülenmeye göre eleme (2. yol; sunucu 5 süre aralığı verir,
+    biz İSTEDİĞİMİZ aralığı koyarız). length_s yoksa (shorts/reel sonuçları)
+    süre filtresi elemez; shorts proxy: length_s <= shorts-max (vars. 180sn).
+    """
+
+    def __init__(self, stats, stream_path=None, pf=None):
         self.lock = threading.Lock()
         self.seen = set()
         self.results = []
         self.stats = stats
+        self.pf = pf or {}
         self.stream = open(stream_path, "a", encoding="utf-8") if stream_path else None
+
+    def _keep(self, it):
+        pf = self.pf
+        if not pf:
+            return True
+        ls = it.get("length_s")
+        vn = it.get("views_n")
+        shorts_max = pf.get("shorts_max", 180)
+        if ls is not None:
+            if pf.get("shorts_only") and ls > shorts_max:
+                return False
+            if pf.get("no_shorts") and ls <= shorts_max:
+                return False
+        if ls is not None and pf.get("min_len") is not None and ls < pf["min_len"]:
+            return False
+        if ls is not None and pf.get("max_len") is not None and ls > pf["max_len"]:
+            return False
+        if vn is not None and pf.get("min_views") is not None and vn < pf["min_views"]:
+            return False
+        if vn is not None and pf.get("max_views") is not None and vn > pf["max_views"]:
+            return False
+        return True
 
     def add(self, items, query, window):
         new = []
@@ -270,6 +300,9 @@ class Store:
             for it in items:
                 key = it.get("id") or it.get("title") or ""
                 if not key or key in self.seen:
+                    continue
+                if not self._keep(it):
+                    self.stats.dupes += 1
                     continue
                 self.seen.add(key)
                 it["query"] = query
@@ -523,7 +556,8 @@ def _child_run(bucket, args, ctx, stop, pace, outq):
     """Çocuk süreç: kendi pencere kovası + kendi GIL + --threads zincirleri.
     Bitince (istatistik anlık görüntüsü, sonuçlar) kuyruğa yollar."""
     stats = Stats()
-    store = Store(stats, stream_path=(args.out if args.stream_out else None))
+    store = Store(stats, stream_path=(args.out if args.stream_out else None),
+                  pf=_pf_of(args))
     args._pace = pace
     workq = queue.Queue()
     for w in bucket:
@@ -646,6 +680,21 @@ def _run_multi(windows, args, ctx):
 
 # ------------------------------------------------------------------ akış
 
+def _pf_of(args):
+    """Post-filter yapılandırması (yoksa None → filtre kapalı)."""
+    pf = {}
+    for k in ("min_len", "max_len", "min_views", "max_views"):
+        if getattr(args, k, None) is not None:
+            pf[k] = getattr(args, k)
+    if args.shorts_only:
+        pf["shorts_only"] = True
+    if args.no_shorts:
+        pf["no_shorts"] = True
+    if args.shorts_only or args.no_shorts or "min_len" in pf or "max_len" in pf:
+        pf["shorts_max"] = args.shorts_max
+    return pf or None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description="YouTube arama çekici FAST (keep-alive + çok zincir + pencere "
@@ -688,6 +737,23 @@ def main(argv=None):
                     help="--out'u JSONL akışına çevir: her yeni sonuç ANINDA diske")
     ap.add_argument("--stats", action="store_true", help="istatistikleri stderr'e yaz")
     ap.add_argument("--verbose", action="store_true", help="pencere/sayfa detayları")
+    ap.add_argument("--min-len", dest="min_len", type=int, default=None,
+                    metavar="SANIYE",
+                    help="POST-FILTER: bundan kısa sonuçları ele (ör. 120 = 2dk altı) ")
+    ap.add_argument("--max-len", dest="max_len", type=int, default=None,
+                    metavar="SANIYE",
+                    help="POST-FILTER: bundan uzun sonuçları ele")
+    ap.add_argument("--min-views", dest="min_views", type=int, default=None,
+                    help="POST-FILTER: görüntülenme alt sınırı")
+    ap.add_argument("--max-views", dest="max_views", type=int, default=None,
+                    help="POST-FILTER: görüntülenme üst sınırı")
+    ap.add_argument("--shorts-only", dest="shorts_only", action="store_true",
+                    help="POST-FILTER: sadece shorts proxy (süre <= shorts-max)")
+    ap.add_argument("--no-shorts", dest="no_shorts", action="store_true",
+                    help="POST-FILTER: shorts proxy'yi ele (süre <= shorts-max)")
+    ap.add_argument("--shorts-max", dest="shorts_max", type=int, default=180,
+                    help="shorts proxy süre sınırı sn (varsayılan 180; 60=kesin eski "
+                         "shorts, 180=2024+ 3dk shorts dahil)")
     ap.add_argument("--version", action="version", version="%(prog)s " + VERSION)
     args = ap.parse_args(argv)
 
@@ -710,7 +776,8 @@ def main(argv=None):
         return _run_multi(windows, args, ctx)
 
     stats = Stats()
-    store = Store(stats, stream_path=args.out if args.stream_out else None)
+    store = Store(stats, stream_path=args.out if args.stream_out else None,
+                  pf=_pf_of(args))
     stop = threading.Event()
     workq = queue.Queue()
     for w in windows:

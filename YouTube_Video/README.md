@@ -6,9 +6,10 @@ YouTube'un 2026'da halen **açık** uç noktalarını (`next` + `search` + CDN) 
 |---|---|---|
 | `youtube_data.py` | Başlık, açıklama, kanal (+ID/abone), tarih, görüntülenme, beğeni (+dislike), **TOPLAM YORUM SAYISI**, süre, **kapak fotoğrafı** | **Hayır** |
 | `youtube_comments.py` **v2** | Yorumları çek: **"En Popüler" / "Son Yorumlar"** sıralaması, 20 yorum/istek sayfalama, yanıt (reply) çekme, hız/limit istatistikleri, **CHECKPOINT + KESİNTİSİZ DEVAM (delta + siçrama)**, `--proxy` — kanıt: tek IP 300.013 yorum / 0 hata | **Hayır** |
-| `youtube_comments_fast.py` **v1.1** | Aynı iş, **5-20× daha hızlı**: keep-alive kalıcı bağlantı + çok thread + çok video + paralel yanıt zincirleri + `--pace` (duvar-altı hız tavanı) + `--wall-sleep` (403 soğuma uykusu + aynı token'la devam). Tek zincir 262 yorum/sn, 24 thread = 5.434/sn; 15 video × 16 thread ile 661.392 yorum ~17,5 dk | **Hayır** (v1.1'de proxy yok — proxy için youtube_comments.py) |
+| `youtube_comments_fast.py` **v1.2** | Aynı iş, **5-20× daha hızlı**: keep-alive + çok thread + çok video + paralel yanıt zincirleri + `--pace`/`--wall-sleep` + **v1.2: `--author` yazar filtresi** (kullanıcının kanldaki tüm yorumları). Tek zincir 262/sn, 24 thread 5.434/sn | **Hayır** (proxy: youtube_comments.py) |: keep-alive kalıcı bağlantı + çok thread + çok video + paralel yanıt zincirleri + `--pace` (duvar-altı hız tavanı) + `--wall-sleep` (403 soğuma uykusu + aynı token'la devam). Tek zincir 262 yorum/sn, 24 thread = 5.434/sn; 15 video × 16 thread ile 661.392 yorum ~17,5 dk | **Hayır** (v1.1'de proxy yok — proxy için youtube_comments.py) |
 | `youtube_search.py` **v1.0** | Arama: tüm türler, filtreler (tür/tarih/süre/sıralama/özellik), CSV/JSONL — tek zincir ~0,6 sn/istek | **Hayır** |
-| `youtube_search_fast.py` **v1.0** | Aynı iş **ÇOK daha derin + hızlı**: pencere genişletme (`--expand single`=27, `pairs`=110 pencere/sorgu; `--windows` elle 3'lü+ çaprazlar) + çok sorgu positional + keep-alive + thread + `--pace`/`--wall-sleep`. Tek sorgu 613 → **10.072 tekil** (110 pencere); 5 sorgu = **40.462 / 3,3 dk**; **~210-250 tekil/sn** sürekli; `--stream-out` her sonucu anında diske | **Hayır** |
+| `youtube_search_fast.py` **v1.2** | Aynı iş **ÇOK daha derin + hızlı**: pencere genişletme (`--expand single`=27, `pairs`=110, `triples`=311 pencere/sorgu) + çok sorgu + keep-alive + thread + `--pace`/`--wall-sleep` + **v1.2 POST-FILTER: `--min-len`/`--max-len`/`--min-views`/`--shorts-only`/`--no-shorts`**. Tek sorgu 613 → **13.055 tekil** (311 pencere); 5 sorgu = **40.462 / 3,3 dk**; `--stream-out` anında diske | **Hayır** |
+| `youtube_channel_videos_fast.py` **v1.0** | **Kanalın TÜM videoları** (10K - 1M+): pencere katmanı (UU/UULF/UUSH/UULV playlist ~20K pencere, 100 video/istek, RASTGELE offset'li çok zincir) ∪ sekme katmanı (Videolar/Shorts/Canlı imleci sınırsız derinlik). TED **5.915 video/13 sn (%100)**; CNN pencere 19.775/27 sn; 1M+ kanal ≈ ~2 saat. Delik atlama + iki uçlu Videos yürüyüşü (Oldest çipi) | **Hayır** |
 | `youtube_download.py` | Video/ses indir: kalite seçimi, ses-only, MP3, birleştirme — 2026 n-challenge + GVS PO Token reçetesiyle | **Evet** (datacenter IP'de) |
 
 \* "Proxy" = `Net_VPN/opera_vpn.py serve 18080 EU` gibi bir tünel ya da kendi
@@ -225,7 +226,41 @@ abone sayısı+kullanıcı adı; playlist/kursta video sayısı. ID-dedup.
   (temel 565 · +type=video 428 · +date=year 523 · +duration=long 417...
   → aynı konuda filtreleri kombinleyerek ~4 pencere = ~2.000 sonuç toplanır)
 
-## Arama FAST: youtube_search_fast.py v1.0.0 (mod_8 / speedmod_7 — TEST_RESULTS §15)
+## Kanalın TÜM videoları: youtube_channel_videos_fast.py v1.0.0 (mod_9 / speedmod_8 — TEST_RESULTS §18)
+
+Bir kanala ait (10 bin - 1 milyon+) tüm videoları iki katmanla çeker:
+
+```bash
+# kanalın tüm videoları (pencere + sekmeler otomatik, --max ile sınırlanabilir)
+python3 youtube_channel_videos_fast.py @TED --out ted.jsonl --stats
+
+# sadece hızlı pencere (yeni ~20K, saniyeler sürer)
+python3 youtube_channel_videos_fast.py https://youtube.com/@CNN --no-tabs
+
+# derin geçmiş (sekmeler: videolar iki uçlu + shorts + canlı)
+python3 youtube_channel_videos_fast.py @TEDx --tabs videos,shorts --max 100000
+```
+
+- **Pencere katmanı (speedmod_8 offset zanaati):** UU/UULF/UUSH/UULV
+  playlist'leri `browse` ile 100 video/istek + RASTGELE offset → tek playlist
+  N paralel zincire bölünür; ~20K item/playlist pencere; delikleri atlar
+- **Sekme katmanı:** imleç sınırsız derinlik; Videos iki uçlu (Latest +
+  Oldest çipi ortada buluşur), Shorts/Live paralel
+- Ölçüm: **TED 5.915 video / 13 sn (%100)** · CNN pencere 19.775 / 27 sn ·
+  TEDx 30K / 129 sn · Aaj Tak (787K): shorts 142 item/sn → **1M+ kanal ≈ ~2 saat**
+- Çıktı: video_id, title, length_s, length, source (hangi yüzeyden geldi)
+
+## Kanal/kullanıcı istihbaratı (TEST_RESULTS §19)
+
+- **Kanalın öne çıkardığı (featured) kanallar:** `browse(channelId,
+  params=b64({2:"channels"}))` — küratörlü liste (Lofi Girl: 5 alt kanal).
+  TAM abonelik listesi YOK (gizli); **takipçi LİSTESİ de yok** (yalnız sayı)
+- **Bir kullanıcının kanaldaki tüm yorumları:** mobildeki 'son 3 yorum'
+  sheet'inin ucu kapalı → pratik yol: `youtube_comments_fast.py V1 V2 ...
+  --author UC...` (v1.2 yazar filtresi; kanalın tüm videolarını
+  youtube_channel_videos_fast.py ile listeleyip birlikte kullan)
+
+## Arama FAST: youtube_search_fast.py v1.2.0 (mod_8 / speedmod_7-8 — TEST_RESULTS §15-16, §19)
 
 Pencere genişletmenin OTOMATİK hali + paralellik: her (sorgu × filtre
 kombinasyonu) bağımsız zincir, thread'ler pencere kuyruğunu eşzamanlı tarar.
@@ -246,8 +281,18 @@ python3 youtube_search_fast.py "python tutorial" "müzik" "yemek tarifi" \
 # elle 3'lü+ çapraz pencere (pairs'te olmayan derinlik)
 python3 youtube_search_fast.py "doga belgeseli" \
     --windows "type=video,date=year,duration=long" \
-    --windows "type=playlist,date=year,sort=views" --threads 6 --stats
-```
+    --windows "type=video,date=year,sort=views" --threads 6 --stats
+
+# v1.2 FILTER SETİ: type=video|channel|playlist|movie|shorts ·
+#   duration=short|medium|long|under3|3to20 · sort=relevance|views|date|rating
+#   (playlist+views sunucuda boş döner — SPEEDMODS Kapalı Kapılar 9)
+
+# v1.2 POST-FILTER (2. yol): istediğimiz ARALIK — sonuçta length_s var
+python3 youtube_search_fast.py "python tutorial" --expand pairs \
+    --min-len 120 --max-len 1200 --min-views 100000 --stats   # 2-20dk, 100K+
+python3 youtube_search_fast.py "müzik" --expand single \
+    --shorts-only --shorts-max 60 --stats                      # sadece kısa
+
 
 Ölçülmüş (tek IP, 2 çekirdek): 16 thr 114 · 32 thr **210** · 64 thr 247
 tekil/sn sürekli (kutu tavanı ~50 istek/sn — darboğaz kendi CPU/GIL'imiz,

@@ -74,10 +74,13 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 
 # ------------------------------------------------------------------ protobuf
 
-SORTS = {"relevance": None, "rating": 1, "date": 2, "views": 3}
+SORTS = {"relevance": None, "rating": 1, "date": 2, "views": 3,
+         "popularity": 3}
 DATES = {"hour": 1, "today": 2, "week": 3, "month": 4, "year": 5}
-TYPES = {"video": 1, "channel": 2, "playlist": 3, "movie": 4}
-DURATIONS = {"short": 1, "medium": 3, "long": 2}
+TYPES = {"video": 1, "channel": 2, "playlist": 3, "movie": 4,
+         "shorts": 5}  # 5 = 2024+ UI 'Shorts' çipi (EgIQCQ==)
+DURATIONS = {"short": 1, "medium": 3, "long": 2,
+             "under3": 4, "3to20": 5}  # 4/5 = 2025 UI ('3 dkdan az', '3-20 dk')
 FEATURES = {"hd": 1, "subtitles": 2, "cc": 3, "3d": 4, "live": 5, "purchased": 6,
             "4k": 7, "360": 8, "location": 9, "hdr": 10, "vr180": 11}
 

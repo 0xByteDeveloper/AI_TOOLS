@@ -185,6 +185,28 @@ sıralaması bu gerçeğe göre tasarlandı. Ayrıntılı canlı kanıt: TEST_RE
   playlist/kursta video_count). json|jsonl|csv|txt.
 - Hız ~20-34 sonuç/sn; 429 hiçbir ölçümde görülmedi.
 
+## Kanalın tüm videoları — youtube_channel_videos_fast.py v1.0.0 (mod_9 / speedmod_8)
+
+Bir kanalın (10K-1M+ video) TÜM videolarını çeker; pencere katmanı
+(UU/UULF/UUSH/UULV playlist browse 100 video/istek + offset zanaati ile
+N paralel zincir, ~20K pencere) ∪ sekme katmanı (imleç sınırsız derinlik,
+Videos iki uçlu: Latest + Oldest çipi). TED 5.915/13 sn (%100); 1M+ ≈ ~2 saat.
+
+```bash
+python3 youtube_channel_videos_fast.py @KANAL --out v.jsonl --stats
+python3 youtube_channel_videos_fast.py @KANAL --no-tabs        # hızlı pencere
+python3 youtube_channel_videos_fast.py @KANAL --tabs videos,shorts --max 50000
+```
+
+## Arama FAST v1.2 — filtreler + post-filter
+
+- Sunucu filtreleri: type=video|channel|playlist|movie|shorts ·
+  duration=short|medium|long|under3|3to20 · sort=relevance|views|date|rating
+  (playlist+views boş döner)
+- POST-FILTER (istediğimiz aralık): --min-len/--max-len SN ·
+  --min-views/--max-views · --shorts-only/--no-shorts --shorts-max SN
+- Yorumlarda yazar filtresi: youtube_comments_fast.py --author UC...|isim
+
 ## Arama FAST — youtube_search_fast.py v1.1.0 (mod_8 / speedmod_7)
 
 - Derin pencere + paralel: `python3 youtube_search_fast.py "s1" "s2" ...
