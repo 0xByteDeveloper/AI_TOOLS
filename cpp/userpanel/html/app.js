@@ -1,0 +1,783 @@
+/* YouTube Panel — uygulama katmanı (vanilla JS, bağımlılık yok) */
+"use strict";
+
+/* ---------------------------------------------------------------- yardımcılar */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtN = (n) => { n = Number(n) || 0; return n.toLocaleString("tr-TR"); };
+const fmtK = (n) => {
+  n = Number(n) || 0;
+  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(".", ",") + " Mr";
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",") + " Mn";
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(".", ",") + " B";
+  return String(n);
+};
+const fmtDur = (s) => {
+  s = Number(s); if (!(s >= 0)) return "";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60);
+  return h ? `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}` : `${m}:${String(x).padStart(2,"0")}`;
+};
+const fmtBytes = (b) => { b = Number(b)||0; if (b >= 1e9) return (b/1e9).toFixed(2)+" GB"; if (b >= 1e6) return (b/1e6).toFixed(1)+" MB"; if (b >= 1e3) return (b/1e3).toFixed(1)+" KB"; return b+" B"; };
+const fmtElapsed = (s) => { s = Math.floor(Number(s)||0); if (s < 60) return s+" sn"; if (s < 3600) return Math.floor(s/60)+" dk "+(s%60)+" sn"; return Math.floor(s/3600)+" sa "+Math.floor((s%3600)/60)+" dk"; };
+
+function toast(msg, cls) {
+  const box = $("#toast-box");
+  const t = document.createElement("div");
+  t.className = "toast " + (cls || "");
+  t.innerHTML = msg;
+  box.appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .4s"; setTimeout(() => t.remove(), 400); }, 4200);
+}
+
+async function api(path, body) {
+  const opt = body != null
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : undefined;
+  const r = await fetch(path, opt);
+  const txt = await r.text();
+  try { return JSON.parse(txt); }
+  catch { return { ok: false, error: "yanıt çözümlenemedi: " + txt.slice(0, 200) }; }
+}
+
+/* ---------------------------------------------------------------- durum */
+const APP = {
+  settings: { proxy: "", ua_mode: "parity", ua_text: "", lang: "tr", gl: "TR" },
+  views: new Map(),        // jobId -> JobView
+  identityCache: null,
+};
+
+/* ---------------------------------------------------------------- JobView */
+class JobView {
+  constructor(id, mount, opts) {
+    this.id = id;
+    this.mount = mount;
+    this.type = (opts && opts.type) || "";
+    this.lines = [];          // çözümlenmiş sonuç nesneleri
+    this.since = 0;
+    this.meta = null;
+    this.lastCount = 0;
+    this.viewMode = (opts && opts.view) || "card";
+    this.filterText = "";
+    this.sortMode = "default";
+    this.timer = null;
+    this.dead = false;
+    this.build();
+    this.poll();
+  }
+
+  build() {
+    const t = this;
+    const viewSel = this.type === "comments" || this.type === "download" ? "" : `
+      <div class="viewtoggle">
+        <button data-v="card" class="${t.viewMode==="card"?"on":""}">▤ Kart</button>
+        <button data-v="list" class="${t.viewMode==="list"?"on":""}">☰ Liste</button>
+        <button data-v="raw" class="${t.viewMode==="raw"?"on":""}">{ } Ham</button>
+      </div>`;
+    this.mount.innerHTML = `
+      <div class="jobhead">
+        <div>
+          <div class="title" id="jh-title-${t.id}">iş yükleniyor…</div>
+          <div class="sub" id="jh-sub-${t.id}"></div>
+        </div>
+        <span class="state-chip running" id="jh-state-${t.id}">başlatılıyor</span>
+        <div class="jobstats" id="jh-stats-${t.id}"></div>
+        <div class="spacer" style="flex:1"></div>
+        <div class="btnrow" style="margin:0">
+          <button class="btn small" id="jc-pause-${t.id}">⏸ Duraklat</button>
+          <button class="btn small danger" id="jc-stop-${t.id}">⏹ Durdur</button>
+          <button class="btn small" id="jc-resume-${t.id}" hidden>▶ Kaldığı yerden devam</button>
+        </div>
+      </div>
+      <div class="progress" id="jp-${t.id}" style="display:none"><div></div></div>
+      <div class="resultbar" id="jrb-${t.id}">
+        <input class="quickfilter" id="jf-${t.id}" placeholder="🔍 hızlı filtre (başlık / yazar / metin)">
+        <select class="quickfilter" id="js-${t.id}" style="min-width:150px">
+          <option value="default">sıralama: geldiği gibi</option>
+          <option value="views_desc">izlenme ↓</option>
+          <option value="views_asc">izlenme ↑</option>
+          <option value="len_desc">süre ↓</option>
+          <option value="len_asc">süre ↑</option>
+          <option value="likes_desc">beğeni ↓ (yorum)</option>
+        </select>
+        ${viewSel}
+        <div class="spacer"></div>
+        <a class="btn small" href="/api/job/file?id=${t.id}&kind=jsonl">⬇ JSONL</a>
+        <a class="btn small" href="/api/job/file?id=${t.id}&kind=csv">⬇ CSV</a>
+        <a class="btn small" href="/api/job/file?id=${t.id}&kind=json">⬇ JSON</a>
+      </div>
+      <div id="jr-${t.id}"><div class="empty">sonuç bekleniyor…</div></div>
+      <div class="out mono" id="jlog-${t.id}" style="max-height:160px;margin-top:12px" hidden></div>
+    `;
+    $(`#jc-pause-${t.id}`).onclick = () => api("/api/job/control", { id: t.id, action: "pause" }).then(r => { if (!r.ok) toast("duraklatılamadı: " + r.error, "err"); t.pollSoon(); });
+    $(`#jc-stop-${t.id}`).onclick = () => api("/api/job/control", { id: t.id, action: "stop" }).then(() => t.pollSoon());
+    $(`#jc-resume-${t.id}`).onclick = () => t.resumeFromHere();
+    $(`#jf-${t.id}`).oninput = (e) => { t.filterText = e.target.value.toLowerCase(); t.render(); };
+    $(`#js-${t.id}`).onchange = (e) => { t.sortMode = e.target.value; t.render(); };
+    const logT = $(`#jlog-${t.id}`);
+    const head = this.mount.querySelector(".jobhead");
+    if (head) {
+      const lb = document.createElement("div");
+      lb.className = "btn small";
+      lb.textContent = "🧾 olay günlüğü";
+      lb.style.cursor = "pointer";
+      lb.onclick = () => { logT.hidden = !logT.hidden; };
+      head.appendChild(lb);
+    }
+    $$(`.viewtoggle button`, this.mount).forEach(b => b.onclick = () => {
+      t.viewMode = b.dataset.v;
+      $$(`.viewtoggle button`, t.mount).forEach(x => x.classList.toggle("on", x === b));
+      t.render();
+    });
+  }
+
+  pollSoon() { this.poll(); }
+
+  async poll() {
+    if (this.dead) return;
+    let r;
+    try { r = await api(`/api/job/status?id=${this.id}&since=${this.since}&limit=800`); }
+    catch { this.schedule(2500); return; }
+    if (!r.ok) {
+      this.mount.innerHTML = `<div class="empty">iş bulunamadı (silinmiş olabilir)</div>`;
+      return;
+    }
+    this.meta = r.meta;
+    if (r.lines && r.lines.trim()) {
+      for (const line of r.lines.split("\n")) {
+        if (!line.trim()) continue;
+        try { this.lines.push(JSON.parse(line)); } catch {}
+      }
+      this.since += r.tail.returned;
+    }
+    const st = r.meta.state;
+    this.updateHead();
+    this.render();
+    this.updateLog(r.log || []);
+    if (st === "running" || st === "paused") this.schedule(1200);
+    else this.schedule(5000);
+  }
+
+  schedule(ms) {
+    if (this.dead) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.poll(), ms);
+  }
+
+  updateHead() {
+    const m = this.meta;
+    const t = this;
+    $(`#jh-title-${t.id}`).textContent = m.title || t.id;
+    $(`#jh-sub-${t.id}`).textContent = (m.status_text || "") + (m.error ? " — " + m.error : "");
+    const chip = $(`#jh-state-${t.id}`);
+    chip.className = "state-chip " + m.state;
+    chip.textContent = { running: "çalışıyor", paused: "duraklatıldı", done: "tamamlandı", stopped: "durduruldu", error: "hata" }[m.state] || m.state;
+    if (m.state === "running") chip.insertAdjacentHTML("afterbegin", '<span class="pulse"></span>');
+    const c = m.counters || {};
+    const net = m.net || {};
+    let stats = [
+      ["sonuç", fmtN(c.total)],
+      ["hız", (c.per_sec || 0) + "/sn"],
+      ["süre", fmtElapsed(m.elapsed)],
+    ];
+    if (t.type === "comments") stats.push(["üst / yanıt", fmtN(c.toplevel) + " / " + fmtN(c.replies)]);
+    if (m.youtube_estimate) stats.push(["YT tahmini", fmtK(m.youtube_estimate)]);
+    if (m.type === "download") {
+      stats = [["indirilen", fmtBytes(m.bytes_done)], ["toplam", m.bytes_total ? fmtBytes(m.bytes_total) : "?"], ["süre", fmtElapsed(m.elapsed)]];
+    }
+    $(`#jh-stats-${t.id}`).innerHTML =
+      stats.map(s => `<div class="stat"><b>${esc(s[1])}</b><span>${esc(s[0])}</span></div>`).join("") +
+      `<div class="stat" title="istek / hata / 429"><b>${fmtN(net.requests)}</b><span>istek</span></div>`;
+    // duraklat / devam düğmeleri
+    const pauseB = $(`#jc-pause-${t.id}`), stopB = $(`#jc-stop-${t.id}`), resB = $(`#jc-resume-${t.id}`);
+    pauseB.hidden = !(m.state === "running" || m.state === "paused");
+    pauseB.textContent = m.state === "paused" ? "▶ Sürdür" : "⏸ Duraklat";
+    pauseB.onclick = () => api("/api/job/control", { id: t.id, action: m.state === "paused" ? "resume" : "pause" }).then(() => t.pollSoon());
+    stopB.hidden = !(m.state === "running" || m.state === "paused");
+    resB.hidden = !(m.state === "stopped" || m.state === "done");
+    // indirme ilerlemesi
+    const prog = $(`#jp-${t.id}`);
+    if (m.type === "download") {
+      prog.style.display = "";
+      const pct = m.bytes_total > 0 ? Math.min(100, m.bytes_done / m.bytes_total * 100) : 0;
+      prog.classList.toggle("donep", m.state === "done");
+      prog.firstElementChild.style.width = pct + "%";
+      if (m.state === "done" && m.out_file && !this.dlShown) {
+        this.dlShown = true;
+        $(`#jr-${t.id}`).insertAdjacentHTML("beforeend",
+          `<div class="dlfile">📦 <a href="/api/job/file?id=${t.id}&kind=out" download>⬇ ${esc(m.out_file || "dosya")} indir (${fmtBytes(m.bytes_done)})</a></div>`);
+      }
+    } else prog.style.display = "none";
+  }
+
+  updateLog(log) {
+    const el = $(`#jlog-${this.id}`);
+    if (!el || !log.length) return;
+    el.textContent = log.join("\n");
+  }
+
+  /* -------- sonuç listesi (filtre + sıralama) -------- */
+  filtered() {
+    let arr = this.lines;
+    if (this.filterText) arr = arr.filter(x => JSON.stringify(x).toLowerCase().includes(this.filterText));
+    const s = this.sortMode;
+    if (s !== "default") {
+      const key = s.startsWith("views") ? (x => x.views_n || (x.video_id ? 0 : 0)) :
+                  s.startsWith("len") ? (x => x.length_s || 0) : (x => parseInt(String(x.likes || "0").replace(/\D/g, "")) || 0);
+      const num = key;
+      arr = [...arr].sort((a, b) => s.endsWith("_desc") ? num(b) - num(a) : num(a) - num(b));
+    }
+    return arr;
+  }
+
+  render() {
+    const el = $(`#jr-${this.id}`);
+    if (!el) return;
+    if (this.meta && this.meta.type === "download") {
+      if (!this.dlShown && !el.dataset.dlmsg) {
+        el.dataset.dlmsg = "1";
+        el.innerHTML = `<div class="empty">⬇️ indiriliyor — ilerleme üstteki çubukta${this.meta.state === "error" ? "" : ""}</div>`;
+      }
+      if (this.meta.state === "error" && this.meta.error && !this.dlErrShown) {
+        this.dlErrShown = true;
+        el.innerHTML = `<div class="out err">${esc(this.meta.error)}</div>`;
+      }
+      return;
+    }
+    const arr = this.filtered();
+    const MAX = 500;
+    const show = arr.slice(-MAX);
+    if (!show.length) { el.innerHTML = `<div class="empty">henüz sonuç yok…</div>`; return; }
+    if (this.viewMode === "raw") {
+      el.innerHTML = `<div class="out mono" style="max-height:640px">` +
+        show.map(x => esc(JSON.stringify(x))).join("\n") + `</div>`;
+      return;
+    }
+    if (this.type === "comments") { el.innerHTML = this.renderComments(show); return; }
+    if (this.type === "channel") { el.innerHTML = this.renderChannel(show); return; }
+    el.innerHTML = this.renderSearch(show, this.viewMode);
+    if (arr.length > MAX) el.insertAdjacentHTML("afterbegin",
+      `<div class="empty" style="padding:10px">en son ${MAX} sonuç gösteriliyor (toplam ${fmtN(arr.length)}) — hızlı filtreyle daralt</div>`);
+  }
+
+  /* -------- arama sonuçları -------- */
+  renderSearch(items, mode) {
+    const card = (x) => {
+      const vid = x.id || "";
+      const isVid = x.kind === "video" || x.kind === "short";
+      const dur = x.length || (x.length_s != null ? fmtDur(x.length_s) : "");
+      return `
+      <div class="vcard" data-vid="${esc(vid)}" data-ch="${esc(x.channel_id || "")}" data-kind="${esc(x.kind || "")}">
+        <div class="vthumb">
+          ${isVid && vid ? `<img loading="lazy" src="https://i.ytimg.com/vi/${esc(vid)}/mqdefault.jpg" onerror="this.outerHTML='<div class=&quot;vplaceholder&quot;>▶</div>'">` : `<div class="vplaceholder">${x.kind === "channel" ? "👤" : x.kind === "playlist" || x.kind === "mix" ? "☰" : "▶"}</div>`}
+          ${dur ? `<span class="vdur">${esc(dur)}</span>` : ""}
+          ${x.live ? `<span class="vlive">CANLI</span>` : ""}
+        </div>
+        <div class="vmeta">
+          <div class="vavatar">${x.kind === "channel" ? "👤" : esc((x.author || "?").slice(0, 1).toUpperCase())}</div>
+          <div class="vinfo">
+            <div class="vtitle">${esc(x.title || "?")}</div>
+            <div class="vby">${esc(x.author || "bilinmiyor")}${x.verified ? " ✓" : ""}</div>
+            <div class="vstats">${esc(x.views || (x.views_n ? fmtK(x.views_n) + " izlenme" : ""))}${x.published ? " · " + esc(x.published) : ""}${x.subscribers ? " · " + esc(x.subscribers) + " abone" : ""}${x.video_count ? " · " + x.video_count + " video" : ""}</div>
+            ${x.snippet ? `<div class="vsnip">${esc(x.snippet)}</div>` : ""}
+            ${(x.badges || []).length ? `<div style="margin-top:5px">${x.badges.map(b => `<span class="vbadge">${esc(b)}</span>`).join("")}</div>` : ""}
+            ${x.window && x.window !== "temel" ? `<span class="vbadge" style="margin-top:5px">🪟 ${esc(x.window)}</span>` : ""}
+          </div>
+        </div>
+      </div>`;
+    };
+    const row = (x) => `
+      <div class="vrow" data-vid="${esc(x.id || "")}" data-ch="${esc(x.channel_id || "")}" data-kind="${esc(x.kind || "")}">
+        <div class="vthumb">
+          ${x.id ? `<img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" onerror="this.outerHTML='<div class=&quot;vplaceholder&quot;>▶</div>'">` : `<div class="vplaceholder">▶</div>`}
+          ${x.length ? `<span class="vdur">${esc(x.length)}</span>` : ""}
+        </div>
+        <div class="vinfo" style="flex:1">
+          <div class="vtitle">${esc(x.title || "?")}</div>
+          <div class="vstats">${esc(x.author || "")} · ${esc(x.views || (x.views_n ? fmtK(x.views_n) + " izlenme" : ""))}${x.published ? " · " + esc(x.published) : ""} · [${esc(x.kind || "?")}]</div>
+          ${x.snippet ? `<div class="vsnip">${esc(x.snippet)}</div>` : ""}
+          <a class="vrowlink" href="${esc(x.url || "#")}" target="_blank" onclick="event.stopPropagation()">${esc(x.url || "")}</a>
+        </div>
+      </div>`;
+    const html = mode === "list" ? `<div class="vlist">${items.map(row).join("")}</div>` : `<div class="vgrid">${items.map(card).join("")}</div>`;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    $$(".vcard, .vrow", tmp).forEach(el => {
+      el.onclick = () => {
+        const vid = el.dataset.vid, ch = el.dataset.ch, kind = el.dataset.kind;
+        if (kind === "channel" && ch) { go("kanal"); $("#ch-input").value = ch; return; }
+        if (kind === "playlist" || kind === "mix") { toast("Oynatma listesi — video eylemi yok"); return; }
+        if (vid) { go("video"); $("#v-input").value = vid; fetchKunye(vid); }
+      };
+    });
+    return tmp.innerHTML;
+  }
+
+  /* -------- kanal sonuçları -------- */
+  renderChannel(items) {
+    const card = (x) => `
+      <div class="vcard" data-vid="${esc(x.video_id)}">
+        <div class="vthumb">
+          <img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.video_id)}/mqdefault.jpg" onerror="this.outerHTML='<div class=&quot;vplaceholder&quot;>▶</div>'">
+          ${x.length ? `<span class="vdur">${esc(x.length)}</span>` : ""}
+        </div>
+        <div class="vmeta">
+          <div class="vavatar">▶</div>
+          <div class="vinfo">
+            <div class="vtitle">${esc(x.title || x.video_id)}</div>
+            <div class="vstats">${esc(x.video_id)} · ${esc(x.length || "?")}</div>
+            <span class="vbadge">${esc(x.source || "")}</span>
+          </div>
+        </div>
+      </div>`;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = `<div class="vgrid">${items.map(card).join("")}</div>`;
+    $$(".vcard", tmp).forEach(el => {
+      el.onclick = () => { go("video"); $("#v-input").value = el.dataset.vid; fetchKunye(el.dataset.vid); };
+    });
+    return tmp.innerHTML;
+  }
+
+  /* -------- yorumlar -------- */
+  renderComments(items) {
+    const card = (x) => `
+      <div class="ccard ${x.parent ? "reply" : ""}">
+        ${x.author_avatar ? `<img class="cavatar" loading="lazy" src="${esc(x.author_avatar)}" onerror="this.outerHTML=''">` : `<div class="cavatar" style="width:40px;height:40px;border-radius:50%;background:#2b2b2b;flex-shrink:0"></div>`}
+        <div style="flex:1;min-width:0">
+          <div class="chead">
+            <span class="cauthor">${esc(x.author || "?")}</span>
+            ${x.verified ? '<span class="vchip verified">✓ doğrulanmış</span>' : ""}
+            ${x.is_creator ? '<span class="vchip">yaratıcı</span>' : ""}
+            ${x.parent ? '<span class="vchip replychip">yanıt</span>' : ""}
+            <span class="cdate">${esc(x.published || "")}${x.video ? " · video " + esc(x.video) : ""}</span>
+          </div>
+          <div class="ctext">${esc(x.text || "")}</div>
+          <div class="clikes">👍 ${esc(x.likes || "0")}${x.replies && x.replies !== "null" ? " · 💬 " + esc(x.replies) : ""}</div>
+        </div>
+      </div>`;
+    return `<div class="cmlist">${items.map(card).join("")}</div>`;
+  }
+
+  /* -------- kaldığı yerden devam -------- */
+  resumeFromHere() {
+    const m = this.meta;
+    if (!m) return;
+    const p = JSON.parse(JSON.stringify(m.params || {}));
+    p.type = m.type;
+    p.resume_from = this.id;
+    api("/api/job/start", p).then(r => {
+      if (!r.ok) { toast("devam başlatılamadı: " + r.error, "err"); return; }
+      toast("kaldığı yerden devam ediliyor → " + r.id, "ok");
+      const mount = this.mount;
+      const type = m.type;
+      this.dead = true;
+      const v = new JobView(r.id, mount, { type, view: this.viewMode });
+      APP.views.set(r.id, v);
+    });
+  }
+}
+
+/* ---------------------------------------------------------------- sayfa yönlendirme */
+const PAGES = ["arama", "video", "kanal", "indir", "baglanti", "isler"];
+function go(page) {
+  location.hash = page;
+}
+function route() {
+  let h = (location.hash || "#arama").slice(1);
+  if (!PAGES.includes(h)) h = "arama";
+  $$(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + h));
+  $$(".nav-item").forEach(a => a.classList.toggle("active", a.dataset.page === h));
+  if (h === "isler") renderJobsTable();
+}
+window.addEventListener("hashchange", route);
+$("#brand-home").onclick = () => go("arama");
+$$(".nav-item").forEach(a => a.onclick = (e) => { e.preventDefault(); go(a.dataset.page); });
+
+/* ---------------------------------------------------------------- ayarlar */
+async function loadSettings() {
+  const r = await api("/api/hello");
+  if (r.ok) {
+    APP.settings = r.settings || APP.settings;
+    $("#brand-sub").textContent = `v${r.version} · panel_jobs hazır`;
+    $("#net-proxy").value = APP.settings.proxy || "";
+    $("#s-lang").value = APP.settings.lang || "tr";
+    $("#s-gl").value = APP.settings.gl || "TR";
+    updateChips();
+  }
+}
+function updateChips() {
+  const p = APP.settings.proxy || "";
+  $("#chip-proxy").textContent = p ? ("☁️ " + p.replace(/^https?:\/\//, "").split("@").pop().slice(0, 26)) : "☁️ doğrudan";
+  $("#chip-proxy").classList.toggle("on", false);
+  $("#chip-lang").textContent = `🌐 ${APP.settings.lang || "tr"} / ${APP.settings.gl || "TR"}`;
+}
+$("#net-save").onclick = async () => {
+  APP.settings.proxy = $("#net-proxy").value.trim();
+  const r = await api("/api/settings", { proxy: APP.settings.proxy });
+  if (r.ok) { toast("genel proxy kaydedildi", "ok"); updateChips(); }
+  else toast("kaydedilemedi", "err");
+};
+
+/* ---------------------------------------------------------------- ARAMA sayfası */
+$("#s-adv-toggle").onclick = () => { const a = $("#s-adv"); a.hidden = !a.hidden; };
+$("#s-run").onclick = async () => {
+  const queries = $("#s-query").value.split(",").map(s => s.trim()).filter(Boolean);
+  if (!queries.length) { toast("sorgu gir", "err"); return; }
+  const feats = $$("#s-features input:checked").map(i => i.value);
+  const pf = {};
+  const mv = parseInt($("#pf-min-views").value) || 0; if (mv > 0) pf.min_views = mv;
+  const xv = parseInt($("#pf-max-views").value) || 0; if (xv > 0) pf.max_views = xv;
+  const ml = parseInt($("#pf-min-len").value) || 0; if (ml > 0) pf.min_len = ml;
+  const xl = parseInt($("#pf-max-len").value) || 0; if (xl > 0) pf.max_len = xl;
+  if ($("#pf-title").value.trim()) pf.title_has = $("#pf-title").value.trim();
+  if ($("#pf-author").value.trim()) pf.author_has = $("#pf-author").value.trim();
+  if ($("#pf-shorts-only").checked) pf.shorts_only = true;
+  if ($("#pf-no-shorts").checked) pf.no_shorts = true;
+  const kinds = [];
+  if ($("#pf-kind-video").checked) kinds.push("video");
+  if ($("#pf-kind-channel").checked) kinds.push("channel");
+  if ($("#pf-kind-playlist").checked) kinds.push("playlist");
+  const p = {
+    type: "search",
+    queries,
+    sort: $("#s-sort").value,
+    date: $("#s-date").value,
+    video_type: $("#s-type").value,
+    duration: $("#s-duration").value,
+    features: feats,
+    expand: $("#s-expand").value,
+    windows: $("#s-windows").value.split("|").map(s => s.trim()).filter(Boolean),
+    max: parseInt($("#s-max").value) || 1000,
+    per_window: parseInt($("#s-per-window").value) || 0,
+    threads: parseInt($("#s-threads").value) || 8,
+    pace: parseFloat($("#s-pace").value) || 0,
+    delay: parseFloat($("#s-delay").value) || 0,
+    retries: parseInt($("#s-retries").value) || 3,
+    wall_sleep: parseFloat($("#s-wall").value) || 0,
+    wall_tries: parseInt($("#s-wall-tries").value) || 3,
+    lang: $("#s-lang").value || "tr",
+    gl: $("#s-gl").value || "TR",
+    proxy: $("#s-proxy").value.trim(),
+    ua_mode: $("#s-ua").value || undefined,
+  };
+  if (kinds.length && kinds.length < 3) pf.kind = kinds[0];
+  if (Object.keys(pf).length) p.post_filter = pf;
+  const r = await api("/api/job/start", p);
+  if (!r.ok) { toast("başlatılamadı: " + (r.error || "?"), "err"); return; }
+  toast("arama işi başladı — sonuçlar canlı akıyor", "ok");
+  const v = new JobView(r.id, $("#s-jobmount"), { type: "search" });
+  APP.views.set(r.id, v);
+};
+
+/* ---------------------------------------------------------------- VIDEO sayfası */
+async function fetchKunye(vid) {
+  $("#v-data-mount").innerHTML = `<div class="empty">künye çekiliyor…</div>`;
+  const r = await api("/api/video/data", { video: vid, thumb: true });
+  const mnt = $("#v-data-mount");
+  if (!r.ok) { mnt.innerHTML = `<div class="out err">${esc(r.error || "alınamadı")}</div>`; return; }
+  const m = r.meta || {};
+  const ch = m.channel || {};
+  mnt.innerHTML = `
+  <div class="kunye">
+    <div>
+      <img class="kthumb" src="https://i.ytimg.com/vi/${esc(r.video_id)}/maxresdefault.jpg"
+           onerror="this.src='https://i.ytimg.com/vi/${esc(r.video_id)}/hqdefault.jpg'">
+    </div>
+    <div>
+      <h2>${esc(m.title || "?")}</h2>
+      <div class="ktable">
+        <span class="k">Kanal</span><span class="v">${esc(ch.name || "?")} ${ch.subscribers_text ? "· " + esc(ch.subscribers_text) : ""}</span>
+        <span class="k">Kanal ID</span><span class="v">${esc(ch.id || "?")}</span>
+        <span class="k">Tarih</span><span class="v">${esc(m.date || m.upload_date || "?")}${m.relative_date ? " (" + esc(m.relative_date) + ")" : ""}</span>
+        <span class="k">Görüntülenme</span><span class="v">${m.views != null ? fmtN(m.views) : esc(m.views_text || "?")}</span>
+        <span class="k">Beğeni</span><span class="v">${m.likes != null ? fmtN(m.likes) + " (yaklaşık)" : esc(m.likes_text || "?")}</span>
+        <span class="k">TOPLAM YORUM</span><span class="v">${m.comment_count != null ? "~" + fmtN(m.comment_count) : esc(m.comment_count_text || "?")}</span>
+        ${m.duration_seconds ? `<span class="k">Süre</span><span class="v">${fmtDur(m.duration_seconds)}</span>` : ""}
+        <span class="k">Kaynaklar</span><span class="v">${esc((m.sources || []).join(", "))}</span>
+      </div>
+      <div class="btnrow">
+        <button class="btn accent" id="kunye-yorum">💬 Yorumları çek</button>
+        <button class="btn" id="kunye-tr">📝 Transkript</button>
+        <button class="btn" id="kunye-kanal">📺 Kanal videoları</button>
+        <button class="btn" id="kunye-indir">⬇️ İndir</button>
+        <a class="btn ghost" target="_blank" href="https://www.youtube.com/watch?v=${esc(r.video_id)}">↗ YouTube'da aç</a>
+      </div>
+      ${m.description ? `<div class="subtitle">Açıklama</div><div class="kdesc">${esc(m.description)}</div>` : ""}
+    </div>
+  </div>`;
+  $("#kunye-yorum").onclick = () => { $("#v-cm-panel").hidden = false; $("#v-cm-panel").scrollIntoView({ behavior: "smooth" }); };
+  $("#kunye-tr").onclick = () => { $("#v-tr-panel").hidden = false; $("#v-tr-panel").scrollIntoView({ behavior: "smooth" }); };
+  $("#kunye-kanal").onclick = () => { go("kanal"); $("#ch-input").value = ch.id || ch.name || ""; };
+  $("#kunye-indir").onclick = () => { go("indir"); $("#dl-input").value = r.video_id; };
+}
+
+$("#v-data").onclick = () => {
+  const v = $("#v-input").value.trim();
+  if (!v) { toast("video linki veya ID gir", "err"); return; }
+  fetchKunye(v);
+};
+$("#v-tr").onclick = () => { $("#v-tr-panel").hidden = false; runTranscript(); };
+$("#v-cm").onclick = () => { $("#v-cm-panel").hidden = false; $("#v-cm-panel").scrollIntoView({ behavior: "smooth" }); };
+$("#v-lk").onclick = async () => {
+  const v = $("#v-input").value.trim();
+  if (!v) { toast("video linki veya ID gir", "err"); return; }
+  const mnt = $("#v-lk-mount");
+  mnt.innerHTML = `<div class="empty">beğenenler erişilebilirliği sondajlanıyor…</div>`;
+  const r = await api("/api/video/likes", { videos: [v] });
+  if (!r.ok) { mnt.innerHTML = `<div class="out err">${esc(r.error)}</div>`; return; }
+  mnt.innerHTML = `<div class="panel"><div class="subtitle">Beğenenler listesi erişim sondajı</div>
+    <div class="out mono">${esc(r.report || "")}</div>
+    ${r.proof_file ? `<div class="dlfile">🧾 <a href="javascript:downloadProof()">kanıt JSON'u indir</a></div>` : ""}
+  </div>`;
+  window.downloadProof = () => {
+    fetch("/api/hello").then(() => {
+      const a = document.createElement("a");
+      a.href = "/api/job/file?id=" + encodeURIComponent(r.proof_file) + "&kind=proof";
+      a.download = "begenenler_kanit.json";
+      a.click();
+    });
+  };
+};
+
+async function runTranscript(listMode) {
+  const v = $("#v-input").value.trim();
+  if (!v) { toast("video linki veya ID gir", "err"); return; }
+  const out = $("#tr-out");
+  out.innerHTML = "çalışıyor…";
+  const body = {
+    video: v,
+    lang: $("#tr-lang").value.trim(),
+    translate: $("#tr-translate").value.trim(),
+    format: $("#tr-format").value,
+    backend: $("#tr-backend").value,
+    timestamps: $("#tr-ts").value === "1",
+    timeout: parseInt($("#tr-timeout").value) || 25,
+  };
+  const r = listMode ? await api("/api/video/transcript", { ...body, list: true })
+                     : await api("/api/video/transcript", body);
+  if (listMode) {
+    out.innerHTML = r.ok
+      ? `<div class="okline">video: ${esc(r.video_id || "")} — parçalar:</div>` + esc(r.tracks || "").split(",").map(s => "• " + s).join("\n")
+      : `<span class="err">${esc(r.error_message || "liste alınamadı")}</span>`;
+    return;
+  }
+  if (!r.ok) {
+    out.innerHTML = `<span class="err">${esc(r.error_message || "transkript alınamadı")}</span>` +
+      (r.error_hint ? `\n\nÇözüm: ${esc(r.error_hint)}` : "");
+    return;
+  }
+  const meta = r.meta || {};
+  out.innerHTML = `<div class="okline">✓ ${esc(meta.source || "")} · dil: ${esc(meta.lang || "?")} · ${esc(meta.event_count || "?")} parça</div>
+    <div style="margin:8px 0"><button class="btn small" id="tr-dl">⬇ ${esc(body.format)} olarak indir</button></div>`;
+  const content = r.content || "";
+  $("#tr-dl").onclick = () => {
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${r.video_id}_transkript.${body.format}`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const pre = document.createElement("pre");
+  pre.className = "mono";
+  pre.style.cssText = "margin:0;white-space:pre-wrap;word-break:break-word";
+  pre.textContent = content;
+  out.appendChild(pre);
+}
+$("#tr-run").onclick = () => runTranscript(false);
+$("#tr-list").onclick = () => runTranscript(true);
+
+$("#cm-run").onclick = async () => {
+  const v = $("#v-input").value.trim();
+  if (!v) { toast("video linki veya ID gir", "err"); return; }
+  const p = {
+    type: "comments",
+    videos: [v],
+    sort: $("#cm-sort").value,
+    max: parseInt($("#cm-max").value) || 10000,
+    threads: parseInt($("#cm-threads").value) || 8,
+    replies: parseInt($("#cm-replies").value) || 0,
+    author: $("#cm-author").value.trim(),
+    pace: parseFloat($("#cm-pace").value) || 0,
+    delay: parseFloat($("#cm-delay").value) || 0,
+    wall_sleep: parseFloat($("#cm-wall").value) || 0,
+    lang: $("#cm-lang").value.trim(),
+    proxy: $("#cm-proxy").value.trim(),
+  };
+  const r = await api("/api/job/start", p);
+  if (!r.ok) { toast("başlatılamadı: " + r.error, "err"); return; }
+  toast("yorum çekme başladı — durdur/duraklat her an mümkün", "ok");
+  const mount = document.createElement("div");
+  $("#cm-jobmount").innerHTML = "";
+  $("#cm-jobmount").appendChild(mount);
+  const view = new JobView(r.id, mount, { type: "comments" });
+  APP.views.set(r.id, view);
+};
+
+/* ---------------------------------------------------------------- KANAL sayfası */
+$("#ch-adv-toggle").onclick = () => { $("#ch-adv").hidden = !$("#ch-adv").hidden; if (!$("#ch-adv").hidden) $("#ch-adv-body").hidden = false; };
+$("#ch-run").onclick = async () => {
+  const c = $("#ch-input").value.trim();
+  if (!c) { toast("kanal gir", "err"); return; }
+  const tabs = [];
+  if ($("#ch-tab-videos").checked) tabs.push("videos");
+  if ($("#ch-tab-shorts").checked) tabs.push("shorts");
+  if ($("#ch-tab-live").checked) tabs.push("live");
+  if ($("#ch-tab-force").checked) tabs.push("force");
+  const p = {
+    type: "channel",
+    channel: c,
+    threads: parseInt($("#ch-threads").value) || 16,
+    max: parseInt($("#ch-max").value) || 0,
+    pace: parseFloat($("#ch-pace").value) || 0,
+    wall_sleep: parseInt($("#ch-wall").value) || 60,
+    tabs: tabs.join(","),
+    window_probe: $("#ch-probe").checked,
+    proxy: $("#ch-proxy").value.trim(),
+  };
+  const r = await api("/api/job/start", p);
+  if (!r.ok) { toast("başlatılamadı: " + r.error, "err"); return; }
+  toast("kanal çekme başladı — pencere katmanı + sekmeler", "ok");
+  const view = new JobView(r.id, $("#ch-jobmount"), { type: "channel" });
+  APP.views.set(r.id, view);
+};
+
+/* ---------------------------------------------------------------- İNDİR sayfası */
+$("#dl-run").onclick = async () => {
+  const v = $("#dl-input").value.trim();
+  if (!v) { toast("video linki veya ID gir", "err"); return; }
+  const p = {
+    type: "download",
+    video: v,
+    quality: $("#dl-quality").value,
+    audio_only: $("#dl-audio").checked,
+  };
+  const r = await api("/api/job/start", p);
+  if (!r.ok) { toast("başlatılamadı: " + r.error, "err"); return; }
+  toast("indirme başladı", "ok");
+  const view = new JobView(r.id, $("#dl-jobmount"), { type: "download" });
+  APP.views.set(r.id, view);
+};
+
+/* ---------------------------------------------------------------- BAĞLANTI sayfası */
+$("#net-ip").onclick = async () => {
+  const out = $("#net-ip-out");
+  out.innerHTML = "sorgulanıyor…";
+  const r = await api("/api/net/ipcheck", {});
+  if (!r.ok) { out.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+  const i = r.info || {};
+  const flag = i.flag === "riskli" ? "⚠️ RİSKLİ (datacenter/proxy olarak işaretli)" : "✅ temiz";
+  out.innerHTML = `<div class="ktable">
+    <span class="k">IP</span><span class="v">${esc(i.ip || "?")}</span>
+    <span class="k">Ülke</span><span class="v">${esc(i.country || "?")} (${esc(i.country_code || "")}) · ${esc(i.city || "")}</span>
+    <span class="k">ISP</span><span class="v">${esc(i.isp || "?")}</span>
+    <span class="k">AS</span><span class="v">${esc(i.as || "?")}</span>
+    <span class="k">Durum</span><span class="v">${flag}${i.hosting ? " · hosting" : ""}${i.proxy ? " · proxy" : ""}${i.mobile ? " · mobil" : ""}</span>
+    <span class="k">Kaynak</span><span class="v">${esc(i.source || "")}</span>
+  </div>`;
+};
+
+$("#id-gen").onclick = async () => {
+  const out = $("#id-out");
+  out.innerHTML = "üretiliyor…";
+  const r = await api("/api/net/identity", {
+    browser: $("#id-browser").value,
+    os: $("#id-os").value,
+    locale: $("#id-locale").value.trim(),
+    count: parseInt($("#id-count").value) || 3,
+  });
+  if (!r.ok) { out.innerHTML = `<span class="err">${esc(r.error || "?")}</span>`; return; }
+  APP.identityCache = (r.identities || [])[0] || null;
+  out.innerHTML = (r.identities || []).map((id, n) => `
+    <div style="margin-bottom:12px">
+      <div class="okline">#${n + 1} — ${esc(id.browser || "?")} / ${esc(id.os || "?")} / ${esc(id.locale || "?")}</div>
+      <div class="mono" style="font-size:12px;color:#bbb">${Object.entries(id.nav_headers || {}).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>")}</div>
+    </div>`).join("");
+};
+
+$("#id-use-ua").onclick = async () => {
+  const id = APP.identityCache;
+  if (!id || !id.nav_headers || !id.nav_headers["User-Agent"]) { toast("önce kimlik üret", "err"); return; }
+  const ua = id.nav_headers["User-Agent"];
+  const r = await api("/api/settings", { ua_mode: "custom", ua_text: ua });
+  if (r.ok) {
+    APP.settings = r.settings;
+    toast("arama işleri artık bu UA ile çalışacak:\n" + ua, "ok");
+  }
+};
+
+$("#st-run").onclick = async () => {
+  const out = $("#st-out");
+  out.innerHTML = "gönderiliyor…";
+  const r = await api("/api/net/fetch", {
+    url: $("#st-url").value.trim(),
+    browser: $("#id-browser").value,
+    os: $("#id-os").value,
+    locale: $("#id-locale").value.trim(),
+    timeout: 25,
+  });
+  if (!r.ok) { out.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+  out.innerHTML = `<div class="okline">HTTP ${r.http} · ${fmtBytes(r.bytes)} bayt</div>
+    <div class="mono" style="font-size:12px;color:#bbb;margin-top:8px">${esc(r.body_preview || "")}</div>`;
+};
+
+/* ---------------------------------------------------------------- İŞLER sayfası */
+let jobsTimer = null;
+async function renderJobsTable() {
+  const box = $("#jobs-table");
+  const r = await api("/api/job/list");
+  if (!r.ok) { box.innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+  const jobs = r.jobs || [];
+  const running = jobs.filter(j => j.state === "running" || j.state === "paused").length;
+  const badge = $("#jobs-badge");
+  badge.hidden = !running;
+  badge.textContent = running;
+  if (!jobs.length) { box.innerHTML = `<div class="empty">henüz iş yok — arama sekmesinden başlat</div>`; jobsTimer = setTimeout(renderJobsTable, 3000); return; }
+  box.innerHTML = `
+  <table class="jobtable">
+    <tr><th>iş</th><th>tür</th><th>durum</th><th>sonuç</th><th>hız</th><th>süre</th><th style="width:280px">eylemler</th></tr>
+    ${jobs.map(j => `
+      <tr>
+        <td><div class="jtitle">${esc(j.title || j.id)}</div><div class="jsub">${esc(j.id)}${j.resume_from ? " · " + esc(j.resume_from) + " devamı" : ""}</div></td>
+        <td>${esc(j.type)}</td>
+        <td><span class="state-chip ${j.state}">${{running:"çalışıyor",paused:"duraklatıldı",done:"tamamlandı",stopped:"durduruldu",error:"hata"}[j.state] || j.state}</span></td>
+        <td><b>${fmtN((j.counters || {}).total || 0)}</b>${j.youtube_estimate ? ' <span class="vbadge">YT ~' + fmtK(j.youtube_estimate) + "</span>" : ""}</td>
+        <td>${(j.counters || {}).per_sec || 0}/sn</td>
+        <td>${fmtElapsed(j.elapsed)}</td>
+        <td>
+          <button class="btn small" data-act="pause" data-id="${j.id}">${j.state === "paused" ? "▶ sürdür" : "⏸ duraklat"}</button>
+          <button class="btn small danger" data-act="stop" data-id="${j.id}">⏹ durdur</button>
+          <button class="btn small" data-act="view" data-id="${j.id}" data-type="${j.type}">👁 görüntüle</button>
+          <button class="btn small danger" data-act="delete" data-id="${j.id}">🗑</button>
+        </td>
+      </tr>`).join("")}
+  </table>`;
+  $$("#jobs-table button").forEach(b => b.onclick = async () => {
+    const id = b.dataset.id, act = b.dataset.act;
+    if (act === "view") {
+      const type = b.dataset.type;
+      const page = { search: "arama", comments: "video", channel: "kanal", download: "indir" }[type] || "isler";
+      const mountSel = { search: "#s-jobmount", comments: "#cm-jobmount", channel: "#ch-jobmount", download: "#dl-jobmount" }[type];
+      go(page);
+      if (mountSel) {
+        const existing = APP.views.get(id);
+        if (!existing || existing.dead) {
+          const mount = document.createElement("div");
+          $(mountSel).innerHTML = "";
+          $(mountSel).appendChild(mount);
+          const v = new JobView(id, mount, { type });
+          APP.views.set(id, v);
+        }
+      }
+      return;
+    }
+    const r2 = await api("/api/job/control", { id, action: act === "pause" ? "pause" : act });
+    if (!r2.ok) toast("başarısız: " + r2.error, "err");
+    renderJobsTable();
+  });
+  jobsTimer = setTimeout(renderJobsTable, 2500);
+}
+
+/* ---------------------------------------------------------------- başlangıç */
+route();
+loadSettings();

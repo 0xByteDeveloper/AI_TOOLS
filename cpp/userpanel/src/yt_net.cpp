@@ -1,0 +1,236 @@
+// yt_net.cpp — panel yardımcı uygulama katmanı: dizin/stamp, stdout yakalama,
+// UA çözümü (parite/özel/kimlik), kimlik üreteci, IP kontrolü (ip-api →
+// ipwho.is düşüş yedeği), stealth GET, künye/transkript/beğeni sarmalayıcıları.
+#include "panel_core.hpp"
+#include "Net_Stealth/identity_core.hpp"
+
+#include <sys/stat.h>
+#include <cstdlib>
+#include <ctime>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
+namespace ytp {
+
+// ------------------------------------------------------------------ paths
+std::string exeDir() {
+#ifdef _WIN32
+    char buf[MAX_PATH];
+    DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH) return ".";
+    std::string p(buf, n);
+    size_t sl = p.rfind('\\');
+    return sl == std::string::npos ? "." : p.substr(0, sl);
+#else
+    char buf[4096];
+    ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
+    if (n <= 0) return ".";
+    buf[n] = 0;
+    std::string p(buf);
+    size_t sl = p.rfind('/');
+    return sl == std::string::npos ? "." : p.substr(0, sl);
+#endif
+}
+
+std::string jobsDir() {
+    static std::string dir;
+    if (!dir.empty()) return dir;
+    dir = exeDir() + "/panel_jobs";
+#ifdef _WIN32
+    _mkdir(dir.c_str());
+#else
+    mkdir(dir.c_str(), 0755);
+#endif
+    return dir;
+}
+
+std::string nowStamp() {
+    time_t t = time(nullptr);
+    struct tm tmv;
+#ifdef _WIN32
+    localtime_s(&tmv, &t);
+#else
+    localtime_r(&t, &tmv);
+#endif
+    char buf[32];
+    strftime(buf, sizeof buf, "%Y%m%d_%H%M%S", &tmv);
+    return buf;
+}
+
+// -------------------------------------------------------- stdout yakalama
+std::string captureStdout(const std::function<int()>& fn) {
+    static std::mutex mx;
+    std::lock_guard<std::mutex> g(mx);
+    std::string tmp = jobsDir() + "/_stdout_cap.txt";
+    fflush(stdout);
+#ifdef _WIN32
+    int saved = _dup(1);
+    FILE* nf = freopen(tmp.c_str(), "wb", stdout);
+    (void)nf;
+    int rc = fn();
+    fflush(stdout);
+    _dup2(saved, 1);
+    _close(saved);
+#else
+    int saved = dup(1);
+    FILE* nf = freopen(tmp.c_str(), "wb", stdout);
+    (void)nf;
+    int rc = fn();
+    fflush(stdout);
+    dup2(saved, 1);
+    close(saved);
+#endif
+    (void)rc;
+    std::string data;
+    try { data = jt::readFile(tmp); } catch (...) {}
+    remove(tmp.c_str());
+    return data;
+}
+
+// ------------------------------------------------------------------ UA
+std::string resolveUa(const std::string& uaMode, const std::string& uaText,
+                      const std::string& seedKey) {
+    static const char* PARITY_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                                   "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    if (uaMode == "custom" && !jt::trim(uaText).empty()) return jt::trim(uaText);
+    if (uaMode == "identity") {
+        try {
+            auto id = jt::generateIdentity(nullptr, nullptr, nullptr, 0, false, {});
+            const jt::Json* h = id ? id->get("nav_headers") : nullptr;
+            if (h) {
+                const jt::Json* ua = h->get("User-Agent");
+                if (ua && !ua->asStr().empty()) return ua->asStr();
+            }
+        } catch (...) {}
+    }
+    (void)seedKey;
+    return PARITY_UA;
+}
+
+jt::JsonPtr generateIdentityPanel(const std::string& browser, const std::string& os,
+                                  const std::string& locale, long long seed) {
+    std::map<std::string, std::string> versions;
+    if (browser.empty() || browser == "auto") {
+        try { versions = jt::fetchLatestVersions(4000); } catch (...) {}
+    }
+    const std::string* bp = !browser.empty() && browser != "auto" ? &browser : nullptr;
+    const std::string* op = !os.empty() && os != "auto" ? &os : nullptr;
+    const std::string* lp = !locale.empty() ? &locale : nullptr;
+    bool hasSeed = seed != 0;
+    auto ident = jt::generateIdentity(bp, op, lp, seed, hasSeed, versions);
+    return ident;
+}
+
+// --------------------------------------------------------------- IP kontrol
+jt::JsonPtr ipCheck(const std::string& proxy) {
+    auto out = jt::Json::mkObj();
+    auto norm = [&](jt::JsonPtr d, const std::string& src) -> jt::JsonPtr {
+        auto r = jt::Json::mkObj();
+        r->set("source", src);
+        std::string ip = jt::S(d->get("query"));
+        if (ip.empty()) ip = jt::S(d->get("ip"));
+        r->set("ip", ip);
+        r->set("country", jt::S(d->get("country")));
+        r->set("country_code", jt::S(d->get("countryCode")));
+        r->set("city", jt::S(d->get("city")));
+        r->set("isp", jt::S(d->get("isp")));
+        r->set("org", jt::S(d->get("org")));
+        std::string as = jt::S(d->get("as"));
+        if (as.empty()) as = jt::S(d->get("connection")) != "" ? "" : "";
+        if (as.empty()) {
+            const jt::Json* conn = d->get("connection");
+            if (conn && conn->isObj() && conn->get("asn")) as = jt::S(conn->get("asn")) + " " + jt::S(conn->get("org"));
+        }
+        r->set("as", as);
+        bool hosting = false, proxyFlag = false, mobile = false;
+        const jt::Json* h = d->get("hosting");
+        const jt::Json* pf = d->get("proxy");
+        const jt::Json* mf = d->get("mobile");
+        if (h && h->isBool()) hosting = h->b;
+        if (pf && pf->isBool()) proxyFlag = pf->b;
+        if (mf && mf->isBool()) mobile = mf->b;
+        // ipwho.is: type alanı
+        std::string type = jt::S(d->get("type"));
+        if (type == "datacenter" || type == "hosting") hosting = true;
+        r->set("hosting", hosting);
+        r->set("proxy", proxyFlag);
+        r->set("mobile", mobile);
+        r->set("flag", (hosting || proxyFlag) ? "riskli" : "temiz");
+        return r;
+    };
+    try {
+        jt::HttpClient cli("http://ip-api.com", nullptr, nullptr,
+                           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                           "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", 12000, proxy);
+        auto [code, raw] = cli.get("http://ip-api.com/json/?fields=status,query,country,"
+                                   "countryCode,city,isp,org,as,mobile,proxy,hosting", 12000);
+        if (code == 200 && !raw.empty()) {
+            auto d = jt::Json::parse(raw);
+            out->set("ok", true);
+            out->set("info", norm(std::move(d), "ip-api.com"));
+            out->set("proxy_used", !proxy.empty());
+            return out;
+        }
+    } catch (...) {}
+    try {
+        jt::HttpClient cli("https://ipwho.is", nullptr, nullptr,
+                           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                           "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", 12000, proxy);
+        auto [code, raw] = cli.get("https://ipwho.is/", 12000);
+        if (code == 200 && !raw.empty()) {
+            auto d = jt::Json::parse(raw);
+            out->set("ok", true);
+            out->set("info", norm(std::move(d), "ipwho.is"));
+            out->set("proxy_used", !proxy.empty());
+            return out;
+        }
+    } catch (...) {}
+    out->set("ok", false);
+    out->set("error", "IP sorgusu başarısız (proxy yanıt vermiyor olabilir)");
+    out->set("proxy_used", !proxy.empty());
+    return out;
+}
+
+// ------------------------------------------------------------- stealth GET
+jt::JsonPtr stealthFetch(const std::string& url, const std::string& proxy,
+                         const std::string& browser, const std::string& os,
+                         const std::string& locale, long timeoutSec) {
+    auto out = jt::Json::mkObj();
+    try {
+        auto ident = generateIdentityPanel(browser, os, locale, 0);
+        auto headers = jt::Json::mkObj();
+        const jt::Json* nh = ident ? ident->get("nav_headers") : nullptr;
+        std::string ua;
+        if (nh && nh->isObj()) {
+            for (auto& kv : nh->obj) {
+                std::string v = kv.second ? kv.second->asStr() : "";
+                if (!v.empty()) headers->set(kv.first, v);
+            }
+            const jt::Json* u = nh->get("User-Agent");
+            if (u) ua = u->asStr();
+        }
+        // GET — HttpClient ham get (SslCore/curl + proxy)
+        jt::HttpClient cli(url, nullptr, nullptr, ua.empty() ? std::string(
+                               "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                               "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36") : ua,
+                           (long)(timeoutSec * 1000), proxy);
+        auto [code, body] = cli.get(url, (long)(timeoutSec * 1000));
+        out->set("ok", code == 200);
+        out->set("http", (long long)code);
+        out->set("identity", ident ? ident->clone() : jt::Json::mkNull());
+        out->set("headers_sent", std::move(headers));
+        out->set("bytes", (long long)body.size());
+        out->set("body_preview", body.substr(0, 4000));
+        return out;
+    } catch (std::exception& e) {
+        out->set("ok", false);
+        out->set("error", e.what());
+        return out;
+    }
+}
+
+}  // namespace ytp

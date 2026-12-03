@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube Panel — Yönetim Merkezi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" id="brand-home">
+    <div class="brand-logo">▶</div>
+    <div>
+      <div class="brand-title">YOUTUBE PANEL</div>
+      <div class="brand-sub" id="brand-sub">C++ çekirdek · HTML kontrol menüsü</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="chip" id="chip-proxy" title="Bağlantı: proxy">☁️ doğrudan</span>
+    <span class="chip" id="chip-lang" title="Arama dili / ülke">🌐 tr / TR</span>
+    <a class="btn ghost" href="#isler">İşler</a>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="sidebar" id="nav">
+  <a href="#arama" class="nav-item active" data-page="arama"><span class="ico">🔍</span> Arama</a>
+  <a href="#video" class="nav-item" data-page="video"><span class="ico">🎬</span> Video</a>
+  <a href="#kanal" class="nav-item" data-page="kanal"><span class="ico">📺</span> Kanal</a>
+  <a href="#indir" class="nav-item" data-page="indir"><span class="ico">⬇️</span> İndir</a>
+  <a href="#baglanti" class="nav-item" data-page="baglanti"><span class="ico">🛡️</span> Bağlantı</a>
+  <a href="#isler" class="nav-item" data-page="isler"><span class="ico">🗂️</span> İşler <span class="badge" id="jobs-badge" hidden>0</span></a>
+  <div class="nav-note">
+    <div class="nav-note-title">Kısayollar</div>
+    <div>• Sonuç kartına tıkla → video paneli</div>
+    <div>• <b>Duraklat / Devam</b> canlı çekimde her an</div>
+    <div>• Durdurulan iş <b>kaldığı yerden devam</b> edebilir</div>
+  </div>
+</nav>
+
+<main class="content">
+
+<!-- ============================================================ ARAMA -->
+<section id="page-arama" class="page active">
+  <div class="hero">
+    <h1>YouTube <span>Arama</span></h1>
+    <p class="muted">Tüm YouTube filtreleri + kendi manuel filtrelerin + pencere genişletme ile derin arama.</p>
+    <div class="searchbar">
+      <input id="s-query" type="text" placeholder="sorgu(lar) — virgülle ayır: python dersleri, c++ tutorial" autocomplete="off">
+      <button class="btn accent big" id="s-run">🔍 Ara</button>
+    </div>
+    <div class="hintbar"><span class="linklike" id="s-adv-toggle">⚙️ Gelişmiş: YouTube filtreleri · manuel filtre · hız ⌄</span></div>
+  </div>
+
+  <div class="panel adv" id="s-adv" hidden>
+    <div class="grid3">
+      <div class="fgroup"><label>Sıralama</label>
+        <select id="s-sort"><option value="">ilgili (varsayılan)</option><option value="rating">puan</option><option value="date">tarih</option><option value="views">izlenme</option></select></div>
+      <div class="fgroup"><label>Yükleme zamanı</label>
+        <select id="s-date"><option value="">her zaman</option><option value="hour">son saat</option><option value="today">bugün</option><option value="week">bu hafta</option><option value="month">bu ay</option><option value="year">bu yıl</option></select></div>
+      <div class="fgroup"><label>Tür</label>
+        <select id="s-type"><option value="">hepsi</option><option value="video">video</option><option value="channel">kanal</option><option value="playlist">oynatma listesi</option><option value="movie">film</option><option value="shorts">shorts</option></select></div>
+      <div class="fgroup"><label>Süre</label>
+        <select id="s-duration"><option value="">her süre</option><option value="short">kısa (&lt;4dk)</option><option value="medium">orta (4-20dk)</option><option value="long">uzun (&gt;20dk)</option><option value="under3">3dk altı</option><option value="3to20">3-20dk</option></select></div>
+      <div class="fgroup"><label>Pencere genişletme</label>
+        <select id="s-expand"><option value="none">kapalı</option><option value="single">single (27 pencere)</option><option value="pairs">pairs (110 pencere)</option><option value="triples">triples (311 pencere)</option></select></div>
+      <div class="fgroup"><label>Sonuç hedefi (max)</label>
+        <input id="s-max" type="number" value="1000" min="1"></div>
+    </div>
+    <div class="fgroup">
+      <label>Özellikler (YouTube'un izin verdikleri)</label>
+      <div class="checks" id="s-features">
+        <label class="chk"><input type="checkbox" value="hd"> HD</label>
+        <label class="chk"><input type="checkbox" value="subtitles"> altyazı</label>
+        <label class="chk"><input type="checkbox" value="cc"> CC</label>
+        <label class="chk"><input type="checkbox" value="3d"> 3B</label>
+        <label class="chk"><input type="checkbox" value="live"> canlı</label>
+        <label class="chk"><input type="checkbox" value="purchased"> satın alınmış</label>
+        <label class="chk"><input type="checkbox" value="4k"> 4K</label>
+        <label class="chk"><input type="checkbox" value="360"> 360°</label>
+        <label class="chk"><input type="checkbox" value="location"> konum</label>
+        <label class="chk"><input type="checkbox" value="hdr"> HDR</label>
+        <label class="chk"><input type="checkbox" value="vr180"> VR180</label>
+      </div>
+    </div>
+    <div class="fgroup"><label>Özel pencereler (virgülle; ör. <code>type=video,date=year</code>)</label>
+      <input id="s-windows" type="text" placeholder="type=video,date=week | duration=long,sort=date | ..."></div>
+
+    <div class="subtitle">Manuel filtre (bizim post-filtre — çekildikten sonra uygulanır)</div>
+    <div class="grid3">
+      <div class="fgroup"><label>Min izlenme</label><input id="pf-min-views" type="number" placeholder="0"></div>
+      <div class="fgroup"><label>Maks izlenme</label><input id="pf-max-views" type="number" placeholder="∞"></div>
+      <div class="fgroup"><label>Başlıkta geçen</label><input id="pf-title" type="text" placeholder="ör. tutorial"></div>
+      <div class="fgroup"><label>Yazarda geçen</label><input id="pf-author" type="text" placeholder="ör. Google"></div>
+      <div class="fgroup"><label>Min süre (sn)</label><input id="pf-min-len" type="number" placeholder="0"></div>
+      <div class="fgroup"><label>Maks süre (sn)</label><input id="pf-max-len" type="number" placeholder="∞"></div>
+    </div>
+    <div class="checks">
+      <label class="chk"><input type="checkbox" id="pf-shorts-only"> sadece shorts (≤180sn)</label>
+      <label class="chk"><input type="checkbox" id="pf-no-shorts"> shorts'ları ele</label>
+      <label class="chk"><input type="checkbox" id="pf-kind-video" checked> video</label>
+      <label class="chk"><input type="checkbox" id="pf-kind-channel"> kanal</label>
+      <label class="chk"><input type="checkbox" id="pf-kind-playlist"> oynatma listesi</label>
+    </div>
+
+    <div class="subtitle">Hız ve paralellik</div>
+    <div class="grid3">
+      <div class="fgroup"><label>Zincir (thread)</label><input id="s-threads" type="number" value="8" min="1" max="64"></div>
+      <div class="fgroup"><label>Pencere başına sonuç</label><input id="s-per-window" type="number" value="0" title="0 = pencere sonu"></div>
+      <div class="fgroup"><label>İstek/sn tavanı (0=sınırsız)</label><input id="s-pace" type="number" value="0" step="0.5"></div>
+      <div class="fgroup"><label>İstekler arası gecikme (sn)</label><input id="s-delay" type="number" value="0" step="0.1"></div>
+      <div class="fgroup"><label>Yeniden deneme</label><input id="s-retries" type="number" value="3"></div>
+      <div class="fgroup"><label>403 duvar uykusu (sn)</label><input id="s-wall" type="number" value="0"></div>
+      <div class="fgroup"><label>Dil (hl)</label><input id="s-lang" type="text" value="tr"></div>
+      <div class="fgroup"><label>Ülke (gl)</label><input id="s-gl" type="text" value="TR"></div>
+      <div class="fgroup"><label>Duvar deneme sayısı</label><input id="s-wall-tries" type="number" value="3"></div>
+    </div>
+    <div class="subtitle">Bu iş için bağlantı (boş = genel ayar) — farklı işlerde farklı proxy/UA ile ÇOKLU DENEME</div>
+    <div class="grid3">
+      <div class="fgroup" style="grid-column: span 2"><label>Proxy (http:// | socks5://kullanıcı:şifre@sunucu:port)</label><input id="s-proxy" type="text" placeholder="boş = genel ayar (Bağlantı sekmesi)"></div>
+      <div class="fgroup"><label>Parmak izi / UA</label><select id="s-ua"><option value="">genel ayar</option><option value="parity">Python-parite Chrome UA</option><option value="custom">genel özel UA metni</option><option value="identity">rastgele gerçekçi kimlik</option></select></div>
+    </div>
+  </div>
+
+  <div id="s-jobmount"></div>
+</section>
+
+<!-- ============================================================ VIDEO -->
+<section id="page-video" class="page">
+  <h1>Video <span>Merkezi</span></h1>
+  <p class="muted">Link veya ID gir; künyesini çıkar, transkriptini al, yorumlarını çek, beğenenleri sondajla.</p>
+  <div class="searchbar">
+    <input id="v-input" type="text" placeholder="https://youtu.be/jNQXAC9IVRw ya da video ID">
+    <button class="btn accent big" id="v-data">📋 Künye</button>
+    <button class="btn big" id="v-tr">📝 Transkript</button>
+    <button class="btn big" id="v-cm">💬 Yorumlar</button>
+    <button class="btn big" id="v-lk">👍 Beğenenler</button>
+  </div>
+
+  <!-- künye -->
+  <div id="v-data-mount"></div>
+
+  <!-- transkript -->
+  <div class="panel" id="v-tr-panel" hidden>
+    <div class="subtitle">Transkript ayarları</div>
+    <div class="grid3">
+      <div class="fgroup"><label>Dil</label><input id="tr-lang" type="text" placeholder="ör. tr, en-US (boş = ilk manuel)"></div>
+      <div class="fgroup"><label>Çeviri (translate)</label><input id="tr-translate" type="text" placeholder="ör. en, tr (boş = çevirme)"></div>
+      <div class="fgroup"><label>Biçim</label><select id="tr-format"><option>text</option><option>srt</option><option>vtt</option><option>json</option></select></div>
+      <div class="fgroup"><label>Backend</label><select id="tr-backend"><option>auto</option><option>web</option><option>innertube</option><option>invidious</option><option>piped</option></select></div>
+      <div class="fgroup"><label>Zaman damgaları</label><select id="tr-ts"><option value="0">kapalı</option><option value="1">[SS:DD.SSS] ekle</option></select></div>
+      <div class="fgroup"><label>Zaman aşımı (sn)</label><input id="tr-timeout" type="number" value="25"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="tr-list">🌐 Dilleri listele</button>
+      <button class="btn accent" id="tr-run">📝 Transkripti çek</button>
+    </div>
+    <div id="tr-out" class="out"></div>
+  </div>
+
+  <!-- yorumlar -->
+  <div class="panel" id="v-cm-panel" hidden>
+    <div class="subtitle">Yorum çekme ayarları</div>
+    <div class="grid3">
+      <div class="fgroup"><label>Sıralama</label><select id="cm-sort"><option value="newest">en yeni</option><option value="top">en popüler</option><option value="both">ikisi</option></select></div>
+      <div class="fgroup"><label>Hedef yorum sayısı</label><input id="cm-max" type="number" value="10000"></div>
+      <div class="fgroup"><label>Zincir (thread)</label><input id="cm-threads" type="number" value="8" min="1" max="64"></div>
+      <div class="fgroup"><label>Her üst yorumun yanıtları (0=çekme)</label><input id="cm-replies" type="number" value="0"></div>
+      <div class="fgroup"><label>Yazar filtresi (UC-id veya isim)</label><input id="cm-author" type="text" placeholder="ör. UCxxxx… ya da Ahmet"></div>
+      <div class="fgroup"><label>İstek/sn tavanı</label><input id="cm-pace" type="number" value="0" step="0.5"></div>
+      <div class="fgroup"><label>Gecikme (sn)</label><input id="cm-delay" type="number" value="0" step="0.1"></div>
+      <div class="fgroup"><label>403 duvar uykusu (sn)</label><input id="cm-wall" type="number" value="0"></div>
+      <div class="fgroup"><label>Dil (hl)</label><input id="cm-lang" type="text" placeholder="tr"></div>
+      <div class="fgroup" style="grid-column: span 2"><label>Bu iş için proxy (boş = genel ayar)</label><input id="cm-proxy" type="text" placeholder="http:// | socks5://sunucu:port"></div>
+    </div>
+    <button class="btn accent big" id="cm-run">💬 Yorumları çekmeyi başlat</button>
+  </div>
+  <div id="cm-jobmount"></div>
+
+  <!-- beğenenler -->
+  <div id="v-lk-mount"></div>
+</section>
+
+<!-- ============================================================ KANAL -->
+<section id="page-kanal" class="page">
+  <h1>Kanal <span>Videoları</span></h1>
+  <p class="muted">Bir kanalın TÜM videolarını çek: pencere katmanı (~20.000'e kadar hızlı) + sekmeler (sonsuz yürüyüş). @handle, URL, UC-id ya da düz ad.</p>
+  <div class="searchbar">
+    <input id="ch-input" type="text" placeholder="@kanaladi ya da https://youtube.com/@kanal ya da UC…">
+    <button class="btn accent big" id="ch-run">📺 Çekmeye başla</button>
+  </div>
+  <div class="panel adv" id="ch-adv" hidden>
+    <div class="hintbar"><span class="linklike" id="ch-adv-toggle">⚙️ Hız ve sekmeler ⌄</span></div>
+    <div class="grid3" id="ch-adv-body" hidden>
+      <div class="fgroup"><label>Zincir sayısı</label><input id="ch-threads" type="number" value="16" min="1" max="64"></div>
+      <div class="fgroup"><label>Hedef video (0=sınırsız)</label><input id="ch-max" type="number" value="0"></div>
+      <div class="fgroup"><label>İstek/sn tavanı</label><input id="ch-pace" type="number" value="0" step="0.5"></div>
+      <div class="fgroup"><label>403 duvar uykusu (sn)</label><input id="ch-wall" type="number" value="60"></div>
+      <div class="fgroup" style="grid-column: span 2"><label>Sekmeler</label>
+        <div class="checks">
+          <label class="chk"><input type="checkbox" id="ch-tab-videos" checked> videolar</label>
+          <label class="chk"><input type="checkbox" id="ch-tab-shorts" checked> shorts</label>
+          <label class="chk"><input type="checkbox" id="ch-tab-live" checked> canlı</label>
+          <label class="chk"><input type="checkbox" id="ch-tab-force"> zorla (pencere yeterli olsa da)</label>
+        </div>
+      </div>
+      <div class="fgroup"><label>Yalnız pencere sondajı</label>
+        <div class="checks"><label class="chk"><input type="checkbox" id="ch-probe"> sayma, çekme (sadece ölç)</label></div>
+      </div>
+      <div class="fgroup" style="grid-column: span 2"><label>Bu iş için proxy (boş = genel ayar)</label><input id="ch-proxy" type="text" placeholder="http:// | socks5://sunucu:port"></div>
+    </div>
+  </div>
+  <div id="ch-jobmount"></div>
+</section>
+
+<!-- ============================================================ İNDİR -->
+<section id="page-indir" class="page">
+  <h1>Video <span>İndir</span></h1>
+  <p class="muted">innertube (6 istemci) → piped kaynak zinciri ile indir. Kaliteyi seç, canlı ilerlemeyi izle.</p>
+  <div class="searchbar">
+    <input id="dl-input" type="text" placeholder="video URL veya ID">
+    <select id="dl-quality" class="big-select">
+      <option value="best">en iyi</option>
+      <option value="1080">1080p</option>
+      <option value="720">720p</option>
+      <option value="360">360p</option>
+      <option value="240">240p</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="dl-audio"> yalnız ses</label>
+    <button class="btn accent big" id="dl-run">⬇️ İndir</button>
+  </div>
+  <div id="dl-jobmount"></div>
+</section>
+
+<!-- ============================================================ BAĞLANTI -->
+<section id="page-baglanti" class="page">
+  <h1>Bağlantı <span>&amp; Kimlik</span></h1>
+  <p class="muted">VPN/proxy + tarayıcı parmak izi kombinasyonları. Her iş kendi proxy'sini kullanabilir ya da genel ayarı kullanır.</p>
+
+  <div class="panel">
+    <div class="subtitle">Genel bağlantı ayarı (varsayılan proxy)</div>
+    <div class="grid3">
+      <div class="fgroup" style="grid-column: span 2"><label>Proxy (http:// | https:// | socks5://kullanıcı:şifre@sunucu:port)</label>
+        <input id="net-proxy" type="text" placeholder="boş = doğrudan bağlantı"></div>
+      <div class="fgroup"><label>&nbsp;</label><button class="btn accent" id="net-save">💾 Kaydet</button></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="net-ip">🌐 IP kontrolü (bu bağlantıyla çıkış)</button>
+    </div>
+    <div id="net-ip-out" class="out"></div>
+  </div>
+
+  <div class="panel">
+    <div class="subtitle">Tarayıcı kimliği üreteci (fingerprint)</div>
+    <div class="grid3">
+      <div class="fgroup"><label>Tarayıcı</label><select id="id-browser"><option value="auto">rastgele</option><option>chrome</option><option>edge</option><option>safari</option><option>firefox</option></select></div>
+      <div class="fgroup"><label>İşletim sistemi</label><select id="id-os"><option value="auto">rastgele</option><option>windows</option><option>macos</option><option>linux</option><option>android</option><option>ios</option></select></div>
+      <div class="fgroup"><label>Yerel ayar</label><input id="id-locale" type="text" placeholder="rastgele (ör. tr-TR)"></div>
+      <div class="fgroup"><label>Adet</label><input id="id-count" type="number" value="3" min="1" max="20"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn accent" id="id-gen">🎲 Kimlik üret</button>
+      <button class="btn" id="id-use-ua" title="Üretilen ilk kimliğin User-Agent'ını arama işlerinde kullan">Bu UA'yı kullan</button>
+    </div>
+    <div id="id-out" class="out"></div>
+  </div>
+
+  <div class="panel">
+    <div class="subtitle">Stealth GET (kimlik + proxy ile herhangi bir URL)</div>
+    <div class="grid3">
+      <div class="fgroup" style="grid-column: span 2"><label>URL</label><input id="st-url" type="text" placeholder="https://www.youtube.com/"></div>
+      <div class="fgroup"><label>&nbsp;</label><button class="btn" id="st-run">🛡️ Gönder</button></div>
+    </div>
+    <div id="st-out" class="out"></div>
+  </div>
+</section>
+
+<!-- ============================================================ İŞLER -->
+<section id="page-isler" class="page">
+  <h1>İş <span>Yönetimi</span></h1>
+  <p class="muted">Tüm çekim işleri: duraklat, durdur, kaldığı yerden devam et, dosyaları indir.</p>
+  <div id="jobs-table"></div>
+  <div id="jobs-viewer-mount"></div>
+</section>
+
+</main>
+</div>
+
+<div id="toast-box"></div>
+<script src="app.js"></script>
+</body>
+</html>

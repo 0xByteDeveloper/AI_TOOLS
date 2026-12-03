@@ -1,0 +1,62 @@
+# SKILL.md — YouTube Panel (C++ sunucu + HTML UI)
+
+## Ne zaman kullan
+
+- Kullanıcı **görsel panel** ile YouTube verisi çekmek isterse (CLI değil).
+- Kullanıcı şunları isterse: arama (filtreli/manuel filtreli, kart görünümü),
+  video künyesi, transkript, yorumlar (duraklat/durdur/kaldığı yerden devam),
+  kanal videoları, video/ses indirme, proxy/fingerprint kombinasyonu, IP kontrolü.
+
+## Kurulum ve çalıştırma
+
+```bash
+# AI_TOOLS repo kökünden:
+cd cpp/userpanel
+bash build_linux.sh        # derler (g++ C++17, openssl, libcurl, zlib)
+./youtube_panel            # → http://127.0.0.1:8765/
+```
+
+- Port doluysa otomatik 8766, 8767… boş olana geçer. `--port N` ile zorlanır.
+- `--open` tarayıcıyı otomatik açar.
+- Sunucu SADECE 127.0.0.1'e bağlanır.
+- Ayarlar ve iş dosyaları `cpp/userpanel/panel_jobs/` altındadır.
+
+## API (panel HTML'i bunları kullanır; ajan da kullanabilir)
+
+| Uç | Ne yapar |
+|---|---|
+| `GET /api/hello` | sürüm + ayarlar |
+| `POST /api/settings` | genel proxy/UA/dil kaydet |
+| `POST /api/job/start` | iş başlat: `{type: search\|comments\|channel\|download, ...parametreler, resume_from?: işId}` |
+| `GET /api/job/status?id=&since=N&limit=500` | meta + N'den sonraki yeni satırlar (JSONL) + olay günlüğü |
+| `POST /api/job/control` | `{id, action: pause\|resume\|stop\|delete}` |
+| `GET /api/job/list` | tüm işler |
+| `GET /api/job/file?id=&kind=jsonl\|csv\|json\|txt\|out\|state` | sonuç dosyası indir |
+| `POST /api/video/data` | künye: `{video, lang?, thumb?}` |
+| `POST /api/video/transcript` | transkript: `{video, list?, lang, translate, format, timestamps, backend, timeout}` |
+| `POST /api/video/likes` | beğenenler sondajı: `{videos: [...]}` |
+| `POST /api/net/ipcheck` | çıkış IP teşhisi: `{proxy?}` |
+| `POST /api/net/identity` | kimlik üret: `{browser, os, locale, count, seed}` |
+| `POST /api/net/fetch` | stealth GET: `{url, proxy?, browser, os, locale, timeout}` |
+
+### İş parametreleri (özet)
+
+- **search**: `queries[]`, `sort, date, video_type, duration, features[]`
+  (YouTube filtreleri), `expand (none/single/pairs/triples)`, `windows[]`,
+  `max, per_window, threads, pace, delay, retries, wall_sleep, wall_tries,
+  lang, gl`, `post_filter {min_views, max_views, min_len, max_len,
+  shorts_only, no_shorts, title_has, author_has, kind}`
+- **comments**: `videos[]`, `sort (newest/top/both)`, `max, threads, replies,
+  author, pace, delay, retries, wall_sleep, wall_tries, lang`
+- **channel**: `channel (@handle|URL|UC…|ad)`, `threads, max, tabs
+  (videos,shorts,live,force)`, `pace, wall_sleep, window_probe`
+- **download**: `video, quality (best|1080|720|360|240), audio_only`
+- Hepsi opsiyonel: `proxy` (boşsa genel ayar), `ua_mode (parity|custom|identity)`, `ua_text`
+
+## Sınırlar / notlar
+
+- Transkript/künye/beğenenler uçları CLI araçların birebir sarmalayıcısıdır.
+- `resume_from` yalnızca aynı tür işle çalışır (yorum: token'dan; arama/kanal:
+  görülen ID'lerden; indirme: kısmi dosyadan Range ile).
+- İndirmede bot engeli çıkarsa panel yönlendirir (proxy ya da CLI'ın yt-dlp yolu).
+- Çekirdek hız = C++ FAST araçlarla aynı (aynı httpx.hpp).

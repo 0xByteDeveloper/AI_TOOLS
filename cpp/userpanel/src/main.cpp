@@ -1,0 +1,785 @@
+// main.cpp — YOUTUBE PANEL v1.0.0 — tek ikilik: HTTP sunucu + gömülü HTML panel.
+// Çalışma modeli zai-orchestrator-v2: C++ sunucu + tarayıcıda kontrol menüsü.
+// Port doluysa boş olana geçer (8765'ten yukarı).
+#include "panel_core.hpp"
+#include "assets.h"
+
+#include <atomic>
+#include <cstring>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <thread>
+
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#pragma comment(lib, "ws2_32.lib")
+typedef int socklen_t;
+#define CLOSE_SOCK(s) closesocket(s)
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#define CLOSE_SOCK(s) close(s)
+typedef int SOCKET;
+#define INVALID_SOCKET (-1)
+#define CLOSE_SOCK(s) close(s)
+#endif
+
+using namespace ytp;
+
+static const char* PANEL_NAME = "YouTube Panel";
+static const char* PANEL_VERSION = "1.0.0";
+
+// ------------------------------------------------------------------ socket
+static bool sockSendAll(int s, const char* data, size_t len) {
+    size_t off = 0;
+    while (off < len) {
+        long n = (long)send((SOCKET)s, data + off, (int)(len - off), 0);
+        if (n <= 0) return false;
+        off += (size_t)n;
+    }
+    return true;
+}
+
+struct HttpRequest {
+    std::string method, path, query;
+    std::map<std::string, std::string> headers;
+    std::string body;
+};
+
+static std::string lowerStr(std::string s) {
+    for (auto& c : s) if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+    return s;
+}
+static std::string trimStr(const std::string& s) {
+    size_t a = s.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos) return "";
+    size_t b = s.find_last_not_of(" \t\r\n");
+    return s.substr(a, b - a + 1);
+}
+
+static bool readHttpRequest(int s, HttpRequest& req) {
+    std::string buf;
+    char chunk[8192];
+    size_t hdrEnd = std::string::npos;
+    while (buf.size() < 1024 * 1024) {
+        int r = (int)recv((SOCKET)s, chunk, sizeof chunk, 0);
+        if (r <= 0) return false;
+        buf.append(chunk, (size_t)r);
+        hdrEnd = buf.find("\r\n\r\n");
+        if (hdrEnd != std::string::npos) break;
+    }
+    if (hdrEnd == std::string::npos) return false;
+    std::string head = buf.substr(0, hdrEnd);
+    std::string rest = buf.substr(hdrEnd + 4);
+    size_t nl = head.find("\r\n");
+    std::string reqLine = (nl == std::string::npos) ? head : head.substr(0, nl);
+    {
+        size_t sp1 = reqLine.find(' ');
+        size_t sp2 = (sp1 == std::string::npos) ? std::string::npos : reqLine.find(' ', sp1 + 1);
+        if (sp1 == std::string::npos || sp2 == std::string::npos) return false;
+        req.method = reqLine.substr(0, sp1);
+        std::string target = reqLine.substr(sp1 + 1, sp2 - sp1 - 1);
+        size_t q = target.find('?');
+        if (q == std::string::npos) req.path = target;
+        else { req.path = target.substr(0, q); req.query = target.substr(q + 1); }
+    }
+    size_t pos = (nl == std::string::npos) ? head.size() : nl + 2;
+    while (pos < head.size()) {
+        size_t e = head.find("\r\n", pos);
+        if (e == std::string::npos) e = head.size();
+        std::string line = head.substr(pos, e - pos);
+        pos = e + 2;
+        size_t colon = line.find(':');
+        if (colon == std::string::npos) continue;
+        req.headers[lowerStr(trimStr(line.substr(0, colon)))] = trimStr(line.substr(colon + 1));
+    }
+    size_t contentLen = 0;
+    auto it = req.headers.find("content-length");
+    if (it != req.headers.end()) contentLen = (size_t)strtoull(it->second.c_str(), nullptr, 10);
+    if (contentLen > 64 * 1024 * 1024) return false;
+    req.body = rest;
+    while (req.body.size() < contentLen) {
+        int r = (int)recv((SOCKET)s, chunk, (int)std::min(sizeof chunk, contentLen - req.body.size()), 0);
+        if (r <= 0) return false;
+        req.body.append(chunk, (size_t)r);
+    }
+    req.body.resize(contentLen);
+    return true;
+}
+
+static void httpRespond(int s, int code, const char* status, const char* ctype,
+                        const std::string& body, const char* disposition = nullptr) {
+    std::string head = "HTTP/1.1 " + std::to_string(code) + " " + status + "\r\n";
+    head += std::string("Content-Type: ") + ctype + "\r\n";
+    head += "Content-Length: " + std::to_string(body.size()) + "\r\n";
+    head += "Cache-Control: no-store\r\n";
+    if (disposition) head += std::string("Content-Disposition: attachment; filename=\"") + disposition + "\"\r\n";
+    head += "Connection: close\r\n\r\n";
+    sockSendAll(s, head.data(), head.size());
+    if (!body.empty()) sockSendAll(s, body.data(), body.size());
+}
+
+// ------------------------------------------------------------- query param
+static std::string qParam(const std::string& query, const std::string& key, const std::string& def = "") {
+    size_t pos = 0;
+    while (pos < query.size()) {
+        size_t amp = query.find('&', pos);
+        if (amp == std::string::npos) amp = query.size();
+        std::string kv = query.substr(pos, amp - pos);
+        size_t eq = kv.find('=');
+        if (eq != std::string::npos && kv.substr(0, eq) == key)
+            return jt::urlDecode(kv.substr(eq + 1));
+        pos = amp + 1;
+    }
+    return def;
+}
+static long long qParamL(const std::string& query, const std::string& key, long long def) {
+    std::string v = qParam(query, key);
+    return v.empty() ? def : atoll(v.c_str());
+}
+
+// ------------------------------------------------------------- job manager
+struct JobManager {
+    std::mutex m;
+    std::map<std::string, std::shared_ptr<Job>> jobs;
+    std::atomic<long> seq{0};
+
+    std::shared_ptr<Job> get(const std::string& id) {
+        std::lock_guard<std::mutex> g(m);
+        auto it = jobs.find(id);
+        return it == jobs.end() ? nullptr : it->second;
+    }
+    std::vector<std::shared_ptr<Job>> all() {
+        std::lock_guard<std::mutex> g(m);
+        std::vector<std::shared_ptr<Job>> out;
+        for (auto& [id, j] : jobs) out.push_back(j);
+        return out;
+    }
+
+    static std::string jobTitle(const std::string& type, const jt::Json* p) {
+        if (type == "search") {
+            std::vector<std::string> qs = PList(p, "queries");
+            std::string t = qs.empty() ? "?" : qs[0];
+            if (qs.size() > 1) t += " +" + std::to_string(qs.size() - 1);
+            return "Arama: " + t;
+        }
+        if (type == "comments") {
+            std::vector<std::string> vs = PList(p, "videos");
+            return "Yorumlar: " + (vs.empty() ? "?" : vs[0]) +
+                   (vs.size() > 1 ? " +" + std::to_string(vs.size() - 1) : "");
+        }
+        if (type == "channel") return "Kanal: " + PS(p, "channel", "?");
+        if (type == "download") return "İndir: " + PS(p, "video", "?");
+        return type;
+    }
+
+    // başlat: type, params (JSON), resumeFrom (job id ya da boş)
+    jt::JsonPtr start(const std::string& type, jt::JsonPtr params, const std::string& resumeFrom) {
+        auto j = std::make_shared<Job>();
+        j->id = "job_" + nowStamp() + "_" + std::to_string(seq.fetch_add(1) + 1);
+        j->type = type;
+        j->title = jobTitle(type, params.get());
+        if (!resumeFrom.empty()) {
+            auto src = get(resumeFrom);
+            if (!src) {
+                auto e = jt::Json::mkObj();
+                e->set("ok", false);
+                e->set("error", "kaynak iş bulunamadı: " + resumeFrom);
+                return e;
+            }
+            j->resumeFrom = resumeFrom;
+            j->resumeJsonl = src->fileJsonl;
+            j->resumeState = src->fileState;
+            j->resumeSeen = src->fileSeen;
+            j->adoptLines(src->fileJsonl);   // önceki satırlar UI'da görünsün
+            if (type == "download" && !src->outFile.empty())
+                params->set("_resume_out_file", src->outFile);
+            j->title = j->title + " (devam: " + resumeFrom.substr(0, 18) + "…)";
+        }
+        j->params = params->clone();
+        j->fileJsonl = jobsDir() + "/" + j->id + ".jsonl";
+        j->fileSeen = jobsDir() + "/" + j->id + ".seen";
+        j->fileState = jobsDir() + "/" + j->id + ".state";
+        j->fh = fopen(j->fileJsonl.c_str(), "ab");   // ekleme modu
+        j->t0 = jt::nowSec();
+        {
+            std::lock_guard<std::mutex> g(m);
+            jobs[j->id] = j;
+        }
+        auto jp = j;   // denetçi ve işçiler paylaşımlı sahiplik taşır
+        try {
+            if (type == "search") startSearchJob(jp);
+            else if (type == "comments") startCommentsJob(jp);
+            else if (type == "channel") startChannelJob(jp);
+            else if (type == "download") startDownloadJob(jp);
+            else {
+                fclose(j->fh); j->fh = nullptr;
+                {
+                    std::lock_guard<std::mutex> g(m);
+                    jobs.erase(j->id);
+                }
+                auto e = jt::Json::mkObj();
+                e->set("ok", false);
+                e->set("error", "bilinmeyen iş türü: " + type);
+                return e;
+            }
+        } catch (std::exception& e) {
+            {
+                std::lock_guard<std::mutex> g(j->m);
+                j->error = e.what();
+                j->setState(JobState::Error);
+            }
+            auto r = jt::Json::mkObj();
+            r->set("ok", false);
+            r->set("error", e.what());
+            return r;
+        }
+        // denetçi: işçileri katılar, son durumu belirler
+        std::thread([jp] {
+            for (auto& t : jp->threads)
+                if (t.joinable()) t.join();
+            jp->stopReq = true;
+            jp->pauseReq = false;
+            jp->flush();
+            {
+                std::lock_guard<std::mutex> g(jp->m);
+                if (jp->fh) { fclose(jp->fh); jp->fh = nullptr; }
+            }
+            jp->saveSeen();
+            bool hasErr;
+            { std::lock_guard<std::mutex> g(jp->m); hasErr = !jp->error.empty(); }
+            if (hasErr) jp->setState(JobState::Error);
+            else if (jp->userStop.load()) {
+                jp->setState(JobState::Stopped);
+                std::lock_guard<std::mutex> g(jp->m);
+                jp->statusText = "kullanıcı durdurdu — kaldığı yerden devam alınabilir";
+            } else {
+                jp->setState(JobState::Done);
+                std::lock_guard<std::mutex> g(jp->m);
+                jp->statusText = "tamamlandı (" + std::to_string(jp->total) + " sonuç)";
+            }
+            jp->log("iş bitti: " + std::string(jp->stateName()));
+        }).detach();
+        auto r = jt::Json::mkObj();
+        r->set("ok", true);
+        r->set("id", j->id);
+        r->set("title", j->title);
+        return r;
+    }
+
+    jt::JsonPtr control(const std::string& id, const std::string& action) {
+        auto j = get(id);
+        if (!j) {
+            auto e = jt::Json::mkObj();
+            e->set("ok", false);
+            e->set("error", "iş bulunamadı");
+            return e;
+        }
+        if (action == "pause") {
+            if ((JobState)j->state.load() == JobState::Running) {
+                j->pauseReq = true;
+                j->pauseStart = jt::nowSec();
+                j->setState(JobState::Paused);
+                j->log("duraklatıldı");
+            }
+        } else if (action == "resume") {
+            if ((JobState)j->state.load() == JobState::Paused) {
+                if (j->pauseStart > 0) {
+                    j->t0 += jt::nowSec() - j->pauseStart;   // duraklatma süresini sayma
+                    j->pauseStart = 0;
+                }
+                j->pauseReq = false;
+                j->setState(JobState::Running);
+                j->log("devam ediliyor");
+            }
+        } else if (action == "stop") {
+            j->pauseReq = false;
+            j->stopReq = true;
+            j->userStop = true;
+            j->log("durduruluyor…");
+        } else if (action == "delete") {
+            if ((JobState)j->state.load() == JobState::Running ||
+                (JobState)j->state.load() == JobState::Paused) {
+                j->stopReq = true;
+                j->userStop = true;
+                j->pauseReq = false;
+                // işçiler çıkana kadar bekle (en çok 30 sn)
+                for (int i = 0; i < 300; i++) {
+                    JobState st = (JobState)j->state.load();
+                    if (st == JobState::Done || st == JobState::Stopped || st == JobState::Error) break;
+                    jt::sleepSec(0.1);
+                }
+            }
+            std::lock_guard<std::mutex> g(m);
+            jobs.erase(id);
+            j->log("silindi");
+        } else {
+            auto e = jt::Json::mkObj();
+            e->set("ok", false);
+            e->set("error", "bilinmeyen eylem: " + action);
+            return e;
+        }
+        auto r = jt::Json::mkObj();
+        r->set("ok", true);
+        return r;
+    }
+};
+
+// ----------------------------------------------------------- CSV dönüştürücü
+// job satırlarından tipine göre CSV / JSON / TXT üretir
+static std::string jobExport(std::shared_ptr<Job> j, const std::string& kind) {
+    std::vector<jt::JsonPtr> rows;
+    {
+        std::lock_guard<std::mutex> g(j->m);
+        for (auto& l : j->lines) {
+            try { rows.push_back(jt::Json::parse(l)); } catch (...) {}
+        }
+    }
+    if (kind == "json") {
+        auto arr = jt::Json::mkArr();
+        for (auto& r : rows) arr->push(r ? r->clone() : jt::Json::mkNull());
+        return jt::Json::dumpsPretty(*arr, 1);
+    }
+    if (kind == "txt") {
+        std::string out;
+        if (j->type == "comments") {
+            for (auto& r : rows) {
+                std::string who = r->get("author") ? r->get("author")->asStrDef("?") : "?";
+                std::string txt = r->get("text") ? r->get("text")->asStr() : "";
+                std::string likes = r->get("likes") ? r->get("likes")->asStrDef("0") : "0";
+                out += "[" + likes + "] " + who + ": " + txt + "\n";
+            }
+        } else {
+            long i = 0;
+            for (auto& r : rows) {
+                i++;
+                out += std::to_string(i) + ". [" + jt::S(r->get("kind")) + "/" + jt::S(r->get("video_id")) +
+                       "] " + jt::S(r->get("title")) + "\n";
+            }
+        }
+        return out;
+    }
+    // CSV
+    std::vector<std::string> fields;
+    if (j->type == "comments")
+        fields = {"id", "text", "published", "author", "author_channel_id", "likes",
+                  "replies", "verified", "is_creator", "video", "parent"};
+    else if (j->type == "search")
+        fields = {"kind", "id", "title", "author", "views", "views_n", "published",
+                  "length", "length_s", "live", "query", "window", "url"};
+    else   // channel
+        fields = {"video_id", "title", "length", "length_s", "source"};
+    std::string out;
+    for (size_t i = 0; i < fields.size(); i++) { if (i) out += ','; out += fields[i]; }
+    out += "\r\n";
+    for (auto& r : rows) {
+        for (size_t i = 0; i < fields.size(); i++) {
+            if (i) out += ',';
+            const jt::Json* v = r->get(fields[i]);
+            std::string cell;
+            if (v) {
+                if (v->isStr()) cell = v->s;
+                else if (v->isBool()) cell = v->b ? "1" : "";
+                else if (v->isNum()) cell = std::to_string(v->asInt());
+            }
+            out += jt::csvField(cell);
+        }
+        out += "\r\n";
+    }
+    return out;
+}
+
+// ------------------------------------------------------------- ayarlar
+struct Settings {
+    std::mutex m;
+    std::string proxy;
+    std::string uaMode = "parity";
+    std::string uaText;
+    std::string lang = "tr";
+    std::string gl = "TR";
+    std::string path() const { return jobsDir() + "/panel_settings.json"; }
+    void load() {
+        try {
+            auto j = jt::Json::parse(jt::readFile(path()));
+            std::lock_guard<std::mutex> g(m);
+            proxy = jt::S(j->get("proxy"));
+            uaMode = jt::S(j->get("ua_mode"), "parity");
+            uaText = jt::S(j->get("ua_text"));
+            lang = jt::S(j->get("lang"), "tr");
+            gl = jt::S(j->get("gl"), "TR");
+        } catch (...) {}
+    }
+    void save() {
+        auto j = jt::Json::mkObj();
+        std::lock_guard<std::mutex> g(m);
+        j->set("proxy", proxy);
+        j->set("ua_mode", uaMode);
+        j->set("ua_text", uaText);
+        j->set("lang", lang);
+        j->set("gl", gl);
+        jt::writeFile(path(), j->dumps());
+    }
+    jt::JsonPtr json() {
+        std::lock_guard<std::mutex> g(m);
+        auto j = jt::Json::mkObj();
+        j->set("proxy", proxy);
+        j->set("ua_mode", uaMode);
+        j->set("ua_text", uaText);
+        j->set("lang", lang);
+        j->set("gl", gl);
+        return j;
+    }
+};
+static Settings g_settings;
+static JobManager g_mgr;
+
+// iş başlatma parametrelerine genel ayarları işe (boşsa) uygula
+static void applyDefaults(jt::Json* p) {
+    std::string proxy, uaMode, uaText, lang, gl;
+    { std::lock_guard<std::mutex> g(g_settings.m);
+      proxy = g_settings.proxy; uaMode = g_settings.uaMode;
+      uaText = g_settings.uaText; lang = g_settings.lang; gl = g_settings.gl; }
+    if (p) {
+        if (jt::S(p->get("proxy")).empty() && !proxy.empty()) p->set("proxy", proxy);
+        if (jt::S(p->get("ua_mode")).empty()) p->set("ua_mode", uaMode);
+        if (jt::S(p->get("ua_text")).empty() && !uaText.empty()) p->set("ua_text", uaText);
+        if (jt::S(p->get("lang")).empty()) p->set("lang", lang);
+        if (jt::S(p->get("gl")).empty()) p->set("gl", gl);
+    }
+}
+
+// ------------------------------------------------------------- API işleme
+static void apiRespond(int s, jt::JsonPtr j) {
+    httpRespond(s, 200, "OK", "application/json; charset=utf-8", j->dumps());
+}
+
+static void handleApi(int s, const HttpRequest& req) {
+    // ---- GET uçları ----
+    if (req.path == "/api/hello") {
+        auto j = jt::Json::mkObj();
+        j->set("ok", true);
+        j->set("name", PANEL_NAME);
+        j->set("version", PANEL_VERSION);
+        j->set("settings", g_settings.json());
+        j->set("jobs_dir", jobsDir());
+        apiRespond(s, std::move(j));
+        return;
+    }
+    if (req.path == "/api/settings") {
+        if (req.method == "POST") {
+            auto p = jt::Json::parse(req.body);
+            {
+                std::lock_guard<std::mutex> g(g_settings.m);
+                if (p->get("proxy")) g_settings.proxy = p->get("proxy")->asStr();
+                if (p->get("ua_mode")) g_settings.uaMode = p->get("ua_mode")->asStr();
+                if (p->get("ua_text")) g_settings.uaText = p->get("ua_text")->asStr();
+                if (p->get("lang")) g_settings.lang = p->get("lang")->asStr();
+                if (p->get("gl")) g_settings.gl = p->get("gl")->asStr();
+                g_settings.save();
+            }
+        }
+        auto j = jt::Json::mkObj();
+        j->set("ok", true);
+        j->set("settings", g_settings.json());
+        apiRespond(s, std::move(j));
+        return;
+    }
+    if (req.path == "/api/job/list") {
+        auto j = jt::Json::mkObj();
+        j->set("ok", true);
+        auto arr = jt::Json::mkArr();
+        for (auto& job : g_mgr.all()) arr->push(job->metaJson());
+        j->set("jobs", std::move(arr));
+        apiRespond(s, std::move(j));
+        return;
+    }
+    if (req.path == "/api/job/status") {
+        std::string id = qParam(req.query, "id");
+        long long since = qParamL(req.query, "since", 0);
+        long long limit = std::min(5000LL, std::max(1LL, qParamL(req.query, "limit", 500)));
+        auto job = g_mgr.get(id);
+        if (!job) {
+            auto e = jt::Json::mkObj();
+            e->set("ok", false);
+            e->set("error", "iş bulunamadı");
+            apiRespond(s, std::move(e));
+            return;
+        }
+        auto j = jt::Json::mkObj();
+        j->set("ok", true);
+        j->set("meta", job->metaJson());
+        std::string lines;
+        auto tail = job->linesSince((size_t)since, (size_t)limit, &lines);
+        tail->set("since", since);
+        j->set("tail", std::move(tail));
+        j->set("lines", lines);   // ham JSONL — istemci satır satır çözümler
+        {
+            std::lock_guard<std::mutex> g(job->logM);
+            auto lg = jt::Json::mkArr();
+            for (auto& l : job->logLines) lg->push(jt::Json::mkStr(l));
+            j->set("log", std::move(lg));
+        }
+        apiRespond(s, std::move(j));
+        return;
+    }
+    if (req.path == "/api/job/file") {
+        std::string id = qParam(req.query, "id");
+        std::string kind = qParam(req.query, "kind", "jsonl");
+        auto job = g_mgr.get(id);
+        if (!job) {
+            httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "is bulunamadi");
+            return;
+        }
+        std::string fname = id;
+        if (kind == "jsonl") {
+            std::string data;
+            try { data = jt::readFile(job->fileJsonl); } catch (...) {}
+            httpRespond(s, 200, "OK", "application/x-ndjson; charset=utf-8", data,
+                        (fname + ".jsonl").c_str());
+        } else if (kind == "state") {
+            std::string data;
+            try { data = jt::readFile(job->fileState); } catch (...) {}
+            httpRespond(s, 200, "OK", "application/json; charset=utf-8", data,
+                        (fname + ".state.json").c_str());
+        } else if (kind == "csv" || kind == "json" || kind == "txt") {
+            httpRespond(s, 200, "OK",
+                        kind == "csv" ? "text/csv; charset=utf-8" : "text/plain; charset=utf-8",
+                        jobExport(job, kind), (fname + "." + kind).c_str());
+        } else if (kind == "out") {
+            if (job->outFile.empty()) {
+                httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "dosya yok");
+                return;
+            }
+            std::string data;
+            try { data = jt::readFile(job->outFile); } catch (...) {}
+            const char* ct = "application/octet-stream";
+            if (jt::contains(job->outName, ".mp4") || jt::contains(job->outName, ".mkv") ||
+                jt::contains(job->outName, ".webm")) ct = "video/mp4";
+            else if (jt::contains(job->outName, ".m4a")) ct = "audio/mp4";
+            httpRespond(s, 200, "OK", ct, data, job->outName.c_str());
+        } else {
+            httpRespond(s, 400, "Bad Request", "text/plain; charset=utf-8", "bilinmeyen kind");
+        }
+        return;
+    }
+
+    // ---- POST uçları ----
+    if (req.method != "POST") {
+        httpRespond(s, 405, "Method Not Allowed", "text/plain; charset=utf-8", "POST gerek");
+        return;
+    }
+    jt::JsonPtr p;
+    try {
+        p = jt::Json::parse(req.body.empty() ? "{}" : req.body);
+    } catch (std::exception& e) {
+        auto j = jt::Json::mkObj();
+        j->set("ok", false);
+        j->set("error", std::string("JSON okunamadi: ") + e.what());
+        apiRespond(s, std::move(j));
+        return;
+    }
+
+    if (req.path == "/api/job/start") {
+        std::string type = PS(p.get(), "type");
+        std::string resumeFrom = PS(p.get(), "resume_from");
+        applyDefaults(p.get());
+        apiRespond(s, g_mgr.start(type, std::move(p), resumeFrom));
+        return;
+    }
+    if (req.path == "/api/job/control") {
+        apiRespond(s, g_mgr.control(PS(p.get(), "id"), PS(p.get(), "action")));
+        return;
+    }
+    if (req.path == "/api/video/data") {
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        apiRespond(s, videoDataFetch(PS(p.get(), "video"), proxy, PS(p.get(), "lang"), PB(p.get(), "thumb", true)));
+        return;
+    }
+    if (req.path == "/api/video/transcript") {
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        if (PB(p.get(), "list", false)) {
+            apiRespond(s, transcriptList(PS(p.get(), "video"), proxy, (long)PI(p.get(), "timeout", 20)));
+        } else {
+            auto pr = p->clone();
+            if (jt::S(pr->get("proxy")).empty() && !proxy.empty()) pr->set("proxy", proxy);
+            apiRespond(s, transcriptFetch(pr.get()));
+        }
+        return;
+    }
+    if (req.path == "/api/video/likes") {
+        apiRespond(s, likesProbe(PList(p.get(), "videos")));
+        return;
+    }
+    if (req.path == "/api/net/ipcheck") {
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        apiRespond(s, ipCheck(proxy));
+        return;
+    }
+    if (req.path == "/api/net/identity") {
+        auto j = jt::Json::mkObj();
+        j->set("ok", true);
+        auto arr = jt::Json::mkArr();
+        long count = (long)std::min(20LL, std::max(1LL, PI(p.get(), "count", 1)));
+        long long seed = PI(p.get(), "seed", 0);
+        for (long i = 0; i < count; i++) {
+            try {
+                arr->push(generateIdentityPanel(PS(p.get(), "browser"), PS(p.get(), "os"),
+                                                PS(p.get(), "locale"),
+                                                seed ? seed + i : 0));
+            } catch (std::exception& e) {
+                auto er = jt::Json::mkObj();
+                er->set("error", e.what());
+                arr->push(std::move(er));
+            }
+        }
+        j->set("identities", std::move(arr));
+        apiRespond(s, std::move(j));
+        return;
+    }
+    if (req.path == "/api/net/fetch") {
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        apiRespond(s, stealthFetch(PS(p.get(), "url"), proxy, PS(p.get(), "browser"),
+                                   PS(p.get(), "os"), PS(p.get(), "locale"),
+                                   (long)PI(p.get(), "timeout", 20)));
+        return;
+    }
+    auto e = jt::Json::mkObj();
+    e->set("ok", false);
+    e->set("error", "bilinmeyen uç: " + req.path);
+    apiRespond(s, std::move(e));
+}
+
+// ------------------------------------------------------------- istemci işi
+static void clientThread(int s) {
+    HttpRequest req;
+    if (!readHttpRequest(s, req)) {
+        CLOSE_SOCK(s);
+        return;
+    }
+    if (req.path == "/" || req.path == "/index.html") {
+        httpRespond(s, 200, "OK", "text/html; charset=utf-8", ASSET_INDEX_HTML);
+    } else if (req.path == "/app.js") {
+        httpRespond(s, 200, "OK", "application/javascript; charset=utf-8", ASSET_APP_JS);
+    } else if (req.path == "/style.css") {
+        httpRespond(s, 200, "OK", "text/css; charset=utf-8", ASSET_STYLE_CSS);
+    } else if (req.path.rfind("/api/", 0) == 0) {
+        try {
+            handleApi(s, req);
+        } catch (std::exception& e) {
+            try {
+                auto j = jt::Json::mkObj();
+                j->set("ok", false);
+                j->set("error", e.what());
+                apiRespond(s, std::move(j));
+            } catch (...) {}
+        }
+    } else {
+        httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "yok");
+    }
+    jt::sleepSec(0.05);   // gönderim tamamlansın
+    CLOSE_SOCK(s);
+}
+
+// ------------------------------------------------------------------ banner
+static void printBanner(int port) {
+    std::printf("\n");
+    std::printf("  ██████╗ ██╗   ██╗████████╗██████╗     ██████╗ ██████╗ ██████╗ ███████╗\n");
+    std::printf("  ██╔══██╗╚██╗ ██╔╝╚══██╔══╝██╔══██╗    ██╔═══██╗██╔══██╗██╔══██╗██╔════╝\n");
+    std::printf("  ██████╔╝ ╚████╔╝    ██║   ██████╔╝    ██║   ██║██████╔╝██║  ██║█████╗  \n");
+    std::printf("  ██╔══██╗  ╚██╔╝     ██║   ██╔══██╗    ██║   ██║██╔══██╗██║  ██║██╔══╝  \n");
+    std::printf("  ██║  ██║   ██║      ██║   ██║  ██║    ╚██████╔╝██████╔╝██████╔╝███████╗\n");
+    std::printf("  ╚═╝  ╚═╝   ╚═╝      ╚═╝   ╚═╝  ╚═╝     ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝\n");
+    std::printf("\n");
+    std::printf("   YouTube Panel v%s — tek ikilik: C++ sunucu + HTML arayuz\n", PANEL_VERSION);
+    std::printf("   Tarayicinda ac:  http://127.0.0.1:%d/\n", port);
+    std::printf("   Ozellikler: arama (tum filtreler + manuel filtre + pencere genisletme),\n");
+    std::printf("     video kunyesi, transkript, yorumlar (mod/hiz/limit/duraklat/devam),\n");
+    std::printf("     kanal videolari, indirme, proxy/fingerprint kombinasyonlari, IP kontrolu\n");
+    std::printf("   Durdur: Ctrl+C\n\n");
+    std::fflush(stdout);
+}
+
+// ------------------------------------------------------------------- main
+int main(int argc, char** argv) {
+    int wantPort = 8765;
+    bool forcePort = false, openBrowser = false;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--port") && i + 1 < argc) {
+            wantPort = atoi(argv[++i]);
+            forcePort = true;
+        } else if (!strcmp(argv[i], "--open")) {
+            openBrowser = true;
+        } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
+            std::printf("Kullanim: youtube_panel [--port N] [--open]\n");
+            return 0;
+        }
+    }
+
+#ifdef _WIN32
+    WSADATA wsa;
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
+        std::fprintf(stderr, "WSAStartup basarisiz\n");
+        return 1;
+    }
+#endif
+    jt::CurlInit curlInit;
+    jobsDir();                    // klasörü şimdi oluştur
+    g_settings.load();
+
+    // port tara: doluysa boş olana geç (8765..8799)
+    int boundPort = -1;
+    int listenSock = -1;
+    for (int attempt = 0; attempt < 400; attempt++) {
+        int p = forcePort ? wantPort : wantPort + attempt;
+        SOCKET s = socket(AF_INET, SOCK_STREAM, 0);
+        if (s == INVALID_SOCKET) break;
+        int one = 1;
+        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&one, sizeof one);
+        sockaddr_in addr;
+        memset(&addr, 0, sizeof addr);
+        addr.sin_family = AF_INET;
+        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        addr.sin_port = htons((unsigned short)p);
+        if (bind(s, (sockaddr*)&addr, sizeof addr) == 0 && listen(s, 64) == 0) {
+            listenSock = (int)s;
+            boundPort = p;
+            break;
+        }
+        CLOSE_SOCK(s);
+        if (forcePort) break;
+    }
+    if (listenSock < 0) {
+        std::fprintf(stderr, "Port baglanamadi (8765-8799 dolu mu?). --port N ile baska port dene.\n");
+        return 1;
+    }
+    printBanner(boundPort);
+
+    if (openBrowser) {
+#ifdef _WIN32
+        std::string cmd = "start http://127.0.0.1:" + std::to_string(boundPort) + "/";
+        system(cmd.c_str());
+#else
+        std::string cmd = "xdg-open http://127.0.0.1:" + std::to_string(boundPort) +
+                          " >/dev/null 2>&1 &";
+        system(cmd.c_str());
+#endif
+    }
+
+    while (true) {
+        sockaddr_in cli;
+        socklen_t cliLen = sizeof cli;
+        SOCKET cs = accept((SOCKET)listenSock, (sockaddr*)&cli, &cliLen);
+        if (cs == INVALID_SOCKET) continue;
+        int ci = (int)cs;
+        std::thread(clientThread, ci).detach();
+    }
+    return 0;
+}

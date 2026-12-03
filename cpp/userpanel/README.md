@@ -1,0 +1,151 @@
+# YouTube Panel v1.0.0 — C++ Çekirdek + HTML Yönetim Paneli
+
+**Tek ikilik.** C++ HTTP sunucusu + içine gömülü HTML kontrol paneli.
+Çalıştır, tarayıcıda aç — YouTube ile ilgili **her şey tek panelde**:
+arama (tüm filtreler + manuel filtreler), video künyesi, transkript,
+yorumlar (mod/hız/limit/**duraklat**/**durdur**/**kaldığı yerden devam**),
+kanal videoları, indirme, proxy/fingerprint kombinasyonları, IP kontrolü.
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  C++ SUNUCU (ham soket, 127.0.0.1)                           │
+│  ├─ GET /                → gömülü HTML panel (assets.h)      │
+│  ├─ POST /api/job/start  → arama | yorum | kanal | indirme   │
+│  ├─ GET  /api/job/status → canlı akış (satır satır)          │
+│  ├─ POST /api/job/control→ duraklat | sürdür | durdur | sil  │
+│  ├─ POST /api/video/data | transcript | likes                │
+│  ├─ POST /api/net/*      → ipcheck | identity | stealth-get │
+│  └─ GET  /api/job/file   → JSONL / CSV / JSON / TXT / dosya  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+## Çalıştırma
+
+```bash
+# Linux (önce derle)
+bash build_linux.sh
+./youtube_panel                # → http://127.0.0.1:8765/
+
+# Port doluysa OTOMATİK boş olana geçer (8765..8799).
+# İstersen: --port N   (belirli port)  |  --open  (tarayıcıyı aç)
+```
+
+Windows (MinGW): `build_windows_mingw.bat` (openssl + libcurl gerekir).
+
+Panel yalnızca **127.0.0.1**'e bağlanır (dışarıya açık değil).
+
+## Neler var?
+
+### 🔍 Arama — tüm metrikler + pencere genişletme
+- **YouTube'un izin verdiği filtreler**: sıralama (ilgili/puan/tarih/izlenme),
+  zaman (saat/gün/hafta/ay/yıl), tür (video/kanal/liste/film/shorts),
+  süre (kısa/orta/uzun/<3dk/3-20dk), özellikler (HD, altyazı, CC, 3B,
+  canlı, 4K, 360°, HDR, VR180…)
+- **Pencere genişletme**: `single` (27), `pairs` (110), `triples` (311)
+  pencere/sorgu — aynı sorguyu HER filtre kombinasyonuyla tarar
+- **Kendi manuel filtren**: min/maks izlenme, min/maks süre, sadece shorts /
+  shorts'ları ele, başlıkta/yazarda geçen kelime, tür seçimi
+- Sonuçlar: **YouTube benzeri kart görünümü** (kapak, süre, başlık, açıklama,
+  izlenme) · liste görünümü · ham JSON · hızlı filtre + sıralama ·
+  JSONL/CSV/JSON indirme
+- Hız: zincir sayısı, istek/sn tavanı, gecikme, yeniden deneme, 403 duvar uykusu
+
+### 🎬 Video merkezi
+Link ya da ID gir; kart arama sonuçlarından da tıklayabilirsin:
+- **Künye**: başlık, kanal (+abone), tarih, izlenme, beğeni, TOPLAM YORUM
+  SAYISI, açıklama, kaynaklar (innertube/piped/oembed)
+- **Transkript**: dilleri listele, dil seç, çevir (`--translate`), biçim
+  (text/srt/vtt/json), zaman damgaları, backend (web/innertube/invidious/piped)
+- **Yorumlar**: newest/top/both · hedef sayı · zincir sayısı · her üst yorumun
+  yanıtları · yazar filtresi (UC-id veya isim) · hız tavanı
+- **Beğenenler sondajı**: beğenenler listesi erişilebilir mi ölçer
+
+### 💬 Yorum işleri — tam kontrol
+- **Duraklat** → sayı donar, **Sürdür** → kaldığı yerden sayar
+- **Durdur** → çekilen kadarı panelde ve diskte (JSONL)
+- **Kaldığı yerden devam** → yorum ID'leri + sayfa token'ları diskte tutulur;
+  yeni iş ÖNCEKİ İŞİN TOKEN'INDAN sürer (baştan başlamaz)
+- Canlı: her yeni yorum anında panelde; hız/istek/hata sayaçları
+
+### 📺 Kanal videoları
+`@handle`, URL, `UC…` id ya da düz ad. OFFSET zanaatı (VL playlist + PT
+offset = rastgele erişim) + 4 paralel pencere (UU/UULF/UUSH/UULV) ~20.000
+videoya kadar hızlı katman + sekmeler (videos/shorts/live, Latest+Oldest
+çipi buluşması, %98 kapsama buluşmasında otomatik atlama).
+
+### ⬇️ İndirme
+innertube (6 istemci) → piped kaynak zinciri; kalite seçimi (240p..best),
+yalnız-ses; canlı bayt ilerlemesi; durdurulabilir; dosya panelden indirilir.
+(Bot engeli çıkarsa panel yönlendirir: proxy ya da CLI'ın yt-dlp yolu.)
+
+### 🛡️ Bağlantı & kimlik (kombinasyon laboratuvarı)
+- **Genel proxy** (http/https/socks5 + kullanıcı:şifre) — tüm işlere otomatik
+  uygulanır; iş başına da geçersiz kılınabilir
+- **IP kontrolü**: çıkış IP'si, ülke, şehir, ISP, AS, datacenter/proxy işareti
+- **Kimlik üreteci** (Net_Stealth portu): tarayıcı × işletim sistemi × yerel
+  ayar → gerçekçi UA + tam nav başlık seti; "bu UA'yı kullan" ile arama
+  işlerine uygula
+- **Stealth GET**: üretilen kimlikle herhangi bir URL'yi çek
+
+### 🗂️ İşler
+Tüm işler tabloda: durum (çalışıyor/duraklatıldı/tamamlandı/durduruldu/hata),
+sonuç, hız, süre, YouTube tahmini; duraklat/sürdür/durdur/sil/görüntüle;
+JSONL/CSV/JSON/TXT indirme; olay günlüğü.
+
+## Mimari (zai-orchestrator-v2 modeli)
+
+```
+cpp/userpanel/                     # AI_TOOLS deposunda panelin evi
+├── src/
+│   ├── main.cpp                 # HTTP sunucu + API yönlendirme + iş yöneticisi
+│   ├── panel_core.hpp           # İş motoru: durum, duraklat/durdur, JSONL akışı
+│   ├── yt_search.cpp            # arama işi (youtube_search_fast çekirdeği)
+│   ├── yt_comments.cpp          # yorum işi (youtube_comments_fast çekirdeği)
+│   ├── yt_channel.cpp           # kanal işi (youtube_channel_videos_fast çekirdeği)
+│   ├── yt_download.cpp          # indirme işi (youtube_download çekirdeği)
+│   ├── yt_wrap_transcript.cpp   # CLI sarmalayıcı: transkript (birebir)
+│   ├── yt_wrap_data.cpp         # CLI sarmalayıcı: künye (birebir)
+│   ├── yt_wrap_likes.cpp        # CLI sarmalayıcı: beğenenler sondajı (birebir)
+│   ├── yt_net.cpp               # IP kontrolü, kimlik, stealth GET, yardımcılar
+│   └── assets.h                 # ÜRETİLEN: gömülü HTML (tools/embed_assets.py)
+├── html/                        # PANEL KAYNAĞI (assets.h'a gömülür)
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+├── tools/embed_assets.py        # html/ → src/assets.h
+├── build_linux.sh               # Linux derleme
+└── build_windows_mingw.bat      # Windows (MinGW) derleme
+```
+
+- Çekirdekler `AI_TOOLS/cpp/common/` üstlerini (`httpx.hpp` ham OpenSSL
+  Python-parmak-izli çekirdek, `json.hpp`, `util.hpp`) kullanır —
+  CLI araçlarla AYNI ağ katmanı, AYNI hız.
+- Transkript/künye/beğenenler, test edilmiş CLI araçlarının **birebir
+  sarmalayıcısıdır** (mantık değişikliği sıfır; `main` makrosuyla yeniden
+  adlandırılır).
+- Arama/yorum/kanal çekirdekleri CLI'lardan panele uyarlanmıştır:
+  dosya yazıcı yerine canlı iş deposu + duraklat/durdur kontrol noktaları.
+- İş verileri `panel_jobs/` altında: `<iş>.jsonl` (sonuçlar),
+  `<iş>.state` (yorum token'ları), `<iş>.seen` (tekilleştirme).
+- Ayarlar `panel_jobs/panel_settings.json` içinde kalıcıdır.
+
+## Hız (aynı çekirdekler)
+
+Önceki ölçümler: arama C++ %6 hızlı (1,65 sn vs 1,76 sn), yorum 3,5×
+(239/sn vs 69/sn), kanal 4,7× (1.188/sn vs 255/sn) — panel bu çekirdeklerin
+üzerinde çalışır; ek maliyeti sadece yerel HTTP yoklamasıdır (1,2 sn'de bir
+JSON satır paketi).
+
+## Gereksinimler
+
+- g++ (C++17), OpenSSL + zlib + libcurl başlıkları
+  (`sudo apt install g++ libssl-dev libcurl4-openssl-dev zlib1g-dev`)
+- python3 — **isteğe bağlı** (HTML'i yeniden gömmek için; `src/assets.h` hazır
+  gelir, python yoksa derleme betiği hazır olanı kullanır)
+- Tarayıcı (panel gömülüdür; internet gerekmez)
+
+## Sorumluluk notu
+
+Araç yalnızca YouTube'un herkese açık innertube/oembed uçlarını kullanır;
+API anahtarı gerekmez. Kullanım YouTube'un hizmet şartlarına ve yerel
+yasalara tabidir.

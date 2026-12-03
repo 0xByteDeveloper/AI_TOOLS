@@ -1,0 +1,329 @@
+// panel_core.hpp — YouTube Panel ortak altyapısı: iş (job) motoru, kontrol
+// bayrakları (durdur/duraklat), JSONL dökümü, stdout yakalama, yardımcılar.
+//
+// Panel mimarisi (zai-orchestrator-v2 modeli):
+//   - C++ HTTP sunucusu (ham soket) + gömülü HTML kontrol paneli
+//   - uzun süren çekimler (arama/yorum/kanal/indirme) arka plan İŞLERİDİR:
+//     pause / resume / stop / canlı sonuç akışı / kaldığı yerden devam
+//   - tek atımlık işlemler (künye, transkript, beğenenler, IP kontrolü)
+//     senkron uçlardır
+#pragma once
+#include "common/httpx.hpp"
+#include "common/util.hpp"
+#include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <unordered_set>
+#include <vector>
+
+namespace ytp {
+
+// ------------------------------------------------------------------ paths
+std::string jobsDir();            // .../panel_jobs  (exe yanında; yoksa oluşturulur)
+std::string exeDir();
+std::string nowStamp();            // 20261203_153012
+
+// ------------------------------------------------------------ video ID
+inline std::string extractVideoId(const std::string& s) {
+    static const char* marks[] = {"v=", "youtu.be/", "shorts/", "/embed/", "/live/"};
+    for (const char* mk : marks) {
+        size_t p = s.find(mk);
+        while (p != std::string::npos) {
+            size_t start = p + strlen(mk);
+            if (start + 11 <= s.size()) {
+                std::string cand = s.substr(start, 11);
+                bool ok = true;
+                for (char ch : cand)
+                    if (!(isalnum((unsigned char)ch) || ch == '_' || ch == '-')) { ok = false; break; }
+                if (ok) return cand;
+            }
+            p = s.find(mk, p + 1);
+        }
+    }
+    std::string t = jt::trim(s);
+    if (t.size() == 11) {
+        for (char ch : t)
+            if (!(isalnum((unsigned char)ch) || ch == '_' || ch == '-')) return "";
+        return t;
+    }
+    return "";
+}
+
+// ------------------------------------------------------------ UA seçimi
+// ua_mode: "parity"  → Python-parmak-izli varsayılan Chrome UA (önerilen)
+//          "custom"  → kullanıcı metni
+//          "identity"→ her iş parçacığı gerçekçi kimlikten UA üretir (stealth)
+std::string resolveUa(const std::string& uaMode, const std::string& uaText,
+                      const std::string& seedKey);
+jt::JsonPtr generateIdentityPanel(const std::string& browser, const std::string& os,
+                                  const std::string& locale, long long seed);
+
+// ------------------------------------------------------------------ Job
+enum class JobState { Running, Paused, Done, Stopped, Error };
+
+struct Job {
+    // kimlik
+    std::string id;              // job_20261203_153012_1
+    std::string type;            // search | comments | channel | download
+    std::string title;           // insan-okur etiket
+    jt::JsonPtr params;          // orijinal parametreler (klonlanır)
+    std::string resumeFrom;      // devam edilen kaynak iş ID'si (boş = yeni)
+    double t0 = 0.0;
+    double pauseStart = 0.0;     // duraklatma anı (süreyi dondurmak için)
+
+    // kontrol (atomic — iş parçacıkları ve HTTP uçları paylaşır)
+    std::atomic<int> state{(int)JobState::Running};
+    std::atomic<bool> pauseReq{false};
+    std::atomic<bool> stopReq{false};
+    std::atomic<bool> userStop{false};   // kullanıcı mı durdurdu (yoksa doğal bitiş)
+
+    // sonuç deposu (mutex'li)
+    std::mutex m;
+    std::vector<std::string> lines;              // her sonuç: bir JSON satırı
+    std::unordered_set<std::string> seen;        // tekilleştirme anahtarları
+    std::unordered_set<std::string> known;        // (yorumlar) yorum ID'leri
+    long long emittedSeen = 0;                    // görünen dosyaya yazılan
+    FILE* fh = nullptr;                           // JSONL akış dosyası
+    std::string fileJsonl, fileSeen, fileState;   // kontrol noktası dosyaları
+    // ilerleme
+    long long maxTarget = 0;        // hedef (varsa)
+    long long total = 0, toplevel = 0, replies = 0, pages = 0, emptyPages = 0;
+    long long dupes = 0;
+    std::vector<long long> estimates;   // arama: YouTube sayfa tahminleri
+    std::string statusText;             // insan dili durum ("3. pencere işleniyor...")
+    std::string error;
+    // indirme işi
+    long long bytesDone = 0, bytesTotal = 0;
+    std::string outFile;                // indirilen dosya adı (indirme işi)
+    std::string outName;                // sunum adı
+    // ağ istatistikleri
+    jt::HttpStats stats;
+
+    std::vector<std::thread> threads;
+    // kaldığı yerden devam: kaynak işin dosyaları (okuma), kendi dosyaları yazma
+    std::string resumeJsonl, resumeState, resumeSeen;
+    std::mutex logM;
+    std::deque<std::string> logLines;   // son ~200 olay günlüğü satırı
+
+    ~Job() {
+        if (fh) { fclose(fh); fh = nullptr; }
+        for (auto& t : threads) if (t.joinable()) t.detach();
+    }
+
+    // ---- durum yardımcıları ----
+    const char* stateName() const {
+        switch ((JobState)state.load()) {
+            case JobState::Running: return "running";
+            case JobState::Paused: return "paused";
+            case JobState::Done: return "done";
+            case JobState::Stopped: return "stopped";
+            case JobState::Error: return "error";
+        }
+        return "?";
+    }
+    bool running() const { return (JobState)state.load() == JobState::Running; }
+
+    void setState(JobState s) { state = (int)s; }
+    void log(const std::string& line) {
+        std::lock_guard<std::mutex> g(logM);
+        logLines.push_back(line);
+        while (logLines.size() > 300) logLines.pop_front();
+    }
+
+    // iş parçacıklarının her döngüde çağırdığı kontrol noktası:
+    // duraklatma isteği varsa bekler, durdurma döner true
+    bool checkpoint() {
+        if (stopReq.load()) return true;
+        while (pauseReq.load() && !stopReq.load()) jt::sleepSec(0.15);
+        return stopReq.load();
+    }
+
+    // ---- sonuç ekleme (arama/kanal satırları; jt::Json tekil anahtarla) ----
+    // key: tekilleştirme anahtarı (video ID / yorum ID); boş = tekilleştirme yok
+    bool addLine(jt::JsonPtr&& item, const std::string& key) {
+        std::string line;
+        {
+            std::lock_guard<std::mutex> g(m);
+            if (!key.empty()) {
+                if (seen.count(key)) { dupes++; return false; }
+                seen.insert(key);
+            }
+            item->set("_job", id);
+            line = item->dumps();
+            lines.push_back(line);
+            total++;
+            if (fh) { fwrite(line.data(), 1, line.size(), fh); fputc('\n', fh); }
+        }
+        return true;
+    }
+    void flush() {
+        std::lock_guard<std::mutex> g(m);
+        if (fh) fflush(fh);
+    }
+
+    // ---- kalıcılık: tekilleştirilmiş anahtar setini diske ----
+    void saveSeen() {
+        std::lock_guard<std::mutex> g(m);
+        if (fileSeen.empty()) return;
+        std::string data;
+        for (auto& k : seen) { data += k; data += '\n'; }
+        jt::writeFile(fileSeen + ".tmp", data);
+        rename((fileSeen + ".tmp").c_str(), fileSeen.c_str());
+    }
+    void loadSeenFrom(const std::string& path) {
+        if (path.empty()) return;
+        try {
+            std::string data = jt::readFile(path);
+            size_t pos = 0;
+            std::lock_guard<std::mutex> g(m);
+            while (pos < data.size()) {
+                size_t nl = data.find('\n', pos);
+                if (nl == std::string::npos) nl = data.size();
+                std::string k = jt::trim(data.substr(pos, nl - pos));
+                if (!k.empty()) seen.insert(k);
+                pos = nl + 1;
+            }
+        } catch (...) {}
+    }
+    // önceki işin dosyalarından satırları da devral (UI'da görünsün)
+    void adoptLines(const std::string& prevJsonl) {
+        try {
+            std::string data = jt::readFile(prevJsonl);
+            size_t pos = 0;
+            std::lock_guard<std::mutex> g(m);
+            while (pos < data.size()) {
+                size_t nl = data.find('\n', pos);
+                if (nl == std::string::npos) nl = data.size();
+                std::string line = jt::trim(data.substr(pos, nl - pos));
+                if (!line.empty()) { lines.push_back(line); total++; }
+                pos = nl + 1;
+            }
+        } catch (...) {}
+    }
+
+    // ---- durum JSON'u ----
+    jt::JsonPtr metaJson() {
+        std::lock_guard<std::mutex> g(m);
+        auto j = jt::Json::mkObj();
+        j->set("id", id);
+        j->set("type", type);
+        j->set("title", title);
+        j->set("state", stateName());
+        j->set("params", params ? params->clone() : jt::Json::mkObj());
+        if (!resumeFrom.empty()) j->set("resume_from", resumeFrom);
+        double elapsed = t0 > 0 ? ((pauseStart > 0 ? pauseStart : jt::nowSec()) - t0) : 0;
+        j->set("elapsed", (double)((long long)(elapsed * 100)) / 100.0);
+        auto p = jt::Json::mkObj();
+        p->set("total", total);
+        p->set("toplevel", toplevel);
+        p->set("replies", replies);
+        p->set("pages", pages);
+        p->set("dupes", dupes);
+        p->set("per_sec", elapsed > 0.2 ? (double)((long long)(total / elapsed * 10)) / 10.0 : 0.0);
+        if (maxTarget > 0) p->set("target", maxTarget);
+        j->set("counters", std::move(p));
+        auto st = jt::Json::mkObj();
+        st->set("requests", (long long)stats.requests.load());
+        st->set("errors", (long long)stats.errors.load());
+        st->set("throttled", (long long)stats.throttled.load());
+        st->set("reconnects", (long long)stats.reconnects.load());
+        st->set("http403", (long long)stats.http403.load());
+        st->set("wall_sleeps", (long long)stats.wall_sleeps.load());
+        if (stats.latN) st->set("avg_latency", (double)((long long)(stats.latAvg() * 10000)) / 10000.0);
+        else st->set("avg_latency", jt::Json::mkNull());
+        j->set("net", std::move(st));
+        if (!estimates.empty()) {
+            long long mx = 0;
+            for (auto e : estimates) mx = std::max(mx, e);
+            j->set("youtube_estimate", mx);
+        }
+        if (type == "download") {
+            j->set("bytes_done", bytesDone);
+            j->set("bytes_total", bytesTotal);
+            j->set("out_file", outName);
+        }
+        j->set("status_text", statusText);
+        if (!error.empty()) j->set("error", error);
+        j->set("lines_total", (long long)lines.size());
+        j->set("file_jsonl", fileJsonl);
+        return j;
+    }
+
+    // incremental tail: [since, ...) satırları (en fazla limit)
+    jt::JsonPtr linesSince(size_t since, size_t limit, std::string* outLines) {
+        std::lock_guard<std::mutex> g(m);
+        auto j = jt::Json::mkObj();
+        j->set("total", (long long)lines.size());
+        size_t n = 0;
+        std::string buf;
+        for (size_t i = since; i < lines.size() && n < limit; i++, n++) {
+            if (outLines) { buf += lines[i]; buf += '\n'; }
+        }
+        if (outLines) *outLines = buf;
+        j->set("returned", (long long)n);
+        return j;
+    }
+};
+
+// ------------------------------------------------------- stdout yakalama
+// Sarmalanan CLI araçlarının stdout'unu (transkript --list, beğeni
+// sondajı metni) yakalar. Panel sunucusu stdout'a hiç yazmadığından ve
+// bu bölüm global mutex'le korunarak tek seferde tek çağrı olduğundan
+// güvenlidir.
+std::string captureStdout(const std::function<int()>& fn);
+
+// ------------------------------------------------------- JSON argümanlar
+inline const jt::Json* P(const jt::Json* j, const char* k) { return j ? j->get(std::string(k)) : nullptr; }
+inline std::string PS(const jt::Json* j, const char* k, const std::string& def = "") {
+    const jt::Json* v = P(j, k);
+    return (v && v->isStr()) ? v->s : def;
+}
+inline long long PI(const jt::Json* j, const char* k, long long def = 0) {
+    const jt::Json* v = P(j, k);
+    return (v && v->isNum()) ? v->asInt() : def;
+}
+inline double PD(const jt::Json* j, const char* k, double def = 0) {
+    const jt::Json* v = P(j, k);
+    return (v && v->isNum()) ? v->asDbl() : def;
+}
+inline bool PB(const jt::Json* j, const char* k, bool def = false) {
+    const jt::Json* v = P(j, k);
+    return v ? v->truthy() : def;
+}
+inline std::vector<std::string> PList(const jt::Json* j, const char* k) {
+    std::vector<std::string> out;
+    const jt::Json* v = P(j, k);
+    if (!v) return out;
+    if (v->isArr()) {
+        for (auto& x : v->arr) if (x && x->isStr() && !jt::trim(x->s).empty()) out.push_back(jt::trim(x->s));
+    } else if (v->isStr()) {
+        for (auto& s : jt::split(v->s, ',')) {
+            std::string t = jt::trim(s);
+            if (!t.empty()) out.push_back(t);
+        }
+    }
+    return out;
+}
+
+// ------- iş başlatıcılar (yt_*.cpp tanımlar; main.cpp çağırır) -------
+void startSearchJob(std::shared_ptr<Job> job);
+void startCommentsJob(std::shared_ptr<Job> job);
+void startChannelJob(std::shared_ptr<Job> job);
+void startDownloadJob(std::shared_ptr<Job> job);
+
+// ------- tek atımlık işlemler (yt_wrap_*.cpp / yt_net.cpp tanımlar) -------
+jt::JsonPtr videoDataFetch(const std::string& video, const std::string& proxy,
+                           const std::string& lang, bool wantThumb);
+jt::JsonPtr transcriptList(const std::string& video, const std::string& proxy, long timeoutSec);
+jt::JsonPtr transcriptFetch(const jt::Json* params);
+jt::JsonPtr likesProbe(const std::vector<std::string>& videos);
+jt::JsonPtr ipCheck(const std::string& proxy);
+jt::JsonPtr stealthFetch(const std::string& url, const std::string& proxy,
+                         const std::string& browser, const std::string& os,
+                         const std::string& locale, long timeoutSec);
+
+}  // namespace ytp
