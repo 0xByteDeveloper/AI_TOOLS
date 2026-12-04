@@ -174,7 +174,7 @@ class JobView {
 
   build() {
     const t = this;
-    const viewSel = this.type === "comments" || this.type === "download" ? "" : `
+    const viewSel = this.type === "comments" || this.type === "download" || this.type === "benchmark" ? "" : `
       <div class="viewtoggle">
         <button data-v="card" class="${t.viewMode==="card"?"on":""}">▤ Kart</button>
         <button data-v="list" class="${t.viewMode==="list"?"on":""}">☰ Liste</button>
@@ -465,7 +465,9 @@ class JobView {
     const sorted = sMode !== "default";
     const MAX = this.showMax;
     let show = arr;
-    if (arr.length > MAX) {
+    // yorumlarda dış pencere KESİLMEZ: ağaç bozulur (yanıt ebeveynsiz kalır);
+    // renderComments kendi penceresini ÜST YORUMLAR üzerinden yönetir
+    if (arr.length > MAX && this.type !== "comments") {
       show = sorted ? arr.slice(0, MAX) : arr.slice(-MAX);
       notes.push(`<div class="empty" style="padding:10px">` +
         (sorted
@@ -488,6 +490,12 @@ class JobView {
     }
     if (this.type === "comments") {
       el.innerHTML = top + this.renderComments(show);
+      this.bindCommentCards();
+      this.bindMore();
+      return;
+    }
+    if (this.type === "benchmark") {
+      el.innerHTML = top + this.renderBench(show);
       this.bindMore();
       return;
     }
@@ -615,24 +623,151 @@ class JobView {
     });
   }
 
-  /* -------- yorumlar -------- */
+  /* -------- yorumlar (ağaç: yanıtlar üst yorumun altında gruplanır) -------- */
   renderComments(items) {
-    const card = (x) => `
-      <div class="ccard ${x.parent ? "reply" : ""}">
+    const t = this;
+    t.replyCache = t.replyCache || {};    // üst yorum ID → {open, busy, empty}
+    t._cmap = t._cmap || {};              // üst yorum ID → yorum nesnesi (💬 çekimi için)
+    const byParent = new Map();           // üst yorum ID → [yanıtlar]
+    const tops = [];
+    for (const x of items) {
+      if (x.parent) {
+        if (!byParent.has(x.parent)) byParent.set(x.parent, []);
+        byParent.get(x.parent).push(x);
+      } else {
+        tops.push(x);
+        t._cmap[x.id] = x;
+      }
+    }
+    // görüntüleme penceresi
+    let shown = tops, note = "";
+    if (tops.length > this.showMax) {
+      shown = tops.slice(0, this.showMax);
+      note = `<div class="empty" style="padding:10px">ilk <b>${fmtN(shown.length)}</b> / ${fmtN(tops.length)} üst yorum gösteriliyor` +
+        ` &nbsp;<button class="btn small" id="jmore-${t.id}">+500 göster</button>` +
+        ` <button class="btn small" id="jall-${t.id}">tümünü göster (${fmtN(tops.length)})</button></div>`;
+    }
+    const replyCount = (x) => {
+      const listed = (byParent.get(x.id) || []).length;
+      const claimed = parseInt(String(x.replies == null || x.replies === "null" ? "0" : x.replies).replace(/\D/g, "")) || 0;
+      return Math.max(listed, claimed);
+    };
+    const card = (x) => {
+      const n = replyCount(x);
+      const st = t.replyCache[x.id] || {};
+      const canToggle = n > 0 || x._reply_token;
+      const open = !!(st && st.open);
+      const repList = byParent.get(x.id) || [];
+      const repCard = (y) => `
+        <div class="ccard reply" data-cid="${esc(y.id)}">
+          ${y.author_avatar ? `<img class="cavatar" loading="lazy" src="${esc(y.author_avatar)}" onerror="this.outerHTML=''">` : `<div class="cavatar" style="width:40px;height:40px;border-radius:50%;background:#2b2b2b;flex-shrink:0"></div>`}
+          <div style="flex:1;min-width:0">
+            <div class="chead">
+              <span class="cauthor">${esc(y.author || "?")}</span>
+              ${y.verified ? '<span class="vchip verified">✓ doğrulanmış</span>' : ""}
+              ${y.is_creator ? '<span class="vchip">yaratıcı</span>' : ""}
+              <span class="vchip replychip">yanıt</span>
+              <span class="cdate">${esc(y.published || "")}</span>
+            </div>
+            <div class="ctext">${esc(y.text || "")}</div>
+            <div class="clikes">👍 ${esc(y.likes || "0")}</div>
+          </div>
+        </div>`;
+      return `
+      <div class="ccard" data-cid="${esc(x.id)}">
         ${x.author_avatar ? `<img class="cavatar" loading="lazy" src="${esc(x.author_avatar)}" onerror="this.outerHTML=''">` : `<div class="cavatar" style="width:40px;height:40px;border-radius:50%;background:#2b2b2b;flex-shrink:0"></div>`}
         <div style="flex:1;min-width:0">
           <div class="chead">
             <span class="cauthor">${esc(x.author || "?")}</span>
             ${x.verified ? '<span class="vchip verified">✓ doğrulanmış</span>' : ""}
             ${x.is_creator ? '<span class="vchip">yaratıcı</span>' : ""}
-            ${x.parent ? '<span class="vchip replychip">yanıt</span>' : ""}
             <span class="cdate">${esc(x.published || "")}${x.video ? " · video " + esc(x.video) : ""}</span>
           </div>
           <div class="ctext">${esc(x.text || "")}</div>
-          <div class="clikes">👍 ${esc(x.likes || "0")}${x.replies && x.replies !== "null" ? " · 💬 " + esc(x.replies) : ""}</div>
+          <div class="clikes">
+            👍 ${esc(x.likes || "0")}
+            ${canToggle ? `<span class="ctoggle ${open ? "open" : ""} ${st.busy ? "busy" : ""}" data-cid="${esc(x.id)}" title="yanıtları çek / aç-kapa">💬 ${fmtN(n)} ${st.busy ? "⏳" : open ? "▲ kapat" : "▼ aç"}</span>` : (n ? ` · 💬 ${fmtN(n)}` : "")}
+          </div>
+          ${(open && (repList.length || st.empty)) ? `<div class="creplies">${repList.map(repCard).join("")}${st.empty ? `<div class="empty" style="padding:6px 10px">yanıt bulunamadı</div>` : ""}</div>` : ""}
         </div>
       </div>`;
-    return `<div class="cmlist">${items.map(card).join("")}</div>`;
+    };
+    return note + `<div class="cmlist">${shown.map(card).join("")}</div>`;
+  }
+
+  // 💬 tıklanınca: yanıtları çek (yoksa) → aç/kapa
+  bindCommentCards() {
+    const t = this;
+    const el = $(`#jr-${t.id}`);
+    if (!el) return;
+    $$(".ctoggle", el).forEach(b => {
+      b.onclick = (ev) => { ev.stopPropagation(); t.toggleReplies(b.dataset.cid, b); };
+    });
+  }
+
+  async toggleReplies(cid, btn) {
+    const t = this;
+    if (!cid) return;
+    t.replyCache = t.replyCache || {};
+    const c = (t._cmap || {})[cid];
+    const st = t.replyCache[cid] || (t.replyCache[cid] = {});
+    const inJob = t.lines.filter(x => x.parent === cid);
+    // 1) açıksa kapat
+    if (st.open) { st.open = false; t.render(); return; }
+    // 2) zaten işin içinde çekilmiş yanıtlar → sadece aç
+    if (inJob.length) { st.open = true; t.render(); return; }
+    if (!c) { toast("yorum bulunamadı", "err"); return; }
+    if (!c._reply_token) {
+      toast("bu yorumun yanıtı yok ya da yanıt token'ı yok (iş eski sürümde çekilmiş)", "err");
+      return;
+    }
+    // 3) isteğe bağlı çek → aç
+    st.busy = true; t.render();
+    const lang = (t.meta && t.meta.params && t.meta.params.lang) || "tr";
+    const r = await api("/api/comment/replies", { video: c.video, token: c._reply_token, parent: cid, max: 500, lang });
+    st.busy = false;
+    if (r.ok) {
+      const got = r.comments || [];
+      if (got.length) {
+        const seen = new Set(t.lines.map(x => x.id));
+        let added = 0;
+        for (const g of got) if (!seen.has(g.id)) { seen.add(g.id); t.lines.push(g); added++; }
+        st.open = true;
+        toast(`${added} yanıt çekildi ve açıldı ✓`, "ok");
+      } else {
+        st.empty = true;
+        toast("bu yorumda yanıt yok", "err");
+      }
+    } else {
+      toast("yanıtlar çekilemedi: " + (r.error || "?"), "err");
+    }
+    t.render();
+  }
+
+  /* -------- benchmark: mod sonuç tablosu -------- */
+  renderBench(items) {
+    const rows = items.filter(x => x.kind === "bench_mode");
+    if (!rows.length) return `<div class="empty">mod koşusu bekleniyor… (her mod sırayla ölçülür)</div>`;
+    // en hızlı modu bul (vurgula)
+    let fastest = null;
+    for (const r of rows) if (r.ok && r.per_sec > 0 && (!fastest || r.per_sec > fastest.per_sec)) fastest = r;
+    const row = (x) => `
+      <tr>
+        <td><span class="bmode">${esc(x.mode)} · ${esc(x.name)}</span><div style="color:var(--muted2);font-size:11.5px">${esc(x.desc || "")}</div></td>
+        <td><b>${fmtN(x.results)}</b></td>
+        <td><b class="${fastest && x.mode === fastest.mode ? "bfast" : ""}">${x.per_sec || 0}/sn${fastest && x.mode === fastest.mode ? " 🏆" : ""}</b></td>
+        <td>${x.seconds || 0} sn</td>
+        <td>${fmtN(x.requests)}</td>
+        <td>${x.avg_latency ? x.avg_latency + " sn" : "—"}</td>
+        <td>${fmtN(x.errors)}${x.http403 ? " / 403:" + fmtN(x.http403) : ""}</td>
+        <td class="bnote">${esc(x.note || (x.ok ? "" : "başarısız"))}</td>
+      </tr>`;
+    return `
+      <div class="bench-intro">İş yükü tamamlanana kadar her mod ayrı koşulur — tablo canlı dolar. En hızlı mod 🏆 ile işaretlenir.</div>
+      <table class="benchtable">
+        <tr><th>mod</th><th>sonuç</th><th>hız</th><th>süre</th><th>istek</th><th>ort. gecikme</th><th>hata</th><th>not</th></tr>
+        ${rows.map(row).join("")}
+      </table>`;
   }
 
   /* -------- kaldığı yerden devam -------- */
@@ -655,7 +790,7 @@ class JobView {
 }
 
 /* ---------------------------------------------------------------- sayfa yönlendirme */
-const PAGES = ["arama", "video", "kanal", "indir", "baglanti", "isler"];
+const PAGES = ["arama", "video", "kanal", "indir", "baglanti", "benchmark", "isler"];
 function go(page) {
   location.hash = page;
 }
@@ -665,6 +800,7 @@ function route() {
   $$(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + h));
   $$(".nav-item").forEach(a => a.classList.toggle("active", a.dataset.page === h));
   if (h === "isler") renderJobsTable();
+  if (h === "benchmark") renderBenchHistory();
 }
 window.addEventListener("hashchange", route);
 $("#brand-home").onclick = () => go("arama");
@@ -1029,7 +1165,7 @@ async function renderJobsTable() {
     <tr><th>iş</th><th>tür</th><th>durum</th><th>sonuç</th><th>hız</th><th>süre</th><th style="width:280px">eylemler</th></tr>
     ${jobs.map(j => `
       <tr>
-        <td><div class="jtitle">${esc(j.title || j.id)}</div><div class="jsub">${esc(j.id)}${j.resume_from ? " · " + esc(j.resume_from) + " devamı" : ""}</div></td>
+        <td><div class="jtitle">${esc(j.title || j.id)}</div><div class="jsub">${esc(j.id)}${j.resume_from ? " · " + esc(j.resume_from) + " devamı" : ""}${j.restored ? " · 💾 geri yüklenen" : ""}</div></td>
         <td>${esc(j.type)}</td>
         <td><span class="state-chip ${j.state}">${{running:"çalışıyor",paused:"duraklatıldı",done:"tamamlandı",stopped:"durduruldu",error:"hata"}[j.state] || j.state}</span></td>
         <td><b>${fmtN((j.counters || {}).total || 0)}</b>${j.youtube_estimate ? ' <span class="vbadge">YT ~' + fmtK(j.youtube_estimate) + "</span>" : ""}</td>
@@ -1039,7 +1175,7 @@ async function renderJobsTable() {
           <button class="btn small" data-act="pause" data-id="${j.id}">${j.state === "paused" ? "▶ sürdür" : "⏸ duraklat"}</button>
           <button class="btn small danger" data-act="stop" data-id="${j.id}">⏹ durdur</button>
           <button class="btn small" data-act="view" data-id="${j.id}" data-type="${j.type}">👁 görüntüle</button>
-          <button class="btn small danger" data-act="delete" data-id="${j.id}">🗑</button>
+          <button class="btn small danger" data-act="delete" data-id="${j.id}" title="iş + disk dosyalarını sil">🗑</button>
         </td>
       </tr>`).join("")}
   </table>`;
@@ -1047,8 +1183,8 @@ async function renderJobsTable() {
     const id = b.dataset.id, act = b.dataset.act;
     if (act === "view") {
       const type = b.dataset.type;
-      const page = { search: "arama", comments: "video", channel: "kanal", download: "indir" }[type] || "isler";
-      const mountSel = { search: "#s-jobmount", comments: "#cm-jobmount", channel: "#ch-jobmount", download: "#dl-jobmount" }[type];
+      const page = { search: "arama", comments: "video", channel: "kanal", download: "indir", benchmark: "benchmark" }[type] || "isler";
+      const mountSel = { search: "#s-jobmount", comments: "#cm-jobmount", channel: "#ch-jobmount", download: "#dl-jobmount", benchmark: "#bm-jobmount" }[type];
       go(page);
       if (mountSel) {
         const existing = APP.views.get(id);
@@ -1062,6 +1198,7 @@ async function renderJobsTable() {
       }
       return;
     }
+    if (act === "delete" && !confirm("İş ve disk dosyaları (sonuçlar dahil) silinsin mi?")) return;
     const r2 = await api("/api/job/control", { id, action: act === "pause" ? "pause" : act });
     if (!r2.ok) toast("başarısız: " + r2.error, "err");
     renderJobsTable();
@@ -1069,6 +1206,119 @@ async function renderJobsTable() {
   jobsTimer = setTimeout(renderJobsTable, 2500);
 }
 
+/* ---------------------------------------------------------------- BENCHMARK sayfası */
+// iş yükü seçimi: arama ↔ yorumlar (etiket/placeholder/hedef değişir)
+$("#bm-workload").onchange = (e) => {
+  const wl = e.target.value;
+  $("#bm-target-label").textContent = wl === "comments" ? "Video (link ya da ID)" : "Sorgu";
+  $("#bm-target-input").placeholder = wl === "comments" ? "https://youtu.be/… ya da video ID" : "aranacak sorgu";
+  $("#bm-target-num-label").textContent = wl === "comments" ? "Hedef yorum" : "Hedef sonuç (arama)";
+  if (!$("#bm-target").dataset.touched) $("#bm-target").value = wl === "comments" ? 300 : 120;
+};
+$("#bm-target").oninput = (e) => { e.target.dataset.touched = "1"; };
+// mod kartları: tıkla → seç/kaldır (hepsi seçili = tüm modlarda koş)
+$$("#bm-modes .modcard").forEach(c => c.onclick = () => c.classList.toggle("on"));
+
+$("#bm-run").onclick = async () => {
+  const wl = $("#bm-workload").value;
+  const targetVal = $("#bm-target-input").value.trim();
+  if (!targetVal) { toast(wl === "comments" ? "video gir" : "sorgu gir", "err"); return; }
+  const modes = $$("#bm-modes .modcard.on").map(c => c.dataset.mode).filter(Boolean);
+  if (!modes.length) { toast("en az bir mod seç", "err"); return; }
+  const p = {
+    type: "benchmark",
+    workload: wl,
+    query: wl === "search" ? targetVal : "",
+    video: wl === "comments" ? targetVal : "",
+    target: parseInt($("#bm-target").value) || (wl === "comments" ? 300 : 120),
+    lang: $("#bm-lang").value.trim() || "tr",
+    proxy: $("#bm-proxy").value.trim(),
+    modes: modes.join(","),
+  };
+  const r = await api("/api/job/start", p);
+  if (!r.ok) { toast("benchmark başlatılamadı: " + (r.error || "?"), "err"); return; }
+  toast(`benchmark başladı — ${modes.length} mod sırayla koşuluyor`, "ok");
+  const view = new JobView(r.id, $("#bm-jobmount"), { type: "benchmark" });
+  APP.views.set(r.id, view);
+};
+
+// benchmark geçmişi: kayıtlı koşular + indirme bağlantıları
+async function renderBenchHistory() {
+  const box = $("#bm-hist");
+  if (!box) return;
+  const r = await api("/api/bench/list");
+  if (!r.ok) { box.innerHTML = `<div class="empty">${esc(r.error || "?")}</div>`; return; }
+  const list = r.benchmarks || [];
+  if (!list.length) { box.innerHTML = `<div class="empty">henüz kayıtlı benchmark yok — yukarıdan koş</div>`; return; }
+  const MODE_NAMES = { mod_1: "temel", mod_2: "gecikmeli", mod_3: "çoklu", mod_4: "parmak izli", mod_5: "pace'li", mod_6: "VPN'li", mod_7: "kombin" };
+  box.innerHTML = `
+  <table class="benchtable">
+    <tr><th>tarih</th><th>iş yükü</th><th>hedef</th><th>mod sonuçları (sonuç/sn)</th><th></th></tr>
+    ${list.map(b => `
+      <tr>
+        <td>${esc(b.date || b.file)}</td>
+        <td>${b.workload === "comments" ? "yorumlar" + (b.video ? " · " + esc(b.video) : "") : "arama · " + esc(b.query || "?")}</td>
+        <td>${fmtN(b.target)}</td>
+        <td>${(b.modes || []).map(m => `<span class="vbadge" style="margin:1px 3px 1px 0">${esc(m.mode)} ${esc(MODE_NAMES[m.mode] || m.name || "")}: <b>${m.per_sec || 0}/sn</b></span>`).join("")}</td>
+        <td><a class="btn small" href="/api/bench/file?name=${encodeURIComponent(b.file)}">⬇ özet</a></td>
+      </tr>`).join("")}
+  </table>`;
+}
+$("#bm-hist-btn").onclick = renderBenchHistory;
+
+/* ---------------------------------------------------------------- form kalıcılığı (otomatik kaydet/yükle)
+   Kullanıcının girdiği HER ŞEY (sorgular, ayarlar, sayfa konumu) tarayıcıda
+   otomatik kaydedilir; panel yeniden açıldığında otomatik geri yüklenir.
+   Sunucu tarafındaki işler/sonuçlar da yeniden başlatmada geri gelir (C++). */
+const FORM_STORE = "ytpanel_form_v1";
+let formSaveTimer = null;
+function collectFormState() {
+  const st = { __page: (location.hash || "#arama").slice(1), __panels: {} };
+  // gizli/görünür panel durumları (yorum/transkript ayar panelleri)
+  ["v-cm-panel", "v-tr-panel", "s-adv"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) st.__panels[id] = !el.hidden;
+  });
+  $$("input[id], select[id], textarea[id]").forEach(el => {
+    if (!el.id || el.id.startsWith("jh-") || el.id.startsWith("jc-") || el.id.startsWith("jp-") ||
+        el.id.startsWith("jf-") || el.id.startsWith("js-") || el.id.startsWith("vf-")) return;
+    if (el.type === "checkbox") st[el.id] = el.checked;
+    else st[el.id] = el.value;
+  });
+  return st;
+}
+function saveFormState() {
+  try { localStorage.setItem(FORM_STORE, JSON.stringify(collectFormState())); } catch {}
+}
+function scheduleFormSave() {
+  clearTimeout(formSaveTimer);
+  formSaveTimer = setTimeout(saveFormState, 400);
+}
+document.addEventListener("input", scheduleFormSave);
+document.addEventListener("change", scheduleFormSave);
+function restoreFormState() {
+  let st;
+  try { st = JSON.parse(localStorage.getItem(FORM_STORE) || "null"); } catch {}
+  if (!st) return;
+  for (const [id, panels] of Object.entries(st.__panels || {})) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !panels;
+  }
+  for (const [id, v] of Object.entries(st)) {
+    if (id.startsWith("__")) continue;
+    const el = document.getElementById(id);
+    if (!el) continue;
+    try {
+      if (el.type === "checkbox") el.checked = !!v;
+      else if (el.value !== undefined) el.value = v == null ? "" : String(v);
+    } catch {}
+  }
+  if (st.__page && PAGES.includes(st.__page)) location.hash = st.__page;
+}
+window.addEventListener("hashchange", scheduleFormSave);
+
 /* ---------------------------------------------------------------- başlangıç */
+restoreFormState();
 route();
 loadSettings();
+saveFormState();

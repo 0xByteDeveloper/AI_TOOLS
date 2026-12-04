@@ -31,6 +31,7 @@
   <a href="#kanal" class="nav-item" data-page="kanal"><span class="ico">📺</span> Kanal</a>
   <a href="#indir" class="nav-item" data-page="indir"><span class="ico">⬇️</span> İndir</a>
   <a href="#baglanti" class="nav-item" data-page="baglanti"><span class="ico">🛡️</span> Bağlantı</a>
+  <a href="#benchmark" class="nav-item" data-page="benchmark"><span class="ico">⚡</span> Benchmark</a>
   <a href="#isler" class="nav-item" data-page="isler"><span class="ico">🗂️</span> İşler <span class="badge" id="jobs-badge" hidden>0</span></a>
   <div class="nav-note">
     <div class="nav-note-title">Kısayollar</div>
@@ -172,7 +173,7 @@
       <div class="fgroup"><label>Sıralama</label><select id="cm-sort"><option value="newest">en yeni</option><option value="top">en popüler</option><option value="both">ikisi</option></select></div>
       <div class="fgroup"><label>Hedef yorum sayısı</label><input id="cm-max" type="number" value="10000"></div>
       <div class="fgroup"><label>Zincir (thread)</label><input id="cm-threads" type="number" value="8" min="1" max="64"></div>
-      <div class="fgroup"><label>Her üst yorumun yanıtları (0=çekme)</label><input id="cm-replies" type="number" value="0"></div>
+      <div class="fgroup"><label>Her üst yorumun yanıtları (0 = otomatik çekme yok)</label><input id="cm-replies" type="number" value="0" title="0 = yanıtlar otomatik çekilmez; sonuç listesinde 💬'e tıklayınca tek tek çekilir"></div>
       <div class="fgroup"><label>Yazar filtresi (UC-id veya isim)</label><input id="cm-author" type="text" placeholder="ör. UCxxxx… ya da Ahmet"></div>
       <div class="fgroup"><label>İstek/sn tavanı</label><input id="cm-pace" type="number" value="0" step="0.5"></div>
       <div class="fgroup"><label>Gecikme (sn)</label><input id="cm-delay" type="number" value="0" step="0.1"></div>
@@ -180,6 +181,7 @@
       <div class="fgroup"><label>Dil (hl)</label><input id="cm-lang" type="text" placeholder="tr"></div>
       <div class="fgroup" style="grid-column: span 2"><label>Bu iş için proxy (boş = genel ayar)</label><input id="cm-proxy" type="text" placeholder="http:// | socks5://sunucu:port"></div>
     </div>
+    <p class="muted" style="margin:8px 0 0">İpucu: <b>💬 N</b>'ye tıklayınca o yorumun yanıtları <b>tek tıkla çekilip kartın altında açılır</b> (yanıtları hiç çekmeden biten işlerde bile) — 19 üst + 8 yanıt = 27 gibi toplamlar böyle kapanır.</p>
     <button class="btn accent big" id="cm-run">💬 Yorumları çekmeyi başlat</button>
   </div>
   <div id="cm-jobmount"></div>
@@ -279,6 +281,51 @@
       <div class="fgroup"><label>&nbsp;</label><button class="btn" id="st-run">🛡️ Gönder</button></div>
     </div>
     <div id="st-out" class="out"></div>
+  </div>
+</section>
+
+<!-- ============================================================ BENCHMARK -->
+<section id="page-benchmark" class="page">
+  <h1>⚡ Hız <span>Benchmark</span></h1>
+  <p class="muted">Aynı iş yükünü TÜM hız modlarında koş, kendi makinende hangi modun kaç sonuç/sn verdiğini gör. Parmak izli ve VPN'li modlar <b>otomatik hazırlanır</b> (warp-cli varsa otomatik bağlanır, yoksa not düşer) — sonuç her koşuda kaydedilir.</p>
+
+  <div class="panel">
+    <div class="subtitle">İş yükü</div>
+    <div class="grid3">
+      <div class="fgroup"><label>Ölçülecek işlem</label>
+        <select id="bm-workload"><option value="search">arama</option><option value="comments">yorumlar</option></select></div>
+      <div class="fgroup" style="grid-column: span 2"><label id="bm-target-label">Sorgu</label>
+        <input id="bm-target-input" type="text" value="youtube" placeholder="aranacak sorgu"></div>
+      <div class="fgroup"><label id="bm-target-num-label">Hedef sonuç (arama)</label>
+        <input id="bm-target" type="number" value="120" min="10"></div>
+      <div class="fgroup"><label>Dil (hl)</label><input id="bm-lang" type="text" value="tr"></div>
+      <div class="fgroup"><label>Bu iş için proxy (boş = genel ayar)</label>
+        <input id="bm-proxy" type="text" placeholder="mod_6 VPN yoksa bu proxy'yi dener"></div>
+    </div>
+
+    <div class="subtitle">Modlar (hepsi işaretli = tüm modlarda benchmark)</div>
+    <div class="modgrid" id="bm-modes">
+      <div class="modcard on" data-mode="mod_1"><div class="mico">🐢</div><div><div class="mname">mod_1 · temel</div><div class="mdesc">tek zincir · gecikmesiz · parite UA</div></div></div>
+      <div class="modcard on" data-mode="mod_2"><div class="mico">⏱️</div><div><div class="mname">mod_2 · gecikmeli</div><div class="mdesc">0,05 sn aralık (yumuşatma optimumu)</div></div></div>
+      <div class="modcard on" data-mode="mod_3"><div class="mico">🧵</div><div><div class="mname">mod_3 · çoklu</div><div class="mdesc">8 paralel zincir</div></div></div>
+      <div class="modcard on" data-mode="mod_4"><div class="mico">🎭</div><div><div class="mname">mod_4 · parmak izli</div><div class="mdesc">her istekte farklı tarayıcı kimliği</div></div></div>
+      <div class="modcard on" data-mode="mod_5"><div class="mico">🚦</div><div><div class="mname">mod_5 · pace'li</div><div class="mdesc">10 istek/sn tavan + 403 uykusu</div></div></div>
+      <div class="modcard on" data-mode="mod_6"><div class="mico">🛰️</div><div><div class="mname">mod_6 · VPN'li</div><div class="mdesc">warp-cli otomatik bağlan → ölç → eski hal</div></div></div>
+      <div class="modcard on" data-mode="mod_7"><div class="mico">🚀</div><div><div class="mname">mod_7 · kombin</div><div class="mdesc">parmak izi + 8 zincir + 15/sn pace</div></div></div>
+    </div>
+
+    <div class="btnrow" style="margin-top:14px">
+      <button class="btn accent big" id="bm-run">▶ Tüm modları koş</button>
+      <span class="muted" style="font-size:12.5px">Her mod ayrı koşulur, saniye/sonuç/hız canlı tabloda akar; bitince panel_jobs/benchmarks/ altına kaydedilir.</span>
+    </div>
+  </div>
+
+  <div id="bm-jobmount"></div>
+
+  <div class="panel">
+    <div class="subtitle">Benchmark geçmişi (kayıtlı sonuçlar)</div>
+    <div class="btnrow"><button class="btn" id="bm-hist-btn">🔄 Geçmişi yenile</button></div>
+    <div id="bm-hist"><div class="empty">henüz kayıtlı benchmark yok</div></div>
   </div>
 </section>
 

@@ -12,6 +12,7 @@
 #include <direct.h>
 #include <windows.h>
 #else
+#include <dirent.h>
 #include <unistd.h>
 #endif
 
@@ -60,6 +61,40 @@ std::string nowStamp() {
     char buf[32];
     strftime(buf, sizeof buf, "%Y%m%d_%H%M%S", &tmv);
     return buf;
+}
+
+// dizindeki dosyaları adıyla listele (suffix ile biter) — taşınabilir
+std::vector<std::string> listDirFiles(const std::string& dir, const std::string& suffix) {
+    std::vector<std::string> out;
+#ifdef _WIN32
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA((dir + "\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return out;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        std::string name = fd.cFileName;
+        if (name.size() >= suffix.size() &&
+            (suffix.empty() || name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0))
+            out.push_back(name);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+#else
+    DIR* d = opendir(dir.c_str());
+    if (!d) return out;
+    struct dirent* e;
+    while ((e = readdir(d))) {
+        std::string name = e->d_name;
+        if (name == "." || name == "..") continue;
+        std::string full = dir + "/" + name;
+        struct stat stv;
+        if (stat(full.c_str(), &stv) != 0 || !S_ISREG(stv.st_mode)) continue;
+        if (name.size() >= suffix.size() &&
+            (suffix.empty() || name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0))
+            out.push_back(name);
+    }
+    closedir(d);
+#endif
+    return out;
 }
 
 // -------------------------------------------------------- stdout yakalama

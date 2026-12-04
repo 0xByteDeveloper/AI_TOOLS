@@ -374,3 +374,40 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 @media (max-width: 1100px) {
   .resultbar { flex-wrap: wrap; }
 }
+
+/* ---------------- v1.2.0: yorum yanıtları (💬 tıkla-çek / aç-kapa) ---------------- */
+.ctoggle {
+  cursor: pointer; user-select: none;
+  color: var(--ok, #6ab04c); font-size: 12.5px; font-weight: 600;
+  padding: 2px 8px; border-radius: 12px; border: 1px solid #2b3a2b; background: #152015;
+  transition: background .15s;
+}
+.ctoggle:hover { background: #1d2d1d; }
+.ctoggle.open { background: #24391f; }
+.ctoggle.busy { opacity: .55; cursor: wait; }
+.creplies { margin: 6px 0 2px 22px; display: flex; flex-direction: column; gap: 6px; }
+.creplies .ccard.reply { margin-left: 26px; }
+
+/* ---------------- v1.2.0: benchmark ---------------- */
+.benchtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.benchtable th {
+  text-align: left; padding: 9px 10px; font-size: 11.5px; text-transform: uppercase;
+  letter-spacing: .4px; color: var(--muted2); border-bottom: 2px solid #262626;
+}
+.benchtable td { padding: 10px 10px; border-bottom: 1px solid #232323; vertical-align: middle; }
+.benchtable tr:hover td { background: var(--surface); }
+.benchtable .bmode { font-weight: 700; white-space: nowrap; }
+.benchtable .bfast { color: var(--ok, #6ab04c); font-weight: 800; }
+.benchtable .bnote { color: var(--muted2); font-size: 12px; max-width: 300px; }
+.bench-intro { color: var(--muted); font-size: 12.5px; margin: 4px 0 10px; }
+.modgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.modcard {
+  display: flex; gap: 9px; align-items: flex-start; padding: 10px 11px;
+  background: var(--surface, #141414); border: 1px solid #262626; border-radius: 10px;
+  cursor: pointer; user-select: none;
+}
+.modcard:hover { border-color: #3a3a3a; }
+.modcard.on { border-color: var(--ok, #568c37); background: #16200f; }
+.modcard .mico { font-size: 15px; margin-top: 1px; }
+.modcard .mname { font-weight: 700; font-size: 13px; }
+.modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }

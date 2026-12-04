@@ -26,6 +26,8 @@ namespace ytp {
 std::string jobsDir();            // .../panel_jobs  (exe yanında; yoksa oluşturulur)
 std::string exeDir();
 std::string nowStamp();            // 20261203_153012
+// dizindeki dosyaları adıyla listele (suffix ile biter; ör. ".json")
+std::vector<std::string> listDirFiles(const std::string& dir, const std::string& suffix);
 
 // ------------------------------------------------------------ video ID
 inline std::string extractVideoId(const std::string& s) {
@@ -68,12 +70,20 @@ enum class JobState { Running, Paused, Done, Stopped, Error };
 struct Job {
     // kimlik
     std::string id;              // job_20261203_153012_1
-    std::string type;            // search | comments | channel | download
+    std::string type;            // search | comments | channel | download | benchmark
     std::string title;           // insan-okur etiket
     jt::JsonPtr params;          // orijinal parametreler (klonlanır)
     std::string resumeFrom;      // devam edilen kaynak iş ID'si (boş = yeni)
     double t0 = 0.0;
     double pauseStart = 0.0;     // duraklatma anı (süreyi dondurmak için)
+
+    // ---- kalıcılık (v1.2.0): yeniden başlatmada işler geri yüklenir ----
+    std::string fileMeta;        // <id>.meta.json — durum/sayaç kalıcılığı
+    bool restored = false;       // açılışta diskten geri yüklenen iş mi
+    double storedElapsed = 0.0;  // geri yüklenen işin kayıtlı süresi
+    // canlı işlerde satırlar zaten bellekte → lazy yükleme KAPALI;
+    // yalnız restoreAll() geri yüklediği işlerde false yapar
+    std::atomic<bool> linesLoaded{true};
 
     // kontrol (atomic — iş parçacıkları ve HTTP uçları paylaşır)
     std::atomic<int> state{(int)JobState::Running};
@@ -213,6 +223,37 @@ struct Job {
         } catch (...) {}
     }
 
+    // ---- geri yüklenen işin satırları: İLK ERİŞİMDE diskten yükle (lazy) ----
+    // Böylece açılış anında yüz binlerce satır belleğe alınmaz; yalnız iş
+    // görüntülenince (=/api/job/status çağrılınca) yüklenir.
+    void lazyLoadLines() {
+        bool expect = false;
+        if (!linesLoaded.compare_exchange_strong(expect, true)) return;
+        try {
+            std::string data = jt::readFile(fileJsonl);
+            size_t pos = 0;
+            std::lock_guard<std::mutex> g(m);
+            while (pos < data.size()) {
+                size_t nl = data.find('\n', pos);
+                if (nl == std::string::npos) nl = data.size();
+                std::string line = jt::trim(data.substr(pos, nl - pos));
+                if (!line.empty()) lines.push_back(line);
+                pos = nl + 1;
+            }
+            if (total == 0) total = (long long)lines.size();
+        } catch (...) {}
+    }
+
+    // ---- kalıcılık: durum/küçükleri <id>.meta.json'a yaz (atomik) ----
+    void saveMeta() {
+        try {
+            if (fileMeta.empty()) return;
+            auto j = metaJson();
+            jt::writeFile(fileMeta + ".tmp", j->dumps());
+            rename((fileMeta + ".tmp").c_str(), fileMeta.c_str());
+        } catch (...) {}
+    }
+
     // ---- durum JSON'u ----
     jt::JsonPtr metaJson() {
         std::lock_guard<std::mutex> g(m);
@@ -223,7 +264,9 @@ struct Job {
         j->set("state", stateName());
         j->set("params", params ? params->clone() : jt::Json::mkObj());
         if (!resumeFrom.empty()) j->set("resume_from", resumeFrom);
-        double elapsed = t0 > 0 ? ((pauseStart > 0 ? pauseStart : jt::nowSec()) - t0) : 0;
+        if (restored) j->set("restored", true);   // yeniden başlatmadan geri yüklenen iş
+        double elapsed = t0 > 0 ? ((pauseStart > 0 ? pauseStart : jt::nowSec()) - t0)
+                                : storedElapsed;
         j->set("elapsed", (double)((long long)(elapsed * 100)) / 100.0);
         auto p = jt::Json::mkObj();
         p->set("total", total);
@@ -263,6 +306,7 @@ struct Job {
 
     // incremental tail: [since, ...) satırları (en fazla limit)
     jt::JsonPtr linesSince(size_t since, size_t limit, std::string* outLines) {
+        lazyLoadLines();   // geri yüklenen işlerde diskten ilk erişimde doldur
         std::lock_guard<std::mutex> g(m);
         auto j = jt::Json::mkObj();
         j->set("total", (long long)lines.size());
@@ -322,10 +366,15 @@ void startSearchJob(std::shared_ptr<Job> job);
 void startCommentsJob(std::shared_ptr<Job> job);
 void startChannelJob(std::shared_ptr<Job> job);
 void startDownloadJob(std::shared_ptr<Job> job);
+void startBenchmarkJob(std::shared_ptr<Job> job);   // ⚡ tüm hız modlarında ölçüm
 
 // ------- tek atımlık işlemler (yt_wrap_*.cpp / yt_net.cpp tanımlar) -------
 jt::JsonPtr videoDataFetch(const std::string& video, const std::string& proxy,
                            const std::string& lang, bool wantThumb);
+// 💬 tıklanınca isteğe bağlı yanıt çekme (yt_comments.cpp)
+jt::JsonPtr fetchCommentReplies(const std::string& video, const std::string& token,
+                                const std::string& parent, long long max,
+                                const std::string& lang, const std::string& proxy);
 jt::JsonPtr transcriptList(const std::string& video, const std::string& proxy, long timeoutSec);
 jt::JsonPtr transcriptFetch(const jt::Json* params);
 jt::JsonPtr likesProbe(const std::vector<std::string>& videos);
@@ -333,5 +382,9 @@ jt::JsonPtr ipCheck(const std::string& proxy);
 jt::JsonPtr stealthFetch(const std::string& url, const std::string& proxy,
                          const std::string& browser, const std::string& os,
                          const std::string& locale, long timeoutSec);
+
+// ------- benchmark geçmişi (yt_bench.cpp) -------
+jt::JsonPtr benchList();                 // panel_jobs/bench_*.json dosyalarının listesi
+std::string benchDir();
 
 }  // namespace ytp

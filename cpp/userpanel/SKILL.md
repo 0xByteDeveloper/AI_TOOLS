@@ -4,9 +4,10 @@
 
 - Kullanıcı **görsel panel** ile YouTube verisi çekmek isterse (CLI değil).
 - Kullanıcı şunları isterse: arama (filtreli/manuel filtreli/akıllı görünüm
-  filtreli, kart görünümü), video künyesi, transkript, yorumlar
-  (duraklat/durdur/kaldığı yerden devam), kanal videoları, video/ses indirme,
-  proxy/fingerprint kombinasyonu, IP kontrolü.
+  filtreli, kart görünümü), video künyesi (beğeni dahil), transkript, yorumlar
+  (duraklat/durdur/kaldığı yerden devam + 💬 tıklayınca tek tıkla yanıt
+  çekme), kanal videoları, video/ses indirme, proxy/fingerprint kombinasyonu,
+  IP kontrolü, hız benchmark'u (7 mod, otomatik VPN/parmak izi).
 
 ## Kurulum ve çalıştırma
 
@@ -37,7 +38,11 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 | `POST /api/job/control` | `{id, action: pause\|resume\|stop\|delete}` |
 | `GET /api/job/list` | tüm işler |
 | `GET /api/job/file?id=&kind=jsonl\|csv\|json\|txt\|out\|state` | sonuç dosyası indir |
-| `POST /api/video/data` | künye: `{video, lang?, thumb?}` |
+| `POST /api/video/data` | künye: `{video, lang?, thumb?}` (beğeni sayısı dahil) |
+| `POST /api/comment/replies` | 💬 tıkla-çek: `{video, token, parent, max?, lang?}` → üst yorumun yanıtları (iş bitmiş olsa bile; token üst yorum satırındaki `_reply_token` alanından gelir) |
+| `POST /api/job/start` (type=benchmark) | ⚡ hız benchmark: `{workload: search\|comments, query\|video, target?, modes?: "mod_1,mod_3,mod_6", lang?, proxy?}` — 7 hız modu sırayla koşar, her mod bir JSONL satırı olarak akar |
+| `GET /api/bench/list` | benchmark geçmişi (kayıtlı koşular + mod bazlı hızlar) |
+| `GET /api/bench/file?name=bench_….json` | benchmark özetini indir |
 | `POST /api/video/transcript` | transkript: `{video, list?, lang, translate, format, timestamps, backend, timeout}` |
 | `POST /api/video/likes` | beğenenler sondajı: `{videos: [...]}` |
 | `POST /api/net/ipcheck` | çıkış IP teşhisi: `{proxy?}` |

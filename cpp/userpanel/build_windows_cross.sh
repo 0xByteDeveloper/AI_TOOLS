@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-#  YouTube Panel v1.0.0 — Linux → Windows ÇAPRAZ DERLEME
+#  YouTube Panel v1.2.0 — Linux → Windows ÇAPRAZ DERLEME
 #  (youtube_panel.exe üretir: tek dosya, hiçbir DLL gerektirmez)
 #
 #  Bu betik, dağıtılan youtube_panel.exe'nin birebir üretimidir.
@@ -29,17 +29,10 @@ set -e
 cd "$(dirname "$0")"
 
 PREFIX="${PREFIX:-/home/z/xbuild/prefix}"
-export PATH="/home/z/xroot/usr/bin:/home/z/mingw-root/usr/bin:$PATH"
+export PATH="/home/z/xroot/usr/bin:$PATH"
 
-# Debian'da root'suz kurulumda derleyici adı x86_64-w64-mingw32-g++-posix olabilir
-# (g++-mingw-w64-x86-64-posix paketi; update-alternatives kurulmamışsa).
-CXX="x86_64-w64-mingw32-g++"
-command -v "$CXX" >/dev/null || {
-    command -v x86_64-w64-mingw32-g++-posix >/dev/null && CXX="x86_64-w64-mingw32-g++-posix"
-} || true
-command -v "$CXX" >/dev/null || {
+command -v x86_64-w64-mingw32-g++ >/dev/null || {
     echo "HATA: x86_64-w64-mingw32-g++ yok (Debian: sudo apt install g++-mingw-w64-x86-64)"; exit 1; }
-echo "derleyici: $CXX"
 
 echo "[1/4] HTML varlıkları gömülüyor..."
 python3 tools/embed_assets.py 2>/dev/null || echo "  hazır src/assets.h kullanılıyor"
@@ -48,14 +41,14 @@ echo "[2/4] CA demeti gömülüyor (Windows sertifika doğrulaması)..."
 python3 tools/embed_ca.py 2>/dev/null || echo "  hazır src/ca_bundle.h kullanılıyor"
 
 echo "[3/4] Derleniyor (C++17, -O2, TÜM KÜTÜPHANELER STATİK)..."
-"$CXX" -std=c++17 -O2 -Wall -Wextra \
+x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall -Wextra \
     -Wno-unused-parameter -Wno-misleading-indentation -Wno-unknown-pragmas \
     -I.. -DCURL_STATICLIB \
     -I"$PREFIX/ssl/include" -I"$PREFIX/curl/include" -I"$PREFIX/include" \
     -o youtube_panel.exe \
     src/main.cpp src/yt_search.cpp src/yt_comments.cpp src/yt_channel.cpp \
     src/yt_download.cpp src/yt_wrap_transcript.cpp src/yt_wrap_data.cpp \
-    src/yt_wrap_likes.cpp src/yt_net.cpp \
+    src/yt_wrap_likes.cpp src/yt_net.cpp src/yt_bench.cpp \
     -L"$PREFIX/ssl/lib" -L"$PREFIX/curl/lib" -L"$PREFIX/lib" \
     -static -lpthread -lcurl -lssl -lcrypto -lz \
     -lws2_32 -lcrypt32 -lgdi32 -liphlpapi -lbcrypt

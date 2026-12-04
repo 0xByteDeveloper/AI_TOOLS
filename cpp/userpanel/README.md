@@ -1,12 +1,14 @@
-# YouTube Panel v1.1.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.2.0 — C++ Çekirdek + HTML Yönetim Paneli
 
 **Tek ikilik.** C++ HTTP sunucusu + içine gömülü HTML kontrol paneli.
 Çalıştır, tarayıcıda aç — YouTube ile ilgili **her şey tek panelde**:
 arama (tüm filtreler + manuel filtreler + **otomatik pencere genişletme**),
-video künyesi, transkript, yorumlar (mod/hız/limit/**duraklat**/**durdur**/
-**kaldığı yerden devam**), kanal videoları, indirme, proxy/fingerprint
-kombinasyonları, IP kontrolü. **Devam işlerinde tek birleşik liste** +
-**sağ tık menüsü** (bağlantıyı kopyala).
+video künyesi (**beğeni sayısı dahil**), transkript, yorumlar (mod/hız/limit/
+**duraklat**/**durdur**/**kaldığı yerden devam** + **💬 tıklayınca tek tıkla
+yanıt çekme**), kanal videoları, indirme, proxy/fingerprint kombinasyonları,
+IP kontrolü, **⚡ benchmark (7 hız modu + otomatik parmak izi/VPN)** ve
+**otomatik kayıt/yükleme** (panel kapansa bile işler ve girdiğin her şey
+geri gelir). **Devam işlerinde tek birleşik liste** + **sağ tık menüsü**.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -16,6 +18,9 @@ kombinasyonları, IP kontrolü. **Devam işlerinde tek birleşik liste** +
 │  ├─ GET  /api/job/status → canlı akış (satır satır)          │
 │  ├─ POST /api/job/control→ duraklat | sürdür | durdur | sil  │
 │  ├─ POST /api/video/data | transcript | likes                │
+│  ├─ POST /api/comment/replies → 💬 tıklayınca yanıt çekme    │
+│  ├─ POST /api/job/start type=benchmark → ⚡ 7 hız modu koşusu │
+│  ├─ GET  /api/bench/list | /api/bench/file → benchmark geçmişi │
 │  ├─ POST /api/net/*      → ipcheck | identity | stealth-get │
 │  └─ GET  /api/job/file   → JSONL / CSV / JSON / TXT / dosya  │
 └──────────────────────────────────────────────────────────────┘
@@ -88,20 +93,29 @@ Panel yalnızca **127.0.0.1**'e bağlanır (dışarıya açık değil).
 
 ### 🎬 Video merkezi
 Link ya da ID gir; kart arama sonuçlarından da tıklayabilirsin:
-- **Künye**: başlık, kanal (+abone), tarih, izlenme, beğeni, TOPLAM YORUM
-  SAYISI, açıklama, kaynaklar (innertube/piped/oembed)
+- **Künye**: başlık, kanal (+abone), tarih, izlenme, **beğeni** (2026-12
+  YouTube şema değişikliği düzeltildi: çift iç içe toggleButtonViewModel),
+  TOPLAM YORUM SAYISI, açıklama, kaynaklar (innertube/piped/oembed)
 - **Transkript**: dilleri listele, dil seç, çevir (`--translate`), biçim
   (text/srt/vtt/json), zaman damgaları, backend (web/innertube/invidious/piped)
 - **Yorumlar**: newest/top/both · hedef sayı · zincir sayısı · her üst yorumun
   yanıtları · yazar filtresi (UC-id veya isim) · hız tavanı
 - **Beğenenler sondajı**: beğenenler listesi erişilebilir mi ölçer
 
-### 💬 Yorum işleri — tam kontrol
+### 💬 Yorum işleri — tam kontrol + TEK TIKLA YANIT
 - **Duraklat** → sayı donar, **Sürdür** → kaldığı yerden sayar
 - **Durdur** → çekilen kadarı panelde ve diskte (JSONL)
 - **Kaldığı yerden devam** → yorum ID'leri + sayfa token'ları diskte tutulur;
   yeni iş ÖNCEKİ İŞİN TOKEN'INDAN sürer (baştan başlamaz)
 - Canlı: her yeni yorum anında panelde; hız/istek/hata sayaçları
+- **💬 N'ye tıkla → o yorumun yanıtları TEK TIKLA çekilir ve kartın altında
+  açılır** (v1.2.0): yanıt continuation token'ı üst yorumun satırına gömülür
+  (`_reply_token`) → iş BİTMİŞ olsa bile tıklandığı an `/api/comment/replies`
+  ile çekilir; yanıt kartı üst yorumun altında açılır/kapanır. Örnek: video
+  27 yorum diyor, 19 üst yorum çekildiyse eksik 8 = yanıtlar; 💬'lerle
+  teker teker ya da "yanıtları çek" ayarıyla toplu çekilir.
+- Yanıtlar artık ağaç görünümünde: **her yanıt kendi üst yorumunun altında**
+  gruplanır (düz liste değil)
 
 ### 📺 Kanal videoları
 `@handle`, URL, `UC…` id ya da düz ad. OFFSET zanaatı (VL playlist + PT
@@ -122,6 +136,34 @@ yalnız-ses; canlı bayt ilerlemesi; durdurulabilir; dosya panelden indirilir.
   ayar → gerçekçi UA + tam nav başlık seti; "bu UA'yı kullan" ile arama
   işlerine uygula
 - **Stealth GET**: üretilen kimlikle herhangi bir URL'yi çek
+
+### ⚡ Benchmark (v1.2.0) — "benim PC'de nasıl çalışıyor?"
+Aynı iş yükü (arama sorgusu ya da video yorumları) **TÜM hız modlarında**
+sırayla koşulur; her modun sonuç/sn'si canlı tabloda akar (en hızlı 🏆):
+- **mod_1 temel** — tek zincir, gecikmesiz, parite UA
+- **mod_2 gecikmeli** — 0,05 sn aralık (YouTube yumuşatma optimumu)
+- **mod_3 çoklu** — 8 paralel zincir
+- **mod_4 parmak izli** — her istekte FARKLI gerçekçi tarayıcı kimliği
+- **mod_5 pace'li** — 10 istek/sn tavanı + 403 duvar uykusu
+- **mod_6 VPN'li** — **warp-cli otomatik bağlanır** (yoksa not düşer / genel
+  proxy'ye düşer): IP önce/sonra kaydedilir, ölçüm sonrası eski haline döner
+- **mod_7 kombin** — parmak izi + çoklu zincir + pace hepsi birden
+Her koşu `panel_jobs/benchmarks/bench_<zaman>.json` özetine kaydedilir;
+"benchmark geçmişi" tablosu tüm koşuları hatırlar, özetler indirilebilir.
+Duraklat/durdur her an; iş yükü ve mod seçimi serbest.
+
+### 💾 Otomatik kayıt / yükleme (v1.2.0)
+- **Panel kapansa bile işler KAYBOLMAZ**: her işin durumu+sayaçları
+  `panel_jobs/<iş>.meta.json`'a yazılır (çalışırken 3 sn'de bir + bitişte);
+  panel yeniden açılınca TÜM işler İşler sekmesinde geri gelir (durum,
+  sayaçlar, "kaldığı yerden devam" yeteneğiyle). Satırlar yalnız işi
+  görüntülerken diskten yüklenir (açılış hızlı kalır). Eski işler
+  (meta'sız) ilk satırdan türleri "koklanarak" geri gelir.
+- **Girdiğin her şey hatırlanır**: sorgular, tüm ayar alanları, açık
+  sekmeler ve panel genişletmeleri tarayıcıda otomatik kaydedilir ve
+  panel açılınca otomatik geri yüklenir.
+- 🗑 **sil artık diskten de siler** (sonuç dosyaları dahil — önce sorar);
+  yoksa silinen iş yeniden başlatmada geri gelirdi.
 
 ### 🗂️ İşler
 Tüm işler tabloda: durum (çalışıyor/duraklatıldı/tamamlandı/durduruldu/hata),

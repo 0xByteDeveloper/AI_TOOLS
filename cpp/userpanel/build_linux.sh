@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-#  YouTube Panel v1.0.0 — Linux derleme  (AI_TOOLS/cpp/userpanel)
+#  YouTube Panel v1.2.0 — Linux derleme  (AI_TOOLS/cpp/userpanel)
 #  Gereksinim: g++ (C++17), OpenSSL + libcurl başlıkları,
 #              python3 (asset gömme)
 #    Debian/Ubuntu: sudo apt install g++ libssl-dev libcurl4-openssl-dev
@@ -24,7 +24,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -Wno-misleading-indentati
     -o youtube_panel \
     src/main.cpp src/yt_search.cpp src/yt_comments.cpp src/yt_channel.cpp \
     src/yt_download.cpp src/yt_wrap_transcript.cpp src/yt_wrap_data.cpp \
-    src/yt_wrap_likes.cpp src/yt_net.cpp \
+    src/yt_wrap_likes.cpp src/yt_net.cpp src/yt_bench.cpp \
     -lpthread -lcurl -lssl -lcrypto -lz
 
 echo "[3/3] Bitti: youtube_panel"

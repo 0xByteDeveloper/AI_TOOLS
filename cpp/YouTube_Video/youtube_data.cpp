@@ -77,13 +77,36 @@ static bool fetchNext(const std::string& vid, const std::string& proxy, const st
             meta.set("date", S(Jp(pri, "dateText", "simpleText")));
             meta.set("relative_date", S(Jp(pri, "relativeDateText", "simpleText")));
             // begeni: segmentedLikeDislikeButtonViewModel dugumunden
+            // (2026-12 schema: toggleButtonViewModel artik IKI seviye ic ice:
+            //  toggleButtonViewModel.toggleButtonViewModel.defaultButtonViewModel —
+            //  tek seviye eski yolu da yedek olarak korunur)
             std::string likesRaw;
             if (const Json* btns = Jp(pri, "videoActions", "menuRenderer", "topLevelButtons")) {
                 for (auto& bV : btns->arr) {
-                    const Json* vm = Jp(bV.get(), "segmentedLikeDislikeButtonViewModel", "likeButtonViewModel",
-                                        "likeButtonViewModel", "toggleButtonViewModel", "defaultButtonViewModel",
-                                        "buttonViewModel");
-                    if (vm) { likesRaw = S(vm->get("title")); break; }
+                    // 2026-12 schema: toggleButtonViewModel İKİ seviye iç içe
+                    const Json* vm = Jp(Jp(bV.get(), "segmentedLikeDislikeButtonViewModel", "likeButtonViewModel",
+                                           "likeButtonViewModel", "toggleButtonViewModel"),
+                                        "toggleButtonViewModel", "defaultButtonViewModel", "buttonViewModel");
+                    if (!vm)   // eski schema yedeği (tek seviye)
+                        vm = Jp(Jp(bV.get(), "segmentedLikeDislikeButtonViewModel", "likeButtonViewModel",
+                                   "likeButtonViewModel"), "toggleButtonViewModel",
+                                "defaultButtonViewModel", "buttonViewModel");
+                    if (vm) {
+                        likesRaw = S(vm->get("title"));
+                        // "Beğen" (oturumsuz sayı yok) ise erişilebilirlik metninden dene:
+                        // "Diğer 156 kişiyle birlikte bu videoyu beğen"
+                        if (likesRaw.empty() || likesRaw == "Beğen" || likesRaw == "Like") {
+                            std::string acc = S(vm->get("accessibilityText"));
+                            size_t b = acc.empty() ? std::string::npos : acc.find_first_of("0123456789");
+                            if (b != std::string::npos) {
+                                size_t e = b;
+                                while (e < acc.size() && isdigit((unsigned char)acc[e])) e++;
+                                std::string digits = acc.substr(b, e - b);
+                                if (!digits.empty()) likesRaw = digits;
+                            }
+                        }
+                        break;
+                    }
                 }
             }
             if (likesRaw.empty()) { meta.set("likes_text", Json::mkNull()); meta.set("likes", Json::mkNull()); }

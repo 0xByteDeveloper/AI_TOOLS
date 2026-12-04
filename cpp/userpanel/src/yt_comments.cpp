@@ -29,8 +29,18 @@ struct Ctx {
 struct ParsedPage {
     std::vector<std::pair<std::string, std::string>> items;
     std::string nextToken;
+    // (üst yorum anahtarı, yanıt continuation token'ı) — yanıtları
+    // hem toplu çekmek hem İSTEĞE BAĞLI (💬 tıklanınca) çekmek için saklanır
     std::vector<std::pair<std::string, std::string>> replyJobs;
 };
+
+// sayfanın yanıt token'larını anahtar → token eşlemine dök
+std::unordered_map<std::string, std::string> replyTokenMap(const ParsedPage& page) {
+    std::unordered_map<std::string, std::string> out;
+    for (auto& [k, t] : page.replyJobs)
+        if (!k.empty() && !t.empty() && !out.count(k)) out[k] = t;
+    return out;
+}
 
 jt::JsonPtr commentFromPayload(const Json* p, const std::string* video, const std::string* parent) {
     if (!p || !p->isObj()) return nullptr;
@@ -328,11 +338,19 @@ void chainRun(const std::string& video, const std::string& sort, Job& job,
                     if (p && k && k->isStr()) estore[k->s] = p;
                 }
             }
+            // üst yorumun yanıt token'ı YORUMA GÖMÜLÜR: bittiği anda bile
+            // panelde 💬 tıklanınca yanıtlar isteğe bağlı çekilebilir
+            auto replyTokens = replyTokenMap(page);
             for (auto& [kind, key] : page.items) {
                 auto it = estore.find(key);
                 if (it != estore.end()) {
                     auto c = commentFromPayload(it->second, &video, nullptr);
-                    if (c) emitComment(job, rt.author, std::move(c));
+                    if (c) {
+                        auto rtit = replyTokens.find(key);
+                        if (rtit != replyTokens.end())
+                            c->set("_reply_token", rtit->second);
+                        emitComment(job, rt.author, std::move(c));
+                    }
                 }
             }
             if (cfg.replies > 0 && !page.replyJobs.empty()) {
@@ -423,6 +441,98 @@ void replyRun(Job& job, CommentsRuntime& rt, const ChainWorkerCfg& cfg, const Ct
 }
 
 }  // namespace
+
+// ------------------------------------------------- isteğe bağlı yanıt çekme
+// Panelde 💬 sayısına tıklanınca çağrılır: üst yorumun yanıt token'ıyla
+// yanıtları çeker (bitmiş işlerde bile — token JSONL satırına gömülüdür).
+// replyRun'ın iç döngüsüyle aynı mantık, bağımsız HttpClient ile.
+jt::JsonPtr fetchCommentReplies(const std::string& video, const std::string& token,
+                                const std::string& parent, long long max,
+                                const std::string& lang, const std::string& proxy) {
+    auto out = Json::mkObj();
+    if (token.empty()) {
+        out->set("ok", false);
+        out->set("error", "yanıt token'ı yok (bu yorumun yanıtı yok ya da token kaybolmuş)");
+        return out;
+    }
+    if (max <= 0) max = 500;
+    Ctx ctx;
+    ctx.hl = lang;
+    if (!ctx.hl.empty()) ctx.gl = "US";
+    HttpStats st;
+    HttpClient cli(HOST, &st, nullptr, resolveUa("parity", "", "replies"), 25000, proxy);
+    auto arr = Json::mkArr();
+    std::unordered_set<std::string> seen;
+    std::string tok = token;
+    long long empty = 0;
+    try {
+        while (!tok.empty() && (long long)arr->arr.size() < max) {
+            auto body = Json::mkObj();
+            auto c = Json::mkObj();
+            c->set("client", ctx.toJson());
+            body->set("context", std::move(c));
+            body->set("continuation", tok);
+            jt::JsonPtr d;
+            try {
+                d = cli.post(PATH_NEXT, *body, 2);
+            } catch (std::exception& e) {
+                empty++;
+                if (empty >= 2) {
+                    out->set("ok", true);
+                    out->set("comments", std::move(arr));
+                    out->set("note", std::string("kısaltıldı: ") + e.what());
+                    return out;
+                }
+                sleepSec(1.0);
+                continue;
+            }
+            ParsedPage page;
+            parsePage(*d, page);
+            if (page.items.empty()) {
+                empty++;
+                if (empty >= 2) break;
+                sleepSec(1.0);
+                continue;
+            }
+            empty = 0;
+            std::unordered_map<std::string, const Json*> estore;
+            if (const Json* muts = Jp(d.get(), "frameworkUpdates", "entityBatchUpdate", "mutations")) {
+                for (auto& mv : muts->arr) {
+                    const Json* p = Jp(mv.get(), "payload", "commentEntityPayload");
+                    const Json* k = p ? p->get("key") : nullptr;
+                    if (p && k && k->isStr()) estore[k->s] = p;
+                }
+            }
+            // sayfanın kendi yanıt token'ları: sonraki sayfa varsa onlara da geç
+            auto more = replyTokenMap(page);
+            for (auto& [kind, key] : page.items) {
+                auto it = estore.find(key);
+                if (it == estore.end()) continue;
+                auto c = commentFromPayload(it->second, &video, &parent);
+                const Json* id = c ? c->get("id") : nullptr;
+                if (!id || id->asStr().empty() || seen.count(id->asStr())) continue;
+                seen.insert(id->asStr());
+                auto mit = more.find(key);
+                if (mit != more.end()) c->set("_reply_token", mit->second);
+                arr->push(std::move(c));
+            }
+            // iç içe yanıtların (yanıta yanıt) devamı: aynı anahtarın yeni token'ı
+            tok = page.nextToken;
+        }
+    } catch (std::exception& e) {
+        out->set("ok", false);
+        out->set("error", e.what());
+        out->set("comments", std::move(arr));
+        return out;
+    }
+    out->set("ok", true);
+    out->set("video", video);
+    out->set("parent", parent);
+    out->set("count", (long long)arr->arr.size());
+    out->set("requests", (long long)st.requests.load());
+    out->set("comments", std::move(arr));
+    return out;
+}
 
 void startCommentsJob(std::shared_ptr<Job> job) {
     Job& j = *job;

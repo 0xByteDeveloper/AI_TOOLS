@@ -173,17 +173,31 @@ def fetch_next(video_id, proxy=None, lang=None, verbose=False):
         out["views"] = int(m.group(0).replace(",", "").replace(".", "")) if m else None
         out["date"] = pri.get("dateText", {}).get("simpleText")
         out["relative_date"] = pri.get("relativeDateText", {}).get("simpleText")
-        # beğeni (yeni segmentedLikeDislikeButtonViewModel -> buttonViewModel.title)
+        # beğeni (segmentedLikeDislikeButtonViewModel -> buttonViewModel.title)
+        # 2026-12 schema: toggleButtonViewModel artık İKİ seviye iç içe;
+        # tek seviyeli eski yol da yedek olarak denenir
         likes_raw = None
         for btn in pri.get("videoActions", {}).get("menuRenderer", {}).get("topLevelButtons", []):
             seg = btn.get("segmentedLikeDislikeButtonViewModel", {})
+            vm = None
             try:
                 vm = seg["likeButtonViewModel"]["likeButtonViewModel"]["toggleButtonViewModel"] \
-                        ["defaultButtonViewModel"]["buttonViewModel"]
-                likes_raw = vm.get("title")
-                break
+                        ["toggleButtonViewModel"]["defaultButtonViewModel"]["buttonViewModel"]
             except (KeyError, TypeError):
-                continue
+                try:  # eski schema (tek seviye)
+                    vm = seg["likeButtonViewModel"]["likeButtonViewModel"]["toggleButtonViewModel"] \
+                            ["defaultButtonViewModel"]["buttonViewModel"]
+                except (KeyError, TypeError):
+                    continue
+            likes_raw = vm.get("title")
+            # "Beğen"/"Like" (sayı yok) ise erişilebilirlik metninden çıkar:
+            # "Diğer 156 kişiyle birlikte bu videoyu beğen"
+            if not likes_raw or likes_raw in ("Beğen", "Like"):
+                acc = vm.get("accessibilityText") or ""
+                m2 = re.search(r"\d[\d.,]*", acc)
+                if m2:
+                    likes_raw = m2.group(0)
+            break
         out["likes_text"] = likes_raw
         out["likes"] = num_from_text(likes_raw) if likes_raw else None
         own = sec.get("owner", {}).get("videoOwnerRenderer", {})

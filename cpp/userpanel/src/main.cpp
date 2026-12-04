@@ -12,6 +12,7 @@
 #endif
 
 #include <atomic>
+#include <algorithm>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -41,7 +42,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.1.1";
+static const char* PANEL_VERSION = "1.2.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -184,6 +185,11 @@ struct JobManager {
         }
         if (type == "channel") return "Kanal: " + PS(p, "channel", "?");
         if (type == "download") return "İndir: " + PS(p, "video", "?");
+        if (type == "benchmark") {
+            std::string wl = PS(p, "workload", "search") == "comments" ? "yorumlar" : "arama";
+            std::string w = wl == "arama" ? PS(p, "query", "?") : PS(p, "video", "?");
+            return "Benchmark: " + wl + " " + w;
+        }
         return type;
     }
 
@@ -199,6 +205,7 @@ struct JobManager {
         j->fileJsonl = jobsDir() + "/" + j->id + ".jsonl";
         j->fileSeen = jobsDir() + "/" + j->id + ".seen";
         j->fileState = jobsDir() + "/" + j->id + ".state";
+        j->fileMeta = jobsDir() + "/" + j->id + ".meta.json";   // kalıcılık (v1.2.0)
         j->fh = fopen(j->fileJsonl.c_str(), "ab");   // ekleme modu
         j->t0 = jt::nowSec();
         if (!resumeFrom.empty()) {
@@ -229,6 +236,7 @@ struct JobManager {
             else if (type == "comments") startCommentsJob(jp);
             else if (type == "channel") startChannelJob(jp);
             else if (type == "download") startDownloadJob(jp);
+            else if (type == "benchmark") startBenchmarkJob(jp);
             else {
                 fclose(j->fh); j->fh = nullptr;
                 {
@@ -263,6 +271,7 @@ struct JobManager {
                 if (jp->fh) { fclose(jp->fh); jp->fh = nullptr; }
             }
             jp->saveSeen();
+            jp->saveMeta();   // kalıcılık: yeniden başlatmada iş listede kalsın
             bool hasErr;
             { std::lock_guard<std::mutex> g(jp->m); hasErr = !jp->error.empty(); }
             if (hasErr) jp->setState(JobState::Error);
@@ -331,6 +340,13 @@ struct JobManager {
             std::lock_guard<std::mutex> g(m);
             jobs.erase(id);
             j->log("silindi");
+            // kalıcılık: disk dosyalarını da sil — yoksa yeniden başlatmada geri gelir
+            if (!j->fileJsonl.empty()) remove(j->fileJsonl.c_str());
+            if (!j->fileSeen.empty()) remove(j->fileSeen.c_str());
+            if (!j->fileState.empty()) remove(j->fileState.c_str());
+            if (!j->fileMeta.empty()) remove(j->fileMeta.c_str());
+            std::string tmp = j->fileSeen + ".tmp";
+            remove(tmp.c_str());
         } else {
             auto e = jt::Json::mkObj();
             e->set("ok", false);
@@ -341,11 +357,114 @@ struct JobManager {
         r->set("ok", true);
         return r;
     }
+
+    // ---------------------------------------------- kalıcılık: açılışta geri yükleme
+    // panel_jobs/*.jsonl tara → her işi listeye geri yükle. Durum ve sayaçlar
+    // <id>.meta.json'dan gelir; meta yoksa tür satırdan Koklanır (v1.2.0).
+    // Satırlar belleğe ALINMAZ — ilk görüntülemede (lazyLoadLines) doldurulur.
+    int restoreAll() {
+        auto files = listDirFiles(jobsDir(), ".jsonl");
+        std::sort(files.begin(), files.end());   // kronolojik (zaman damgalı adlar)
+        int n = 0;
+        for (auto& f : files) {
+            if (f.size() < 6 || f.compare(0, 4, "job_", 0, 4) != 0) continue;
+            std::string id = f.substr(0, f.size() - 6);   // ".jsonl" düş
+            if (get(id)) continue;                          // zaten canlı
+            auto j = std::make_shared<Job>();
+            j->id = id;
+            j->restored = true;
+            j->linesLoaded = false;   // satırlar İLK GÖRÜNTÜLEMEDE diskten yüklenir
+            j->fileJsonl = jobsDir() + "/" + f;
+            j->fileSeen = jobsDir() + "/" + id + ".seen";
+            j->fileState = jobsDir() + "/" + id + ".state";
+            j->fileMeta = jobsDir() + "/" + id + ".meta.json";
+            j->fh = nullptr;              // yazma yok — salt okunur geçmiş
+            // 1) meta yan dosyası: tür/başlık/durum/sayaçlar/parametreler
+            bool haveMeta = false;
+            try {
+                auto meta = jt::Json::parse(jt::readFile(j->fileMeta));
+                j->type = jt::S(meta->get("type"));
+                j->title = jt::S(meta->get("title"), j->id);
+                std::string stName = jt::S(meta->get("state"), "stopped");
+                if (stName == "done") j->setState(JobState::Done);
+                else if (stName == "error") j->setState(JobState::Error);
+                else j->setState(JobState::Stopped);   // running/paused → kaldığı yerden devam alınabilir
+                if (meta->get("params") && meta->get("params")->isObj())
+                    j->params = meta->get("params")->clone();
+                if (meta->get("counters") && meta->get("counters")->isObj()) {
+                    const jt::Json* c = meta->get("counters");
+                    j->total = c->get("total") ? c->get("total")->asInt() : 0;
+                    j->toplevel = c->get("toplevel") ? c->get("toplevel")->asInt() : 0;
+                    j->replies = c->get("replies") ? c->get("replies")->asInt() : 0;
+                    j->maxTarget = c->get("target") ? c->get("target")->asInt() : 0;
+                }
+                if (meta->get("elapsed")) j->storedElapsed = meta->get("elapsed")->asDbl();
+                if (meta->get("status_text")) j->statusText = meta->get("status_text")->asStr();
+                if (meta->get("error")) j->error = meta->get("error")->asStr();
+                if (j->statusText.empty())
+                    j->statusText = "yeniden başlatmadan geri yüklendi — kaldığı yerden devam alınabilir";
+                haveMeta = !j->type.empty();
+            } catch (...) {}
+            // 2) meta yoksa: ilk satırdan tür kokla
+            if (!haveMeta) {
+                try {
+                    std::string data = jt::readFile(j->fileJsonl);
+                    size_t nl = data.find('\n');
+                    std::string first = jt::trim(nl == std::string::npos ? data : data.substr(0, nl));
+                    auto line = jt::Json::parse(first);
+                    if (line->get("kind")) {
+                        j->type = "search";
+                        std::string q = jt::S(line->get("query"));
+                        j->title = "Arama: " + (q.empty() ? "?" : q);
+                        auto pr = jt::Json::mkObj();
+                        if (!q.empty()) pr->set("queries", jt::Json::mkStr(q));
+                        j->params = std::move(pr);
+                    } else if (line->get("author_channel_id") || line->get("text")) {
+                        j->type = "comments";
+                        std::string v = jt::S(line->get("video"));
+                        j->title = "Yorumlar: " + (v.empty() ? "?" : v);
+                        auto pr = jt::Json::mkObj();
+                        if (!v.empty()) pr->set("videos", jt::Json::mkStr(v));
+                        j->params = std::move(pr);
+                    } else if (line->get("video_id")) {
+                        j->type = "channel";
+                        j->title = "Kanal (geçmiş)";
+                        j->params = jt::Json::mkObj();
+                    } else {
+                        continue;   // tanınmayan — atla
+                    }
+                    j->setState(JobState::Stopped);
+                    j->statusText = "yeniden başlatmadan geri yüklendi (meta yok — tür koklandı)";
+                } catch (...) { continue; }
+            }
+            if (j->type.empty()) continue;
+            {
+                std::lock_guard<std::mutex> g(m);
+                jobs[id] = j;
+            }
+            n++;
+        }
+        // sıra sayacı geri alınan işlerle çakışmasın
+        long mx = 0;
+        {
+            std::lock_guard<std::mutex> g(m);
+            for (auto& [id, j] : jobs) {
+                size_t us = id.rfind('_');
+                if (us != std::string::npos && us + 1 < id.size()) {
+                    long v = atol(id.substr(us + 1).c_str());
+                    if (v > mx) mx = v;
+                }
+            }
+        }
+        seq.store(mx);
+        return n;
+    }
 };
 
 // ----------------------------------------------------------- CSV dönüştürücü
 // job satırlarından tipine göre CSV / JSON / TXT üretir
 static std::string jobExport(std::shared_ptr<Job> j, const std::string& kind) {
+    j->lazyLoadLines();   // geri yüklenen işlerde satırlar diskten ilk şimdi geliyor
     std::vector<jt::JsonPtr> rows;
     {
         std::lock_guard<std::mutex> g(j->m);
@@ -367,6 +486,15 @@ static std::string jobExport(std::shared_ptr<Job> j, const std::string& kind) {
                 std::string likes = r->get("likes") ? r->get("likes")->asStrDef("0") : "0";
                 out += "[" + likes + "] " + who + ": " + txt + "\n";
             }
+        } else if (j->type == "benchmark") {
+            out += "MOD\tSANIYE\tSONUC\tHIZ(sn)\tISTEK\tORT-GECIKME\tHATA\tNOT\n";
+            for (auto& r : rows) {
+                out += jt::S(r->get("mode")) + " " + jt::S(r->get("name")) + "\t" +
+                       jt::S(r->get("seconds")) + "\t" + jt::S(r->get("results")) + "\t" +
+                       jt::S(r->get("per_sec")) + "\t" + jt::S(r->get("requests")) + "\t" +
+                       jt::S(r->get("avg_latency")) + "\t" + jt::S(r->get("errors")) + "\t" +
+                       jt::S(r->get("note")) + "\n";
+            }
         } else {
             long i = 0;
             for (auto& r : rows) {
@@ -385,6 +513,9 @@ static std::string jobExport(std::shared_ptr<Job> j, const std::string& kind) {
     else if (j->type == "search")
         fields = {"kind", "id", "title", "author", "views", "views_n", "published",
                   "length", "length_s", "live", "query", "window", "url"};
+    else if (j->type == "benchmark")
+        fields = {"mode", "name", "ok", "seconds", "results", "per_sec", "requests",
+                  "avg_latency", "errors", "http403", "threads", "pace", "note"};
     else   // channel
         fields = {"video_id", "title", "length", "length_s", "source"};
     std::string out;
@@ -581,6 +712,31 @@ static void handleApi(int s, const HttpRequest& req) {
         return;
     }
 
+    // ---- benchmark geçmişi ----
+    if (req.path == "/api/bench/list") {
+        apiRespond(s, benchList());
+        return;
+    }
+    if (req.path == "/api/bench/file") {
+        std::string name = qParam(req.query, "name");
+        // yol enjeksiyonuna kapalı: yalnız bench_*.json taban adı
+        if (name.find('/') != std::string::npos || name.find('\\') != std::string::npos ||
+            name.find("..") != std::string::npos ||
+            name.compare(0, 6, "bench_", 0, 6) != 0 ||
+            name.size() < 11 || name.compare(name.size() - 5, 5, ".json", 0, 5) != 0) {
+            httpRespond(s, 400, "Bad Request", "text/plain; charset=utf-8", "gecersiz ad");
+            return;
+        }
+        std::string data;
+        try { data = jt::readFile(benchDir() + "/" + name); } catch (...) {}
+        if (data.empty()) {
+            httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "dosya yok");
+            return;
+        }
+        httpRespond(s, 200, "OK", "application/json; charset=utf-8", data, name.c_str());
+        return;
+    }
+
     // ---- POST uçları ----
     if (req.method != "POST") {
         httpRespond(s, 405, "Method Not Allowed", "text/plain; charset=utf-8", "POST gerek");
@@ -606,6 +762,17 @@ static void handleApi(int s, const HttpRequest& req) {
     }
     if (req.path == "/api/job/control") {
         apiRespond(s, g_mgr.control(PS(p.get(), "id"), PS(p.get(), "action")));
+        return;
+    }
+    if (req.path == "/api/comment/replies") {
+        // 💬 tıklanınca: üst yorumun _reply_token'ı ile yanıtları isteğe bağlı çek
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        std::string lang = PS(p.get(), "lang");
+        if (lang.empty()) { std::lock_guard<std::mutex> g(g_settings.m); lang = g_settings.lang; }
+        apiRespond(s, fetchCommentReplies(PS(p.get(), "video"), PS(p.get(), "token"),
+                                          PS(p.get(), "parent"), PI(p.get(), "max", 500),
+                                          lang, proxy));
         return;
     }
     if (req.path == "/api/video/data") {
@@ -715,9 +882,12 @@ static void printBanner(int port) {
     std::printf("   YouTube Panel v%s — tek ikilik: C++ sunucu + HTML arayuz\n", PANEL_VERSION);
     std::printf("   Tarayicinda ac:  http://127.0.0.1:%d/\n", port);
     std::printf("   Ozellikler: arama (tum filtreler + manuel filtre + otomatik pencere\n");
-    std::printf("     genisletme), video kunyesi, transkript, yorumlar (mod/hiz/limit/duraklat/devam),\n");
-    std::printf("     kanal videolari, indirme, proxy/fingerprint kombinasyonlari, IP kontrolu,\n");
-    std::printf("     devam islerinde tek birlesik liste, sag-tik menusu (baglanti kopyala)\n");
+    std::printf("     genisletme), video kunyesi (BEGENI DAHIL), transkript, yorumlar\n");
+    std::printf("     (yorum kartindaki \xF0\x9F\x92\xAC'a tiklayinca yanitlar tek tikla cekilir,\n");
+    std::printf("     mod/hiz/limit/duraklat/devam), kanal videolari, indirme,\n");
+    std::printf("     BENCHMARK (7 hiz modu + otomatik parmak izi/VPN baglanma),\n");
+    std::printf("     proxy/fingerprint kombinasyonlari, otomatik kayit/yukleme\n");
+    std::printf("     (isler panel kapansa da yeniden acilista geri gelir), sag-tik menusu\n");
     std::printf("   Durdur: Ctrl+C\n\n");
     std::fflush(stdout);
 }
@@ -774,6 +944,27 @@ int main(int argc, char** argv) {
 #endif
     jobsDir();                    // klasörü şimdi oluştur
     g_settings.load();
+
+    // KALICILIK (v1.2.0): geçmiş işleri geri yükle — panel kapatılıp açılsa
+    // bile aramalar/yorumlar/kanal çekimleri listede kalır, sonuçları ve
+    // "kaldığı yerden devam" yeteneğiyle birlikte. Meta dosyası olmayan
+    // eski işler ilk satırdan türleri koklanarak geri gelir.
+    int restored = g_mgr.restoreAll();
+    if (restored > 0) {
+        std::printf("   Kalicilik: %d onceki is geri yuklendi (Isler sekmesinde).\n", restored);
+        std::fflush(stdout);
+    }
+
+    // kalıcılık: canlı işlerin durumunu 3 sn'de bir diske yaz (çökmeye karşı)
+    std::thread([] {
+        while (true) {
+            jt::sleepSec(3.0);
+            for (auto& job : g_mgr.all()) {
+                JobState st = (JobState)job->state.load();
+                if (st == JobState::Running || st == JobState::Paused) job->saveMeta();
+            }
+        }
+    }).detach();
 
     // port tara: doluysa boş olana geç (8765..8864, 100 port)
     int boundPort = -1;
