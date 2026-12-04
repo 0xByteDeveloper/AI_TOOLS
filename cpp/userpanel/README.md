@@ -196,6 +196,25 @@ yasalara tabidir.
 
 ## Sürüm geçmişi
 
+- **v1.1.1** — Sıralama pencereleme düzeltmesi (500+ sonuçta liste yanlış
+  yerden kesiliyordu): v1.1.0'da görünüm her zaman son 500'e
+  (`slice(-500)`) kırpılıyordu; sonuç sayısı 500'ü geçince **sıralamanın
+  en iyileri (en çok izlenen / en uzun videolar) görünmez oluyor**, canlı
+  arama sürerken listeye yalnızca "yeni gelen küçük sonuçlar" doluyor ve
+  1 saatlik videolar kayboluyormuş gibi görünüyordu (dosyada hiçbir veri
+  kaybı yoktu — 1.044 sonuçlu test işinde tümü doğrulandı). Artık:
+  (1) **sıralı görünümde pencere sıralamanın TEPESİNDEN açılır**
+  (izlenme ↓ ilk kart = en çok izlenen, süre ↓ ilk kart = en uzun);
+  (2) sıralama yoksa canlı kuyruk korunur (en yeni sonuçlar altta);
+  (3) **+500 göster / tümünü göster** düğmeleri eklendi;
+  (4) akıllı filtre bildirimi artık gerçekten görünüyor (önce
+  innerHTML değişimiyle siliniyordu);
+  (5) canlı akışta kartlar yalnızca YENİ sonuç geldiğinde yeniden
+  kurulur (binlerce kartın boşuna titremesi engellendi);
+  (6) üst üste binen poll'lar engellendi (buton tıklaması + zamanlanmış
+  poll çakışırsa aynı satırlar iki kez yüklenme riski vardı);
+  (7) çapraz derleme betiği `x86_64-w64-mingw32-g++-posix` (Debian
+  alternatifi) derleyicisini de tanır.
 - **v1.1.0** — Arama devrimi: (1) **form comboboxları artık GERÇEK native
   filtre** (önceki sürümde motor bunları okumuyordu — sıralama/yükleme
   tarihi/tür/süre/özellikler ölüydü); (2) **otomatik pencere genişletme**

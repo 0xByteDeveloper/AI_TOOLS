@@ -160,6 +160,8 @@ class JobView {
     this.viewMode = (opts && opts.view) || "card";
     this.filterText = "";
     this.sortMode = "default";
+    this.showMax = 500;        // görünen sonuç penceresi (+500 / tümünü ile büyür)
+    this._renderedOnce = false;
     // akıllı filtreler (sonuç çubuğundaki comboboxlar)
     this.vfDate = ""; this.vfDateDays = "";
     this.vfDur = ""; this.vfDurMin = ""; this.vfDurMax = "";
@@ -282,7 +284,9 @@ class JobView {
   pollSoon() { this.poll(); }
 
   async poll() {
-    if (this.dead) return;
+    if (this.dead || this._pollInFlight) return;   // üst üste binen poll'lar aynı
+    this._pollInFlight = true;                     // satırları iki kez yükler — engelle
+    try {
     let r;
     try { r = await api(`/api/job/status?id=${this.id}&since=${this.since}&limit=800`); }
     catch { this.schedule(2500); return; }
@@ -291,6 +295,7 @@ class JobView {
       return;
     }
     this.meta = r.meta;
+    const hadBefore = this.lines.length;
     if (r.lines && r.lines.trim()) {
       for (const line of r.lines.split("\n")) {
         if (!line.trim()) continue;
@@ -300,10 +305,18 @@ class JobView {
     }
     const st = r.meta.state;
     this.updateHead();
-    this.render();
+    // yalnızca YENİ sonuç geldiğinde yeniden çiz: canlı akış sırasında
+    // binlerce kartın boşuna yeniden kurulmasını (görüntü kayması) engeller
+    if (this.lines.length !== hadBefore || !this._renderedOnce) {
+      this._renderedOnce = true;
+      this.render();
+    }
     this.updateLog(r.log || []);
     if (st === "running" || st === "paused") this.schedule(1200);
     else this.schedule(5000);
+    } finally {
+      this._pollInFlight = false;
+    }
   }
 
   schedule(ms) {
@@ -436,28 +449,66 @@ class JobView {
       return;
     }
     const arr = this.filtered();
-    if (this.type === "search" && arr.length < this.lines.length) {
-      el.insertAdjacentHTML("afterbegin",
-        `<div class="empty" style="padding:10px">🔎 akıllı filtre: ${fmtN(arr.length)} / ${fmtN(this.lines.length)} sonuç görünüyor — filtreleri temizlemek için çubuktaki seçimleri “hepsi” yap</div>`);
+    // bildirimler innerHTML'e gömülür (v1.1.0'da insert edildikten hemen
+    // sonra innerHTML değiştiği için kullanıcı hiç göremiyordu)
+    const notes = [];
+    if (this.type === "search" && arr.length < this.lines.length)
+      notes.push(`<div class="empty" style="padding:10px">🔎 akıllı filtre: ${fmtN(arr.length)} / ${fmtN(this.lines.length)} sonuç görünüyor — filtreleri temizlemek için çubuktaki seçimleri “hepsi” yap</div>`);
+    // ---- görüntüleme penceresi (v1.1.1 düzeltmesi) ----
+    // v1.1.0 hatası: her modda slice(-MAX) alınıyordu → sonuç 500'ü geçince
+    // sıralamanın EN İYİLERİ (en çok izlenen / en uzun) kesiliyor, ekrana
+    // yalnızca en küçükler kalıyordu; arama sürerken listeye "sadece yeni
+    // gelen küçük sonuçlar" doluyormuş gibi görünüyordu.
+    // Doğrusu: sıralı görünümde pencere TEPE'den (slice(0,MAX)), sıralama
+    // yoksa canlı kuyruk (en yeni sonuçlar en altta).
+    const sMode = (this.type === "search" && this.vfCount === "views_desc") ? "views_desc" : this.sortMode;
+    const sorted = sMode !== "default";
+    const MAX = this.showMax;
+    let show = arr;
+    if (arr.length > MAX) {
+      show = sorted ? arr.slice(0, MAX) : arr.slice(-MAX);
+      notes.push(`<div class="empty" style="padding:10px">` +
+        (sorted
+          ? `⬆️ sıralı görünüm: sıralamanın tepesindeki <b>${fmtN(show.length)}</b> / ${fmtN(arr.length)} sonuç gösteriliyor`
+          : `canlı akış: en son gelen <b>${fmtN(show.length)}</b> / ${fmtN(arr.length)} sonuç gösteriliyor (yeniler en altta)`) +
+        ` &nbsp;<button class="btn small" id="jmore-${this.id}">+500 göster</button>` +
+        ` <button class="btn small" id="jall-${this.id}">tümünü göster (${fmtN(arr.length)})</button></div>`);
     }
-    const MAX = 500;
-    const show = arr.slice(-MAX);
-    if (!show.length) { el.innerHTML = `<div class="empty">henüz sonuç yok…</div>`; return; }
+    const top = notes.join("");
+    if (!show.length) {
+      el.innerHTML = top + `<div class="empty">henüz sonuç yok…</div>`;
+      this.bindMore();
+      return;
+    }
     if (this.viewMode === "raw") {
-      el.innerHTML = `<div class="out mono" style="max-height:640px">` +
+      el.innerHTML = top + `<div class="out mono" style="max-height:640px">` +
         show.map(x => esc(JSON.stringify(x))).join("\n") + `</div>`;
+      this.bindMore();
       return;
     }
-    if (this.type === "comments") { el.innerHTML = this.renderComments(show); return; }
+    if (this.type === "comments") {
+      el.innerHTML = top + this.renderComments(show);
+      this.bindMore();
+      return;
+    }
     if (this.type === "channel") {
-      el.innerHTML = this.renderChannel(show);
+      el.innerHTML = top + this.renderChannel(show);
       this.bindChannelCards(show);
+      this.bindMore();
       return;
     }
-    el.innerHTML = this.renderSearch(show, this.viewMode);
+    el.innerHTML = top + this.renderSearch(show, this.viewMode);
     this.bindSearchCards(show);   // işleyiciler CANLI elemanlara bağlanır (innerHTML'e değil)
-    if (arr.length > MAX) el.insertAdjacentHTML("afterbegin",
-      `<div class="empty" style="padding:10px">en son ${MAX} sonuç gösteriliyor (toplam ${fmtN(arr.length)}) — hızlı filtreyle daralt</div>`);
+    this.bindMore();
+  }
+
+  // “+500 göster / tümünü göster” düğmeleri (500+ sonuçta pencereyi açar)
+  bindMore() {
+    const t = this;
+    const m = $(`#jmore-${t.id}`);
+    if (m) m.onclick = () => { t.showMax += 500; t.render(); };
+    const a = $(`#jall-${t.id}`);
+    if (a) a.onclick = () => { t.showMax = Math.max(t.showMax, t.filtered().length); t.render(); };
   }
 
   /* -------- arama sonuçları -------- */

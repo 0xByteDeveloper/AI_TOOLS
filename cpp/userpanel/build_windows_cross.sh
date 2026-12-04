@@ -29,10 +29,17 @@ set -e
 cd "$(dirname "$0")"
 
 PREFIX="${PREFIX:-/home/z/xbuild/prefix}"
-export PATH="/home/z/mingw-root/usr/bin:$PATH"
+export PATH="/home/z/xroot/usr/bin:/home/z/mingw-root/usr/bin:$PATH"
 
-command -v x86_64-w64-mingw32-g++ >/dev/null || {
+# Debian'da root'suz kurulumda derleyici adı x86_64-w64-mingw32-g++-posix olabilir
+# (g++-mingw-w64-x86-64-posix paketi; update-alternatives kurulmamışsa).
+CXX="x86_64-w64-mingw32-g++"
+command -v "$CXX" >/dev/null || {
+    command -v x86_64-w64-mingw32-g++-posix >/dev/null && CXX="x86_64-w64-mingw32-g++-posix"
+} || true
+command -v "$CXX" >/dev/null || {
     echo "HATA: x86_64-w64-mingw32-g++ yok (Debian: sudo apt install g++-mingw-w64-x86-64)"; exit 1; }
+echo "derleyici: $CXX"
 
 echo "[1/4] HTML varlıkları gömülüyor..."
 python3 tools/embed_assets.py 2>/dev/null || echo "  hazır src/assets.h kullanılıyor"
@@ -41,7 +48,7 @@ echo "[2/4] CA demeti gömülüyor (Windows sertifika doğrulaması)..."
 python3 tools/embed_ca.py 2>/dev/null || echo "  hazır src/ca_bundle.h kullanılıyor"
 
 echo "[3/4] Derleniyor (C++17, -O2, TÜM KÜTÜPHANELER STATİK)..."
-x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall -Wextra \
+"$CXX" -std=c++17 -O2 -Wall -Wextra \
     -Wno-unused-parameter -Wno-misleading-indentation -Wno-unknown-pragmas \
     -I.. -DCURL_STATICLIB \
     -I"$PREFIX/ssl/include" -I"$PREFIX/curl/include" -I"$PREFIX/include" \
