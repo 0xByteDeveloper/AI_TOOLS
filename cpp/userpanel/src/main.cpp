@@ -1,6 +1,10 @@
-// main.cpp — YOUTUBE PANEL v1.0.0 — tek ikilik: HTTP sunucu + gömülü HTML panel.
+// main.cpp — YOUTUBE PANEL v1.0.1 — tek ikilik: HTTP sunucu + gömülü HTML panel.
 // Çalışma modeli zai-orchestrator-v2: C++ sunucu + tarayıcıda kontrol menüsü.
 // Port doluysa boş olana geçer (8765'ten yukarı).
+// Doluluk iki yolla anlaşılır: (1) bağlanma sondası — porta TCP bağlantısı
+// kurulabiliyorsa MUTLAKA başka bir uygulama dinliyordur; (2) Windows'ta
+// SO_EXCLUSIVEADDRUSE — SO_REUSEADDR Windows'ta başka sürecin portunu
+// gasp etmeye izin verdiği için dolu port yanlışlıkla "boş" görünüyordu.
 #include "panel_core.hpp"
 #include "assets.h"
 #ifdef _WIN32
@@ -20,6 +24,9 @@
 #pragma comment(lib, "ws2_32.lib")
 typedef int socklen_t;
 #define CLOSE_SOCK(s) closesocket(s)
+#ifndef SO_EXCLUSIVEADDRUSE
+#define SO_EXCLUSIVEADDRUSE ((int)(~SO_REUSEADDR))   // MinGW eski surum guvenligi
+#endif
 #else
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -34,7 +41,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.0.0";
+static const char* PANEL_VERSION = "1.0.1";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -710,6 +717,22 @@ static void printBanner(int port) {
     std::fflush(stdout);
 }
 
+// ------------------------------------------------------- port doluluk sondası
+// 127.0.0.1:p'ye bağlanmayı dener: bağlantı kurulursa O PORTT BİRİ DİNLİYOR.
+// (Kapalı portta loopback üzerinde bağlantı anında RST döner — bekleme olmaz.)
+static bool portProbeBusy(int port) {
+    SOCKET s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s == INVALID_SOCKET) return true;   // durum bilinmiyor → dolu say
+    sockaddr_in a;
+    memset(&a, 0, sizeof a);
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_port = htons((unsigned short)port);
+    bool busy = (connect(s, (sockaddr*)&a, sizeof a) == 0);
+    CLOSE_SOCK(s);
+    return busy;
+}
+
 // ------------------------------------------------------------------- main
 int main(int argc, char** argv) {
     int wantPort = 8765;
@@ -747,15 +770,32 @@ int main(int argc, char** argv) {
     jobsDir();                    // klasörü şimdi oluştur
     g_settings.load();
 
-    // port tara: doluysa boş olana geç (8765..8799)
+    // port tara: doluysa boş olana geç (8765..8864, 100 port)
     int boundPort = -1;
     int listenSock = -1;
-    for (int attempt = 0; attempt < 400; attempt++) {
+    for (int attempt = 0; attempt < 100; attempt++) {
         int p = forcePort ? wantPort : wantPort + attempt;
+        // 1) sondasyon: bağlanılabiliyorsa biri dinliyordur
+        if (portProbeBusy(p)) {
+            if (forcePort) {
+                std::fprintf(stderr, "UYARI: port %d mesgul gorunuyor, yine de deneniyor...\n", p);
+            } else {
+                std::printf("   Port %d dolu (baska bir uygulama dinliyor) → %d deneniyor...\n", p, p + 1);
+                std::fflush(stdout);
+                continue;
+            }
+        }
+        // 2) bind: Windows'ta EXCLUSIVEADDRUSE (port gaspını engeller),
+        //    Linux'ta REUSEADDR (yalnız TIME_WAIT kurtarması — dinleyen varsa yine başarısız)
         SOCKET s = socket(AF_INET, SOCK_STREAM, 0);
         if (s == INVALID_SOCKET) break;
+#ifdef _WIN32
+        int excl = 1;
+        setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&excl, sizeof excl);
+#else
         int one = 1;
         setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&one, sizeof one);
+#endif
         sockaddr_in addr;
         memset(&addr, 0, sizeof addr);
         addr.sin_family = AF_INET;
@@ -770,8 +810,13 @@ int main(int argc, char** argv) {
         if (forcePort) break;
     }
     if (listenSock < 0) {
-        std::fprintf(stderr, "Port baglanamadi (8765-8799 dolu mu?). --port N ile baska port dene.\n");
+        std::fprintf(stderr, "Port baglanamadi (%d-%d dolu mu?). --port N ile baska port dene.\n",
+                     wantPort, wantPort + 99);
         return 1;
+    }
+    if (boundPort != wantPort) {
+        std::printf("   Not: %d dolu oldugu icin %d secildi.\n", wantPort, boundPort);
+        std::fflush(stdout);
     }
     printBanner(boundPort);
 

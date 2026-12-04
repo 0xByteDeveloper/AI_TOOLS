@@ -1,4 +1,4 @@
-# YouTube Panel v1.0.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.0.1 — C++ Çekirdek + HTML Yönetim Paneli
 
 **Tek ikilik.** C++ HTTP sunucusu + içine gömülü HTML kontrol paneli.
 Çalıştır, tarayıcıda aç — YouTube ile ilgili **her şey tek panelde**:
@@ -26,7 +26,9 @@ kanal videoları, indirme, proxy/fingerprint kombinasyonları, IP kontrolü.
 bash build_linux.sh
 ./youtube_panel                # → http://127.0.0.1:8765/
 
-# Port doluysa OTOMATİK boş olana geçer (8765..8799).
+# Port doluysa OTOMATİK boş olana geçer (8765..8864).
+# Doluluk ÇİFT kontrolle anlaşılır: porta bağlanma sondası + Windows'ta
+# SO_EXCLUSIVEADDRUSE — başka bir uygulamanın portunu asla gasp etmez.
 # İstersen: --port N   (belirli port)  |  --open  (tarayıcıyı aç)
 ```
 
@@ -172,3 +174,14 @@ JSON satır paketi).
 Araç yalnızca YouTube'un herkese açık innertube/oembed uçlarını kullanır;
 API anahtarı gerekmez. Kullanım YouTube'un hizmet şartlarına ve yerel
 yasalara tabidir.
+
+## Sürüm geçmişi
+
+- **v1.0.1** — Port doluluk tespiti sağlamlaştırıldı: 8765 başka bir
+  uygulama tarafından kullanılıyorsa panel artık onu **asla gasp etmez**;
+  bağlanma sondası + Windows'ta `SO_EXCLUSIVEADDRUSE` ile dolu portlar
+  doğru tespit edilir, ilk boş porta otomatik geçilir (8765..8864) ve
+  hangi portun seçildiği konsola yazılır.
+- **v1.0.0** — İlk sürüm: C++ sunucu + gömülü HTML panel, arama (tüm
+  filtreler), künye, transkript, yorumlar (duraklat/devam), kanal listesi,
+  indirme, proxy/fingerprint, IP kontrolü.
