@@ -3,6 +3,9 @@
 // Port doluysa boş olana geçer (8765'ten yukarı).
 #include "panel_core.hpp"
 #include "assets.h"
+#ifdef _WIN32
+#include "ca_bundle.h"   // gomulu CA demeti (Windows'ta sistem yolu yok)
+#endif
 
 #include <atomic>
 #include <cstring>
@@ -710,15 +713,22 @@ static void printBanner(int port) {
 // ------------------------------------------------------------------- main
 int main(int argc, char** argv) {
     int wantPort = 8765;
-    bool forcePort = false, openBrowser = false;
+    bool forcePort = false;
+#ifdef _WIN32
+    bool openBrowser = true;   // Windows: çift tıkla → tarayıcı otomatik açılır
+#else
+    bool openBrowser = false;
+#endif
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--port") && i + 1 < argc) {
             wantPort = atoi(argv[++i]);
             forcePort = true;
         } else if (!strcmp(argv[i], "--open")) {
             openBrowser = true;
+        } else if (!strcmp(argv[i], "--no-open")) {
+            openBrowser = false;
         } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-            std::printf("Kullanim: youtube_panel [--port N] [--open]\n");
+            std::printf("Kullanim: youtube_panel [--port N] [--open] [--no-open]\n");
             return 0;
         }
     }
@@ -731,6 +741,9 @@ int main(int argc, char** argv) {
     }
 #endif
     jt::CurlInit curlInit;
+#ifdef _WIN32
+    jt::embeddedCaPemHook = []() -> const char* { return CA_BUNDLE_PEM; };
+#endif
     jobsDir();                    // klasörü şimdi oluştur
     g_settings.load();
 

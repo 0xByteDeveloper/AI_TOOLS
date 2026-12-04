@@ -27,19 +27,16 @@
 #pragma once
 #include <curl/curl.h>
 #include <openssl/err.h>
+#include <openssl/pem.h>
 #include <openssl/ssl.h>
 #include <zlib.h>
 
-#include <atomic>
-#include <chrono>
-#include <cmath>
-#include <cstring>
-#include <mutex>
-#include <stdexcept>
-#include <string>
-#include <thread>
-#include <vector>
-
+// ---- soket taşınabilirlik: Linux (POSIX) + Windows (Winsock2) ----
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#else
 #include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -47,6 +44,18 @@
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#endif
+
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <vector>
 
 #include "json.hpp"
 
@@ -61,8 +70,35 @@ inline void sleepSec(double s) {
     std::this_thread::sleep_for(std::chrono::duration<double>(s));
 }
 
+// ---- ham soket uyarlama katmanı (SslCore sunucu tarafı değil, istemci) ----
+#ifdef _WIN32
+typedef SOCKET sock_t;
+inline const sock_t kInvalidSock = INVALID_SOCKET;
+inline bool sockWouldBlock() { return WSAGetLastError() == WSAEWOULDBLOCK; }
+inline void sockClose(sock_t s) { closesocket(s); }
+inline int sockSend(sock_t s, const char* buf, size_t len) { return (int)send(s, buf, (int)len, 0); }
+inline int sockRecv(sock_t s, char* buf, int len) { return (int)recv(s, buf, len, 0); }
+#else
+typedef int sock_t;
+inline const sock_t kInvalidSock = (sock_t)-1;
+inline bool sockWouldBlock() { return errno == EINPROGRESS || errno == EWOULDBLOCK; }
+inline void sockClose(sock_t s) { ::close(s); }
+inline int sockSend(sock_t s, const char* buf, size_t len) { return (int)::send(s, buf, len, 0); }
+inline int sockRecv(sock_t s, char* buf, int len) { return (int)::recv(s, buf, len, 0); }
+#endif
+
+// Windows'ta SSL_CTX_set_default_verify_paths CA bulamaz: panel, gömülü
+// PEM demetini bu hook ile sağlar (bkz. userpanel ca_bundle.h).
+inline const char* (*embeddedCaPemHook)() = nullptr;
+
 struct CurlInit {
-    CurlInit() { curl_global_init(CURL_GLOBAL_DEFAULT); }
+    CurlInit() {
+#ifdef _WIN32
+        WSADATA w;
+        WSAStartup(MAKEWORD(2, 2), &w);  // sayaçlıdır; main() de çağırır
+#endif
+        curl_global_init(CURL_GLOBAL_DEFAULT);
+    }
     ~CurlInit() { curl_global_cleanup(); }
 };
 
@@ -175,14 +211,14 @@ public:
     SslCore(const SslCore&) = delete;
     SslCore& operator=(const SslCore&) = delete;
 
-    bool alive() const { return ssl_ != nullptr && fd_ >= 0; }
+    bool alive() const { return ssl_ != nullptr && fd_ != kInvalidSock; }
     const std::string& host() const { return host_; }
     int port() const { return port_; }
     long served() const { return served_; }
 
     void close() {
         if (ssl_) { SSL_shutdown(ssl_); SSL_free(ssl_); ssl_ = nullptr; }
-        if (fd_ >= 0) { ::close(fd_); fd_ = -1; }
+        if (fd_ != kInvalidSock) { sockClose(fd_); fd_ = kInvalidSock; }
         served_ = 0;
     }
 
@@ -208,32 +244,54 @@ public:
         const std::string& dialHost = viaProxy ? phost : host;
         int dialPort = viaProxy ? pport : port;
         if (getaddrinfo(dialHost.c_str(), std::to_string(dialPort).c_str(), &hints, &res) != 0 || !res) return false;
-        fd_ = -1;
+        fd_ = kInvalidSock;
         for (struct addrinfo* r = res; r; r = r->ai_next) {
-            int fd = socket(r->ai_family, r->ai_socktype, r->ai_protocol);
-            if (fd < 0) continue;
+            sock_t fd = socket(r->ai_family, r->ai_socktype, r->ai_protocol);
+            if (fd == kInvalidSock) continue;
             // engelsiz bağlan + poll ile zaman aşımı (libcurl/Python timeout paritesi)
+#ifdef _WIN32
+            u_long nb = 1;
+            ioctlsocket(fd, FIONBIO, &nb);
+            int crc = ::connect(fd, r->ai_addr, (int)r->ai_addrlen);
+            if (crc != 0 && WSAGetLastError() != WSAEWOULDBLOCK) { sockClose(fd); continue; }
+            if (crc != 0) {
+                fd_set wset; FD_ZERO(&wset); FD_SET(fd, &wset);
+                struct timeval tv{(long)(timeoutMs / 1000), (long)((timeoutMs % 1000) * 1000)};
+                if (select(0, nullptr, &wset, nullptr, &tv) <= 0 || !FD_ISSET(fd, &wset)) { sockClose(fd); continue; }
+                int soerr = 0; socklen_t slen = sizeof soerr;
+                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, (char*)&soerr, &slen) != 0 || soerr != 0) { sockClose(fd); continue; }
+            }
+            u_long zero = 0;
+            ioctlsocket(fd, FIONBIO, &zero);  // bloklayıcıya dön
+#else
             int fl = fcntl(fd, F_GETFL, 0);
             fcntl(fd, F_SETFL, fl | O_NONBLOCK);
             int crc = ::connect(fd, r->ai_addr, r->ai_addrlen);
-            if (crc != 0 && errno != EINPROGRESS) { ::close(fd); continue; }
+            if (crc != 0 && errno != EINPROGRESS) { sockClose(fd); continue; }
             if (crc != 0) {
                 struct pollfd pfd{fd, POLLOUT, 0};
-                if (poll(&pfd, 1, (int)timeoutMs) <= 0 || !(pfd.revents & POLLOUT)) { ::close(fd); continue; }
+                if (poll(&pfd, 1, (int)timeoutMs) <= 0 || !(pfd.revents & POLLOUT)) { sockClose(fd); continue; }
                 int soerr = 0; socklen_t slen = sizeof soerr;
-                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &slen) != 0 || soerr != 0) { ::close(fd); continue; }
+                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &slen) != 0 || soerr != 0) { sockClose(fd); continue; }
             }
             fcntl(fd, F_SETFL, fl);  // bloklayıcıya dön
+#endif
             fd_ = fd;
             break;
         }
         freeaddrinfo(res);
-        if (fd_ < 0) return false;
+        if (fd_ == kInvalidSock) return false;
         int one = 1;
-        setsockopt(fd_, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+        setsockopt(fd_, IPPROTO_TCP, TCP_NODELAY, (const char*)&one, sizeof one);
+#ifdef _WIN32
+        DWORD toMs = (DWORD)timeoutMs;  // Windows: DWORD milisaniye
+        setsockopt(fd_, SOL_SOCKET, SO_RCVTIMEO, (const char*)&toMs, sizeof toMs);
+        setsockopt(fd_, SOL_SOCKET, SO_SNDTIMEO, (const char*)&toMs, sizeof toMs);
+#else
         struct timeval tv{timeoutMs / 1000, (suseconds_t)((timeoutMs % 1000) * 1000)};
         setsockopt(fd_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
         setsockopt(fd_, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+#endif
         if (viaProxy) {
             std::string req = "CONNECT " + host + ":" + std::to_string(port) +
                               " HTTP/1.1\r\nHost: " + host + ":" + std::to_string(port) +
@@ -308,7 +366,30 @@ private:
             // varsayılanları = Python ssl.create_default_context() ile aynı.
             ctx = SSL_CTX_new(TLS_client_method());
             if (ctx) {
+#ifdef _WIN32
+                // Windows'ta sistem CA yolu yoktur → gömülü Mozilla CA demeti
+                // (panel ca_bundle.h; Linux: sistem /etc/ssl/certs).
+                bool loaded = false;
+                if (embeddedCaPemHook) {
+                    const char* pem = embeddedCaPemHook();
+                    if (pem && *pem) {
+                        BIO* bio = BIO_new_mem_buf(pem, (int)strlen(pem));
+                        if (bio) {
+                            X509_STORE* store = SSL_CTX_get_cert_store(ctx);
+                            int added = 0;
+                            while (X509* x = PEM_read_bio_X509(bio, nullptr, nullptr, nullptr)) {
+                                if (X509_STORE_add_cert(store, x) == 1) added++;
+                                X509_free(x);
+                            }
+                            BIO_free(bio);
+                            loaded = added > 0;
+                        }
+                    }
+                }
+                if (!loaded) SSL_CTX_set_default_verify_paths(ctx);  // son çare
+#else
                 SSL_CTX_set_default_verify_paths(ctx);  // Python otomatik yükler
+#endif
             }
         });
         return ctx;
@@ -322,7 +403,7 @@ private:
                 if (n <= 0) return false;
                 off += (size_t)n;
             } else {
-                ssize_t n = ::send(fd_, s.data() + off, s.size() - off, 0);
+                int n = sockSend(fd_, s.data() + off, s.size() - off);
                 if (n <= 0) return false;
                 off += (size_t)n;
             }
@@ -336,14 +417,14 @@ private:
             if (n <= 0) return false;
             return true;
         }
-        ssize_t n = ::recv(fd_, c, 1, 0);
+        int n = sockRecv(fd_, c, 1);
         return n == 1;
     }
     bool readLine(std::string& out, bool forProxy = false) {
         out.clear();
         char ch;
         while (true) {
-            if (forProxy ? (recv(fd_, &ch, 1, 0) != 1) : !rawRead(&ch)) return false;
+            if (forProxy ? (sockRecv(fd_, &ch, 1) != 1) : !rawRead(&ch)) return false;
             if (ch == '\n') break;
             if (ch != '\r') out += ch;
         }
@@ -354,7 +435,7 @@ private:
         size_t got = 0;
         while (got < n) {
             int k = ssl_ ? SSL_read(ssl_, &out[got], (int)(n - got))
-                         : (int)::recv(fd_, &out[got], n - got, 0);
+                         : sockRecv(fd_, &out[got], (int)(n - got));
             if (k <= 0) { out.clear(); return false; }
             got += (size_t)k;
         }
@@ -421,14 +502,14 @@ private:
             // bağlantı-kapanışına kadar oku
             char buf[16384];
             while (true) {
-                int n = ssl_ ? SSL_read(ssl_, buf, sizeof buf) : (int)::recv(fd_, buf, sizeof buf, 0);
+                int n = ssl_ ? SSL_read(ssl_, buf, (int)sizeof buf) : sockRecv(fd_, buf, (int)sizeof buf);
                 if (n <= 0) break;
                 raw.append(buf, (size_t)n);
             }
             r.connClose = true;
         }
         served_++;
-        if (r.connClose) { if (ssl_) { SSL_shutdown(ssl_); SSL_free(ssl_); ssl_ = nullptr; } if (fd_ >= 0) { ::close(fd_); fd_ = -1; } served_ = 0; }
+        if (r.connClose) { if (ssl_) { SSL_shutdown(ssl_); SSL_free(ssl_); ssl_ = nullptr; } if (fd_ != kInvalidSock) { sockClose(fd_); fd_ = kInvalidSock; } served_ = 0; }
         // gzip çöz
         std::string enc = r.header("content-encoding");
         if (enc.find("gzip") != std::string::npos) raw = gunzip(raw);
@@ -440,7 +521,7 @@ private:
     }
 
     SSL* ssl_ = nullptr;
-    int fd_ = -1;
+    sock_t fd_ = kInvalidSock;
     std::string host_;
     int port_ = 443;
     long served_ = 0;
@@ -467,6 +548,7 @@ public:
         base_ = u;
         curl_ = curl_easy_init();
         if (!curl_) throw std::runtime_error("curl_easy_init başarısız");
+        curlDefaults();
     }
     ~HttpClient() { if (curl_) curl_easy_cleanup(curl_); }
 
@@ -533,6 +615,34 @@ public:
     }
 
 private:
+    // ---- curl kaçış yolu için varsayılanlar (Windows: gömülü CA demeti) ----
+    // curl_easy_reset() tüm ayarları sıfırladığından her resetten sonra tekrar uygulanır.
+#ifdef _WIN32
+    static const std::string& embeddedCaFile() {
+        static std::string path = []() -> std::string {
+            if (!embeddedCaPemHook) return "";
+            const char* pem = embeddedCaPemHook();
+            if (!pem || !*pem) return "";
+            char buf[MAX_PATH];
+            std::string dir = GetTempPathA(MAX_PATH, buf) ? buf : ".";
+            if (!dir.empty() && dir.back() != '\\' && dir.back() != '/') dir += '\\';
+            std::string p = dir + "ai_tools_cacert.pem";
+            FILE* f = fopen(p.c_str(), "wb");
+            if (!f) return "";
+            fwrite(pem, 1, strlen(pem), f);
+            fclose(f);
+            return p;
+        }();
+        return path;
+    }
+    void curlDefaults() {
+        const std::string& p = embeddedCaFile();
+        if (!p.empty()) curl_easy_setopt(curl_, CURLOPT_CAINFO, p.c_str());
+    }
+#else
+    void curlDefaults() {}  // Linux: sistem CA yolu zaten OpenSSL'un varsayılanı
+#endif
+
     // ---- post() gövdesi: ham OpenSSL (Python parmak izi) ya da libcurl ----
     jt::JsonPtr doRequestJson(const std::string& path, const std::string& body) {
         std::string respBody;
@@ -582,6 +692,7 @@ private:
         std::string buf;
         buf.reserve(body.size() + 1024);
         curl_easy_reset(curl_);
+        curlDefaults();
         curl_easy_setopt(curl_, CURLOPT_URL, (baseUrl() + path).c_str());
         curl_easy_setopt(curl_, CURLOPT_HTTP_VERSION, (long)CURL_HTTP_VERSION_1_1);
         curl_easy_setopt(curl_, CURLOPT_NOSIGNAL, 1L);
@@ -616,6 +727,7 @@ private:
     std::pair<long, std::string> curlGet(const std::string& url, long timeoutMs) {
         std::string buf;
         curl_easy_reset(curl_);
+        curlDefaults();
         curl_easy_setopt(curl_, CURLOPT_URL, url.c_str());
         curl_easy_setopt(curl_, CURLOPT_HTTP_VERSION, (long)CURL_HTTP_VERSION_1_1);
         curl_easy_setopt(curl_, CURLOPT_NOSIGNAL, 1L);

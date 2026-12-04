@@ -16,8 +16,12 @@ bash build_linux.sh        # derler (g++ C++17, openssl, libcurl, zlib)
 ./youtube_panel            # → http://127.0.0.1:8765/
 ```
 
+**Windows:** hazır `youtube_panel.exe` çift tıklanır — DLL gerekmez, tarayıcı
+otomatik açılır. Kendin derlemek için: `build_windows_mingw.bat` (Windows'ta)
+ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi).
+
 - Port doluysa otomatik 8766, 8767… boş olana geçer. `--port N` ile zorlanır.
-- `--open` tarayıcıyı otomatik açar.
+- `--open` tarayıcıyı açar (Windows'ta varsayılan açık), `--no-open` kapatır.
 - Sunucu SADECE 127.0.0.1'e bağlanır.
 - Ayarlar ve iş dosyaları `cpp/userpanel/panel_jobs/` altındadır.
 

@@ -9,6 +9,7 @@
 #include <ctime>
 
 #ifdef _WIN32
+#include <direct.h>
 #include <windows.h>
 #else
 #include <unistd.h>

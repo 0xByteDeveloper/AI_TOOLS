@@ -30,7 +30,25 @@ bash build_linux.sh
 # İstersen: --port N   (belirli port)  |  --open  (tarayıcıyı aç)
 ```
 
-Windows (MinGW): `build_windows_mingw.bat` (openssl + libcurl gerekir).
+### Windows — HAZIR EXE (kod derlemek YOK)
+**`youtube_panel.exe`** hazır gelir: **tek dosya, hiçbir DLL gerektirmez**
+(OpenSSL 3.5.10 + libcurl 8.16.0 + zlib + 148 kök sertifikası içine gömülü).
+
+```
+1. youtube_panel.exe'i indir
+2. ÇİFT TIKLA  → tarayıcı otomatik açılır → panel hazır
+   (Windows Defender "bilinmeyen uygulama" derse: Diğer bilgi → Yine de çalıştır)
+3. Durdurmak için: siyah konsol penceresini kapat
+```
+
+Siyah pencerede sunucu çalışır; **kapatma paneli öldürür**. Port doluysa
+otomatik boşa geçer. `--port N` belirli port, `--no-open` tarayıcıyı
+otomatik açma. Antivirüs uyarısı normaldir (imzasız derleme).
+
+EXE'yi kendin derlemek istersen:
+- **Windows'ta**: `build_windows_mingw.bat` (MinGW-w64 + statik openssl/curl/zlib)
+- **Linux'tan çapraz**: `build_windows_cross.sh` (dağıtılan EXE'nin birebir
+  üretimi; betiğin başındaki notta kütüphane kurulumu da var)
 
 Panel yalnızca **127.0.0.1**'e bağlanır (dışarıya açık değil).
 
@@ -112,9 +130,12 @@ cpp/userpanel/                     # AI_TOOLS deposunda panelin evi
 │   ├── index.html
 │   ├── style.css
 │   └── app.js
-├── tools/embed_assets.py        # html/ → src/assets.h
-├── build_linux.sh               # Linux derleme
-└── build_windows_mingw.bat      # Windows (MinGW) derleme
+├── tools/
+│   ├── embed_assets.py        # html/ → src/assets.h
+│   └── embed_ca.py            # CA demeti → src/ca_bundle.h (Windows)
+├── build_linux.sh              # Linux derleme
+├── build_windows_mingw.bat     # Windows (MinGW) statik derleme
+└── build_windows_cross.sh      # Linux → Windows çapraz derleme (EXE üretimi)
 ```
 
 - Çekirdekler `AI_TOOLS/cpp/common/` üstlerini (`httpx.hpp` ham OpenSSL
@@ -138,10 +159,12 @@ JSON satır paketi).
 
 ## Gereksinimler
 
-- g++ (C++17), OpenSSL + zlib + libcurl başlıkları
+- Linux: g++ (C++17), OpenSSL + zlib + libcurl başlıkları
   (`sudo apt install g++ libssl-dev libcurl4-openssl-dev zlib1g-dev`)
-- python3 — **isteğe bağlı** (HTML'i yeniden gömmek için; `src/assets.h` hazır
-  gelir, python yoksa derleme betiği hazır olanı kullanır)
+- Windows: **hiçbir şey** — hazır `youtube_panel.exe` DLL gerektirmez;
+  derlemek istersen MinGW-w64 + statik openssl/curl/zlib (bkz. betikler)
+- python3 — **isteğe bağlı** (HTML/CA'yı yeniden gömmek için; `src/assets.h`
+  ve `src/ca_bundle.h` hazır gelir, python yoksa betikler hazır olanı kullanır)
 - Tarayıcı (panel gömülüdür; internet gerekmez)
 
 ## Sorumluluk notu
