@@ -3,9 +3,10 @@
 ## Ne zaman kullan
 
 - Kullanıcı **görsel panel** ile YouTube verisi çekmek isterse (CLI değil).
-- Kullanıcı şunları isterse: arama (filtreli/manuel filtreli, kart görünümü),
-  video künyesi, transkript, yorumlar (duraklat/durdur/kaldığı yerden devam),
-  kanal videoları, video/ses indirme, proxy/fingerprint kombinasyonu, IP kontrolü.
+- Kullanıcı şunları isterse: arama (filtreli/manuel filtreli/akıllı görünüm
+  filtreli, kart görünümü), video künyesi, transkript, yorumlar
+  (duraklat/durdur/kaldığı yerden devam), kanal videoları, video/ses indirme,
+  proxy/fingerprint kombinasyonu, IP kontrolü.
 
 ## Kurulum ve çalıştırma
 
@@ -46,7 +47,10 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 ### İş parametreleri (özet)
 
 - **search**: `queries[]`, `sort, date, video_type, duration, features[]`
-  (YouTube filtreleri), `expand (none/single/pairs/triples)`, `windows[]`,
+  (taban filtreler → GERÇEK native pencere + birebir post-filtre türetmesi;
+  `date: manual` + `date_days: N`, `duration: under3|m3to20|over20|manual` +
+  post_filter min/max_len saniye), `expand (auto|none|single|pairs|triples)`
+  — `auto` hedef dolana kadar seviye atlar (varsayılan), `windows[]`,
   `max, per_window, threads, pace, delay, retries, wall_sleep, wall_tries,
   lang, gl`, `post_filter {min_views, max_views, min_len, max_len,
   shorts_only, no_shorts, title_has, author_has, kind}`
@@ -61,6 +65,10 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 
 - Transkript/künye/beğenenler uçları CLI araçların birebir sarmalayıcısıdır.
 - `resume_from` yalnızca aynı tür işle çalışır (yorum: token'dan; arama/kanal:
-  görülen ID'lerden; indirme: kısmi dosyadan Range ile).
+  görülen ID'lerden; indirme: kısmi dosyadan Range ile). Devam işi önceki
+  işin satırlarını bellekte VE kendi dosyasında taşır — zincir tek listede
+  birleşir, export + yeniden başlatma sonrası da eksiksizdir.
+- Arama sonuçlarında shorts'lar `length_s`/`published` taşımaz; süre/yükleme
+  filtrelerinde kısa kurallarla ele alınır (görünüm filtresi eler).
 - İndirmede bot engeli çıkarsa panel yönlendirir (proxy ya da CLI'ın yt-dlp yolu).
 - Çekirdek hız = C++ FAST araçlarla aynı (aynı httpx.hpp).

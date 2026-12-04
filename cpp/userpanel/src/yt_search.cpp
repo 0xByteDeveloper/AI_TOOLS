@@ -1,10 +1,22 @@
 // yt_search.cpp — ARAMA İŞİ: youtube_search_fast.cpp çekirdeğinin panel portu.
-// Pencere üretimi (single/pairs/triples + özel), POST-FILTER, çok zincir,
-// duraklat/durdur kontrolü, canlı JSONL akışı, kaldığı yerden devam.
+// Pencere üretimi (auto/single/pairs/triples + taban filtre + özel), POST-FILTER,
+// çok zincir, duraklat/durdur kontrolü, canlı JSONL akışı, kaldığı yerden devam.
+//
+// v1.1.0:
+//  - TABAN FİLTRE: form comboboxları (sıralama/yükleme tarihi/tür/video süresi/
+//    özellikler) artık GERÇEK native YouTube filtresine dönüşür (temel pencere).
+//  - post-filtre `active` bayrağı artık TÜM filtre alanlarından set edilir
+//    (önceki sürümde min/max süre ve izlenme filtreleri sessizce yok sayılıyordu).
+//  - yükleme yaşı filtresi (preset + manuel gün) — "son N gün içindekiler".
+//  - OTOMATİK GENİŞLETME (expand=auto): hedef dolana kadar seviye atlar
+//    (temel → single → pairs → triples); kaynak tükenirse not düşer.
+//    Taban filtreyle çelişen genişletme pencereleri atlanır.
 #include "panel_core.hpp"
 #include "YouTube_Video/search_common.hpp"
 
+#include <cctype>
 #include <deque>
+#include <map>
 #include <set>
 
 namespace ytp {
@@ -121,44 +133,18 @@ std::vector<std::string> crossSpecs(int k) {
     return specs;
 }
 
-std::vector<SWindow> buildWindows(const std::vector<std::string>& queries,
-                                   const std::string& expand,
-                                   const std::vector<std::string>& custom) {
-    std::vector<std::string> specs = custom;
-    if (expand == "single") { auto s = singleSpecs(); specs.insert(specs.end(), s.begin(), s.end()); }
-    else if (expand == "pairs") {
-        auto s = singleSpecs();
-        specs.insert(specs.end(), s.begin(), s.end());
-        auto c = crossSpecs(2);
-        specs.insert(specs.end(), c.begin(), c.end());
-    } else if (expand == "triples") {
-        auto s = singleSpecs();
-        specs.insert(specs.end(), s.begin(), s.end());
-        auto c2 = crossSpecs(2);
-        specs.insert(specs.end(), c2.begin(), c2.end());
-        auto c3 = crossSpecs(3);
-        specs.insert(specs.end(), c3.begin(), c3.end());
-    }
-    if (specs.empty()) specs.push_back("");
-    std::vector<SWindow> windows;
-    std::set<std::pair<std::string, std::string>> seen;
-    for (auto& q : queries) {
-        for (auto& s : specs) {
-            if (seen.count({q, s})) continue;
-            seen.insert({q, s});
-            SWindow w;
-            w.query = q; w.spec = s;
-            if (s.empty()) { w.name = "temel"; w.params = ""; }
-            else {
-                auto ps = parseSpec(s);
-                if (!ps.ok) throw std::runtime_error(ps.err);
-                w.name = ps.name;
-                w.params = encodeParams(ps.sort, ps.date, ps.duration, ps.type_, ps.features);
-            }
-            windows.push_back(std::move(w));
-        }
-    }
-    return windows;
+// taban filtreyle ÇELİŞEN genişletme penceresi mi? (type/date/duration evreni
+// değiştirir — taban "bugün" iken "date=week" penceresi boşa istek demektir)
+bool conflictsWithBase(const std::string& spec, const std::map<std::string, std::string>& baseDims) {
+    if (baseDims.empty() || spec.empty()) return false;
+    ParsedSpec ps = parseSpec(spec);
+    if (!ps.ok) return true;   // bozuk özellik → atla
+    auto clash = [&](const char* dim, const std::string& val) {
+        if (val.empty()) return false;
+        auto it = baseDims.find(dim);
+        return it != baseDims.end() && it->second != val;
+    };
+    return clash("type", ps.type_) || clash("date", ps.date) || clash("duration", ps.duration);
 }
 
 // ---------- POST-FILTER (manuel filtre) ----------
@@ -170,6 +156,29 @@ struct PostFilter {
     long long shortsMax = 180;
     std::string titleHas, authorHas;   // manuel metin filtreleri (küçük harf duyarlı değil)
     std::string kindFilter;             // video/channel/playlist/short/... (boş = hepsi)
+    double maxAgeDays = 0;             // yükleme yaşı üst sınırı (gün) — 0 = kapalı
+    bool hasMaxAge = false;
+
+    // "3 gün önce" / "2 hafta önce yayınlandı" / "streamed 5 years ago" → saat;
+    // çözümlenemezse -1 (bilinmiyor)
+    static long long ageHoursOf(const std::string& published) {
+        if (published.empty()) return -1;
+        size_t i = 0;
+        while (i < published.size() && !isdigit((unsigned char)published[i])) i++;
+        if (i >= published.size()) return -1;
+        long long n = 0;
+        while (i < published.size() && isdigit((unsigned char)published[i])) { n = n * 10 + (published[i] - '0'); i++; }
+        std::string rest = toLower(published.substr(i, 24));
+        if (contains(rest, "hafta") || contains(rest, "week")) return n * 168;
+        if (contains(rest, "yil") || contains(rest, "year")) return n * 8760;
+        if (contains(rest, "ay") || contains(rest, "month")) return n * 730;
+        if (contains(rest, "gun") || contains(rest, "day")) return n * 24;
+        if (contains(rest, "saat") || contains(rest, "hour")) return n;
+        if (contains(rest, "dakika") || contains(rest, "minute") || contains(rest, "dk")) return n ? 1 : 0;
+        if (contains(rest, "saniye") || contains(rest, "second")) return 0;
+        return -1;
+    }
+
     bool keep(const Json& it) const {
         if (!active) return true;
         if (!kindFilter.empty() && S(it.get("kind")) != kindFilter) return false;
@@ -187,6 +196,10 @@ struct PostFilter {
         if (hasLs && hasMaxLen && ls->asInt() > maxLen) return false;
         if (hasVn && hasMinViews && vn->asInt() < minViews) return false;
         if (hasVn && hasMaxViews && vn->asInt() > maxViews) return false;
+        if (hasMaxAge) {
+            long long h = ageHoursOf(S(it.get("published")));
+            if (h >= 0 && h > (long long)(maxAgeDays * 24.0 + 0.999)) return false;
+        }
         return true;
     }
 };
@@ -198,23 +211,128 @@ struct RunCfg {
     int threads = 8, retries = 3;
     double delay = 0.0, wallSleep = 0.0, pace = 0.0;
     int wallTries = 3;
+    bool autoExpand = false;       // expand=auto: hedef dolana kadar seviye atla
     PostFilter pf;
     std::string proxy, ua;
 };
 
+// ---------- paylaşılan iş kuyruğu (otomatik genişletmeli) ----------
+struct WorkQ {
+    std::deque<SWindow> q;
+    std::set<std::pair<std::string, std::string>> queued;   // (sorgu, özellik) zaten sıraya girdi
+    std::map<std::string, std::string> baseDims;            // taban filtre boyutları
+    std::vector<std::string> queries;
+    bool autoMode = false;
+    int nextLevel = 1;          // sıradaki genişletme seviyesi: 1=single 2=pairs 3=triples
+    bool exhausted = false;     // daha fazla genişletilemez
+    long long levelStartTotal = 0;   // bu seviye başlanmadan önceki toplam sonuç
+    int running = 0;            // o an işlenen pencere sayısı
+};
+
+static void pushWindows(WorkQ& wq, const std::vector<std::string>& specs) {
+    for (auto& q : wq.queries) {
+        for (auto& s : specs) {
+            if (wq.queued.count({q, s})) continue;
+            if (conflictsWithBase(s, wq.baseDims)) continue;
+            SWindow w;
+            w.query = q;
+            w.spec = s;
+            if (s.empty()) { w.name = "temel"; w.params = ""; }
+            else {
+                ParsedSpec ps = parseSpec(s);
+                if (!ps.ok) continue;
+                w.name = ps.name;
+                w.params = encodeParams(ps.sort, ps.date, ps.duration, ps.type_, ps.features);
+            }
+            wq.queued.insert({q, s});
+            wq.q.push_back(std::move(w));
+        }
+    }
+}
+
 // ---------- pencere işçisi ----------
-void windowWorker(int wid, std::deque<SWindow>& workq, std::mutex& workqM,
+void windowWorker(int wid, WorkQ& workq, std::mutex& workqM,
                   Job& job, const RunCfg& cfg, Pace* pace) {
     HttpClient cli("https://www.youtube.com", &job.stats, pace, cfg.ua, 25000, cfg.proxy);
-    while (!job.stopReq.load()) {
+    while (true) {
         if (job.checkpoint()) return;
+        // ---- pencere al (boşsa: bekle / seviye genişlet / çık) ----
         SWindow win;
-        {
-            std::lock_guard<std::mutex> g(workqM);
-            if (workq.empty()) return;
-            win = std::move(workq.front());
-            workq.pop_front();
+        bool have = false, exitNow = false;
+        while (!have && !exitNow) {
+            if (job.stopReq.load() || job.checkpoint()) return;
+            {
+                std::lock_guard<std::mutex> g(workqM);
+                if (!workq.q.empty()) {
+                    win = std::move(workq.q.front());
+                    workq.q.pop_front();
+                    workq.running++;
+                    have = true;
+                    break;
+                }
+                if (!cfg.autoExpand || workq.exhausted) { exitNow = true; break; }
+                if (workq.running > 0) {
+                    // diğer işçiler hâlâ pencere işliyor — boşta dönme, bekle
+                } else {
+                    // tüm işçiler boşta: bu seviye bitti → genişlet ya da tüken
+                    long long totalNow;
+                    { std::lock_guard<std::mutex> gj(job.m); totalNow = job.total; }
+                    if (cfg.max && totalNow >= cfg.max) { exitNow = true; break; }
+                    bool sterile = (workq.nextLevel > 1) && (totalNow == workq.levelStartTotal);
+                    std::vector<std::string> specs;
+                    if (workq.nextLevel == 1) specs = singleSpecs();
+                    else if (workq.nextLevel == 2) specs = crossSpecs(2);
+                    else if (workq.nextLevel == 3) specs = crossSpecs(3);
+                    if (sterile || specs.empty()) {
+                        workq.exhausted = true;
+                        job.log("otomatik genisletme: kaynak tukendi (" + std::to_string(totalNow) +
+                                " sonuc / hedef " + std::to_string(cfg.max) + ")");
+                        {
+                            std::lock_guard<std::mutex> gj(job.m);
+                            if (cfg.max)
+                                job.finalNote = "kaynak tukendi — butun pencereler tarandi (" +
+                                                std::to_string(totalNow) + "/" + std::to_string(cfg.max) + ")";
+                        }
+                        exitNow = true;
+                        break;
+                    }
+                    size_t before = workq.q.size();
+                    pushWindows(workq, specs);
+                    workq.levelStartTotal = totalNow;
+                    int level = workq.nextLevel;
+                    workq.nextLevel++;
+                    size_t added = workq.q.size() - before;
+                    if (added == 0) {
+                        workq.exhausted = true;
+                        job.log("otomatik genisletme: genisletilecek pencere kalmadi (" +
+                                std::to_string(totalNow) + " sonuc)");
+                        {
+                            std::lock_guard<std::mutex> gj(job.m);
+                            if (cfg.max)
+                                job.finalNote = "kaynak tukendi (" + std::to_string(totalNow) +
+                                                "/" + std::to_string(cfg.max) + ")";
+                        }
+                        exitNow = true;
+                        break;
+                    }
+                    {
+                        std::lock_guard<std::mutex> gj(job.m);
+                        job.statusText = "otomatik genisletme: seviye " + std::to_string(level) + " (" +
+                                        (level == 1 ? "single" : level == 2 ? "pairs" : "triples") +
+                                        ") — " + std::to_string(totalNow) + "/" +
+                                        std::to_string(cfg.max) + " sonuc";
+                    }
+                    job.log("otomatik genisletme: seviye " + std::to_string(level) + " → " +
+                            std::to_string(added) + " pencere (" + std::to_string(totalNow) + "/" +
+                            std::to_string(cfg.max) + ")");
+                    continue;   // kuyruktan hemen al
+                }
+            }
+            jt::sleepSec(0.15);   // işçileri bekle
         }
+        if (exitNow) return;
+
+        // ---- pencereyi işle ----
         job.log("[" + win.name + "] " + win.query + " başlıyor");
         {
             std::lock_guard<std::mutex> g(job.m);
@@ -226,7 +344,7 @@ void windowWorker(int wid, std::deque<SWindow>& workq, std::mutex& workqM,
             std::string params = win.params;
             long winUnique = 0, empty = 0, page = 0;
             while (true) {
-                if (job.checkpoint()) return;
+                if (job.checkpoint()) break;
                 if (cfg.delay > 0) sleepSec(cfg.delay);
                 jt::JsonPtr d;
                 {
@@ -250,7 +368,7 @@ void windowWorker(int wid, std::deque<SWindow>& workq, std::mutex& workqM,
                     }
                     int wallTries = 0;
                     while (true) {
-                        if (job.checkpoint()) return;
+                        if (job.checkpoint()) break;
                         try {
                             d = cli.post("/youtubei/v1/search?prettyPrint=false", *body, cfg.retries);
                             break;
@@ -263,6 +381,7 @@ void windowWorker(int wid, std::deque<SWindow>& workq, std::mutex& workqM,
                             sleepSec(cfg.wallSleep);
                         }
                     }
+                    if (!d) break;
                 }
                 job.stats.pages++;
                 {
@@ -318,6 +437,11 @@ void windowWorker(int wid, std::deque<SWindow>& workq, std::mutex& workqM,
         } catch (std::exception& e) {
             job.log("[" + win.name + "] hata: " + e.what());
         }
+        {
+            std::lock_guard<std::mutex> g(workqM);
+            workq.running--;
+        }
+        if (job.stopReq.load()) return;
         job.saveSeen();
     }
 }
@@ -340,7 +464,46 @@ void startSearchJob(std::shared_ptr<Job> job) {
     cfg.wallTries = (int)std::max(1LL, PI(p, "wall_tries", 3));
     cfg.proxy = PS(p, "proxy");
     cfg.ua = resolveUa(PS(p, "ua_mode", "parity"), PS(p, "ua_text"), j.id + "_ua");
-    // manuel post-filtre
+
+    // ---------- TABAN FİLTRE (form comboboxları → gerçek native filtre) ----------
+    std::string baseSpec;
+    std::map<std::string, std::string> baseDims;
+    auto addDim = [&](const char* dim, const std::string& val) {
+        if (val.empty() || val == "manual") return;
+        if (!baseSpec.empty()) baseSpec += ",";
+        baseSpec += std::string(dim) + "=" + val;
+        baseDims[dim] = val;
+    };
+    std::string fSort = PS(p, "sort");
+    std::string fDate = PS(p, "date");                    // hour/today/week/month/year/manual
+    std::string fType = PS(p, "video_type");              // video/shorts/channel/playlist/movie
+    // NOT: "type" alanı İŞ TÜRÜDÜR (search/comments/...) — asla filtre olarak okunmaz;
+    // bilinmeyen tür değerleri de yok sayılır (ör. yanlışlıkla "search" gelmesi)
+    {
+        static const std::set<std::string> kValidTypes{"video", "shorts", "channel", "playlist", "movie"};
+        if (!kValidTypes.count(fType)) fType = "";
+    }
+    std::string fDur = PS(p, "duration");                 // under3/m3to20/over20/manual ya da short/medium/long
+    // video süresi kullanıcı etiketi → native + BİREBİR post-filtre sınırları
+    std::string durNative;
+    long long durMinS = 0, durMaxS = 0;
+    if (fDur == "under3") { durNative = "short"; durMaxS = 180; }
+    else if (fDur == "m3to20") { durNative = "medium"; durMinS = 180; durMaxS = 1200; }
+    else if (fDur == "over20") { durNative = "long"; durMinS = 1200; }
+    else if (fDur == "short" || fDur == "medium" || fDur == "long") durNative = fDur;
+    addDim("sort", fSort);
+    addDim("date", fDate);
+    addDim("type", fType);
+    addDim("duration", durNative);
+    auto feats = PList(p, "features");
+    if (!feats.empty()) {
+        std::string f = "features=";
+        for (size_t i = 0; i < feats.size(); i++) { if (i) f += "+"; f += feats[i]; }
+        if (!baseSpec.empty()) baseSpec += ",";
+        baseSpec += f;
+    }
+
+    // ---------- manuel post-filtre + taban türetmeleri ----------
     {
         const Json* pf = P(p, "post_filter");
         if (pf && pf->isObj()) {
@@ -356,10 +519,33 @@ void startSearchJob(std::shared_ptr<Job> job) {
             cfg.pf.titleHas = PS(pf, "title_has");
             cfg.pf.authorHas = PS(pf, "author_has");
             cfg.pf.kindFilter = PS(pf, "kind");
-            if (cfg.pf.titleHas.size() || cfg.pf.authorHas.size() || cfg.pf.kindFilter.size())
-                cfg.pf.active = true;
         }
+        // taban süre etiketi → birebir sınırlar (açıkça girilen manuel değer kazanır)
+        if (durMinS > 0 && !cfg.pf.hasMinLen) { cfg.pf.minLen = durMinS; cfg.pf.hasMinLen = true; }
+        if (durMaxS > 0 && !cfg.pf.hasMaxLen) { cfg.pf.maxLen = durMaxS; cfg.pf.hasMaxLen = true; }
+        // taban tür → kind post-filtresi (filmler native'de kalır)
+        if ((fType == "video" || fType == "shorts" || fType == "channel" || fType == "playlist") &&
+            cfg.pf.kindFilter.empty())
+            cfg.pf.kindFilter = (fType == "shorts") ? "short" : fType;
+        // yükleme yaşı: preset → gün; manuel → date_days ya da max_age_days
+        double ageDays = PD(p, "max_age_days", 0.0);
+        if (fDate == "manual") {
+            long long dd = PI(p, "date_days", 0);
+            if (dd > 0) ageDays = (double)dd;
+        } else if (fDate == "hour") ageDays = 1.0 / 24.0;
+        else if (fDate == "today") ageDays = 1.0;
+        else if (fDate == "week") ageDays = 7.0;
+        else if (fDate == "month") ageDays = 30.0;
+        else if (fDate == "year") ageDays = 365.0;
+        if (ageDays > 0) { cfg.pf.maxAgeDays = ageDays; cfg.pf.hasMaxAge = true; }
+        // active bayrağı: HERHANGİ bir filtre alanı doluysa (v1.0.0'da yalnızca
+        // metin filtreleri açıyordu — min/max süre/izlenme sessizce yok sayılıyordu)
+        if (cfg.pf.hasMinLen || cfg.pf.hasMaxLen || cfg.pf.hasMinViews || cfg.pf.hasMaxViews ||
+            cfg.pf.shortsOnly || cfg.pf.noShorts || cfg.pf.hasMaxAge ||
+            !cfg.pf.kindFilter.empty() || !cfg.pf.titleHas.empty() || !cfg.pf.authorHas.empty())
+            cfg.pf.active = true;
     }
+
     j.maxTarget = cfg.max;
 
     std::vector<std::string> queries = PList(p, "queries");
@@ -371,31 +557,77 @@ void startSearchJob(std::shared_ptr<Job> job) {
     }
     if (queries.size() > 32) queries.resize(32);
     std::vector<std::string> custom = PList(p, "windows");
-    std::vector<SWindow> windows;
-    try {
-        windows = buildWindows(queries, PS(p, "expand", "none"), custom);
-    } catch (std::exception& e) {
+
+    // ---------- pencereler + otomatik genişletme kipi ----------
+    std::string expand = PS(p, "expand", "none");
+    cfg.autoExpand = (expand == "auto");
+    std::vector<std::string> initSpecs;
+    if (!baseSpec.empty()) initSpecs.push_back(baseSpec);   // taban pencere ilk sırada
+    if (expand == "single" || expand == "pairs" || expand == "triples") {
+        auto s = singleSpecs();
+        initSpecs.insert(initSpecs.end(), s.begin(), s.end());
+        if (expand == "pairs" || expand == "triples") {
+            auto c2 = crossSpecs(2);
+            initSpecs.insert(initSpecs.end(), c2.begin(), c2.end());
+        }
+        if (expand == "triples") {
+            auto c3 = crossSpecs(3);
+            initSpecs.insert(initSpecs.end(), c3.begin(), c3.end());
+        }
+    } else if (baseSpec.empty()) {
+        initSpecs.push_back("");   // taban filtre yok → sade temel pencere
+    }
+    // özel pencereler her zaman eklenir (güç kullanıcıları)
+    for (auto& c : custom) {
+        ParsedSpec ps = parseSpec(c);
+        if (!ps.ok) {
+            std::lock_guard<std::mutex> g(j.m);
+            j.error = ps.err;
+            j.setState(JobState::Error);
+            return;
+        }
+        initSpecs.push_back(c);
+    }
+
+    auto workq = std::make_shared<WorkQ>();
+    auto workqM = std::make_shared<std::mutex>();
+    workq->queries = queries;
+    workq->baseDims = baseDims;
+    workq->autoMode = cfg.autoExpand;
+    {
         std::lock_guard<std::mutex> g(j.m);
-        j.error = e.what();
+        workq->levelStartTotal = j.total;   // devam işinde devralınan satırlar dahil
+    }
+    pushWindows(*workq, initSpecs);
+    if (getenv("YTP_DEBUG")) {
+        std::fprintf(stderr, "[DBG] initSpecs=%zu q=%zu baseSpec='%s' auto=%d\n",
+                     initSpecs.size(), workq->q.size(), baseSpec.c_str(), (int)cfg.autoExpand);
+    }
+    if (workq->q.empty()) {
+        std::lock_guard<std::mutex> g(j.m);
+        j.error = "hicbir pencere uretilemedi (taban filtre cakismasi mi?)";
         j.setState(JobState::Error);
         return;
     }
+
     // kaldığı yerden devam: önceki işin görülen anahtarları
     if (!j.resumeFrom.empty()) j.loadSeenFrom(j.resumeSeen);
 
     j.t0 = nowSec();
     {
         std::unique_lock<std::mutex> g(j.m);
-        j.statusText = "pencereler: " + std::to_string(windows.size()) + " | zincirler: " + std::to_string(cfg.threads);
+        j.statusText = "pencereler: " + std::to_string(workq->q.size()) +
+                       (cfg.autoExpand ? " (otomatik genişletme açık)" : "") +
+                       " | zincirler: " + std::to_string(cfg.threads);
         g.unlock();
     }
-    j.log("arama işi başladı — " + std::to_string(windows.size()) + " pencere, " + std::to_string(cfg.threads) + " zincir");
+    j.log("arama işi başladı — " + std::to_string(workq->q.size()) + " pencere, " +
+          std::to_string(cfg.threads) + " zincir" +
+          (cfg.autoExpand ? ", otomatik genişletme AÇIK (hedef " + std::to_string(cfg.max) + ")" : ""));
 
     Pace pace(cfg.pace);
     Pace* pacePtr = cfg.pace > 0 ? &pace : nullptr;
 
-    auto workq = std::make_shared<std::deque<SWindow>>(windows.begin(), windows.end());
-    auto workqM = std::make_shared<std::mutex>();
     for (int i = 0; i < cfg.threads; i++) {
         j.threads.emplace_back([job, workq, workqM, cfg, pacePtr, i] {
             windowWorker(i, *workq, *workqM, *job, cfg, pacePtr);

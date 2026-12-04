@@ -30,6 +30,106 @@ function toast(msg, cls) {
   setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .4s"; setTimeout(() => t.remove(), 400); }, 4200);
 }
 
+/* --------------------------------------------------- yükleme yaşı (saat) */
+// "3 gün önce" / "2 hafta önce yayınlandı" / "streamed 5 years ago" → saat
+function ageHours(p) {
+  if (!p) return null;
+  const s = String(p).toLowerCase();
+  const m = s.match(/(\d+)\s*(saniye|second|dakika|minute|dk|saat|hour|gün|gun|day|hafta|week|ay|month|yıl|yil|year)/);
+  if (!m) return null;
+  const n = parseInt(m[1]) || 0;
+  const u = m[2];
+  if (u === "hafta" || u === "week") return n * 168;
+  if (u === "yıl" || u === "yil" || u === "year") return n * 8760;
+  if (u === "ay" || u === "month") return n * 730;
+  if (u === "gün" || u === "gun" || u === "day") return n * 24;
+  if (u === "saat" || u === "hour") return n;
+  if (u === "dakika" || u === "minute" || u === "dk") return n ? 1 : 0;
+  return 0;
+}
+
+/* ------------------------------------------------------- panoya kopyalama */
+function fallbackCopy(s, what) {
+  const ta = document.createElement("textarea");
+  ta.value = s;
+  ta.style.cssText = "position:fixed;opacity:0;left:-999px";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); toast((what || "metin") + " kopyalandı ✓", "ok"); }
+  catch { toast("kopyalanamadı — tarayıcı izni gerekli", "err"); }
+  ta.remove();
+}
+function copyText(s, what) {
+  s = String(s == null ? "" : s);
+  if (!s) { toast("kopyalanacak metin yok", "err"); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(s).then(() => toast((what || "metin") + " kopyalandı ✓", "ok")).catch(() => fallbackCopy(s, what));
+  else fallbackCopy(s, what);
+}
+
+/* --------------------------------------------------------- sağ tık menüsü */
+const CTX = { el: null };
+function ensureCtx() {
+  if (CTX.el) return CTX.el;
+  const el = document.createElement("div");
+  el.id = "ctxmenu";
+  el.hidden = true;
+  document.body.appendChild(el);
+  CTX.el = el;
+  return el;
+}
+function openCtx(x, y, items) {
+  const el = ensureCtx();
+  el.innerHTML = items.map((it, i) => it === "-"
+    ? `<div class="ctxsep"></div>`
+    : `<div class="ctxitem" data-i="${i}">${it.icon || "•"} ${esc(it.label)}</div>`).join("");
+  el.hidden = false;
+  const r = el.getBoundingClientRect();
+  el.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 8)) + "px";
+  el.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 8)) + "px";
+  $$(".ctxitem", el).forEach(d => d.onclick = () => { closeCtx(); items[+d.dataset.i].fn(); });
+}
+function closeCtx() { if (CTX.el) CTX.el.hidden = true; }
+document.addEventListener("click", e => { if (CTX.el && !CTX.el.hidden && !e.target.closest("#ctxmenu")) closeCtx(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
+window.addEventListener("resize", closeCtx);
+window.addEventListener("scroll", closeCtx, true);
+
+// sonuç kartı için menü: bağlantı kopyala, YouTube'da aç, künye, yorumlar,
+// transkript, indir, kanal videoları
+function cardMenu(ev, x) {
+  ev.preventDefault(); ev.stopPropagation();
+  const vid = x.id || x.video_id || "";
+  const isShort = x.kind === "short";
+  const vUrl = vid
+    ? (isShort ? `https://www.youtube.com/shorts/${vid}` : `https://www.youtube.com/watch?v=${vid}`)
+    : (x.url || "");
+  const chUrl = x.channel_id ? `https://www.youtube.com/channel/${x.channel_id}` : "";
+  const items = [];
+  if (vUrl) {
+    items.push({ icon: "🔗", label: "Bağlantıyı kopyala", fn: () => copyText(vUrl, "Bağlantı") });
+    items.push({ icon: "🌐", label: "YouTube'da aç", fn: () => window.open(vUrl, "_blank", "noreferrer") });
+  } else if (chUrl) {
+    items.push({ icon: "🔗", label: "Kanal bağlantısını kopyala", fn: () => copyText(chUrl, "Kanal bağlantısı") });
+    items.push({ icon: "🌐", label: "YouTube'da aç", fn: () => window.open(chUrl, "_blank", "noreferrer") });
+  }
+  if (x.title) items.push({ icon: "📋", label: "Başlığı kopyala", fn: () => copyText(x.title, "Başlık") });
+  const isVideo = vid && x.kind !== "playlist" && x.kind !== "mix" && x.kind !== "channel" && x.kind !== "course";
+  if (isVideo) {
+    items.push("-");
+    items.push({ icon: "📊", label: "Künye", fn: () => { go("video"); $("#v-input").value = vid; fetchKunye(vid); } });
+    items.push({ icon: "💬", label: "Yorumları çek", fn: () => { go("video"); $("#v-input").value = vid; fetchKunye(vid); $("#v-cm-panel").hidden = false; $("#v-cm-panel").scrollIntoView({ behavior: "smooth" }); } });
+    items.push({ icon: "📝", label: "Transkript", fn: () => { go("video"); $("#v-input").value = vid; $("#v-tr-panel").hidden = false; fetchKunye(vid); runTranscript(false); } });
+    items.push({ icon: "⬇️", label: "İndir", fn: () => { go("indir"); $("#dl-input").value = vid; } });
+  }
+  if (x.channel_id || x.author) {
+    if (items.length && items[items.length - 1] !== "-") items.push("-");
+    items.push({ icon: "📺", label: "Kanal videoları", fn: () => { go("kanal"); $("#ch-input").value = x.channel_id || x.author || ""; toast("kanal dolduruldu — çekmeye başla'ya bas", "ok"); } });
+  }
+  if (!items.length) return;
+  openCtx(ev.clientX, ev.clientY, items);
+}
+
 async function api(path, body) {
   const opt = body != null
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
@@ -60,6 +160,10 @@ class JobView {
     this.viewMode = (opts && opts.view) || "card";
     this.filterText = "";
     this.sortMode = "default";
+    // akıllı filtreler (sonuç çubuğundaki comboboxlar)
+    this.vfDate = ""; this.vfDateDays = "";
+    this.vfDur = ""; this.vfDurMin = ""; this.vfDurMax = "";
+    this.vfTip = ""; this.vfCount = "";
     this.timer = null;
     this.dead = false;
     this.build();
@@ -98,8 +202,40 @@ class JobView {
           <option value="views_asc">izlenme ↑</option>
           <option value="len_desc">süre ↓</option>
           <option value="len_asc">süre ↑</option>
+          <option value="age_asc">tarih ↓ (en yeni)</option>
           <option value="likes_desc">beğeni ↓ (yorum)</option>
         </select>
+        ${t.type === "search" ? `
+        <select class="quickfilter" id="vf-date-${t.id}" title="yükleme tarihine göre filtrele">
+          <option value="">📅 yükleme: hepsi</option>
+          <option value="1">bugün</option>
+          <option value="7">bu hafta</option>
+          <option value="30">bu ay</option>
+          <option value="365">bu yıl</option>
+          <option value="m">manuel (gün)…</option>
+        </select>
+        <input class="quickfilter vfnum" id="vf-dd-${t.id}" type="number" placeholder="gün" hidden>
+        <select class="quickfilter" id="vf-dur-${t.id}" title="video süresine göre filtrele">
+          <option value="">⏱ süre: hepsi</option>
+          <option value="u3">3 dk altı</option>
+          <option value="m320">3-20 dk</option>
+          <option value="o20">20 dk üstü</option>
+          <option value="m">manuel…</option>
+        </select>
+        <input class="quickfilter vfnum" id="vf-dmn-${t.id}" type="number" placeholder="min dk" hidden>
+        <input class="quickfilter vfnum" id="vf-dmx-${t.id}" type="number" placeholder="max dk" hidden>
+        <select class="quickfilter" id="vf-tip-${t.id}" title="sonuç tipine göre filtrele">
+          <option value="">tür: hepsi</option>
+          <option value="video">videolar</option>
+          <option value="short">shorts</option>
+          <option value="channel">kanallar</option>
+          <option value="playlist">oynatma listeleri</option>
+          <option value="movie">filmler</option>
+        </select>
+        <select class="quickfilter" id="vf-count-${t.id}" title="izlenme sıralaması">
+          <option value="">izlenme: sıralama kapalı</option>
+          <option value="views_desc">en çok izlenen</option>
+        </select>` : ""}
         ${viewSel}
         <div class="spacer"></div>
         <a class="btn small" href="/api/job/file?id=${t.id}&kind=jsonl">⬇ JSONL</a>
@@ -129,6 +265,18 @@ class JobView {
       $$(`.viewtoggle button`, t.mount).forEach(x => x.classList.toggle("on", x === b));
       t.render();
     });
+    // akıllı filtre comboboxları (arama görünümleri)
+    if (this.type === "search") {
+      const sel = (id, fn) => { const el = $(`#${id}-${t.id}`); if (el) el.onchange = e => { fn(e.target.value); t.render(); }; };
+      const inp = (id, fn) => { const el = $(`#${id}-${t.id}`); if (el) el.oninput = e => { fn(e.target.value); t.render(); }; };
+      sel("vf-date", v => { t.vfDate = v; $(`#vf-dd-${t.id}`).hidden = v !== "m"; });
+      inp("vf-dd", v => t.vfDateDays = v);
+      sel("vf-dur", v => { t.vfDur = v; $(`#vf-dmn-${t.id}`).hidden = v !== "m"; $(`#vf-dmx-${t.id}`).hidden = v !== "m"; });
+      inp("vf-dmn", v => t.vfDurMin = v);
+      inp("vf-dmx", v => t.vfDurMax = v);
+      sel("vf-tip", v => t.vfTip = v);
+      sel("vf-count", v => t.vfCount = v);
+    }
   }
 
   pollSoon() { this.poll(); }
@@ -168,7 +316,8 @@ class JobView {
     const m = this.meta;
     const t = this;
     $(`#jh-title-${t.id}`).textContent = m.title || t.id;
-    $(`#jh-sub-${t.id}`).textContent = (m.status_text || "") + (m.error ? " — " + m.error : "");
+    $(`#jh-sub-${t.id}`).textContent = (m.status_text || "") + (m.error ? " — " + m.error : "") +
+      (m.resume_from ? " · ⛓ birleşik zincir: önceki işin sonuçları bu listede" : "");
     const chip = $(`#jh-state-${t.id}`);
     chip.className = "state-chip " + m.state;
     chip.textContent = { running: "çalışıyor", paused: "duraklatıldı", done: "tamamlandı", stopped: "durduruldu", error: "hata" }[m.state] || m.state;
@@ -216,15 +365,57 @@ class JobView {
     el.textContent = log.join("\n");
   }
 
-  /* -------- sonuç listesi (filtre + sıralama) -------- */
+  /* -------- sonuç listesi (hızlı filtre + akıllı filtre + sıralama) -------- */
   filtered() {
     let arr = this.lines;
     if (this.filterText) arr = arr.filter(x => JSON.stringify(x).toLowerCase().includes(this.filterText));
-    const s = this.sortMode;
+    // ---- akıllı filtreler (sonuç çubuğu comboboxları; yalnız arama) ----
+    if (this.type === "search") {
+      // yükleme tarihi: preset + manuel gün
+      if (this.vfDate) {
+        const days = this.vfDate === "m" ? (parseFloat(this.vfDateDays) || 0) : parseFloat(this.vfDate);
+        if (days > 0) arr = arr.filter(x => {
+          const h = ageHours(x.published);
+          return h != null && h <= days * 24 + 6;   // yaklaşık sınır toleransı
+        });
+      }
+      // video süresi: preset + manuel min/max dk
+      if (this.vfDur) {
+        let mn = 0, mx = 0;
+        if (this.vfDur === "u3") mx = 180;
+        else if (this.vfDur === "m320") { mn = 180; mx = 1200; }
+        else if (this.vfDur === "o20") mn = 1200;
+        else { mn = (parseFloat(this.vfDurMin) || 0) * 60; mx = (parseFloat(this.vfDurMax) || 0) * 60; }
+        arr = arr.filter(x => {
+          const s = x.length_s;
+          if (s == null) {
+            // shorts'lar süre verisi taşımaz ama hep ≤3 dk'dır
+            if (x.kind === "short") return (!mn || mn <= 180) && (!mx || mx >= 60);
+            return false;
+          }
+          if (mn && s < mn) return false;
+          if (mx && s > mx) return false;
+          return true;
+        });
+      }
+      // tip: videolar / shorts / kanallar / oynatma listeleri / filmler
+      if (this.vfTip) arr = arr.filter(x => {
+        if (this.vfTip === "movie") {
+          const b = ((x.badges || []).join(" ") + " " + (x.title || "") + " " + (x.snippet || "")).toLowerCase();
+          return x.kind === "video" && (b.includes("film") || b.includes("movie"));
+        }
+        if (this.vfTip === "playlist") return x.kind === "playlist" || x.kind === "mix" || x.kind === "course";
+        return x.kind === this.vfTip;
+      });
+    }
+    // ---- sıralama (1. combobox + Count combobox) ----
+    let s = this.sortMode;
+    if (this.vfCount === "views_desc") s = "views_desc";   // Count: en çok izlenen
     if (s !== "default") {
-      const key = s.startsWith("views") ? (x => x.views_n || (x.video_id ? 0 : 0)) :
-                  s.startsWith("len") ? (x => x.length_s || 0) : (x => parseInt(String(x.likes || "0").replace(/\D/g, "")) || 0);
-      const num = key;
+      const num = s.startsWith("views") ? (x => x.views_n || 0) :
+                  s.startsWith("len") ? (x => x.length_s || 0) :
+                  s.startsWith("age") ? (x => ageHours(x.published) == null ? 1e12 : ageHours(x.published)) :
+                  (x => parseInt(String(x.likes || "0").replace(/\D/g, "")) || 0);
       arr = [...arr].sort((a, b) => s.endsWith("_desc") ? num(b) - num(a) : num(a) - num(b));
     }
     return arr;
@@ -245,6 +436,10 @@ class JobView {
       return;
     }
     const arr = this.filtered();
+    if (this.type === "search" && arr.length < this.lines.length) {
+      el.insertAdjacentHTML("afterbegin",
+        `<div class="empty" style="padding:10px">🔎 akıllı filtre: ${fmtN(arr.length)} / ${fmtN(this.lines.length)} sonuç görünüyor — filtreleri temizlemek için çubuktaki seçimleri “hepsi” yap</div>`);
+    }
     const MAX = 500;
     const show = arr.slice(-MAX);
     if (!show.length) { el.innerHTML = `<div class="empty">henüz sonuç yok…</div>`; return; }
@@ -254,8 +449,13 @@ class JobView {
       return;
     }
     if (this.type === "comments") { el.innerHTML = this.renderComments(show); return; }
-    if (this.type === "channel") { el.innerHTML = this.renderChannel(show); return; }
+    if (this.type === "channel") {
+      el.innerHTML = this.renderChannel(show);
+      this.bindChannelCards(show);
+      return;
+    }
     el.innerHTML = this.renderSearch(show, this.viewMode);
+    this.bindSearchCards(show);   // işleyiciler CANLI elemanlara bağlanır (innerHTML'e değil)
     if (arr.length > MAX) el.insertAdjacentHTML("afterbegin",
       `<div class="empty" style="padding:10px">en son ${MAX} sonuç gösteriliyor (toplam ${fmtN(arr.length)}) — hızlı filtreyle daralt</div>`);
   }
@@ -266,6 +466,7 @@ class JobView {
       const vid = x.id || "";
       const isVid = x.kind === "video" || x.kind === "short";
       const dur = x.length || (x.length_s != null ? fmtDur(x.length_s) : "");
+      const vUrl = x.url || (vid ? `https://youtu.be/${vid}` : "#");
       return `
       <div class="vcard" data-vid="${esc(vid)}" data-ch="${esc(x.channel_id || "")}" data-kind="${esc(x.kind || "")}">
         <div class="vthumb">
@@ -276,8 +477,8 @@ class JobView {
         <div class="vmeta">
           <div class="vavatar">${x.kind === "channel" ? "👤" : esc((x.author || "?").slice(0, 1).toUpperCase())}</div>
           <div class="vinfo">
-            <div class="vtitle">${esc(x.title || "?")}</div>
-            <div class="vby">${esc(x.author || "bilinmiyor")}${x.verified ? " ✓" : ""}</div>
+            <div class="vtitle"><a href="${esc(vUrl)}" target="_blank" rel="noreferrer" title="sağ tık: bağlantıyı kopyala · ctrl+tık: YouTube'da aç">${esc(x.title || "?")}</a></div>
+            <div class="vby"><span class="vbylink" title="kanalın videolarını gör">${esc(x.author || "bilinmiyor")}</span>${x.verified ? " ✓" : ""}</div>
             <div class="vstats">${esc(x.views || (x.views_n ? fmtK(x.views_n) + " izlenme" : ""))}${x.published ? " · " + esc(x.published) : ""}${x.subscribers ? " · " + esc(x.subscribers) + " abone" : ""}${x.video_count ? " · " + x.video_count + " video" : ""}</div>
             ${x.snippet ? `<div class="vsnip">${esc(x.snippet)}</div>` : ""}
             ${(x.badges || []).length ? `<div style="margin-top:5px">${x.badges.map(b => `<span class="vbadge">${esc(b)}</span>`).join("")}</div>` : ""}
@@ -293,24 +494,42 @@ class JobView {
           ${x.length ? `<span class="vdur">${esc(x.length)}</span>` : ""}
         </div>
         <div class="vinfo" style="flex:1">
-          <div class="vtitle">${esc(x.title || "?")}</div>
-          <div class="vstats">${esc(x.author || "")} · ${esc(x.views || (x.views_n ? fmtK(x.views_n) + " izlenme" : ""))}${x.published ? " · " + esc(x.published) : ""} · [${esc(x.kind || "?")}]</div>
+          <div class="vtitle"><a href="${esc(x.url || "#")}" target="_blank" rel="noreferrer" title="sağ tık: bağlantıyı kopyala">${esc(x.title || "?")}</a></div>
+          <div class="vstats"><span class="vbylink" title="kanalın videolarını gör">${esc(x.author || "")}</span> · ${esc(x.views || (x.views_n ? fmtK(x.views_n) + " izlenme" : ""))}${x.published ? " · " + esc(x.published) : ""} · [${esc(x.kind || "?")}]</div>
           ${x.snippet ? `<div class="vsnip">${esc(x.snippet)}</div>` : ""}
           <a class="vrowlink" href="${esc(x.url || "#")}" target="_blank" onclick="event.stopPropagation()">${esc(x.url || "")}</a>
         </div>
       </div>`;
     const html = mode === "list" ? `<div class="vlist">${items.map(row).join("")}</div>` : `<div class="vgrid">${items.map(card).join("")}</div>`;
-    const tmp = document.createElement("div");
-    tmp.innerHTML = html;
-    $$(".vcard, .vrow", tmp).forEach(el => {
-      el.onclick = () => {
-        const vid = el.dataset.vid, ch = el.dataset.ch, kind = el.dataset.kind;
-        if (kind === "channel" && ch) { go("kanal"); $("#ch-input").value = ch; return; }
+    return html;
+  }
+
+  /* arama kartlarına işleyiciler (render'dan sonra, CANLI elemanlara) */
+  bindSearchCards(items) {
+    const el = $(`#jr-${this.id}`);
+    if (!el) return;
+    $$(".vcard, .vrow", el).forEach((c, i) => {
+      const x = items[i] || {};
+      c.onclick = () => {
+        const vid = x.id || "", ch = x.channel_id || "", kind = x.kind || "";
+        if (kind === "channel" && ch) { go("kanal"); $("#ch-input").value = ch; toast("kanal sekmesi dolduruldu — çekmeye başla'ya bas", "ok"); return; }
         if (kind === "playlist" || kind === "mix") { toast("Oynatma listesi — video eylemi yok"); return; }
         if (vid) { go("video"); $("#v-input").value = vid; fetchKunye(vid); }
       };
+      // sağ tık: bağlantı kopyala / YouTube'da aç / künye / yorumlar / transkript / indir / kanal
+      c.oncontextmenu = (ev) => cardMenu(ev, x);
+      // başlık: sol tık künye (kart işleyicisi), orta/ctrl tık YouTube (gerçek bağlantı),
+      // sağ tık tarayıcı menüsü: “Bağlantı adresini kopyala”
+      const ta = c.querySelector(".vtitle a");
+      if (ta) ta.onclick = (ev) => { if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey) ev.preventDefault(); };
+      // kanal ismine tıkla → kanal videoları sekmesi
+      const chl = c.querySelector(".vbylink");
+      if (chl) chl.onclick = (ev) => {
+        ev.stopPropagation();
+        const ch = x.channel_id || x.author || "";
+        if (ch) { go("kanal"); $("#ch-input").value = ch; toast("kanal sekmesi dolduruldu: " + (x.author || ch), "ok"); }
+      };
     });
-    return tmp.innerHTML;
   }
 
   /* -------- kanal sonuçları -------- */
@@ -330,12 +549,19 @@ class JobView {
           </div>
         </div>
       </div>`;
-    const tmp = document.createElement("div");
-    tmp.innerHTML = `<div class="vgrid">${items.map(card).join("")}</div>`;
-    $$(".vcard", tmp).forEach(el => {
-      el.onclick = () => { go("video"); $("#v-input").value = el.dataset.vid; fetchKunye(el.dataset.vid); };
+    const html = `<div class="vgrid">${items.map(card).join("")}</div>`;
+    return html;
+  }
+
+  /* kanal kartlarına işleyiciler (render'dan sonra, CANLI elemanlara) */
+  bindChannelCards(items) {
+    const el = $(`#jr-${this.id}`);
+    if (!el) return;
+    $$(".vcard", el).forEach((c, i) => {
+      const x = items[i] || {};
+      c.onclick = () => { go("video"); $("#v-input").value = c.dataset.vid; fetchKunye(c.dataset.vid); };
+      c.oncontextmenu = (ev) => cardMenu(ev, x);
     });
-    return tmp.innerHTML;
   }
 
   /* -------- yorumlar -------- */
@@ -420,6 +646,8 @@ $("#net-save").onclick = async () => {
 
 /* ---------------------------------------------------------------- ARAMA sayfası */
 $("#s-adv-toggle").onclick = () => { const a = $("#s-adv"); a.hidden = !a.hidden; };
+$("#s-date").onchange = (e) => { $("#s-date-days").hidden = e.target.value !== "manual"; };
+$("#s-duration").onchange = (e) => { $("#s-dur-man").hidden = e.target.value !== "manual"; };
 $("#s-run").onclick = async () => {
   const queries = $("#s-query").value.split(",").map(s => s.trim()).filter(Boolean);
   if (!queries.length) { toast("sorgu gir", "err"); return; }
@@ -433,6 +661,13 @@ $("#s-run").onclick = async () => {
   if ($("#pf-author").value.trim()) pf.author_has = $("#pf-author").value.trim();
   if ($("#pf-shorts-only").checked) pf.shorts_only = true;
   if ($("#pf-no-shorts").checked) pf.no_shorts = true;
+  // video süresi: manuel dk → birebir post-filtre (saniye)
+  if ($("#s-duration").value === "manual") {
+    const dmn = Math.round((parseFloat($("#s-dur-min").value) || 0) * 60);
+    const dmx = Math.round((parseFloat($("#s-dur-max").value) || 0) * 60);
+    if (dmn > 0) pf.min_len = dmn;
+    if (dmx > 0) pf.max_len = dmx;
+  }
   const kinds = [];
   if ($("#pf-kind-video").checked) kinds.push("video");
   if ($("#pf-kind-channel").checked) kinds.push("channel");
@@ -460,6 +695,11 @@ $("#s-run").onclick = async () => {
     proxy: $("#s-proxy").value.trim(),
     ua_mode: $("#s-ua").value || undefined,
   };
+  // yükleme tarihi: manuel gün sayısı
+  if ($("#s-date").value === "manual") {
+    const dd = parseInt($("#s-date-days").value) || 0;
+    if (dd > 0) p.date_days = dd;
+  }
   if (kinds.length && kinds.length < 3) pf.kind = kinds[0];
   if (Object.keys(pf).length) p.post_filter = pf;
   const r = await api("/api/job/start", p);

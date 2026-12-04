@@ -56,16 +56,21 @@
 
   <div class="panel adv" id="s-adv" hidden>
     <div class="grid3">
-      <div class="fgroup"><label>Sıralama</label>
-        <select id="s-sort"><option value="">ilgili (varsayılan)</option><option value="rating">puan</option><option value="date">tarih</option><option value="views">izlenme</option></select></div>
-      <div class="fgroup"><label>Yükleme zamanı</label>
-        <select id="s-date"><option value="">her zaman</option><option value="hour">son saat</option><option value="today">bugün</option><option value="week">bu hafta</option><option value="month">bu ay</option><option value="year">bu yıl</option></select></div>
-      <div class="fgroup"><label>Tür</label>
-        <select id="s-type"><option value="">hepsi</option><option value="video">video</option><option value="channel">kanal</option><option value="playlist">oynatma listesi</option><option value="movie">film</option><option value="shorts">shorts</option></select></div>
-      <div class="fgroup"><label>Süre</label>
-        <select id="s-duration"><option value="">her süre</option><option value="short">kısa (&lt;4dk)</option><option value="medium">orta (4-20dk)</option><option value="long">uzun (&gt;20dk)</option><option value="under3">3dk altı</option><option value="3to20">3-20dk</option></select></div>
+      <div class="fgroup"><label>Sıralama (1. combobox)</label>
+        <select id="s-sort"><option value="">gelişişi (varsayılan)</option><option value="views">en çok izlenen</option><option value="date">en yeni</option><option value="rating">puan</option></select></div>
+      <div class="fgroup"><label>Yükleme tarihi</label>
+        <select id="s-date"><option value="">her zaman</option><option value="today">bugün</option><option value="week">bu hafta</option><option value="month">bu ay</option><option value="year">bu yıl</option><option value="hour">son saat</option><option value="manual">manuel (gün)…</option></select>
+        <input id="s-date-days" type="number" min="1" placeholder="son kaç gün? örn. 3" hidden></div>
+      <div class="fgroup"><label>Video süresi</label>
+        <select id="s-duration"><option value="">her süre</option><option value="under3">3 dakikadan kısa</option><option value="m3to20">3-20 dakika</option><option value="over20">20 dakikadan fazla</option><option value="manual">manuel (dk)…</option></select>
+        <div id="s-dur-man" hidden style="display:flex;gap:6px">
+          <input id="s-dur-min" type="number" min="0" placeholder="min dk">
+          <input id="s-dur-max" type="number" min="0" placeholder="max dk">
+        </div></div>
+      <div class="fgroup"><label>Tip</label>
+        <select id="s-type"><option value="">hepsi</option><option value="video">videolar</option><option value="shorts">shorts</option><option value="channel">kanallar</option><option value="playlist">oynatma listeleri</option><option value="movie">filmler</option></select></div>
       <div class="fgroup"><label>Pencere genişletme</label>
-        <select id="s-expand"><option value="none">kapalı</option><option value="single">single (27 pencere)</option><option value="pairs">pairs (110 pencere)</option><option value="triples">triples (311 pencere)</option></select></div>
+        <select id="s-expand"><option value="auto" selected>otomatik — hedef dolana kadar</option><option value="none">kapalı (tek pencere)</option><option value="single">single (27 pencere)</option><option value="pairs">pairs (110 pencere)</option><option value="triples">triples (311 pencere)</option></select></div>
       <div class="fgroup"><label>Sonuç hedefi (max)</label>
         <input id="s-max" type="number" value="1000" min="1"></div>
     </div>

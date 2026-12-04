@@ -96,6 +96,7 @@ struct Job {
     std::vector<long long> estimates;   // arama: YouTube sayfa tahminleri
     std::string statusText;             // insan dili durum ("3. pencere işleniyor...")
     std::string error;
+    std::string finalNote;            // bitişte statusText'e eklenen not (ör. "kaynak tükendi")
     // indirme işi
     long long bytesDone = 0, bytesTotal = 0;
     std::string outFile;                // indirilen dosya adı (indirme işi)
@@ -189,7 +190,9 @@ struct Job {
             }
         } catch (...) {}
     }
-    // önceki işin dosyalarından satırları da devral (UI'da görünsün)
+    // önceki işin dosyalarından satırları devral (UI'da görünsün)
+    // — belleğe VE kendi dosyasına yazar: zincir export'ta + yeniden başlatma
+    // sonrası devamda eksiksiz birleşik kalsın (v1.1.0)
     void adoptLines(const std::string& prevJsonl) {
         try {
             std::string data = jt::readFile(prevJsonl);
@@ -199,9 +202,14 @@ struct Job {
                 size_t nl = data.find('\n', pos);
                 if (nl == std::string::npos) nl = data.size();
                 std::string line = jt::trim(data.substr(pos, nl - pos));
-                if (!line.empty()) { lines.push_back(line); total++; }
+                if (!line.empty()) {
+                    lines.push_back(line);
+                    total++;
+                    if (fh) { fwrite(line.data(), 1, line.size(), fh); fputc('\n', fh); }
+                }
                 pos = nl + 1;
             }
+            if (fh) fflush(fh);
         } catch (...) {}
     }
 

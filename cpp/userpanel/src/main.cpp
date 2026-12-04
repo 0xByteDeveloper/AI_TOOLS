@@ -41,7 +41,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.0.1";
+static const char* PANEL_VERSION = "1.1.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -193,9 +193,18 @@ struct JobManager {
         j->id = "job_" + nowStamp() + "_" + std::to_string(seq.fetch_add(1) + 1);
         j->type = type;
         j->title = jobTitle(type, params.get());
+        // önce dosya yolları + akış dosyası açılır ki adoptLines zinciri
+        // HEM belleğe HEM dosyaya yazabilsin (export/restart birleşik kalsın)
+        j->params = params->clone();
+        j->fileJsonl = jobsDir() + "/" + j->id + ".jsonl";
+        j->fileSeen = jobsDir() + "/" + j->id + ".seen";
+        j->fileState = jobsDir() + "/" + j->id + ".state";
+        j->fh = fopen(j->fileJsonl.c_str(), "ab");   // ekleme modu
+        j->t0 = jt::nowSec();
         if (!resumeFrom.empty()) {
             auto src = get(resumeFrom);
             if (!src) {
+                if (j->fh) { fclose(j->fh); j->fh = nullptr; }
                 auto e = jt::Json::mkObj();
                 e->set("ok", false);
                 e->set("error", "kaynak iş bulunamadı: " + resumeFrom);
@@ -205,17 +214,11 @@ struct JobManager {
             j->resumeJsonl = src->fileJsonl;
             j->resumeState = src->fileState;
             j->resumeSeen = src->fileSeen;
-            j->adoptLines(src->fileJsonl);   // önceki satırlar UI'da görünsün
+            j->adoptLines(src->fileJsonl);   // önceki satırlar UI'da + DOSYADA birleşik
             if (type == "download" && !src->outFile.empty())
                 params->set("_resume_out_file", src->outFile);
             j->title = j->title + " (devam: " + resumeFrom.substr(0, 18) + "…)";
         }
-        j->params = params->clone();
-        j->fileJsonl = jobsDir() + "/" + j->id + ".jsonl";
-        j->fileSeen = jobsDir() + "/" + j->id + ".seen";
-        j->fileState = jobsDir() + "/" + j->id + ".state";
-        j->fh = fopen(j->fileJsonl.c_str(), "ab");   // ekleme modu
-        j->t0 = jt::nowSec();
         {
             std::lock_guard<std::mutex> g(m);
             jobs[j->id] = j;
@@ -271,6 +274,7 @@ struct JobManager {
                 jp->setState(JobState::Done);
                 std::lock_guard<std::mutex> g(jp->m);
                 jp->statusText = "tamamlandı (" + std::to_string(jp->total) + " sonuç)";
+                if (!jp->finalNote.empty()) jp->statusText += " — " + jp->finalNote;
             }
             jp->log("iş bitti: " + std::string(jp->stateName()));
         }).detach();
@@ -710,9 +714,10 @@ static void printBanner(int port) {
     std::printf("\n");
     std::printf("   YouTube Panel v%s — tek ikilik: C++ sunucu + HTML arayuz\n", PANEL_VERSION);
     std::printf("   Tarayicinda ac:  http://127.0.0.1:%d/\n", port);
-    std::printf("   Ozellikler: arama (tum filtreler + manuel filtre + pencere genisletme),\n");
-    std::printf("     video kunyesi, transkript, yorumlar (mod/hiz/limit/duraklat/devam),\n");
-    std::printf("     kanal videolari, indirme, proxy/fingerprint kombinasyonlari, IP kontrolu\n");
+    std::printf("   Ozellikler: arama (tum filtreler + manuel filtre + otomatik pencere\n");
+    std::printf("     genisletme), video kunyesi, transkript, yorumlar (mod/hiz/limit/duraklat/devam),\n");
+    std::printf("     kanal videolari, indirme, proxy/fingerprint kombinasyonlari, IP kontrolu,\n");
+    std::printf("     devam islerinde tek birlesik liste, sag-tik menusu (baglanti kopyala)\n");
     std::printf("   Durdur: Ctrl+C\n\n");
     std::fflush(stdout);
 }

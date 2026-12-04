@@ -1,10 +1,12 @@
-# YouTube Panel v1.0.1 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.1.0 — C++ Çekirdek + HTML Yönetim Paneli
 
 **Tek ikilik.** C++ HTTP sunucusu + içine gömülü HTML kontrol paneli.
 Çalıştır, tarayıcıda aç — YouTube ile ilgili **her şey tek panelde**:
-arama (tüm filtreler + manuel filtreler), video künyesi, transkript,
-yorumlar (mod/hız/limit/**duraklat**/**durdur**/**kaldığı yerden devam**),
-kanal videoları, indirme, proxy/fingerprint kombinasyonları, IP kontrolü.
+arama (tüm filtreler + manuel filtreler + **otomatik pencere genişletme**),
+video künyesi, transkript, yorumlar (mod/hız/limit/**duraklat**/**durdur**/
+**kaldığı yerden devam**), kanal videoları, indirme, proxy/fingerprint
+kombinasyonları, IP kontrolü. **Devam işlerinde tek birleşik liste** +
+**sağ tık menüsü** (bağlantıyı kopyala).
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -56,18 +58,32 @@ Panel yalnızca **127.0.0.1**'e bağlanır (dışarıya açık değil).
 
 ## Neler var?
 
-### 🔍 Arama — tüm metrikler + pencere genişletme
-- **YouTube'un izin verdiği filtreler**: sıralama (ilgili/puan/tarih/izlenme),
-  zaman (saat/gün/hafta/ay/yıl), tür (video/kanal/liste/film/shorts),
-  süre (kısa/orta/uzun/<3dk/3-20dk), özellikler (HD, altyazı, CC, 3B,
+### 🔍 Arama — tüm metrikler + akıllı filtre + otomatik genişletme
+- **Taban filtreler (form comboboxları → GERÇEK native filtre)**:
+  sıralama (gelişişi/en çok izlenen/en yeni/puan), yükleme tarihi
+  (bugün/hafta/ay/yıl/son saat/**manuel gün**), video süresi
+  (3dk altı/3-20dk/20dk üstü/**manuel min-max dk**), tip (videolar/shorts/
+  kanallar/oynatma listeleri/filmler), özellikler (HD, altyazı, CC, 3B,
   canlı, 4K, 360°, HDR, VR180…)
-- **Pencere genişletme**: `single` (27), `pairs` (110), `triples` (311)
+- **Otomatik pencere genişletme (varsayılan)**: hedef sayıya ULAŞANA kadar
+  seviye atlar (temel → single → pairs → triples); taban filtreyle çelişen
+  pencereleri atlar; kaynak tükenirse not düşer — **manuel durdur-devam
+  gerektirmez**
+- **Pencere genişletme (elle)**: `single` (27), `pairs` (110), `triples` (311)
   pencere/sorgu — aynı sorguyu HER filtre kombinasyonuyla tarar
 - **Kendi manuel filtren**: min/maks izlenme, min/maks süre, sadece shorts /
   shorts'ları ele, başlıkta/yazarda geçen kelime, tür seçimi
+- **Sonuç görünümünde akıllı filtreler (combobox)**: yükleme tarihi (preset +
+  manuel gün), video süresi (preset + manuel min-max), tip, **en çok izlenen**
+  sıralaması, tarih sıralaması — çekilmiş sonuçlar üzerinde ANINDA
 - Sonuçlar: **YouTube benzeri kart görünümü** (kapak, süre, başlık, açıklama,
-  izlenme) · liste görünümü · ham JSON · hızlı filtre + sıralama ·
+  izlenme) · liste görünümü · ham JSON · hızlı metin filtresi ·
   JSONL/CSV/JSON indirme
+- **Kart eylemleri**: karta tıkla → künye · **başlığa orta/ctrl tık →
+  YouTube'da aç · başlığa sağ tık → tarayıcının “bağlantı adresini
+  kopyala”sı · karta sağ tık → panel menüsü: bağlantıyı kopyala,
+  YouTube'da aç, başlığı kopyala, künye, yorumlar, transkript, indir,
+  kanal videoları · kanal ismine tıkla → kanal sekmesi dolu gelir**
 - Hız: zincir sayısı, istek/sn tavanı, gecikme, yeniden deneme, 403 duvar uykusu
 
 ### 🎬 Video merkezi
@@ -111,6 +127,9 @@ yalnız-ses; canlı bayt ilerlemesi; durdurulabilir; dosya panelden indirilir.
 Tüm işler tabloda: durum (çalışıyor/duraklatıldı/tamamlandı/durduruldu/hata),
 sonuç, hız, süre, YouTube tahmini; duraklat/sürdür/durdur/sil/görüntüle;
 JSONL/CSV/JSON/TXT indirme; olay günlüğü.
+**Kaldığı yerden devam → zincir TEK LİSTEDE birleşir**: devam işi önceki
+işin sonuçlarını bellekte VE kendi dosyasında taşır (export'ta + sunucu
+yeniden başlatıp tekrar devam alsa bile zincir eksiksiz).
 
 ## Mimari (zai-orchestrator-v2 modeli)
 
@@ -177,6 +196,23 @@ yasalara tabidir.
 
 ## Sürüm geçmişi
 
+- **v1.1.0** — Arama devrimi: (1) **form comboboxları artık GERÇEK native
+  filtre** (önceki sürümde motor bunları okumuyordu — sıralama/yükleme
+  tarihi/tür/süre/özellikler ölüydü); (2) **otomatik pencere genişletme**
+  (varsayılan): hedef dolana kadar temel → single → pairs → triples seviye
+  atlar, taban filtreyle çelişen pencereleri atlar, kaynak tükenince not
+  düşer; (3) **post-filtre `active` bayrağı düzeltmesi** — min/maks süre ve
+  izlenme filtreleri sessizce yok sayılıyordu, artık uygulanır + yükleme
+  yaşı filtresi (preset + manuel gün); (4) **devam zinciri tek listede
+  birleşir** — bellekte VE dosyada (JSONL export + yeniden başlatma sonrası
+  devam zinciri eksiksiz); (5) **sonuç görünümünde akıllı filtre
+  comboboxları** (yükleme tarihi / video süresi / tip / en çok izlenen +
+  manuel kutular); (6) **kart tıklamaları düzeltildi** (işleyiciler ayrık
+  elemanlara bağlanıp innerHTML ile kayboluyordu — tıklamalar hiç
+  çalışmıyordu) + **sağ tık menüsü** (bağlantıyı kopyala, YouTube'da aç,
+  başlık kopyala, künye, yorumlar, transkript, indir, kanal videoları),
+  başlık gerçek bağlantı (orta/ctrl tık YouTube, sağ tık tarayıcı kopyala),
+  kanal ismine tıkla → kanal sekmesi.
 - **v1.0.1** — Port doluluk tespiti sağlamlaştırıldı: 8765 başka bir
   uygulama tarafından kullanılıyorsa panel artık onu **asla gasp etmez**;
   bağlanma sondası + Windows'ta `SO_EXCLUSIVEADDRUSE` ile dolu portlar
