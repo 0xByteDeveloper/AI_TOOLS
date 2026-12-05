@@ -42,7 +42,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.3.0";
+static const char* PANEL_VERSION = "1.4.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -982,6 +982,10 @@ static void clientThread(int s) {
         httpRespond(s, 200, "OK", "application/javascript; charset=utf-8", ASSET_APP_JS);
     } else if (req.path == "/style.css") {
         httpRespond(s, 200, "OK", "text/css; charset=utf-8", ASSET_STYLE_CSS);
+    } else if (req.path == "/godmod.js") {
+        httpRespond(s, 200, "OK", "application/javascript; charset=utf-8", ASSET_GODMOD_JS);
+    } else if (req.path == "/godmod.css") {
+        httpRespond(s, 200, "OK", "text/css; charset=utf-8", ASSET_GODMOD_CSS);
     } else if (req.path == "/lab.css") {
         httpRespond(s, 200, "OK", "text/css; charset=utf-8", ASSET_LAB_CSS);
     } else if (req.path == "/lab.js") {
@@ -1033,6 +1037,11 @@ static void printBanner(int port) {
     std::printf("       VPN test dugmesi + tum disklerde AI_TOOLS arama + SOCKS5 https),\n");
     std::printf("     proxy/fingerprint kombinasyonlari, otomatik kayit/yukleme\n");
     std::printf("     (isler panel kapansa da yeniden acilista geri gelir), sag-tik menusu\n");
+    std::printf("   GODMOD (v1.4.0): ana panelde ⚡ sekmesi — oynatici + senkron\n");
+    std::printf("     transkript + cift dil + sinema modu + altyazi bindirmesi (karaoke)\n");
+    std::printf("     + AI DUBLAJ (4 TTS motoru: tarayici / Edge Nöral ücretsiz /\n");
+    std::printf("       ElevenLabs / HuggingFace) + klip A-B + ilginç analiz + yorum\n");
+    std::printf("       zekasi + Ctrl+K komut paleti — hepsi tek ekranda\n");
     std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
     std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
     std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");

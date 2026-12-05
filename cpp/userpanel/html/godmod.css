@@ -1,0 +1,213 @@
+/* ============================================================
+   GODMOD Stüdyo — v1.4.0 (ana panelin içindeki "her şey" sekmesi)
+   Oynatıcı + sinema modu + çift dil transkript + dublaj (TTS motorları)
+   + klip/kırpma + analiz + yorumlar + Ctrl+K komut paleti
+   ============================================================ */
+
+/* ---------- genel yerleşim ---------- */
+.g-grid {
+  display: grid; grid-template-columns: minmax(400px, 1.4fr) minmax(370px, 1fr);
+  gap: 18px; align-items: start; margin-top: 16px;
+}
+@media (max-width: 1080px) { .g-grid { grid-template-columns: 1fr; } }
+.g-boot {
+  margin-top: 16px; background: var(--surface); border: 1px dashed var(--border2);
+  border-radius: 14px; padding: 40px 20px; text-align: center; color: var(--muted2); font-size: 14px;
+}
+.g-boot b { color: var(--text); }
+
+/* ---------- oynatıcı ---------- */
+.g-pwrap {
+  position: relative; width: 100%; aspect-ratio: 16/9; background: #000;
+  border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
+}
+.g-pwrap iframe, .g-pwrap #g-player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.g-pwrap.g-offline::after {
+  content: "oynatıcı çevrimdışı — transkript ve analiz yine çalışır"; position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center; color: var(--muted2);
+  background: var(--surface); font-size: 14px; padding: 20px; text-align: center;
+}
+.g-cinema-exit {
+  position: fixed; top: 14px; right: 16px; z-index: 1600; display: none;
+}
+body.god-cinema .g-cinema-exit { display: inline-flex; }
+
+/* altyazı bindirmesi (sinematik CC) */
+.g-cc { position: absolute; left: 50%; transform: translateX(-50%); width: 90%; text-align: center; pointer-events: none; z-index: 6; }
+.g-cc.poslow { bottom: 34px; } .g-cc.posmid { bottom: 46%; } .g-cc.poshigh { top: 34px; }
+.g-ccbox {
+  display: inline-block; max-width: 100%; padding: 6px 16px; border-radius: 10px;
+  background: rgba(8,8,8,.62); color: #fff; font-weight: 600; line-height: 1.45;
+  text-shadow: 0 1px 3px rgba(0,0,0,.9); letter-spacing: .1px;
+}
+.g-ccbox .w { color: rgba(255,255,255,.5); transition: color .1s; }
+.g-ccbox .w.sung { color: var(--accent2); }
+
+/* ---------- zaman çizgisi ---------- */
+.g-timeline {
+  position: relative; height: 16px; margin-top: 12px; cursor: pointer;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+}
+.g-timeline .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+  background: linear-gradient(90deg, var(--accent), #ff5e3a); opacity: .85;
+}
+.g-timeline .dot { position: absolute; top: 5px; width: 3px; height: 6px; border-radius: 2px; background: rgba(255,255,255,.28); }
+.g-timeline .chap { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(62,166,255,.55); z-index: 2; }
+.g-timeline .abregion {
+  position: absolute; top: 0; bottom: 0; background: rgba(255,0,51,.16);
+  border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); z-index: 1;
+}
+.g-chapters { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 2px; }
+.g-chap {
+  flex-shrink: 0; font-size: 12px; color: var(--muted); background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; cursor: pointer;
+}
+.g-chap:hover, .g-chap.on { color: #fff; border-color: var(--accent); }
+.g-chap b { color: var(--blue); font-family: "Cascadia Code", Consolas, monospace; font-weight: 600; margin-right: 6px; }
+
+/* ---------- kontrol çubuğu ---------- */
+.g-ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.g-ctl .gap { flex: 1; }
+.g-status { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.g-status b { color: var(--text); }
+.g-status .rate-chip { font-weight: 800; color: var(--accent2); }
+.g-dot-live { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; animation: gpulse 1s infinite; }
+@keyframes gpulse { 50% { opacity: .35; } }
+.g-vol { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.g-vol input { width: 90px; accent-color: var(--accent); }
+
+/* ---------- dock (sağ panel sekmeleri) ---------- */
+.g-dtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.g-dtab {
+  padding: 8px 15px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border);
+  cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); user-select: none;
+}
+.g-dtab:hover { color: var(--text); }
+.g-dtab.on { background: linear-gradient(135deg, var(--accent), #d1002b); border-color: transparent; color: #fff; box-shadow: 0 2px 12px rgba(255,0,51,.3); }
+.g-trhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.g-trhead .mini { flex: 1; min-width: 130px; padding: 8px 14px; }
+
+/* ---------- transkript listesi ---------- */
+.g-trlist {
+  height: 520px; overflow: auto; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 6px;
+}
+.g-line { display: flex; gap: 10px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.g-line:hover { background: var(--surface2); }
+.g-line.active { background: rgba(255,0,51,.13); box-shadow: inset 3px 0 0 var(--accent); }
+.g-line.active .t { color: var(--accent2); }
+.g-line .t { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--muted2); flex-shrink: 0; padding-top: 2px; min-width: 46px; }
+.g-line .x { flex: 1; font-size: 13.8px; line-height: 1.5; }
+.g-line .x .sub { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.g-line mark { background: rgba(255,0,51,.28); color: #fff; border-radius: 3px; padding: 0 2px; }
+.g-line mark.cur { background: var(--accent); }
+.g-line.markA { box-shadow: inset 3px 0 0 var(--blue); background: rgba(62,166,255,.08); }
+.g-line.markB { box-shadow: inset 3px 0 0 var(--ok); background: rgba(43,166,64,.08); }
+.g-line.inAB { background: rgba(255,0,51,.07); }
+.g-line.g-match { outline: 1px dashed rgba(255,0,51,.5); }
+.g-info { margin-top: 8px; font-size: 12px; color: var(--muted2); }
+
+/* ---------- dublaj paneli ---------- */
+.g-vrow { display: flex; gap: 10px; align-items: center; margin: 9px 0; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.g-vrow b.val { color: var(--text); font-family: "Cascadia Code", Consolas, monospace; font-size: 12.5px; min-width: 48px; }
+.g-engine-note { font-size: 12.5px; color: var(--muted2); line-height: 1.55; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+.g-engine-note b { color: var(--text); }
+.g-engine-note .ok { color: var(--ok); }
+
+/* ---------- klip paneli ---------- */
+.g-abrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.g-abbox { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border2); border-radius: 10px; padding: 7px 12px; background: var(--surface2); font-size: 13px; }
+.g-dlbar { height: 7px; background: var(--surface3); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.g-dlbar > div { height: 100%; background: linear-gradient(90deg, var(--accent), #ff5e3a); transition: width .4s; }
+.g-qrow { display: flex; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); margin-bottom: 8px; align-items: flex-start; }
+.g-qrow .qt { color: var(--accent2); font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+.g-qrow .qx { font-size: 13px; flex: 1; line-height: 1.5; }
+.g-qrow .qa { display: flex; gap: 5px; }
+
+/* ---------- analiz paneli ---------- */
+.g-statgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.g-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.g-stat b { display: block; font-size: 17px; }
+.g-stat span { font-size: 10.5px; color: var(--muted2); text-transform: uppercase; letter-spacing: .5px; }
+.g-kwbar { display: flex; align-items: center; gap: 10px; margin: 4px 0; cursor: pointer; padding: 3px 6px; border-radius: 8px; }
+.g-kwbar:hover { background: var(--surface2); }
+.g-kwbar .w { width: 120px; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-kwbar .bar { flex: 1; height: 8px; background: var(--surface3); border-radius: 6px; overflow: hidden; }
+.g-kwbar .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), #ff7a4d); border-radius: 6px; }
+.g-kwbar .c { width: 36px; text-align: right; color: var(--muted); font-size: 12px; }
+.g-dmap { display: flex; align-items: flex-end; gap: 2px; height: 84px; margin-top: 10px; }
+.g-dmap .b { flex: 1; min-width: 3px; background: var(--surface3); border-radius: 2px 2px 0 0; cursor: pointer; transition: background .15s; }
+.g-dmap .b:hover { background: var(--accent2); }
+.g-mrow { display: flex; gap: 10px; padding: 7px 12px; border-radius: 9px; cursor: pointer; transition: background .12s; }
+.g-mrow:hover { background: var(--surface2); }
+.g-mrow .t { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--accent2); flex-shrink: 0; padding-top: 2px; }
+.g-mrow .x { font-size: 13.5px; line-height: 1.5; }
+.g-anwait { color: var(--muted2); text-align: center; padding: 36px 0; font-size: 14px; }
+
+/* ---------- yorum paneli ---------- */
+.g-senti { display: flex; height: 22px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
+.g-senti > div { display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; color: rgba(255,255,255,.9); min-width: 0; overflow: hidden; white-space: nowrap; }
+.g-senti .pos { background: var(--ok); } .g-senti .neg { background: var(--err); } .g-senti .neu { background: var(--surface3); }
+.g-crow { padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 8px; }
+.g-crow .ca { font-size: 12px; color: var(--muted2); display: flex; gap: 10px; flex-wrap: wrap; }
+.g-crow .ca b { color: var(--text); font-size: 13px; }
+.g-crow .ct { font-size: 13.5px; line-height: 1.5; margin-top: 4px; word-break: break-word; }
+
+/* ---------- komut paleti ---------- */
+.g-palwrap {
+  position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+  display: none; align-items: flex-start; justify-content: center; padding-top: 11vh;
+}
+.g-palwrap.open { display: flex; }
+.g-pal { width: min(660px, 92vw); background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+.g-pal input { width: 100%; padding: 17px 20px; font-size: 16px; background: transparent; border: none; outline: none; color: var(--text); border-bottom: 1px solid var(--border); }
+.g-pal .plist { max-height: 380px; overflow: auto; padding: 6px; }
+.g-pitem { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; font-size: 14px; border-radius: 8px; }
+.g-pitem:hover, .g-pitem.sel { background: var(--surface3); }
+.g-pitem .ph { color: var(--muted2); font-size: 11.5px; flex-shrink: 0; }
+
+/* ---------- klavye kısayolları kartı ---------- */
+.g-kbd-tbl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 13.5px; align-items: center; }
+.g-kbd-tbl kbd {
+  background: var(--surface3); border: 1px solid var(--border2); border-radius: 6px;
+  padding: 2px 9px; font-size: 12px; font-family: "Cascadia Code", Consolas, monospace;
+}
+
+/* ============================================================
+   SİNEMA MODU — tüm panel siyahlaşır, oynatıcı büyür,
+   transkript alt şeride iner, altyazı bindirmesi devreye girer
+   ============================================================ */
+body.god-cinema { overflow: hidden; }
+body.god-cinema .topbar, body.god-cinema .sidebar { display: none !important; }
+body.god-cinema .layout { display: block; min-height: 0; }
+body.god-cinema .content { padding: 0; max-width: none; }
+body.god-cinema .page { display: none !important; }
+body.god-cinema #page-godmod {
+  display: block !important; position: fixed; inset: 0; z-index: 900;
+  overflow: auto; background: #000; padding: 0 14px 12px;
+}
+body.god-cinema .g-heroline, body.god-cinema .g-boot { display: none !important; }
+body.god-cinema .g-grid { display: flex; flex-direction: column; gap: 10px; height: 100%; margin-top: 8px; }
+body.god-cinema .g-pcol { width: 100%; flex: 0 1 auto; }
+body.god-cinema .g-pwrap {
+  width: min(100%, calc((100vh - 300px) * 16 / 9)); margin: 0 auto;
+  border-radius: 12px; border-color: #1c1c1c;
+}
+body.god-cinema .g-dock { flex: 1; min-height: 0; display: flex; flex-direction: column; max-width: 1100px; margin: 0 auto; width: 100%; }
+body.god-cinema .g-trlist { flex: 1; height: auto; min-height: 90px; max-height: 34vh; }
+body.god-cinema .g-ctl, body.god-cinema .g-status, body.god-cinema .g-timeline, body.god-cinema .g-chapters { max-width: min(100%, calc((100vh - 300px) * 16 / 9)); margin-left: auto; margin-right: auto; }
+body.god-cinema .g-ctl { margin-top: 10px; }
+/* arayüz gizleme (H) */
+body.god-cinema.g-hideui .g-ctl, body.god-cinema.g-hideui .g-status,
+body.god-cinema.g-hideui .g-timeline, body.god-cinema.g-hideui .g-chapters,
+body.god-cinema.g-hideui .g-cinema-exit { opacity: 0; transition: opacity .4s; }
+body.god-cinema .g-ctl, body.god-cinema .g-status, body.god-cinema .g-timeline,
+body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacity .4s; }
+
+/* ---------- dar ekran ---------- */
+@media (max-width: 780px) {
+  .g-grid { grid-template-columns: 1fr; }
+  .g-trlist { height: 400px; }
+  body.god-cinema .g-pwrap { width: 100%; }
+}

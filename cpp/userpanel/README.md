@@ -1,4 +1,32 @@
-# YouTube Panel v1.3.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.4.0 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.4.0 — GODMOD: 10 lab deneyi TEK sekmede birleşti
+
+Kullanıcı talebi: *"tüm eklediğin özellikleri 1 panelde birleştir — ayrı
+panel yerine **GODMOD sekmesi** ekle; videoyu ister izlerim, ister kırparım,
+ister fullscreen izlerim, ister sinematikte izlerim, istersem transcript
+dilini değiştiririm, istersem dublaj dilini değiştiririm."*
+
+Ana panelin sol menüsünde **⚡ GODMOD** (Arama'nın altında) — `/` ana sayfada,
+`#godmod` adresiyle. İçinde:
+
+| Bölüm | İçerik |
+|---|---|
+| 🎬 Oynatıcı | senkron oynatıcı (lab 1): cümleye tıkla-atla, canlı vurgu, 0.25×–2× hız, kalite önerisi (144p–1080p), orijinal ses kaydırıcısı, bölüm çubuğu (künye açıklamasından otomatik), cümle noktalı zaman çizgisi |
+| 🎬 Sinema modu | **C** tuşu / düğme: tüm panel siyah perdeye döner, oynatıcı büyür, transkript alt şeride iner, **altyazı bindirmesi** (boyut/konum/zemin + **karaoke**: kelime kelime renklenir) otomatik açılır; **H** arayüzü saklar, **Esc** çıkar |
+| 📝 Transkript | dil seçici (video altyazıları) + **çeviri dili → çift dil görünümü** (orijinal satır + çeviri altı), arama (lab 3: vurgu + önceki/sonraki), SRT (çeviri varsa ikisi) |
+| 🎙️ Dublaj | **4 TTS motoru**: 🔊 tarayıcı (klasik, ücretsiz) · 🧠 **Edge Nöral** (Azure kalitesi — **ÜCRETSİZ, LİMİTSİZ, anahtar yok**; tr-TR-Ahmet/Emel dahil 26 ses, tarayıcıdan doğrudan WebSocket + Sec-MS-GEC DRM anahtarı) · 💎 ElevenLabs (kendi API anahtarın, 10 dk/ay ücretsiz) · 🤗 HuggingFace (Kokoro-82M vb., ücretsiz token). Çeviri + seslendirme + senkron (otofit hız, ofset, ducking), önden-getirme ile gecikme gizlenir |
+| ✂️ Klip | A→B (I/O kısayolları), döngü, zaman linki, embed, Markdown alıntı, klip SRT, **yt-dlp kırpma komutu**, kalıcı alıntı koleksiyonu, videoyu kalitesiyle indir |
+| 🧠 Analiz | **düğmeye basınca** (kullanıcı talebi): istatistik ızgarası, anahtar kelime çubukları, 10 sn zaman yoğunluğu haritası, **en ilginç anlar**, özet (en yoğun 5 cümle), SEO paketi |
+| 💬 Yorumlar | arkada çeker + akarken analiz: duygu pastası, en beğenilenler, en aktif yorumcular |
+| ⌘ Palet | **Ctrl+K**: oynat, hız, sinema, çevir X, dublaj başlat/durdur, motor değiştir, analiz, `video: ID`, lab aç, sayfa değiştir… |
+
+Teknik: `html/godmod.js` (1521 satır, kendi başına) + `html/godmod.css`;
+ana panelden `api()`, `toast()`, `copyText()` yeniden kullanılır. Yeni
+sunucu rotaları: `/godmod.js`, `/godmod.css`. Edge Nöral motoru tarayıcıda
+`crypto.subtle` ile Sec-MS-GEC üretir, ses MP3 blob olarak geri gelir.
+
+---
 
 ## v1.3.0 — PANEL LAB: 10 deney sayfası (/1/ … /10/)
 

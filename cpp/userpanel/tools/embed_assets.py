@@ -14,6 +14,8 @@ ASSETS = [
     ("index.html", "ASSET_INDEX_HTML"),
     ("app.js", "ASSET_APP_JS"),
     ("style.css", "ASSET_STYLE_CSS"),
+    ("godmod.js", "ASSET_GODMOD_JS"),
+    ("godmod.css", "ASSET_GODMOD_CSS"),
     ("lab/lab.css", "ASSET_LAB_CSS"),
     ("lab/lab.js", "ASSET_LAB_JS"),
     ("lab/hub.html", "ASSET_LAB_HUB"),

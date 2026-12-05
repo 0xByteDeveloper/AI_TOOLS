@@ -27,6 +27,30 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 - Sunucu SADECE 127.0.0.1'e bağlanır.
 - Ayarlar ve iş dosyaları `cpp/userpanel/panel_jobs/` altındadır.
 
+## GODMOD sekmesi (v1.4.0) — her şey tek ekranda
+
+Ana panelde `⚡ GODMOD` (sol menü, `/` + `#godmod`). 10 lab deneyinin TÜMÜ
+tek sekmede birleşir; `html/godmod.js` + `html/godmod.css` (sunucu rotaları
+`/godmod.js`, `/godmod.css` — assets.h'a gömülür).
+
+- **Oynatıcı**: cümleye tıkla-atla, canlı vurgu, 0.25×–2× hız, kalite
+  önerisi, orijinal ses, bölüm çubuğu (künye açıklamasından), I/O = A/B.
+- **Sinema modu (C)**: tüm panel siyah perde, oynatıcı büyür, transkript alt
+  şeride iner, altyazı bindirmesi (boyut/konum/zemin + karaoke) açılır.
+  H arayüzü saklar, Esc çıkar.
+- **Transkript**: dil + çeviri = çift dil görünümü; arama (vurgu); SRT ×2.
+- **Dublaj**: 4 TTS motoru — tarayıcı (klasik) / **Edge Nöral (ÜCRETSİZ,
+  limitsiz, Sec-MS-GEC DRM anahtarı tarayıcıda üretilir, WSS → MP3)** /
+  ElevenLabs (kullanıcının xi-api-key'i) / HuggingFace (Kokoro-82M vb.).
+  Çeviri + seslendirme videoya senkron (otofit hız, ofset, ducking).
+- **Klip**: A→B döngü, link/embed/Markdown/SRT, yt-dlp komutu, alıntılar,
+  video indirme (kalite seçili gerçek dosya).
+- **Analiz (düğmeyle)**: istatistikler, anahtar kelimeler, zaman yoğunluğu,
+  en ilginç anlar, özet, SEO paketi.
+- **Yorumlar**: arkada çeker + duygu/top/aktif yorumcu analizi.
+- **Ctrl+K palet**: her şeyi yazarak komuta et (`video: ID`, `hız 1.5`,
+  `çevir tr`, `dublaj başlat`, lab aç…).
+
 ## LAB sayfaları (v1.3.0)
 
 Adres çubuğundan doğrudan erişilen 10 deney sayfası — hepsi panelin GERÇEK

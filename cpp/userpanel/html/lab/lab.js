@@ -235,7 +235,7 @@ window.L = (function () {
     mount.innerHTML = `
       <div class="labbrand" href="/" onclick="location.href='/';return false" title="Lab kök sayfası">
         <div class="lg">⚡</div>
-        <div><div class="lt">PANEL LAB</div><div class="ls">userpanel v1.3.0 · 10 deney</div></div>
+        <div><div class="lt">PANEL LAB</div><div class="ls">userpanel v1.4.0 · 10 deney + GODMOD</div></div>
       </div>
       <div class="navlinks">${links}</div>
       <div class="spacer"></div>

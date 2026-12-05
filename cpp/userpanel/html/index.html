@@ -6,6 +6,7 @@
 <title>YouTube Panel — Yönetim Merkezi</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="godmod.css">
 </head>
 <body>
 
@@ -28,6 +29,7 @@
 <div class="layout">
 <nav class="sidebar" id="nav">
   <a href="#arama" class="nav-item active" data-page="arama"><span class="ico">🔍</span> Arama</a>
+  <a href="#godmod" class="nav-item" data-page="godmod" title="Her şey tek sekmede: oynatıcı + sinema modu + çift dil transkript + dublaj (TTS) + klip + analiz + yorumlar + Ctrl+K palet"><span class="ico">⚡</span> GODMOD</a>
   <a href="#video" class="nav-item" data-page="video"><span class="ico">🎬</span> Video</a>
   <a href="#kanal" class="nav-item" data-page="kanal"><span class="ico">📺</span> Kanal</a>
   <a href="#indir" class="nav-item" data-page="indir"><span class="ico">⬇️</span> İndir</a>
@@ -132,6 +134,252 @@
   </div>
 
   <div id="s-jobmount"></div>
+</section>
+
+<!-- ============================================================ GODMOD -->
+<section id="page-godmod" class="page">
+  <div class="g-heroline">
+    <h1>⚡ GODMOD <span>Stüdyo</span></h1>
+    <p class="muted">10 lab deneyinin TÜMÜ tek sekmede: video + senkron transkript + <b>sinema modu</b> + çift dil +
+      <b>AI dublaj</b> (ücretsiz nöral sesler) + klip/kırpma + ilginç analiz + yorum zekası — <b>Ctrl+K</b> komut paletiyle komuta edilir.</p>
+    <div class="searchbar">
+      <input id="g-input" type="text" placeholder="video linki veya ID — ör. https://youtu.be/jNQXAC9IVRw" autocomplete="off" spellcheck="false">
+      <button class="btn accent big" id="g-load">⚡ Yükle</button>
+      <button class="btn big" id="g-pal-open" title="Ctrl+K">⌘ Palet</button>
+    </div>
+  </div>
+
+  <div id="g-boot" class="g-boot">👆 Bir video linki veya ID gir — oynatıcı, transkript, dublaj, klip ve analiz aynı anda hazırlanır.<br>Örnek: <b>jNQXAC9IVRw</b> (Me at the zoo)</div>
+
+  <div id="g-stage" hidden>
+    <div class="g-grid" id="g-grid">
+
+      <!-- ============ SOL: OYNATICI ============ -->
+      <div class="g-pcol">
+        <div class="g-pwrap" id="g-pwrap">
+          <div id="g-player"></div>
+          <div class="g-cc poslow" id="g-cc" hidden><div class="g-ccbox" id="g-ccbox"></div></div>
+        </div>
+        <div class="g-timeline" id="g-timeline" title="cümle noktaları + bölümler — tıkla: atla">
+          <div class="abregion" id="g-ab-region" hidden></div>
+          <div class="fill" id="g-tl-fill"></div>
+        </div>
+        <div class="g-chapters" id="g-chapters"></div>
+
+        <div class="g-ctl">
+          <button class="btn small" id="g-b10" title="J · 10 sn geri">⏪ 10</button>
+          <button class="btn small" id="g-b5" title="← · 5 sn geri">◀ 5</button>
+          <button class="btn accent" id="g-play" title="Boşluk / K">▶ Oynat</button>
+          <button class="btn small" id="g-f5" title="→ · 5 sn ileri">5 ▶</button>
+          <button class="btn small" id="g-f10" title="L · 10 sn ileri">10 ⏩</button>
+          <select class="big-select" id="g-rate" style="padding:9px 12px; font-size:13px" title="oynatma hızı">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+            <option value="1.75">1.75×</option><option value="2">2×</option>
+          </select>
+          <select class="big-select" id="g-quality" style="padding:9px 12px; font-size:13px" title="kalite önerisi (YouTube izin verirse uygular)">
+            <option value="auto">kalite: otomatik</option>
+            <option value="tiny">144p</option><option value="small">240p</option><option value="medium">360p</option>
+            <option value="large">480p</option><option value="hd720">720p</option><option value="hd1080">1080p</option>
+          </select>
+          <span class="g-vol" title="orijinal video sesi">🔊<input type="range" id="g-vol" min="0" max="100" value="100"></span>
+          <button class="btn small" id="g-cc-toggle" title="panel transkriptinden altyazı bindirmesi (karaoke dahil)">💬 Altyazı</button>
+          <button class="btn small" id="g-cinema" title="C · sinema modu: siyah perde + büyük oynatıcı + altyazı">🎬 Sinema</button>
+          <button class="btn small" id="g-full" title="F · tam ekran">⛶ Tam ekran</button>
+          <button class="btn small" id="g-pal-open2" title="Ctrl+K">⌘</button>
+        </div>
+        <div class="g-status">
+          <span class="mono" id="g-time">00:00 / --:--</span>
+          <span>hız: <b class="rate-chip" id="g-rate-v">1×</b></span>
+          <span id="g-state" class="chip" style="padding:2px 10px">hazır</span>
+          <span id="g-dub-state" class="chip" style="padding:2px 10px" hidden></span>
+          <div style="flex:1"></div>
+          <button class="btn small" id="g-copyline" title="şu an okunan cümleyi + zaman linkini kopyala">📋 Bu cümleyi kopyala</button>
+          <button class="btn small ghost" id="g-help">⌨ Kısayollar</button>
+        </div>
+        <div class="panel" id="g-helpbox" hidden style="margin-top:12px">
+          <div class="g-kbd-tbl">
+            <kbd>Boşluk / K</kbd><span>oynat / duraklat</span>
+            <kbd>J / L</kbd><span>10 sn geri / ileri</span>
+            <kbd>← / →</kbd><span>5 sn geri / ileri</span>
+            <kbd>&lt; / &gt;</kbd><span>hızı azalt / artır</span>
+            <kbd>C</kbd><span>sinema modu (siyah perde)</span>
+            <kbd>F</kbd><span>tam ekran</span>
+            <kbd>H</kbd><span>sinema modunda arayüzü sakla</span>
+            <kbd>T</kbd><span>transkript panelini kapat / aç</span>
+            <kbd>I / O</kbd><span>klip başlangıcı A / bitişi B (şu andan)</span>
+            <kbd>/</kbd><span>transkript aramasına odaklan</span>
+            <kbd>Ctrl+K</kbd><span>komut paleti</span>
+            <kbd>Alt+1…5</kbd><span>dock sekmeleri</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SAĞ: DOCK ============ -->
+      <div class="g-dock">
+        <div class="g-dtabs" id="g-dtabs">
+          <div class="g-dtab on" data-t="tr">📝 Transkript</div>
+          <div class="g-dtab" data-t="dub">🎙️ Dublaj</div>
+          <div class="g-dtab" data-t="clip">✂️ Klip</div>
+          <div class="g-dtab" data-t="an">🧠 Analiz</div>
+          <div class="g-dtab" data-t="cm">💬 Yorumlar</div>
+        </div>
+
+        <!-- ---- TRANSKRİPT ---- -->
+        <div class="g-dpanel" id="g-dp-tr">
+          <div class="g-trhead">
+            <select class="big-select" id="g-lang" style="padding:9px 12px; font-size:13px" title="altyazı parçası"></select>
+            <select class="big-select" id="g-translate" style="padding:9px 12px; font-size:13px" title="YouTube otomatik çevirisi — ikinci dil satır altında görünür"></select>
+            <button class="btn small accent" id="g-tr-reload">↻ Yükle</button>
+            <a class="btn small" id="g-srt" title="orijinal dilde SRT indir">⬇ SRT</a>
+          </div>
+          <div class="g-trhead">
+            <input id="g-search" type="text" class="quickfilter" placeholder="🔍 transkriptte ara — Enter: sıradaki eşleşme">
+            <button class="btn small" id="g-prev">↑</button>
+            <button class="btn small" id="g-next">↓</button>
+            <span class="chip" id="g-matchn" style="padding:4px 11px">0</span>
+          </div>
+          <div class="g-trlist" id="g-trlist"><div class="g-anwait">transkript bekleniyor…</div></div>
+          <div class="g-info" id="g-trinfo">—</div>
+        </div>
+
+        <!-- ---- DUBLAJ ---- -->
+        <div class="g-dpanel" id="g-dp-dub" hidden>
+          <div class="g-vrow"><span style="min-width:118px">Ses motoru</span>
+            <select class="big-select" id="g-engine" style="flex:1; padding:9px 12px; font-size:13px">
+              <option value="browser">🔊 Tarayıcı — klasik (Google/Microsoft, ücretsiz)</option>
+              <option value="edge">🧠 Edge Nöral — Azure kalitesi (ÜCRETSİZ, limitsiz)</option>
+              <option value="eleven">💎 ElevenLabs — en üst kalite (kendi anahtarın, 10dk/ay ücretsiz)</option>
+              <option value="hf">🤗 HuggingFace — Kokoro vb. (ücretsiz token)</option>
+            </select></div>
+          <div class="g-vrow" id="g-dub-langrow"><span style="min-width:118px">Dublaj dili</span>
+            <select class="big-select" id="g-dub-lang" style="flex:1; padding:9px 12px; font-size:13px">
+              <option value="tr" selected>Türkçe (video + çeviri + seslendirme)</option>
+              <option value="en">İngilizce</option><option value="de">Almanca</option>
+              <option value="es">İspanyolca</option><option value="fr">Fransızca</option>
+              <option value="ar">Arapça</option><option value="ru">Rusça</option><option value="it">İtalyanca</option>
+              <option value="pt">Portekizce</option><option value="ja">Japonca</option>
+            </select></div>
+          <div class="g-vrow" id="g-row-voice"><span style="min-width:118px">Ses</span>
+            <select class="big-select" id="g-voice" style="flex:1; padding:9px 12px; font-size:13px"></select>
+            <button class="btn small" id="g-voice-refresh" title="ses listesini yenile">↻</button></div>
+          <div class="g-vrow" id="g-row-eleven" hidden><span style="min-width:118px">ElevenLabs</span>
+            <input id="g-eleven-key" type="password" placeholder="xi-api-key (ücretsiz hesaptan)" style="flex:1; padding:9px 12px; border-radius:9px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none">
+            <input id="g-eleven-voice" type="text" placeholder="voice-id / boş = Rachel" style="width:170px; padding:9px 12px; border-radius:9px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none"></div>
+          <div class="g-vrow" id="g-row-hf" hidden><span style="min-width:118px">HuggingFace</span>
+            <input id="g-hf-token" type="password" placeholder="hf_… token (ücretsiz hesap)" style="flex:1; padding:9px 12px; border-radius:9px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none">
+            <input id="g-hf-model" type="text" value="hexgrad/Kokoro-82M" style="width:190px; padding:9px 12px; border-radius:9px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none"></div>
+          <div class="g-vrow"><span style="min-width:118px">Konuşma hızı</span>
+            <input type="range" id="g-drate" min="0.5" max="1.8" step="0.05" value="1" style="flex:1">
+            <b class="val" id="g-drate-v">1.00×</b></div>
+          <div class="g-vrow"><span style="min-width:118px">Ses perdesi</span>
+            <input type="range" id="g-dpitch" min="0.5" max="1.8" step="0.05" value="1" style="flex:1">
+            <b class="val" id="g-dpitch-v">1.00</b></div>
+          <div class="g-vrow"><span style="min-width:118px">Dublaj sesi</span>
+            <input type="range" id="g-dvol" min="0" max="100" value="100" style="flex:1">
+            <b class="val" id="g-dvol-v">100%</b></div>
+          <div class="g-vrow"><span style="min-width:118px">Senkron ofset</span>
+            <input type="range" id="g-doff" min="-5" max="5" step="0.25" value="0" style="flex:1">
+            <b class="val" id="g-doff-v">0,00 sn</b></div>
+          <label class="g-vrow" style="cursor:pointer"><input type="checkbox" id="g-autofit" checked style="accent-color:var(--accent)">
+            hız cümleye otomatik uysun (senkron dublaj)</label>
+          <div class="btnrow">
+            <button class="btn accent" id="g-dub-start">🎙️ Dublajı başlat</button>
+            <button class="btn" id="g-dub-pause" disabled>⏸ Duraklat</button>
+            <button class="btn danger" id="g-dub-stop" disabled>⏹ Durdur</button>
+            <button class="btn small" id="g-dub-test">🔊 Ses testi</button>
+          </div>
+          <div class="g-engine-note" id="g-engine-note"></div>
+        </div>
+
+        <!-- ---- KLİP ---- -->
+        <div class="g-dpanel" id="g-dp-clip" hidden>
+          <div class="g-abrow">
+            <span class="g-abbox">A <b id="g-ab-a" style="color:var(--blue)">--:--</b>
+              <button class="btn small" data-set="A">⏱ şu an</button></span>
+            <span class="g-abbox">B <b id="g-ab-b" style="color:var(--ok)">--:--</b>
+              <button class="btn small" data-set="B">⏱ şu an</button></span>
+            <button class="btn accent small" id="g-ab-loop">🔁 Döngü</button>
+            <button class="btn small danger" id="g-ab-clear">temizle</button>
+            <span class="chip" id="g-ab-info" hidden style="padding:4px 11px">0 tur · 0 sn</span>
+          </div>
+          <div class="g-abrow">
+            <input id="g-ab-in" type="text" placeholder="mm:ss ya da sn" style="width:150px; padding:9px 12px; border-radius:9px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none">
+            <button class="btn small" data-set-in="A">→ A</button>
+            <button class="btn small" data-set-in="B">→ B</button>
+            <span class="chip" style="padding:4px 11px">kısayol: I / O</span>
+          </div>
+          <div class="panel" style="margin:12px 0">
+            <div class="subtitle" style="margin-top:0">Klibi çıkar</div>
+            <div class="btnrow" style="margin-top:4px">
+              <button class="btn small" id="g-sh-link">🔗 Zaman linki</button>
+              <button class="btn small" id="g-sh-embed">📦 Embed kodu</button>
+              <button class="btn small" id="g-sh-quote">💬 Alıntı (Markdown)</button>
+              <button class="btn small" id="g-sh-srt">⬇ Klip SRT</button>
+              <button class="btn small" id="g-sh-addq">⭐ Alıntılara ekle</button>
+              <button class="btn small" id="g-sh-ytdlp" title="gerçek dosya kırpma komutu (yt-dlp)">🛠 yt-dlp komutu</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="subtitle" style="margin-top:0">Videoyu indir (kalite seç → gerçek dosya)</div>
+            <div class="btnrow" style="margin-top:4px">
+              <select class="big-select" id="g-dl-q" style="padding:9px 12px; font-size:13px">
+                <option value="best">en iyi</option><option value="1080">1080p</option>
+                <option value="720">720p</option><option value="360">360p</option><option value="240">240p</option>
+              </select>
+              <label class="chk"><input type="checkbox" id="g-dl-a"> yalnız ses</label>
+              <button class="btn accent small" id="g-dl-go">⬇ İndir</button>
+              <span class="chip" id="g-dl-state" hidden style="padding:4px 11px">sürüyor…</span>
+            </div>
+            <div class="g-dlbar" id="g-dl-bar" hidden><div style="width:0%"></div></div>
+            <div id="g-dl-out" style="margin-top:8px"></div>
+          </div>
+          <div class="panel">
+            <div class="subtitle" style="margin-top:0">⭐ Alıntı koleksiyonu <span class="chip" id="g-q-count" style="padding:2px 10px; margin-left:6px">0</span></div>
+            <div id="g-qlist"><div class="g-anwait">henüz alıntı yok — A→B ayarla ve "Alıntılara ekle"ye bas</div></div>
+            <div class="btnrow" style="margin-top:10px">
+              <button class="btn small" id="g-q-md">⬇ Tümü Markdown</button>
+              <button class="btn small" id="g-q-copy">📋 Kopyala</button>
+              <button class="btn small danger" id="g-q-clear">🗑 Temizle</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- ANALİZ ---- -->
+        <div class="g-dpanel" id="g-dp-an" hidden>
+          <div class="btnrow" style="margin-top:0">
+            <button class="btn accent big" id="g-an-run">🧠 İlginç Analiz Et</button>
+            <span class="chip" style="padding:8px 14px">tıklayınca çalışır</span>
+          </div>
+          <div id="g-an-body"><div class="g-anwait">video yüklenince "Analiz Et"e bas — istatistikler, anahtar kelimeler,
+            zaman yoğunluğu, en ilginç anlar, özet cümleleri ve SEO paketi hazırlanır.</div></div>
+        </div>
+
+        <!-- ---- YORUMLAR ---- -->
+        <div class="g-dpanel" id="g-dp-cm" hidden>
+          <div class="g-trhead">
+            <select class="big-select" id="g-cm-sort" style="padding:9px 12px; font-size:13px">
+              <option value="top">en popüler</option><option value="newest">en yeni</option>
+            </select>
+            <input id="g-cm-max" type="number" value="500" min="10" style="width:96px; padding:9px 12px; border-radius:9px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="hedef yorum sayısı">
+            <button class="btn accent small" id="g-cm-start">💬 Çek + Analiz Et</button>
+            <button class="btn small danger" id="g-cm-stop" hidden>⏹ Durdur</button>
+          </div>
+          <div class="g-info" id="g-cm-state" style="margin:0 0 8px">— yorumlar ARKADA çekilir, sen bu sırada diğer her şeyi kullanmaya devam edebilirsin</div>
+          <div id="g-cm-body"><div class="g-anwait">analiz bekleniyor…</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn danger g-cinema-exit" id="g-cinema-exit">✕ Sinemayı kapat (Esc)</button>
+
+  <div class="g-palwrap" id="g-palwrap">
+    <div class="g-pal">
+      <input id="g-pal-in" placeholder="komut yaz… (ör: hız 1.5, çevir tr, dublaj başlat, sinema, video: jNQXAC9IVRw, lab 5)" autocomplete="off">
+      <div class="plist" id="g-pal-list"></div>
+    </div>
+  </div>
 </section>
 
 <!-- ============================================================ VIDEO -->
@@ -355,5 +603,6 @@
 
 <div id="toast-box"></div>
 <script src="app.js"></script>
+<script src="godmod.js"></script>
 </body>
 </html>

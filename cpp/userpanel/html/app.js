@@ -790,7 +790,7 @@ class JobView {
 }
 
 /* ---------------------------------------------------------------- sayfa yönlendirme */
-const PAGES = ["arama", "video", "kanal", "indir", "baglanti", "benchmark", "isler"];
+const PAGES = ["arama", "godmod", "video", "kanal", "indir", "baglanti", "benchmark", "isler"];
 function go(page) {
   location.hash = page;
 }
