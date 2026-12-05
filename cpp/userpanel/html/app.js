@@ -815,6 +815,10 @@ async function loadSettings() {
     $("#net-proxy").value = APP.settings.proxy || "";
     $("#s-lang").value = APP.settings.lang || "tr";
     $("#s-gl").value = APP.settings.gl || "TR";
+    // v1.2.2: sunucu ayarlarından AI_TOOLS yolu — başka tarayıcıda bile gelir
+    const at = APP.settings.ai_tools;
+    if (at && !$("#bm-aitools").value.trim()) $("#bm-aitools").value = at;
+    if (APP.settings.vpn_provider) $("#bm-vpn").value = APP.settings.vpn_provider;
     updateChips();
   }
 }
@@ -1168,7 +1172,7 @@ async function renderJobsTable() {
         <td><div class="jtitle">${esc(j.title || j.id)}</div><div class="jsub">${esc(j.id)}${j.resume_from ? " · " + esc(j.resume_from) + " devamı" : ""}${j.restored ? " · 💾 geri yüklenen" : ""}</div></td>
         <td>${esc(j.type)}</td>
         <td><span class="state-chip ${j.state}">${{running:"çalışıyor",paused:"duraklatıldı",done:"tamamlandı",stopped:"durduruldu",error:"hata"}[j.state] || j.state}</span></td>
-        <td><b>${fmtN((j.counters || {}).total || 0)}</b>${j.youtube_estimate ? ' <span class="vbadge">YT ~' + fmtK(j.youtube_estimate) + "</span>" : ""}</td>
+        <td><b>${j.type === "download" ? fmtBytes(j.bytes_done || 0) : fmtN((j.counters || {}).total || 0)}</b>${j.youtube_estimate ? ' <span class="vbadge">YT ~' + fmtK(j.youtube_estimate) + "</span>" : ""}</td>
         <td>${(j.counters || {}).per_sec || 0}/sn</td>
         <td>${fmtElapsed(j.elapsed)}</td>
         <td>
@@ -1207,13 +1211,20 @@ async function renderJobsTable() {
 }
 
 /* ---------------------------------------------------------------- BENCHMARK sayfası */
-// iş yükü seçimi: arama ↔ yorumlar (etiket/placeholder/hedef değişir)
+// iş yükü seçimi: arama ↔ yorumlar ↔ kanal (etiket/placeholder/hedef değişir)
 $("#bm-workload").onchange = (e) => {
   const wl = e.target.value;
-  $("#bm-target-label").textContent = wl === "comments" ? "Video (link ya da ID)" : "Sorgu";
-  $("#bm-target-input").placeholder = wl === "comments" ? "https://youtu.be/… ya da video ID" : "aranacak sorgu";
-  $("#bm-target-num-label").textContent = wl === "comments" ? "Hedef yorum" : "Hedef sonuç (arama)";
-  if (!$("#bm-target").dataset.touched) $("#bm-target").value = wl === "comments" ? 300 : 120;
+  $("#bm-target-label").textContent =
+    wl === "comments" ? "Video (link ya da ID)" :
+    wl === "channel" ? "Kanal (URL / @kullanıcı / ID)" : "Sorgu";
+  $("#bm-target-input").placeholder =
+    wl === "comments" ? "https://youtu.be/… ya da video ID" :
+    wl === "channel" ? "ör. TED ya da youtube.com/@TED" : "aranacak sorgu";
+  $("#bm-target-num-label").textContent =
+    wl === "comments" ? "Hedef yorum" :
+    wl === "channel" ? "Hedef video" : "Hedef sonuç (arama)";
+  if (!$("#bm-target").dataset.touched) $("#bm-target").value =
+    wl === "comments" ? 300 : wl === "channel" ? 600 : 120;
 };
 $("#bm-target").oninput = (e) => { e.target.dataset.touched = "1"; };
 // mod kartları: tıkla → seç/kaldır (hepsi seçili = tüm modlarda koş)
@@ -1222,7 +1233,7 @@ $$("#bm-modes .modcard").forEach(c => c.onclick = () => c.classList.toggle("on")
 $("#bm-run").onclick = async () => {
   const wl = $("#bm-workload").value;
   const targetVal = $("#bm-target-input").value.trim();
-  if (!targetVal) { toast(wl === "comments" ? "video gir" : "sorgu gir", "err"); return; }
+  if (!targetVal) { toast(wl === "comments" ? "video gir" : wl === "channel" ? "kanal gir" : "sorgu gir", "err"); return; }
   const modes = $$("#bm-modes .modcard.on").map(c => c.dataset.mode).filter(Boolean);
   if (!modes.length) { toast("en az bir mod seç", "err"); return; }
   const p = {
@@ -1230,9 +1241,12 @@ $("#bm-run").onclick = async () => {
     workload: wl,
     query: wl === "search" ? targetVal : "",
     video: wl === "comments" ? targetVal : "",
+    channel: wl === "channel" ? targetVal : "",
     target: parseInt($("#bm-target").value) || (wl === "comments" ? 300 : 120),
     lang: $("#bm-lang").value.trim() || "tr",
     proxy: $("#bm-proxy").value.trim(),
+    vpn_provider: $("#bm-vpn").value || "auto",
+    ai_tools: $("#bm-aitools").value.trim(),
     modes: modes.join(","),
   };
   const r = await api("/api/job/start", p);
@@ -1240,6 +1254,26 @@ $("#bm-run").onclick = async () => {
   toast(`benchmark başladı — ${modes.length} mod sırayla koşuluyor`, "ok");
   const view = new JobView(r.id, $("#bm-jobmount"), { type: "benchmark" });
   APP.views.set(r.id, view);
+};
+
+// v1.2.2: VPN bağlantı testi — benchmark koşmadan zinciri doğrula:
+// seçili kaynağı dene → IP önce/sonra → bizim başlattıysam kapat
+$("#bm-vpn-test").onclick = async () => {
+  const out = $("#bm-vpn-test-out");
+  const btn = $("#bm-vpn-test");
+  btn.disabled = true;
+  out.hidden = false;
+  out.innerHTML = `<div class="empty">VPN zinciri deneniyor (opera → warp → warp-cli; ilk kezse wireproxy indirilebilir, birkaç dakika sürebilir)…</div>`;
+  const r = await api("/api/vpn/test", {
+    provider: $("#bm-vpn").value || "auto",
+    ai_tools: $("#bm-aitools").value.trim(),
+  });
+  btn.disabled = false;
+  if (!r.ok) { out.innerHTML = `<div class="out err">${esc(r.error || "?")}</div>`; return; }
+  const lines = (r.log || []).map(l => `<div class="muted" style="font-size:12px">${esc(l)}</div>`).join("");
+  out.innerHTML = r.up
+    ? `<div class="out okline">✅ <b>${esc(r.provider)}</b> bağlandı — çıkış IP: ${esc(r.ip_before)} → <b>${esc(r.ip_after)}</b>. ${esc(r.note || "")}</div>${lines ? `<div style="margin-top:6px">${lines}</div>` : ""}`
+    : `<div class="out err">❌ VPN sağlanamadı. ${esc(r.note || "")}</div>${lines ? `<div style="margin-top:6px">${lines}</div>` : ""}`;
 };
 
 // benchmark geçmişi: kayıtlı koşular + indirme bağlantıları

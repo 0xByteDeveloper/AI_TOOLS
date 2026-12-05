@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Senkron Oynatıcı — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.pgrid { display: grid; grid-template-columns: minmax(340px, 1.25fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 1000px) { .pgrid { grid-template-columns: 1fr; } }
+.trhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.trhead .mini { flex: 1; min-width: 140px; padding: 8px 14px; }
+.pctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.pstatus { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.rate-chip { font-weight: 800; color: var(--accent2); }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Senkron <span>Oynatıcı</span> <span class="lchip">Lab 1</span></h1>
+  <p class="lsub">Video + zaman damgalı transkript aynı ekranda: cümleye tıkla → video o saniyeye atlar.
+     Video oynarken okunan cümle otomatik vurgulanır ve kaydırılır. Hız (0.25×–2×), kalite önerisi, klavye kısayolları.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+
+<div id="boot" class="lcard"><div class="skel"><span class="spin"></span> video ve transkript bekleniyor…</div></div>
+
+<div id="stage" hidden>
+  <div class="pgrid">
+    <div>
+      <div class="pwrap" id="player"></div>
+      <div class="ptimeline" id="timeline" title="cümle işaretçileri — tıkla: o saniyeye atla">
+        <div class="fill" id="tl-fill"></div>
+      </div>
+      <div class="pctl">
+        <button class="lbtn small" id="c-back10" title="J · 10 sn geri">⏪ 10</button>
+        <button class="lbtn small" id="c-back5" title="← · 5 sn geri">◀ 5</button>
+        <button class="lbtn accent" id="c-play" title="K / Boşluk">▶ Oynat</button>
+        <button class="lbtn small" id="c-fwd5" title="→ · 5 sn ileri">5 ▶</button>
+        <button class="lbtn small" id="c-fwd10" title="L · 10 sn ileri">10 ⏩</button>
+        <select class="lselect" id="c-rate" title="oynatma hızı">
+          <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+          <option value="1.75">1.75×</option><option value="2">2×</option>
+        </select>
+        <select class="lselect" id="c-quality" title="kalite önerisi (YouTube izin verirse uygular)">
+          <option value="auto">kalite: otomatik</option>
+          <option value="tiny">144p</option><option value="small">240p</option><option value="medium">360p</option>
+          <option value="large">480p</option><option value="hd720">720p</option><option value="hd1080">1080p</option>
+        </select>
+        <button class="lbtn small" id="c-full" title="F · tam ekran">⛶ Tam ekran</button>
+      </div>
+      <div class="pstatus">
+        <span class="mono" id="s-time">00:00 / --:--</span>
+        <span>hız: <b class="rate-chip" id="s-rate">1×</b></span>
+        <span id="s-state" class="lchip">hazır</span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="lbtn small" id="c-copyline" title="şu an okunan cümleyi + zaman linkini kopyala">📋 Bu cümleyi kopyala</button>
+        <button class="lbtn small ghost" id="c-help">⌨ Kısayollar</button>
+      </div>
+      <div class="lcard" id="helpbox" hidden>
+        <div class="lsub-title">Klavye kısayolları</div>
+        <div class="kbd-tbl">
+          <kbd>Boşluk / K</kbd><span>oynat / duraklat</span>
+          <kbd>J / L</kbd><span>10 sn geri / ileri</span>
+          <kbd>← / →</kbd><span>5 sn geri / ileri</span>
+          <kbd>&lt; / &gt;</kbd><span>hızı azalt / artır</span>
+          <kbd>C</kbd><span>transkript panelini kapat / aç</span>
+          <kbd>F</kbd><span>tam ekran</span>
+          <kbd>/</kbd><span>transkript aramasına odaklan</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="trhead">
+        <input class="linput mini" id="t-filter" placeholder="🔍 transkriptte ara…">
+        <select class="lselect" id="t-lang" title="altyazı parçası"></select>
+        <select class="lselect" id="t-translate" title="YouTube otomatik çevirisi"></select>
+        <button class="lbtn small accent" id="t-reload">↻ Yükle</button>
+        <a class="lbtn small" id="t-srt" title="bu dilde SRT indir">⬇ SRT</a>
+      </div>
+      <div class="trlist" id="t-list" style="height: 480px"><div class="lempty">transkript bekleniyor…</div></div>
+      <div style="margin-top:8px; font-size:12px; color:var(--muted2)" id="t-info"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtClock, videoId, loadTranscript, listTranscripts, fillLangSelectors,
+        srtFrom, download, copy, toast, nav, videoBar, makePlayer, store } = L;
+nav(1);
+
+let VID = "", events = [], player = null, playerReady = false, curIdx = -1, timer = null, durMs = 0;
+
+videoBar(document.getElementById("vbar"), { onGo: load });
+const savedVid = store.get("vid1", "");
+if (savedVid) load(savedVid); else document.getElementById("boot").innerHTML =
+  `<div class="lempty">👆 Bir video linki veya ID gir — örnek: <b>jNQXAC9IVRw</b> (Me at the zoo)</div>`;
+
+async function load(raw) {
+  const vid = videoId(raw);
+  const boot = document.getElementById("boot");
+  document.getElementById("stage").hidden = true;
+  if (!vid) { boot.hidden = false; boot.innerHTML = `<div class="lout err">geçerli bir video ID'si çözümlenemedi</div>`; return; }
+  VID = vid; store.set("vid1", vid);
+  boot.hidden = false; boot.innerHTML = `<div class="skel"><span class="spin"></span> video açılıyor + transkript çekiliyor…</div>`;
+
+  // oynatucuyu hazırla (hata olsa da devam — transkript tek başına da çalışır)
+  let playerOk = true;
+  if (!player) {
+    try { player = await makePlayer("player", vid, { onReady: onReady }); }
+    catch { playerOk = false; }
+  } else { try { player.loadVideoById(vid); playerReady = false; } catch { playerOk = false; } }
+
+  // dil seçicileri
+  const langSel = document.getElementById("t-lang");
+  const trSel = document.getElementById("t-translate");
+  fillLangSelectors(vid, langSel, trSel);
+
+  // transkripti çek
+  try {
+    const d = await loadTranscript(vid, {
+      lang: langSel.value || undefined, translate: trSel.value || undefined,
+    });
+    events = d.events;
+    document.getElementById("t-info").textContent =
+      `✓ ${events.length} parça · kaynak: ${d.source} · dil: ${d.lang}` +
+      (d.translatedTo ? ` → çeviri: ${d.translatedTo}` : "") + (d.title ? ` · ${d.title}` : "");
+    renderList();
+    document.getElementById("stage").hidden = false;
+    boot.hidden = true;
+    if (!playerOk) toast("oynatıcı yok — transkript modunda çalışıyorsun", "err");
+  } catch (e) {
+    boot.hidden = true;
+    document.getElementById("stage").hidden = false;
+    document.getElementById("t-list").innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+    toast("transkript alınamadı", "err");
+  }
+}
+
+function renderList() {
+  const box = document.getElementById("t-list");
+  if (!events.length) { box.innerHTML = `<div class="lempty">bu videoda transkript yok (ya da çekilemedi)</div>`; return; }
+  box.innerHTML = events.map((e, i) =>
+    `<div class="trline" data-i="${i}"><span class="t">${fmtClock(e.start_ms)}</span><span class="x">${esc(e.text)}</span></div>`).join("");
+  box.querySelectorAll(".trline").forEach(el => el.onclick = () => {
+    const i = +el.dataset.i;
+    seekTo(events[i].start_ms / 1000);
+    setActive(i, true);
+  });
+  curIdx = -1;
+  // zaman çizgisi noktaları
+  const tl = document.getElementById("timeline");
+  tl.querySelectorAll(".dot").forEach(d => d.remove());
+  const last = events.length ? events[events.length - 1].start_ms : 0;
+  const total = Math.max(durMs, last + 4000);
+  for (const e of events) {
+    const d = document.createElement("div");
+    d.className = "dot";
+    d.style.left = (e.start_ms / total * 100) + "%";
+    tl.appendChild(d);
+  }
+}
+
+function onReady(p) {
+  playerReady = true;
+  durMs = (p.getDuration() || 0) * 1000;
+  if (timer) clearInterval(timer);
+  timer = setInterval(tick, 220);
+  updatePlayBtn();
+}
+
+function tick() {
+  if (!playerReady || !player || !player.getCurrentTime) return;
+  const tMs = player.getCurrentTime() * 1000;
+  document.getElementById("s-time").textContent =
+    fmtClock(tMs) + " / " + fmtClock(durMs || 0);
+  const f = document.getElementById("tl-fill");
+  if (durMs) f.style.width = Math.min(100, tMs / durMs * 100) + "%";
+  // aktif cümle
+  let idx = -1;
+  for (let i = 0; i < events.length; i++) {
+    const end = events[i].start_ms + Math.max(events[i].dur_ms || 0, 1200);
+    if (tMs >= events[i].start_ms - 150 && tMs <= end + 400) idx = i;
+  }
+  if (idx !== curIdx) setActive(idx, true);
+  updatePlayBtn();
+}
+
+function setActive(i, scroll) {
+  curIdx = i;
+  const box = document.getElementById("t-list");
+  box.querySelectorAll(".trline.active").forEach(el => el.classList.remove("active"));
+  const el = box.querySelector(`.trline[data-i="${i}"]`);
+  if (el) {
+    el.classList.add("active");
+    if (scroll) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
+function seekTo(sec) {
+  if (player && player.seekTo) { try { player.seekTo(sec, true); } catch {} }
+}
+function updatePlayBtn() {
+  let playing = false;
+  try { playing = playerReady && player.getPlayerState && player.getPlayerState() === 1; } catch {}
+  document.getElementById("c-play").textContent = playing ? "⏸ Duraklat" : "▶ Oynat";
+  document.getElementById("s-state").textContent = playing ? "oynuyor" : "durakladı";
+}
+
+/* ---------- kontroller ---------- */
+function togglePlay() {
+  if (!playerReady) { toast("oynatıcı henüz hazır değil", "err"); return; }
+  try {
+    const st = player.getPlayerState();
+    if (st === 1) player.pauseVideo(); else player.playVideo();
+  } catch {}
+}
+function nudge(sec) { if (!playerReady) return; try { seekTo(Math.max(0, player.getCurrentTime() + sec)); } catch {} }
+function setRate(r) {
+  const sel = document.getElementById("c-rate");
+  sel.value = r;
+  document.getElementById("s-rate").textContent = r + "×";
+  if (playerReady && player.setPlaybackRate) { try { player.setPlaybackRate(+r); } catch {} }
+}
+document.getElementById("c-play").onclick = togglePlay;
+document.getElementById("c-back10").onclick = () => nudge(-10);
+document.getElementById("c-back5").onclick = () => nudge(-5);
+document.getElementById("c-fwd5").onclick = () => nudge(5);
+document.getElementById("c-fwd10").onclick = () => nudge(10);
+document.getElementById("c-rate").onchange = e => setRate(e.target.value);
+document.getElementById("c-quality").onchange = e => {
+  const q = e.target.value;
+  if (q !== "auto" && playerReady && player.setPlaybackQuality) {
+    try { player.setPlaybackQuality(q); toast("kalite önerisi gönderildi: " + q.toUpperCase() +
+      " — YouTube kabul ederse uygular (tarayıcı oynatıcısında garanti değildir)", "ok"); } catch {}
+  }
+};
+document.getElementById("c-full").onclick = () => {
+  const w = document.querySelector(".pwrap");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (w.requestFullscreen) w.requestFullscreen();
+};
+document.getElementById("c-help").onclick = () => {
+  const h = document.getElementById("helpbox"); h.hidden = !h.hidden;
+};
+document.getElementById("c-copyline").onclick = () => {
+  if (curIdx < 0 || !events[curIdx]) { toast("henüz bir cümle okunmuyor", "err"); return; }
+  const e = events[curIdx];
+  copy(`"${e.text}" — ${L.ytLink(VID, e.start_ms / 1000)}`);
+};
+document.getElementById("t-reload").onclick = () => { if (VID) load(VID); };
+document.getElementById("t-srt").onclick = () => {
+  if (!events.length) { toast("transkript yok", "err"); return; }
+  const lang = document.getElementById("t-lang").value || "orijinal";
+  download(`${VID}_${lang}.srt`, srtFrom(events), "text/plain");
+};
+
+/* transkript filtre */
+document.getElementById("t-filter").oninput = L.debounce(() => {
+  const q = document.getElementById("t-filter").value.toLocaleLowerCase("tr-TR");
+  document.querySelectorAll("#t-list .trline").forEach(el => {
+    el.style.display = (!q || el.textContent.toLocaleLowerCase("tr-TR").includes(q)) ? "" : "none";
+  });
+}, 120);
+
+/* zaman çizgisi tıklama */
+document.getElementById("timeline").onclick = (ev) => {
+  const tl = ev.currentTarget;
+  const r = tl.getBoundingClientRect();
+  const frac = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+  const total = Math.max(durMs, events.length ? events[events.length - 1].start_ms + 4000 : 0);
+  seekTo(frac * total / 1000);
+};
+
+/* klavye */
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea") return;
+  switch (e.key) {
+    case " ": case "k": case "K": e.preventDefault(); togglePlay(); break;
+    case "j": case "J": nudge(-10); break;
+    case "l": case "L": nudge(10); break;
+    case "ArrowLeft": e.preventDefault(); nudge(-5); break;
+    case "ArrowRight": e.preventDefault(); nudge(5); break;
+    case "<": { const i = document.getElementById("c-rate").selectedIndex; if (i > 0) setRate(document.getElementById("c-rate").options[i-1].value); break; }
+    case ">": { const s = document.getElementById("c-rate"); const i = s.selectedIndex; if (i < s.options.length - 1) setRate(s.options[i+1].value); break; }
+    case "c": case "C": { const l = document.getElementById("t-list"); l.parentElement.hidden = !l.parentElement.hidden; break; }
+    case "f": case "F": document.getElementById("c-full").click(); break;
+    case "/": e.preventDefault(); document.getElementById("t-filter").focus(); break;
+  }
+});
+</script>
+</body>
+</html>

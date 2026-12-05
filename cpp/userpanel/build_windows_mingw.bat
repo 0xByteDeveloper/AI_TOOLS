@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  YouTube Panel v1.2.0 - Windows (MinGW-w64) derleme
+REM  YouTube Panel v1.2.1 - Windows (MinGW-w64) derleme
 REM  Gereksinim: g++ (C++17), OpenSSL, libcurl, zlib  (statik)
 REM  (vcpkg: vcpkg install curl:x64-mingw-static openssl:x64-mingw-static zlib:x64-mingw-static
 REM   ya da MSYS2: pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-curl

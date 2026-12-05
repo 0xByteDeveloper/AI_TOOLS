@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Lab — 10 deney</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.labgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 8px; }
+.labcard {
+  position: relative; display: block; text-decoration: none; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 20px 20px 18px; overflow: hidden; transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.labcard:hover { transform: translateY(-3px); border-color: rgba(255,0,51,.45); box-shadow: 0 10px 30px rgba(255,0,51,.12); }
+.labcard .num {
+  position: absolute; right: 14px; top: 10px; font-size: 44px; font-weight: 900;
+  color: rgba(255,255,255,.045); letter-spacing: -2px;
+}
+.labcard .ico { font-size: 26px; margin-bottom: 10px; }
+.labcard .tt { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+.labcard .td { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.labcard .link { color: var(--accent2); font-size: 12.5px; margin-top: 10px; font-weight: 700; }
+.hubhero { text-align: center; padding: 46px 20px 8px; max-width: 900px; margin: 0 auto; }
+.hubhero h1 { font-size: 34px; font-weight: 900; margin: 8px 0 8px; }
+.hubhero h1 span { color: var(--accent); }
+.hubhero p { color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="hubhero">
+  <h1>PANEL <span>LAB</span></h1>
+  <p>YouTube Panel'in <b>10 deney sayfası</b>: oynatıcı senkronu, çift dil transkripti, arama-analiz, sinematik altyazı,
+     canlı dublaj, AI atölyesi, yorum zekası, künye radarı, klip fabrikası ve komuta merkezi.
+     Her sayfa panelin <b>gerçek API'leriyle</b> çalışır — <code>/1/</code> … <code>/10/</code> arası.</p>
+</header>
+
+<main class="lmain">
+  <div class="labgrid" id="labgrid"></div>
+  <div class="lnote" style="margin-top:20px">
+    💡 Adres çubuğuna <b>http://127.0.0.1:8766/1/</b> … <b>/10/</b> yazarak da doğrudan gidebilirsin.
+    Ana panel: <a href="/">http://127.0.0.1:8766/</a>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+L.nav(0);
+document.getElementById("labgrid").innerHTML = L.LABS.map(([n, title, ico, desc]) =>
+  `<a class="labcard" href="/${n}/"><span class="num">${n}</span>
+    <div class="ico">${ico}</div>
+    <div class="tt">${L.esc(title)}</div>
+    <div class="td">${L.esc(desc)}</div>
+    <div class="link">/${n}/ → aç</div></a>`).join("");
+</script>
+</body>
+</html>

@@ -3,7 +3,9 @@
 // sekme katmanı (videos/shorts/live + Latest/Oldest çipleri), duraklat/durdur.
 #include "panel_core.hpp"
 
+#include <atomic>
 #include <map>
+#include <set>
 #include <tuple>
 
 namespace ytp {
@@ -645,6 +647,137 @@ void startChannelJob(std::shared_ptr<Job> job) {
             jj.saveSeen();
         }
     });
+}
+
+// ------------------------------------------------------- benchmark: KANAL
+// Aynı iş yükünü (UU pencere tekniği, cfg.threads paralel bölge) hız modlarında
+// koşmak için yt_bench.cpp'den çağrılır. Satırlar Job'a yazılmaz — tekil video
+// sayısı BenchRun.results'a akar (panelde canlı tablo satırı olur).
+void runChannelBench(BenchRun& r, Job& jb, const std::string& channel, long long target,
+                     const BenchCfg& cfg, const std::string& lang, const std::string& gl,
+                     const std::string& proxy) {
+    (void)lang; (void)gl;
+    HttpStats st;
+    // kanal çözümle (aynı kısa ömürlü istemci modeli)
+    std::string cid, titleHint;
+    {
+        HttpClient http0(HOST, &st, nullptr, DEF_UA, 30000, proxy);
+        std::tie(cid, titleHint) = resolveChannel(channel, http0);
+        if (cid.empty()) {
+            r.fail("kanal bulunamadı: '" + channel + "'");
+            return;
+        }
+    }
+    std::string plid = "UU" + cid.substr(2);
+    ChStats chst;
+    jt::Pace pace(cfg.pace);
+    jt::Pace* pacePtr = cfg.pace > 0 ? &pace : nullptr;
+    CtxCfg ccfg;
+    ccfg.proxy = proxy;
+    ccfg.ua = DEF_UA;
+    ccfg.wallSleep = 20;   // 403 duvarı: uyuyup devam (mod_5 semantiği)
+    PlCtx w{plid, "uu-bench", &jb, &chst, pacePtr, ccfg};
+
+    // pencere sonunu keşfet (ikili arama — birkaç istek)
+    long long end = 0;
+    {
+        HttpClient http(HOST, &st, pacePtr, DEF_UA, 30000, proxy);
+        end = probeEnd(w, http);
+    }
+    if (end <= 0) {
+        r.fail("UU penceresi bulunamadı (kanalda video olmayabilir)");
+        return;
+    }
+    if (!titleHint.empty()) {
+        std::lock_guard<std::mutex> g(r.noteM);
+        if (r.note.empty()) r.note = titleHint + " · pencere " + std::to_string(end);
+    }
+    jb.log("[bench-kanal] " + (titleHint.empty() ? plid : titleHint) +
+           " — pencere sonu: " + std::to_string(end) + " öge");
+
+    // cfg.threads paralel bölge: her işçi kendi HttpClient'ıyla bir bölgeyi yürür,
+    // hedef tekil videoya ulaşınca herkes durur. Delik/boş sayfalar atlanır.
+    std::mutex uniqM;
+    std::set<std::string> uniq;
+    std::atomic<bool> targetHit{false};
+    long long n = std::max(1, cfg.threads);
+    long long zone = std::max(100LL, ((end + n - 1) / n + 99) / 100 * 100);
+    std::atomic<long long> offNext{0};
+
+    double t0 = jt::nowSec();
+    std::vector<std::thread> ths;
+    for (long long i = 0; i < n; i++) {
+        ths.emplace_back([&]() {
+            HttpClient h(HOST, &st, pacePtr, DEF_UA, 30000, proxy);
+            while (!targetHit.load() && !jb.stopReq.load()) {
+                if (jb.checkpoint()) return;
+                long long off = offNext.fetch_add(zone);
+                if (off >= end) return;
+                long long s1 = std::min(off + zone, end);
+                long long empty = 0;
+                for (long long o = off; o < s1 && !targetHit.load(); ) {
+                    if (jb.checkpoint()) return;
+                    if (cfg.delay > 0) jt::sleepSec(cfg.delay);
+                    std::vector<VideoRow> items;
+                    try {
+                        items = plPageItems(w, h, o);
+                    } catch (jt::Http403&) {
+                        r.http403.fetch_add(1);
+                        if (cfg.wallSleep > 0) {
+                            r.wallSleeps.fetch_add(1);
+                            jt::sleepSec(cfg.wallSleep);
+                            continue;
+                        }
+                        r.fail("403 duvarı");
+                        return;
+                    } catch (std::exception& e) {
+                        r.errors.fetch_add(1);
+                        // pencere katmanı gibi: hata → 1 sn bekle, aynı ofseti yeniden dene
+                        if (r.errors.load() > 30) { r.fail(e.what()); return; }
+                        jt::sleepSec(1.0);
+                        continue;
+                    }
+                    if (items.empty()) {
+                        // delik: 200/500/1000 ileri sıçrayıp bak, yoksa bölgeyi bırak
+                        bool jumped = false;
+                        for (long long jump : {200LL, 500LL, 1000LL}) {
+                            long long ahead = o + jump;
+                            if (ahead >= s1) break;
+                            try {
+                                auto aheadItems = plPageItems(w, h, ahead);
+                                if (!aheadItems.empty()) { o = ahead; jumped = true; break; }
+                            } catch (...) {}
+                        }
+                        if (jumped) continue;
+                        if (++empty >= 2) return;
+                        o += 100;
+                        continue;
+                    }
+                    empty = 0;
+                    {
+                        std::lock_guard<std::mutex> g(uniqM);
+                        for (auto& it : items) {
+                            if (targetHit.load()) break;
+                            if (it.videoId.empty() || uniq.count(it.videoId)) continue;
+                            uniq.insert(it.videoId);
+                            r.results.fetch_add(1);
+                            if (target > 0 && (long long)uniq.size() >= target) {
+                                targetHit.store(true);
+                                break;
+                            }
+                        }
+                    }
+                    o += (long long)items.size();
+                }
+            }
+        });
+    }
+    for (auto& t : ths) if (t.joinable()) t.join();
+    r.seconds = jt::nowSec() - t0;
+    r.requests = st.requests.load();
+    r.avgLatency = st.latAvg();
+    if (r.results.load() == 0 && r.ok.load())
+        r.fail("pencereden video çıkmadı");
 }
 
 }  // namespace ytp

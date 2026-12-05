@@ -20,6 +20,7 @@
   <div class="topbar-actions">
     <span class="chip" id="chip-proxy" title="Bağlantı: proxy">☁️ doğrudan</span>
     <span class="chip" id="chip-lang" title="Arama dili / ülke">🌐 tr / TR</span>
+    <a class="btn ghost" href="/lab" title="10 deney sayfası: senkron oynatıcı, çift dil, dublaj, AI atölyesi, komuta merkezi…">🧪 Lab</a>
     <a class="btn ghost" href="#isler">İşler</a>
   </div>
 </header>
@@ -287,13 +288,13 @@
 <!-- ============================================================ BENCHMARK -->
 <section id="page-benchmark" class="page">
   <h1>⚡ Hız <span>Benchmark</span></h1>
-  <p class="muted">Aynı iş yükünü TÜM hız modlarında koş, kendi makinende hangi modun kaç sonuç/sn verdiğini gör. Parmak izli ve VPN'li modlar <b>otomatik hazırlanır</b> (warp-cli varsa otomatik bağlanır, yoksa not düşer) — sonuç her koşuda kaydedilir.</p>
+  <p class="muted">Aynı iş yükünü TÜM hız modlarında koş, kendi makinende hangi modun kaç sonuç/sn verdiğini gör. mod_6 <b>AI_TOOLS VPN'lerini otomatik bağlar</b> (önce zaten açık olan opera/warp/hola proxy'si, yoksa Python ile opera→warp başlatır, sonra kapatır) — sonuç her koşuda panel_jobs/benchmarks/ altına kaydedilir.</p>
 
   <div class="panel">
     <div class="subtitle">İş yükü</div>
     <div class="grid3">
       <div class="fgroup"><label>Ölçülecek işlem</label>
-        <select id="bm-workload"><option value="search">arama</option><option value="comments">yorumlar</option></select></div>
+        <select id="bm-workload"><option value="search">arama</option><option value="comments">yorumlar</option><option value="channel">kanal videoları</option></select></div>
       <div class="fgroup" style="grid-column: span 2"><label id="bm-target-label">Sorgu</label>
         <input id="bm-target-input" type="text" value="youtube" placeholder="aranacak sorgu"></div>
       <div class="fgroup"><label id="bm-target-num-label">Hedef sonuç (arama)</label>
@@ -301,6 +302,16 @@
       <div class="fgroup"><label>Dil (hl)</label><input id="bm-lang" type="text" value="tr"></div>
       <div class="fgroup"><label>Bu iş için proxy (boş = genel ayar)</label>
         <input id="bm-proxy" type="text" placeholder="mod_6 VPN yoksa bu proxy'yi dener"></div>
+      <div class="fgroup"><label>VPN kaynağı (mod_6)</label>
+        <select id="bm-vpn">
+          <option value="auto">auto — önerilen (yerel → opera → warp → warp-cli)</option>
+          <option value="opera">opera VPN (Python · Windows'ta da çalışır)</option>
+          <option value="warp">warp / wireproxy (Python · SOCKS5)</option>
+          <option value="warp-cli">warp-cli (kurulu resmî istemci)</option>
+          <option value="off">kapalı (mod_6 VPN'siz ölçer)</option>
+        </select></div>
+      <div class="fgroup" style="grid-column: span 2"><label>AI_TOOLS klasörü (mod_6 VPN — boş = otomatik bulunur)</label>
+        <input id="bm-aitools" type="text" placeholder="ör. C:\Users\adın\Downloads\AI_TOOLS — Net_VPN/opera_vpn.py burada aranır; bir kez girilince hatırlanır"></div>
     </div>
 
     <div class="subtitle">Modlar (hepsi işaretli = tüm modlarda benchmark)</div>
@@ -310,14 +321,16 @@
       <div class="modcard on" data-mode="mod_3"><div class="mico">🧵</div><div><div class="mname">mod_3 · çoklu</div><div class="mdesc">8 paralel zincir</div></div></div>
       <div class="modcard on" data-mode="mod_4"><div class="mico">🎭</div><div><div class="mname">mod_4 · parmak izli</div><div class="mdesc">her istekte farklı tarayıcı kimliği</div></div></div>
       <div class="modcard on" data-mode="mod_5"><div class="mico">🚦</div><div><div class="mname">mod_5 · pace'li</div><div class="mdesc">10 istek/sn tavan + 403 uykusu</div></div></div>
-      <div class="modcard on" data-mode="mod_6"><div class="mico">🛰️</div><div><div class="mname">mod_6 · VPN'li</div><div class="mdesc">warp-cli otomatik bağlan → ölç → eski hal</div></div></div>
+      <div class="modcard on" data-mode="mod_6"><div class="mico">🛰️</div><div><div class="mname">mod_6 · VPN'li</div><div class="mdesc">AI_TOOLS VPN otomatik (opera/warp/warp-cli) → ölç → kapat</div></div></div>
       <div class="modcard on" data-mode="mod_7"><div class="mico">🚀</div><div><div class="mname">mod_7 · kombin</div><div class="mdesc">parmak izi + 8 zincir + 15/sn pace</div></div></div>
     </div>
 
     <div class="btnrow" style="margin-top:14px">
       <button class="btn accent big" id="bm-run">▶ Tüm modları koş</button>
-      <span class="muted" style="font-size:12.5px">Her mod ayrı koşulur, saniye/sonuç/hız canlı tabloda akar; bitince panel_jobs/benchmarks/ altına kaydedilir.</span>
+      <button class="btn big" id="bm-vpn-test">🛰️ VPN bağlantı testi</button>
+      <span class="muted" style="font-size:12.5px">Her mod ayrı koşulur, saniye/sonuç/hız canlı tabloda akar; bitince panel_jobs/benchmarks/ altına kaydedilir. VPN testi: seçili kaynağı dene → IP önce/sonra → kapat (Python AI_TOOLS klasörü otomatik aranır: diskler, Masaüstü, İndirilenler, Belgeler).</span>
     </div>
+    <div id="bm-vpn-test-out" hidden style="margin-top:10px"></div>
   </div>
 
   <div id="bm-jobmount"></div>

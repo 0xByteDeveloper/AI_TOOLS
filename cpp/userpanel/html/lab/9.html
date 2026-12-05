@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9 · Klip Fabrikası — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.clipgrid { display: grid; grid-template-columns: minmax(340px, 1.15fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 980px) { .clipgrid { grid-template-columns: 1fr; } }
+.abrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.abbox {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--border2); border-radius: 10px; padding: 7px 12px;
+  background: var(--surface2); font-size: 13px;
+}
+.trline.markA { box-shadow: inset 3px 0 0 var(--blue); background: rgba(62,166,255,.08); }
+.trline.markB { box-shadow: inset 3px 0 0 var(--ok); background: rgba(43,166,64,.08); }
+.trline.inAB { background: rgba(255,0,51,.07); }
+.trline.markA.inAB { background: linear-gradient(90deg, rgba(62,166,255,.12), rgba(255,0,51,.07)); }
+.qrow { display: flex; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); margin-bottom: 8px; align-items: flex-start; }
+.qrow .qt { color: var(--accent2); font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+.qrow .qx { font-size: 13.5px; flex: 1; line-height: 1.5; }
+.qrow .qa { display: flex; flex-direction: column; gap: 5px; }
+.dlbar { height: 7px; background: var(--surface3); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.dlbar > div { height: 100%; background: linear-gradient(90deg, var(--accent), #ff5e3a); transition: width .4s; }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Klip <span>Fabrikası</span> <span class="lchip">Lab 9</span></h1>
+  <p class="lsub">Video + transkriptten klip üret: <b>A→B döngüsü</b> (cümleye tıkla ya da zaman gir), paylaşım linki,
+     embed kodu, klip SRT'si, alıntı koleksiyonu (Markdown çıktılı) — ve videoyu kalitesiyle indir.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div class="clipgrid">
+    <div>
+      <div class="pwrap" id="player"></div>
+      <div class="abrow">
+        <span class="abbox" title="döngü başlangıcı">A <b class="abchip" id="ab-a" style="color:var(--blue)">--:--</b>
+          <button class="lbtn small" data-set="A">⏱ şu anı A yap</button></span>
+        <span class="abbox" title="döngü sonu">B <b class="abchip" id="ab-b" style="color:var(--ok)">--:--</b>
+          <button class="lbtn small" data-set="B">⏱ şu anı B yap</button></span>
+        <button class="lbtn accent" id="ab-loop">🔁 Döngüyü başlat</button>
+        <span class="lchip" id="ab-info" hidden>0 tur · 0,0 sn</span>
+      </div>
+      <div class="abrow">
+        <input class="linput" id="ab-in" placeholder="mm:ss ya da sn — A gir, sonra B" style="width:180px">
+        <button class="lbtn small" data-set-in="A">→ A</button>
+        <button class="lbtn small" data-set-in="B">→ B</button>
+        <button class="lbtn small danger" id="ab-clear">temizle</button>
+      </div>
+
+      <div class="lcard">
+        <div class="lsub-title">Paylaş ve çıkar</div>
+        <div class="lbtnrow">
+          <button class="lbtn small" id="sh-link">🔗 Zaman linki (A'dan)</button>
+          <button class="lbtn small" id="sh-embed">📦 Embed kodu (A→B)</button>
+          <button class="lbtn small" id="sh-quote">💬 A→B alıntısı (Markdown)</button>
+          <button class="lbtn small" id="sh-srt">⬇ Klip SRT (A→B)</button>
+          <button class="lbtn small" id="sh-addq">⭐ Bu klipi alıntılara ekle</button>
+        </div>
+      </div>
+
+      <div class="lcard">
+        <div class="lsub-title">Videoyu indir (kalite seç → gerçek dosya)</div>
+        <div class="lbtnrow">
+          <select class="lselect" id="dl-q">
+            <option value="best">en iyi</option><option value="1080">1080p</option>
+            <option value="720">720p</option><option value="360">360p</option><option value="240">240p</option>
+          </select>
+          <label class="lchip" style="cursor:pointer"><input type="checkbox" id="dl-a" style="accent-color:var(--accent)"> yalnız ses</label>
+          <button class="lbtn accent" id="dl-go">⬇ İndirmeyi başlat</button>
+          <span class="lchip" id="dl-state" hidden>sürüyor…</span>
+        </div>
+        <div class="dlbar" id="dl-bar" hidden><div style="width:0%"></div></div>
+        <div id="dl-out" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="lbtnrow" style="margin-bottom:10px">
+        <span class="lchip blue">tık = oynat · 1. tık A ayarlar, sonra B için tıkla</span>
+        <span class="lchip" id="t-info">—</span>
+      </div>
+      <div class="trlist" id="t-list" style="height: 470px"><div class="lempty">video + transkript bekleniyor…</div></div>
+    </div>
+  </div>
+
+  <div class="lcard">
+    <div class="lsub-title">⭐ Alıntı koleksiyonu <span id="q-count" class="lchip" style="margin-left:8px">0</span></div>
+    <div id="qlist"><div class="lempty">henüz alıntı yok — transkriptte cümlelere tıkla ya da "bu klipi alıntılara ekle"</div></div>
+    <div class="lbtnrow" style="margin-top:10px">
+      <button class="lbtn" id="q-md">⬇ Tümü Markdown</button>
+      <button class="lbtn" id="q-copy">📋 Markdown kopyala</button>
+      <button class="lbtn small danger" id="q-clear">🗑 Temizle</button>
+    </div>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtClock, parseClock, videoId, loadTranscript, srtFrom, download, copy, toast,
+        nav, videoBar, makePlayer, store, startJob, jobStatus, ytLink } = L;
+nav(9);
+
+let VID = "", events = [], player = null, playerReady = false, timer = null;
+let A = null, B = null, loopOn = false, loops = 0, tClicks = 0;
+let quotes = store.get("quotes9", []);
+
+videoBar(document.getElementById("vbar"), { onGo: load });
+const savedVid = store.get("vid9", "");
+if (savedVid) load(savedVid);
+
+async function load(raw) {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid9", vid);
+  A = B = null; loops = 0; tClicks = 0; loopOn = false;
+  updAB();
+  document.getElementById("t-list").innerHTML = `<div class="skel"><span class="spin"></span> transkript çekiliyor…</div>`;
+  try {
+    const d = await loadTranscript(vid, {});
+    events = d.events;
+    document.getElementById("t-info").textContent = `✓ ${events.length} parça · ${d.lang}`;
+    document.getElementById("t-list").innerHTML = events.map((e, i) =>
+      `<div class="trline" data-i="${i}"><span class="t">${fmtClock(e.start_ms)}</span><span class="x">${esc(e.text)}</span></div>`).join("");
+    document.querySelectorAll(".trline").forEach(el => el.onclick = () => onSentence(+el.dataset.i));
+  } catch (e) {
+    events = [];
+    document.getElementById("t-list").innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+  }
+  if (!player) {
+    makePlayer("player", vid, { onReady: (p) => {
+      playerReady = true;
+      if (timer) clearInterval(timer);
+      timer = setInterval(tick, 180);
+    }}).then(p => { player = p; }).catch(() => {});
+  } else { try { player.loadVideoById(vid); } catch {} }
+}
+
+function onSentence(i) {
+  const e = events[i];
+  if (!e) return;
+  // oynat
+  if (playerReady) { try { player.seekTo(e.start_ms / 1000, true); player.playVideo(); } catch {} }
+  // A/B işaretleme: ilk tık A, ikinci tık B
+  if (tClicks === 0 || (A != null && B != null)) { A = e.start_ms; B = null; tClicks = 1; }
+  else { B = e.start_ms + Math.max(e.dur_ms || 0, 1500); if (B <= A) { const t = A; A = e.start_ms; B = t; } tClicks = 2; }
+  updAB();
+}
+
+function tick() {
+  if (!playerReady || !player || !player.getCurrentTime) return;
+  const t = player.getCurrentTime() * 1000;
+  if (loopOn && A != null && B != null && t >= B - 60) {
+    loops++;
+    try { player.seekTo(A / 1000, true); } catch {}
+    updAB();
+  }
+  // aralıktaki cümleleri işaretle (oynatıcıdan bağımsız da çalışır)
+  markAB();
+}
+
+function markAB() {
+  if (A == null || !events.length) return;
+  document.querySelectorAll(".trline").forEach(el => {
+    const e = events[+el.dataset.i];
+    const inAB = B == null ? e.start_ms >= A : (e.start_ms >= A - 1 && e.start_ms < B);
+    el.classList.toggle("inAB", inAB);
+    el.classList.toggle("markA", Math.abs(e.start_ms - A) < 1);
+    el.classList.toggle("markB", B != null && Math.abs(e.start_ms + Math.max(e.dur_ms || 0, 0) - B) < 900);
+  });
+}
+
+function updAB() {
+  const ea = document.getElementById("ab-a"), eb = document.getElementById("ab-b");
+  ea.textContent = A != null ? fmtClock(A) : "--:--";
+  eb.textContent = B != null ? fmtClock(B) : "--:--";
+  const info = document.getElementById("ab-info");
+  if (A != null && B != null) {
+    info.hidden = false;
+    info.textContent = `${loops} tur · ${((B - A) / 1000).toFixed(1).replace(".", ",")} sn`;
+  } else info.hidden = true;
+  document.getElementById("ab-loop").classList.toggle("on", loopOn);
+  document.getElementById("ab-loop").textContent = loopOn ? "⏹ Döngüyü durdur" : "🔁 Döngüyü başlat";
+  markAB();
+}
+
+/* ---- A/B kontrolleri ---- */
+document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
+  if (!playerReady) { toast("oynatıcı hazır değil", "err"); return; }
+  const t = player.getCurrentTime() * 1000;
+  if (b.dataset.set === "A") { A = Math.max(0, t); if (B != null && B <= A) B = null; }
+  else { B = t; if (A == null) A = 0; }
+  tClicks = 2; updAB();
+});
+document.querySelectorAll("[data-set-in]").forEach(b => b.onclick = () => {
+  const v = parseClock(document.getElementById("ab-in").value) * 1000;
+  if (isNaN(v)) { toast("mm:ss ya da saniye gir", "err"); return; }
+  if (b.dataset.setIn === "A") { A = v; if (B != null && B <= A) B = null; }
+  else { B = v; if (A == null || A >= B) A = 0; }
+  tClicks = 2; updAB();
+  if (playerReady) { try { player.seekTo(v / 1000, true); } catch {} }
+});
+document.getElementById("ab-loop").onclick = () => {
+  if (A == null || B == null) { toast("önce A ve B'yi ayarla", "err"); return; }
+  loopOn = !loopOn; loops = 0; updAB();
+  if (loopOn && playerReady) { try { player.seekTo(A / 1000, true); player.playVideo(); } catch {} }
+  toast(loopOn ? `döngü: ${fmtClock(A)} → ${fmtClock(B)}` : "döngü kapandı");
+};
+document.getElementById("ab-clear").onclick = () => { A = B = null; loops = 0; tClicks = 0; loopOn = false; updAB(); };
+
+/* ---- paylaş / çıkar ---- */
+document.getElementById("sh-link").onclick = () => {
+  if (A == null) { toast("A ayarlanmadı", "err"); return; }
+  copy(ytLink(VID, A / 1000));
+};
+document.getElementById("sh-embed").onclick = () => {
+  if (A == null || B == null) { toast("A ve B gerekli", "err"); return; }
+  copy(`<iframe width="560" height="315" src="https://www.youtube.com/embed/${VID}?start=${Math.floor(A / 1000)}&end=${Math.floor(B / 1000)}" title="klip" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>`);
+};
+document.getElementById("sh-quote").onclick = () => { const md = clipMarkdown(); if (md) copy(md); };
+document.getElementById("sh-srt").onclick = () => {
+  if (A == null || B == null) { toast("A ve B gerekli", "err"); return; }
+  const clip = events.filter(e => e.start_ms >= A - 1 && e.start_ms < B);
+  if (!clip.length) { toast("bu aralıkta cümle yok", "err"); return; }
+  download(`${VID}_klip_${fmtClock(A).replace(/:/g, "-")}.srt`, srtFrom(clip));
+};
+document.getElementById("sh-addq").onclick = () => {
+  const md = clipMarkdown();
+  if (!md) return;
+  quotes.push({ vid: VID, md, t: A || 0 });
+  store.set("quotes9", quotes);
+  renderQuotes();
+  toast("alıntıya eklendi ⭐", "ok");
+};
+function clipMarkdown() {
+  if (A == null) { toast("A ayarlanmadı — cümleye tıkla ya da A zamanını gir", "err"); return null; }
+  const end = B != null ? B : (events.length ? events[events.length - 1].start_ms + 3000 : A + 3000);
+  const seg = events.filter(e => e.start_ms >= A - 1 && e.start_ms < end);
+  const text = seg.map(e => e.text).join(" ") || "—";
+  return `> ${text}\n\n— [${fmtClock(A)}](${ytLink(VID, A / 1000)})`;
+}
+
+/* ---- alıntılar ---- */
+function renderQuotes() {
+  const box = document.getElementById("qlist");
+  document.getElementById("q-count").textContent = quotes.length;
+  if (!quotes.length) {
+    box.innerHTML = `<div class="lempty">henüz alıntı yok — transkriptte cümlelere tıkla ya da "bu klipi alıntılara ekle"</div>`;
+    return;
+  }
+  box.innerHTML = quotes.slice().reverse().map((q, idx) => {
+    const i = quotes.length - 1 - idx;
+    return `<div class="qrow"><span class="qt" data-i="${i}">[${fmtClock(q.t)}]</span>
+      <span class="qx">${esc(q.md.replace(/^> /, "").split("\n")[0].slice(0, 220))}</span>
+      <span class="qa"><button class="lbtn small" data-cp="${i}">📋</button>
+      <button class="lbtn small danger" data-del="${i}">✕</button></span></div>`;
+  }).join("");
+  box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copy(quotes[+b.dataset.cp].md));
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    quotes.splice(+b.dataset.del, 1); store.set("quotes9", quotes); renderQuotes();
+  });
+  box.querySelectorAll(".qt").forEach(b => b.onclick = () => {
+    const q = quotes[+b.dataset.i];
+    load(q.vid);
+  });
+}
+document.getElementById("q-md").onclick = () => {
+  if (!quotes.length) { toast("alıntı yok", "err"); return; }
+  download("alintilar.md", "# Video alıntıları\n\n" + quotes.map(q => q.md).join("\n\n") + "\n", "text/markdown");
+};
+document.getElementById("q-copy").onclick = () => {
+  if (!quotes.length) { toast("alıntı yok", "err"); return; }
+  copy(quotes.map(q => q.md).join("\n\n"));
+};
+document.getElementById("q-clear").onclick = () => { quotes = []; store.set("quotes9", []); renderQuotes(); };
+renderQuotes();
+
+/* ---- indirme işi ---- */
+let dlTimer = null;
+document.getElementById("dl-go").onclick = async () => {
+  if (!VID) { toast("önce video yükle", "err"); return; }
+  const p = { type: "download", video: VID, quality: document.getElementById("dl-q").value,
+              audio_only: document.getElementById("dl-a").checked };
+  const r = await startJob(p);
+  if (!r.ok) { toast("indirme başlamadı: " + (r.error || "?"), "err"); return; }
+  const st = document.getElementById("dl-state"), bar = document.getElementById("dl-bar");
+  st.hidden = false; bar.hidden = false;
+  if (dlTimer) clearInterval(dlTimer);
+  const poll = async () => {
+    const s = await jobStatus(r.id, 0);
+    if (!s.ok) return;
+    const m = s.meta;
+    st.textContent = m.state === "running" ?
+      `${(m.bytes_done / 1048576).toFixed(1)} / ${(m.bytes_total / 1048576).toFixed(1)} MB` :
+      ({ done: "bitti ✓", stopped: "durduruldu", error: "hata" }[m.state] || m.state);
+    if (m.bytes_total) bar.firstElementChild.style.width = Math.min(100, m.bytes_done / m.bytes_total * 100) + "%";
+    if (m.state === "done") {
+      clearInterval(dlTimer);
+      document.getElementById("dl-out").innerHTML =
+        `<div class="lbtnrow"><a class="lbtn accent small" href="/api/job/file?id=${encodeURIComponent(r.id)}&kind=out" target="_blank">🎬 Dosyayı oynat / indir</a>
+         <a class="lbtn small" href="/api/job/file?id=${encodeURIComponent(r.id)}&kind=jsonl">🧾 iş dosyası</a></div>`;
+      toast("indirme tamamlandı ✓", "ok");
+    }
+    if (m.state !== "running" && m.state !== "paused") clearInterval(dlTimer);
+  };
+  poll(); dlTimer = setInterval(poll, 1500);
+};
+</script>
+</body>
+</html>

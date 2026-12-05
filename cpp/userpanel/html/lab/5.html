@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Dublaj Laboratuvarı — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.dubgrid { display: grid; grid-template-columns: minmax(320px, 1.1fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 980px) { .dubgrid { grid-template-columns: 1fr; } }
+.vrow { display: flex; gap: 10px; align-items: center; margin: 9px 0; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.vrow b.val { color: var(--text); font-family: "Cascadia Code", Consolas, monospace; font-size: 12.5px; min-width: 44px; }
+.dubline { padding: 7px 12px; border-radius: 9px; font-size: 13.8px; line-height: 1.5; display: flex; gap: 10px; cursor: pointer; }
+.dubline:hover { background: var(--surface2); }
+.dubline.now { background: rgba(255,0,51,.13); box-shadow: inset 3px 0 0 var(--accent); }
+.dubline.now .t { color: var(--accent2); }
+.dubline .t { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--muted2); flex-shrink: 0; padding-top: 2px; }
+.dubline .x { flex: 1; }
+.indicator { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dot-live { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); animation: lspin2 1s infinite; }
+@keyframes lspin2 { 50% { opacity: .35; } }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Dublaj <span>Laboratuvarı</span> <span class="lchip">Lab 5</span></h1>
+  <p class="lsub">İstediğin videoya <b>canlı Türkçe dublaj</b> önizlemesi: panelin zaman kodlu transkript + çeviri motorundan
+     gelen cümleler, tarayıcının sinir sesleriyle videoyla senkron okunur. Orijinal sesin ses seviyesini kıs, dublaj sesini seç,
+     hızını ayarla. Bu, sunucu tarafı boru hattının (transkript → çeviri → TTS) tarayıcıdaki küçük bir provasıdır.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div class="lnote" style="margin-bottom:14px">
+    🗣️ <b>Nasıl çalışır?</b> Transkript (zaman kodlu) → çeviri → her cümle kendi zaman aralığında seslendirilir.
+    Sunucu tarafında aynı mimari <b>Edge-TTS</b> (ücretsiz, sinir sesleri: tr-TR-Ahmet, tr-TR-Emel) ya da
+    <b>ElevenLabs</b> kalitesinde bir TTS ile çalışır; burada sıfır kurulumla deneyebilmen için tarayıcı sesleri kullanılıyor.
+    Ses kalitesi işletim sistemine göre değişir — Windows/Edge'te "Microsoft" sesleri en iyisidir.
+  </div>
+
+  <div class="dubgrid">
+    <div>
+      <div class="pwrap" id="player"></div>
+      <div class="lbtnrow" style="margin-top:12px">
+        <button class="lbtn accent" id="d-start">🎙️ Dublajı başlat</button>
+        <button class="lbtn" id="d-pause" disabled>⏸ Duraklat</button>
+        <button class="lbtn danger" id="d-stop" disabled>⏹ Dublajı durdur</button>
+        <span class="lchip" id="d-state">hazır</span>
+      </div>
+      <div class="lcard">
+        <div class="lsub-title">Ses ayarları</div>
+        <div class="vrow"><span style="min-width:130px">Dublaj sesi</span>
+          <select class="lselect" id="v-voice" style="flex:1; min-width:200px"></select>
+          <button class="lbtn small" id="v-refresh">↻</button></div>
+        <div class="vrow"><span style="min-width:130px">Konuşma hızı</span>
+          <input type="range" id="v-rate" min="0.5" max="1.8" step="0.05" value="1" style="flex:1">
+          <b class="val" id="v-rate-v">1.00×</b></div>
+        <div class="vrow"><span style="min-width:130px">Ses perdesi</span>
+          <input type="range" id="v-pitch" min="0.5" max="1.8" step="0.05" value="1" style="flex:1">
+          <b class="val" id="v-pitch-v">1.00</b></div>
+        <div class="vrow"><span style="min-width:130px">Dublaj ses seviyesi</span>
+          <input type="range" id="v-vol" min="0" max="100" value="100" style="flex:1">
+          <b class="val" id="v-vol-v">100%</b></div>
+        <div class="vrow"><span style="min-width:130px">Orijinal ses</span>
+          <input type="range" id="v-orig" min="0" max="100" value="12" style="flex:1">
+          <b class="val" id="v-orig-v">12%</b>
+          <button class="lbtn small" id="v-mute">🔇 Orijinali kıs</button></div>
+        <div class="vrow"><span style="min-width:130px">Senkron kaydırma</span>
+          <input type="range" id="v-off" min="-5" max="5" step="0.25" value="0" style="flex:1">
+          <b class="val" id="v-off-v">0,00 sn</b></div>
+        <label class="vrow" style="cursor:pointer"><input type="checkbox" id="v-autofit" checked style="accent-color:var(--accent)">
+          hız otomatik uysun (cümle süresine göre)</label>
+        <div class="lbtnrow"><button class="lbtn small" id="v-test">🔊 Ses testi</button>
+          <span style="font-size:12px; color:var(--muted2)">Dublaj oynarken cümleler aşağıda vurgulanır — tıklayıp atla.</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="lbtnrow" style="margin-bottom:10px">
+        <select class="lselect" id="t-lang"></select>
+        <select class="lselect" id="t-translate"></select>
+        <button class="lbtn small accent" id="t-reload">↻ Metni çek</button>
+        <span class="lchip" id="t-info">—</span>
+      </div>
+      <div class="trlist" id="t-list" style="height: 520px"><div class="lempty">video + transkript bekleniyor…</div></div>
+    </div>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtClock, videoId, loadTranscript, fillLangSelectors, toast, nav, videoBar,
+        makePlayer, store, srtFrom, download } = L;
+nav(5);
+
+let VID = "", events = [], player = null, playerReady = false, timer = null;
+let dubbing = false, dubPaused = false, curIdx = -1, lastSpoken = -1;
+let cfg = store.get("dub5", { rate: 1, pitch: 1, vol: 100, orig: 12, off: 0, autofit: true, voice: "" });
+
+if (!("speechSynthesis" in window)) {
+  document.querySelector(".lmain").insertAdjacentHTML("afterbegin",
+    `<div class="lwarn">⚠️ Bu tarayıcı SpeechSynthesis desteklemiyor — Chrome/Edge dene.</div>`);
+}
+const synth = window.speechSynthesis;
+
+videoBar(document.getElementById("vbar"), { onGo: load });
+const savedVid = store.get("vid5", "");
+if (savedVid) load(savedVid);
+
+async function load(raw) {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid5", vid);
+  stopDub();
+  document.getElementById("t-list").innerHTML = `<div class="skel"><span class="spin"></span> çevrilen transkript çekiliyor…</div>`;
+  const langSel = document.getElementById("t-lang");
+  const trSel = document.getElementById("t-translate");
+  try {
+    const d = await loadTranscript(vid, {
+      lang: langSel.value || undefined,
+      translate: trSel.value || undefined,
+    });
+    events = d.events;
+    document.getElementById("t-info").textContent = `✓ ${events.length} parça · ${d.lang}` +
+      (d.translatedTo ? " → " + d.translatedTo : "");
+    document.getElementById("t-list").innerHTML = events.map((e, i) =>
+      `<div class="dubline" data-i="${i}"><span class="t">${fmtClock(e.start_ms)}</span><span class="x">${esc(e.text)}</span></div>`).join("");
+    document.querySelectorAll(".dubline").forEach(el => el.onclick = () => {
+      const e = events[+el.dataset.i];
+      if (playerReady) { try { player.seekTo(e.start_ms / 1000, true); player.playVideo(); } catch {} }
+    });
+  } catch (e) {
+    events = [];
+    document.getElementById("t-list").innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+  }
+  if (!player) {
+    makePlayer("player", vid, {
+      onReady: (p) => {
+        playerReady = true;
+        try { p.setVolume(cfg.orig); } catch {}
+        document.getElementById("v-orig-v").textContent = cfg.orig + "%";
+        document.getElementById("v-orig").value = cfg.orig;
+        if (timer) clearInterval(timer);
+        timer = setInterval(tick, 200);
+      },
+    }).then(p => { player = p; }).catch(() => {});
+  } else {
+    try { player.loadVideoById(vid); } catch {}
+  }
+  fillLangSelectors(vid, langSel, trSel);
+}
+
+/* ---------- ses listesi ---------- */
+function refreshVoices() {
+  const sel = document.getElementById("v-voice");
+  const voices = synth ? synth.getVoices() : [];
+  if (!voices.length) { sel.innerHTML = `<option value="">ses bulunamadı — tekrar dene</option>`; return; }
+  const sorted = voices.slice().sort((a, b) => {
+    const at = a.lang.startsWith("tr"), bt = b.lang.startsWith("tr");
+    if (at !== bt) return bt - at;
+    return a.name.localeCompare(b.name);
+  });
+  sel.innerHTML = sorted.map(v =>
+    `<option value="${esc(v.name)}" ${v.lang.startsWith("tr") ? "style=color:var(--ok)" : ""}>` +
+    `${esc(v.name)} — ${esc(v.lang)}${v.localService ? "" : " ☁"}</option>`).join("");
+  if (cfg.voice && voices.some(v => v.name === cfg.voice)) sel.value = cfg.voice;
+  else { const tr = sorted.find(v => v.lang.startsWith("tr")); if (tr) sel.value = tr.name; }
+}
+if (synth) { refreshVoices(); synth.onvoiceschanged = refreshVoices; }
+document.getElementById("v-refresh").onclick = refreshVoices;
+
+/* ---------- dublaj motoru ---------- */
+function pickVoice() {
+  const name = document.getElementById("v-voice").value;
+  const voices = synth.getVoices();
+  return voices.find(v => v.name === name) || voices.find(v => v.lang.startsWith("tr")) || voices[0] || null;
+}
+function speakEvent(i) {
+  if (!synth || i < 0 || !events[i]) return;
+  const e = events[i];
+  let rate = cfg.rate;
+  if (cfg.autofit && e.dur_ms > 800) {
+    const estSec = e.text.length / 14.5;            // 1× hızda ~14,5 krk/sn (TR)
+    const fit = estSec / (e.dur_ms / 1000);         // hedef: cümle süresine sığdır
+    rate = Math.min(1.8, Math.max(0.6, cfg.rate * fit));
+  }
+  const u = new SpeechSynthesisUtterance(e.text);
+  const v = pickVoice();
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = rate; u.pitch = cfg.pitch; u.volume = cfg.vol / 100;
+  u.onstart = () => setIndicator("konuşuyor", true);
+  u.onend = () => setIndicator(dubbing ? "bekliyor" : "hazır", false);
+  synth.cancel();
+  synth.speak(u);
+  lastSpoken = i;
+  const el = document.querySelector(`.dubline[data-i="${i}"]`);
+  if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function setIndicator(txt, live) {
+  const s = document.getElementById("d-state");
+  s.innerHTML = live ? `<span class="dot-live"></span> ${esc(txt)}` : esc(txt);
+}
+
+function tick() {
+  if (!playerReady || !player || !player.getCurrentTime) return;
+  const tMs = player.getCurrentTime() * 1000 + cfg.off * 1000;
+  let idx = -1;
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    if (tMs >= e.start_ms - 100 && tMs <= e.start_ms + Math.max(e.dur_ms || 0, 1300) + 350) idx = i;
+  }
+  if (idx !== curIdx) {
+    curIdx = idx;
+    document.querySelectorAll(".dubline.now").forEach(x => x.classList.remove("now"));
+    const el = document.querySelector(`.dubline[data-i="${idx}"]`);
+    if (el) el.classList.add("now");
+    if (dubbing && !dubPaused && idx >= 0) speakEvent(idx);
+  }
+  // video durakladıysa dublaj da duraklar
+  if (dubbing && synth) {
+    let st = -1; try { st = player.getPlayerState(); } catch {}
+    if (st === 2 && !dubPaused) { synth.pause(); dubPaused = true; setIndicator("video durakladı", false); }
+    else if (st === 1 && dubPaused) { synth.resume(); dubPaused = false; setIndicator("konuşuyor", true); }
+    else if (st === 0 && lastSpoken >= 0) { stopDub(); toast("video bitti — dublaj durdu"); }
+  }
+}
+
+function startDub() {
+  if (!events.length) { toast("önce transkript çek", "err"); return; }
+  if (!playerReady) { toast("oynatıcı hazır değil (internet?)", "err"); return; }
+  dubbing = true; dubPaused = false;
+  document.getElementById("d-start").disabled = true;
+  document.getElementById("d-pause").disabled = false;
+  document.getElementById("d-stop").disabled = false;
+  try { player.playVideo(); } catch {}
+  if (curIdx >= 0) speakEvent(curIdx);
+  setIndicator("konuşuyor", true);
+}
+function pauseDub() {
+  if (!dubbing) return;
+  if (dubPaused) { synth.resume(); dubPaused = false; document.getElementById("d-pause").textContent = "⏸ Duraklat"; setIndicator("konuşuyor", true); }
+  else { synth.pause(); dubPaused = true; document.getElementById("d-pause").textContent = "▶ Devam"; setIndicator("durduruldu", false); }
+}
+function stopDub() {
+  dubbing = false; dubPaused = false;
+  if (synth) synth.cancel();
+  document.getElementById("d-start").disabled = false;
+  document.getElementById("d-pause").disabled = true;
+  document.getElementById("d-pause").textContent = "⏸ Duraklat";
+  document.getElementById("d-stop").disabled = true;
+  setIndicator("hazır", false);
+}
+document.getElementById("d-start").onclick = startDub;
+document.getElementById("d-pause").onclick = pauseDub;
+document.getElementById("d-stop").onclick = stopDub;
+
+/* ---------- ayar kontrolleri ---------- */
+const bind = (id, key, fmt, scale) => {
+  const el = document.getElementById(id);
+  el.value = cfg[key];
+  const out = document.getElementById(id + "-v");
+  const upd = () => {
+    cfg[key] = +el.value;
+    if (out) out.textContent = fmt(cfg[key]);
+    store.set("dub5", cfg);
+    if (key === "orig" && playerReady) { try { player.setVolume(cfg.orig); } catch {} }
+  };
+  el.oninput = upd; upd();
+};
+bind("v-rate", "rate", v => v.toFixed(2) + "×");
+bind("v-pitch", "pitch", v => v.toFixed(2));
+bind("v-vol", "vol", v => v + "%");
+bind("v-orig", "orig", v => v + "%");
+bind("v-off", "off", v => (v >= 0 ? "+" : "") + v.toFixed(2).replace(".", ",") + " sn");
+document.getElementById("v-autofit").checked = !!cfg.autofit;
+document.getElementById("v-autofit").onchange = e => { cfg.autofit = e.target.checked; store.set("dub5", cfg); };
+document.getElementById("v-voice").onchange = e => { cfg.voice = e.target.value; store.set("dub5", cfg); };
+document.getElementById("v-mute").onclick = () => {
+  cfg.orig = cfg.orig > 0 ? 0 : 12;
+  const el = document.getElementById("v-orig");
+  el.value = cfg.orig; el.oninput({ target: el });
+};
+document.getElementById("v-test").onclick = () => {
+  if (!synth) { toast("bu tarayıcıda ses yok", "err"); return; }
+  const u = new SpeechSynthesisUtterance("Merhaba! Ben dublaj sesin. Bu bir senkron testi.");
+  const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = cfg.rate; u.pitch = cfg.pitch; u.volume = cfg.vol / 100;
+  synth.cancel(); synth.speak(u);
+};
+document.getElementById("t-reload").onclick = () => { if (VID) load(VID); };
+</script>
+</body>
+</html>

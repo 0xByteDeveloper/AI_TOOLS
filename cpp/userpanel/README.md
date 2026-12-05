@@ -1,4 +1,55 @@
-# YouTube Panel v1.2.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.3.0 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.3.0 — PANEL LAB: 10 deney sayfası (/1/ … /10/)
+
+Panel artık **10 adet LAB sayfası** ile geliyor — hepsi panelin GERÇEK
+API'leriyle (transkript/künye/yorum/indirme çekirdeği aynı) çalışır, adresten
+doğrudan açılır: `http://127.0.0.1:8766/1/` … `/10/` (hub: `/lab`):
+
+| # | Sayfa | Öne çıkan |
+|---|---|---|
+| 1 | **Senkron Oynatıcı** | video + zaman damgalı transkript; cümleye tıkla-atla, oynarken cümle vurgusu, 0.25×–2× hız, klavye kısayolları (J/L/←→/F/C/</>), "bu cümleyi kopyala" → t= li link |
+| 2 | **Çift Dil Transkripti** | A: orijinal parça, B: YouTube çevirisi (veya başka dil) yan yana; senkron kaydırma, zaman-yakınlığı hizalama, çift SRT + paralel TXT dışa aktarma |
+| 3 | **Arama & Analiz** | transkript içinde tam metin arama (önceki/sonraki + tıkla-atla), WPM/kelime istatistikleri, anahtar kelime çubukları, 10 sn'lik zaman yoğunluğu haritası |
+| 4 | **Sinematik Mod** | panel transkriptinden kendi CC bindirmesi: boyut/opaklık/konum/arka plan + kelime kelime karaoke modu; H arayüzü saklar |
+| 5 | **Dublaj Laboratuvarı** | çevrilen transkripti tarayıcı sesleriyle zamana senkron okuyan canlı dublaj önizlemesi; orijinal ses kısılır (ducking), ses/hız/perde/ofset ayarlı — sunucu tarafı TTS boru hattının provası |
+| 6 | **AI Atölyesi** | özet, YouTube bölüm listesi (açıklamaya yapıştır → bölüm çubuğu), anahtar kelime + hashtag, X/LinkedIn/WhatsApp paylaşım paketi, SEO etiketleri, soru-cevap testi — hepsi tek tıkla, tek .md olarak indirilebilir |
+| 7 | **Yorum Zekası** | yorumları ARKADA çeker (duraklat/durdur/kaldığı yerden devam) + akarken analiz: duygu pastası (TR/EN sözlük + emoji + olumsuzluk), en beğenilenler, en aktif yorumcular, kelime bulutu, soru/link filtreleri |
+| 8 | **Video Radar** | çoklu video künyesini paralel çeker; beğeni %, etkileşim skoru (/1B izlenme), sıralanabilir karşılaştırma tablosu, beğeni erişim sondajı, CSV |
+| 9 | **Klip Fabrikası** | cümleye tıkla → A→B döngüsü; zaman linki, embed kodu, klip SRT'si, kalıcı alıntı koleksiyonu (Markdown), videoyu kalitesiyle indir |
+| 10 | **Komuta Merkezi** | oynatıcı + 5 sekme (transkript/çeviri/arama/yorumlar/künye) aynı anda; **Ctrl+K komut paleti** (hız, çevir, `video: ID`, lab aç…), Alt+1-5, alt durum şeridi — "X yaparken Y'yi kullanma" konsepti |
+
+Ek: ana panelin üst çubuğuna **🧪 Lab** düğmesi eklendi; `/api/job/file`
+indirme ucu artık .webm/.mkv doğru MIME ile sunar (video/webm, matroska);
+lab sayfaları `html/lab/` altında, `tools/embed_assets.py` EXE'ye gömer.
+
+**Windows EXE notu:** bu sürümün zip'inde Linux ikilisi + tam kaynak vardır.
+Windows'ta EXE üretmek: `build_windows_mingw.bat` (MinGW-w64 kuruluysa tek
+komut) ya da Linux'tan `build_windows_cross.sh` (yöntemi betiğin başında).
+
+---
+
+# sürüm geçmişi
+
+## v1.2.3 — 2 kullanıcı raporu düzeltmesi
+
+| # | Rapor | Kök neden (canlı kanıtla) | Düzeltme |
+|---|---|---|---|
+| 1 | **Künyede Beğeni "?"** (slFgVL4z2PQ ve e4V3EsPHrOE; "bi önceki versyonda çekebiliyodu") | YouTube 2026-12'de like düğümüne BİR `toggleButtonViewModel` katmanı daha ekledi: `…likeButtonViewModel → likeButtonViewModel → toggleButtonViewModel → toggleButtonViewModel → defaultButtonViewModel → buttonViewModel.title` (canlı dökümle doğrulandı; eski tek katmanlı yol artık yanıtta HİÇ YOK). Piped yedekleri de 2026'da ölü olduğundan künye yalnız innertube:next'e kalıyordu | Sabit yol yerine **katman sayısından bağımsız** arama: `likeButtonViewModel` alt ağacında `iconName=LIKE` ilk `buttonViewModel` bulunur; sayı önce `title`("234"/"0"/"1.2M"), yoksa erişilebilirlik metninden ("along with 234 other people"), o da yoksa "gizli" yazılır; eski tek katmanlı yol da yedekte. hl artık boşsa `en`e sabit ("B"=bin/TR kısaltması sayı ayrıştırmayı bozuyordu). Canlı: 0 / 234 / 20M doğru geliyor |
+| 2 | **Transkript "Ağ hatası: SSL peer certificate or SSH remote key was not OK"** (Windows) | Transkript aracı ham `curl_easy_init()` kullanıyordu; Windows çapraz derlemesinde curl **CA demetsiz** (`--without-ca-bundle`) → HER https isteği 60 nolu sertifika hatasıyla ölüyordu. Ayrıca web backend'inin ağ hatası tüm backend zincirini anında öldürüyordu (ToolError yakalanmıyordu) | (a) **gömülü CA demeti transkripte takıldı**: künye/yorumların kullandığı, kullanıcının makinesinde kanıtlanmış yol (`embeddedCaPath()` → %TEMP%\ai_tools_cacert.pem → `CURLOPT_CAINFO`), (b) web backend'inin ağ hatası artık `BackendFail`'e çevrilir — zincir innertube/piped/invidious'a devam eder, (c) ana döngüde backend başına ToolError yakalanır. Canlı (proxy'li): TED 427 parça + kullanıcının videosu 2.520 parça (invidious yedeğinden) geldi |
+
+**v1.2.3 ile birlikte** derleme betikleri kendi başına çalışır hale geldi (AI_TOOLS çekirdek yolu otomatik bulunur — `AITOOLS=/yol` ile de verilebilir).
+
+## v1.2.2 — 4 kullanıcı raporu düzeltmesi
+
+| # | Rapor | Kök neden | Düzeltme |
+|---|---|---|---|
+| 1 | **mod_6 "VPN sağlanamadı"** (AI_TOOLS Python'da VPN çalışıyor) | AI_TOOLS klasörü araması çok dardı (exe çevresi + birkaç klasik yer); SOCKS5 proxy'ler ham OpenSSL çekirdeğinde desteklenmiyordu (VPN bağlansa bile https istekleri hiç çıkmıyordu) | (a) geniş otomatik arama: exe'nin tüm üst klasörleri + Masaüstü/İndirilenler/Belgeler/OneDrive + **tüm diskler (C:..) sığ tarama**; ipucu artık tırnaklı/son eğik çizgili/`Net_VPN` dizinli/`opera_vpn.py` dosya yollu da normalleştirilir, (b) **bir kez girilen yol ayarlara YAZILIR** (panel_settings.json — tarayıcı değişse de gelir), (c) **SOCKS5 el sıkışması SslCore'a eklendi** (https POST'lar wireproxy/warp üzerinden artık gerçekten gider — canlı test: mod_6 132 sonuç/20 sn warp üzerinden), (d) yeni **"🛰 VPN bağlantı testi" düğmesi** (bağlan → IP önce/sonra → kapat) |
+| 2 | **Panel kapayıp açınca geçmiş işler 0 sonuç görünüyor** | meta diskte SON DURUMDAN ÖNCE yazılıyordu ("running" kalıcılaşıyordu); eski/bozuk metalar ve meta'sız işler satır sayısını hiç saymıyordu; bitmiş işin süresi sonsuza kadar büyüyordu | (a) denetçi artık son durumu/süreyi/durum metnini BELİRLEDİKTEN SONRA meta'yı yazar, (b) süre iş bitince **dondurulur**, (c) her işin `.jsonl` satır sayısı açılışta akışarak sayılır — "sonuç" sütunu meta bayat olsa bile GERÇEK sayıyı gösterir, (d) indirme işlerinin baytları + çıktı dosyası + tam yolu da geri gelir (İşler tablosunda MB görünür), (e) benchmark her mod bitiminde meta yazar (çakılmaya dayanıklı) |
+| 3 | **İndirme 403** ("video 360p — indirme başarısız HTTP 403") | ÜÇ ayrık kök neden ölçüldü (canlı, deterministik): (1) googlevideo **Range\'siz ve açık uçlu** ("bytes=0-") istekleri 403\'ler; (2) sınırlı aralık bile yalnız ~400-500 KB\'a kadar 206 verir ve URL\'ler **tek kullanımlık** olabilir (baskı altındaki IP\'lerde); (3) Linux dağıtım libcurl\'u çoğunlukla **GnuTLS** — googlevideo GnuTLS ClientHello\'yu doğrudan 403\'ler ("GnuTLS cezası") — v1.2.1 ayrıca Chrome UA ile ANDROID URL\'si istiyordu ve progressive biçimi "yalnız video" sanıyordu | indirme çekirdeği BAŞTAN YAZILDI: (a) **SslCore** (panelin arama/yorum çekirdeği — ham OpenSSL Python-parmak-izli, GnuTLS yok), (b) **384 KB\'lık sınırlı parçalar** (tavan aşılsa otomatik yarıya düşer), (c) URL tek-kullanımlıksa **aynı itag\'in taze URL\'si player\'dan basılır** (remint, 3 deneme tavanı), (d) biçimler TÜM istemcilerden toplanır — **her biçim kendi İSTEMCİ UA\'sıyla**; aday zinciri: progressive (tek dosya, en sağlam) → adaptive video+ses ayrık → sıradaki; 403 gören aday atlanır, (e) oynatılamıyorsa GERÇEK neden yazılır (LOGIN_REQUIRED "Sign in to confirm you\'re not a bot" gibi), (f) piped örnekleri canlılarla yenilendi. Canlı: 11,8 MB 360p tek dosya **1,8 sn**\'de; "en iyi" kalite 4K split\'i dener, olmazsa progressive\'e düşer
+| 4 | **Beğenenler düğmesi paneli ÇÖKERTİYOR** | sondaj, CLI'yi sarmalayıp sonucu **stdout fd'sini ele geçirerek** (_dup/freopen) alıyordu + ayrıca CA demetsiz ham libcurl kullanıyordu — Windows'ta bu kombinasyon çöküyordu | sondaj **PANEL İÇİNDE çalışır** (yt_wrap_likes.cpp baştan yazıldı): künye/yorumların kullandığı, kullanıcının makinesinde kanıtlanmış `jt::HttpClient` yolu; stdout yakalama YOK, CLI YOK, özyineje derinlik tavanlı (64), proxy ayardan otomatik, kanıt JSON'u aynı |
+
+---
 
 **Tek ikilik.** C++ HTTP sunucusu + içine gömülü HTML kontrol paneli.
 Çalıştır, tarayıcıda aç — YouTube ile ilgili **her şey tek panelde**:
@@ -21,6 +72,7 @@ geri gelir). **Devam işlerinde tek birleşik liste** + **sağ tık menüsü**.
 │  ├─ POST /api/comment/replies → 💬 tıklayınca yanıt çekme    │
 │  ├─ POST /api/job/start type=benchmark → ⚡ 7 hız modu koşusu │
 │  ├─ GET  /api/bench/list | /api/bench/file → benchmark geçmişi │
+│  ├─ POST /api/vpn/test    → VPN zinciri tek atımlık test      │
 │  ├─ POST /api/net/*      → ipcheck | identity | stealth-get │
 │  └─ GET  /api/job/file   → JSONL / CSV / JSON / TXT / dosya  │
 └──────────────────────────────────────────────────────────────┘
@@ -109,7 +161,7 @@ Link ya da ID gir; kart arama sonuçlarından da tıklayabilirsin:
   yeni iş ÖNCEKİ İŞİN TOKEN'INDAN sürer (baştan başlamaz)
 - Canlı: her yeni yorum anında panelde; hız/istek/hata sayaçları
 - **💬 N'ye tıkla → o yorumun yanıtları TEK TIKLA çekilir ve kartın altında
-  açılır** (v1.2.0): yanıt continuation token'ı üst yorumun satırına gömülür
+  açılır** (v1.2.1): yanıt continuation token'ı üst yorumun satırına gömülür
   (`_reply_token`) → iş BİTMİŞ olsa bile tıklandığı an `/api/comment/replies`
   ile çekilir; yanıt kartı üst yorumun altında açılır/kapanır. Örnek: video
   27 yorum diyor, 19 üst yorum çekildiyse eksik 8 = yanıtlar; 💬'lerle
@@ -137,28 +189,54 @@ yalnız-ses; canlı bayt ilerlemesi; durdurulabilir; dosya panelden indirilir.
   işlerine uygula
 - **Stealth GET**: üretilen kimlikle herhangi bir URL'yi çek
 
-### ⚡ Benchmark (v1.2.0) — "benim PC'de nasıl çalışıyor?"
-Aynı iş yükü (arama sorgusu ya da video yorumları) **TÜM hız modlarında**
-sırayla koşulur; her modun sonuç/sn'si canlı tabloda akar (en hızlı 🏆):
+### ⚡ Benchmark (v1.2.1) — "benim PC'de nasıl çalışıyor?"
+Aynı iş yükü (**arama sorgusu · video yorumları · kanal videoları**) TÜM hız
+modlarında sırayla koşulur; her modun sonuç/sn'si canlı tabloda akar (en hızlı 🏆):
 - **mod_1 temel** — tek zincir, gecikmesiz, parite UA
 - **mod_2 gecikmeli** — 0,05 sn aralık (YouTube yumuşatma optimumu)
-- **mod_3 çoklu** — 8 paralel zincir
+- **mod_3 çoklu** — 8 paralel zincir (kanal iş yükünde 8 paralel pencere bölgesi)
 - **mod_4 parmak izli** — her istekte FARKLI gerçekçi tarayıcı kimliği
 - **mod_5 pace'li** — 10 istek/sn tavanı + 403 duvar uykusu
-- **mod_6 VPN'li** — **warp-cli otomatik bağlanır** (yoksa not düşer / genel
-  proxy'ye düşer): IP önce/sonra kaydedilir, ölçüm sonrası eski haline döner
+- **mod_6 VPN'li** — **AI_TOOLS VPN zinciri otomatik**: (1) zaten açık yerel
+  proxy (warp :1080 SOCKS5 / opera :18080 / hola :18086) bulunursa HİÇ
+  dokunulmadan kullanılır; (2) `python opera_vpn.py serve` başlatılır (saf
+  Python — Windows'ta da çalışır); (3) `python warp_vpn.py serve` (wireproxy
+  SOCKS5 — wireproxy yoksa kendisi indirir, Windows asset desteği eklendi);
+  (4) kurulu `warp-cli` istemcisi. IP önce/sonra kaydedilir; BİZİM
+  başlattığımız süreç iş sonunda otomatik kapatılır, hazır olanına
+  dokunulmaz. VPN kaynağı seçilebilir: auto (önerilen) / opera / warp /
+  warp-cli / kapalı.
+  **AI_TOOLS klasörü araması (v1.2.2)**: ipucu → `AI_TOOLS_DIR` ortamı → exe'nin
+  tüm üst klasörleri → Masaüstü/İndirilenler/Belgeler/OneDrive (kendisi,
+  `AI_TOOLS`, `AI_TOOLS-main`, `ai_tools` adlarıyla) → **tüm disklerde sığ
+  tarama** (C:, D:, … + `Users/*/…` klasikleri). İpucu tırnaklı ya da sonunda
+  eğik çizgili de olsa, `Net_VPN` dizinini ya da `opera_vpn.py` dosya yolunu
+  da göstersen NORMALLEŞTİRİLİR. **Bulunan/girilen yol ayarlara yazılır —
+  bir daha sorulmaz** (tarayıcı değişse de sunucudan gelir). Ölçümden önce
+  hızlıca doğrulamak için **"🛰 VPN bağlantı testi" düğmesi**.
+- **SOCKS5 + https (v1.2.2)**: ham OpenSSL çekirdeği (SslCore) artık
+  `socks5://` proxy'lerle **https POST/GET** de yapıyor (RFC 1928 el
+  sıkışması) — VPN arkasında arama/yorum/kanal/benchmark hepsi gerçekten
+  çalışır (ölçüm: mod_6 arama 132 sonuç/20 sn warp SOCKS5 üzerinden, 0 hata).
 - **mod_7 kombin** — parmak izi + çoklu zincir + pace hepsi birden
 Her koşu `panel_jobs/benchmarks/bench_<zaman>.json` özetine kaydedilir;
 "benchmark geçmişi" tablosu tüm koşuları hatırlar, özetler indirilebilir.
-Duraklat/durdur her an; iş yükü ve mod seçimi serbest.
+Duraklat/durdur her an; iş yükü ve mod seçimi serbest. Arka planda SOCKS5
+proxy desteği httpx çekirdeğine eklendi (warp/wireproxy artık tüm araçlarla
+`--proxy socks5://...` şeklinde çalışır).
 
-### 💾 Otomatik kayıt / yükleme (v1.2.0)
+### 💾 Otomatik kayıt / yükleme (v1.2.2)
 - **Panel kapansa bile işler KAYBOLMAZ**: her işin durumu+sayaçları
-  `panel_jobs/<iş>.meta.json`'a yazılır (çalışırken 3 sn'de bir + bitişte);
-  panel yeniden açılınca TÜM işler İşler sekmesinde geri gelir (durum,
-  sayaçlar, "kaldığı yerden devam" yeteneğiyle). Satırlar yalnız işi
-  görüntülerken diskten yüklenir (açılış hızlı kalır). Eski işler
-  (meta'sız) ilk satırdan türleri "koklanarak" geri gelir.
+  `panel_jobs/<iş>.meta.json`'a yazılır (çalışırken 3 sn'de bir + **her
+  benchmark modu bitiminde** + bitişte — artık SON DURUM BELİRLENDİKTEN
+  SONRA); panel yeniden açılınca TÜM işler İşler sekmesinde geri gelir
+  (tamamlanan iş **tamamlandı** olarak, sayaçlar, süre donmuş hâlde ve
+  "kaldığı yerden devam" yeteneğiyle). Satırlar yalnız işi görüntülerken
+  diskten yüklenir (açılış hızlı kalır); **"sonuç" sütunu her koşulda
+  gerçektir** — açılışta her `.jsonl` satır sayısı akışarak sayılır (meta
+  bayat/bozuksa bile, v1.1'den kalma meta'sız işler dahil). İndirme
+  işlerinde indirilen MB + çıktı dosyası + tam yolu da geri gelir.
+  Eski işler (meta'sız) ilk satırdan türleri "koklanarak" geri gelir.
 - **Girdiğin her şey hatırlanır**: sorgular, tüm ayar alanları, açık
   sekmeler ve panel genişletmeleri tarayıcıda otomatik kaydedilir ve
   panel açılınca otomatik geri yüklenir.
@@ -186,7 +264,10 @@ cpp/userpanel/                     # AI_TOOLS deposunda panelin evi
 │   ├── yt_download.cpp          # indirme işi (youtube_download çekirdeği)
 │   ├── yt_wrap_transcript.cpp   # CLI sarmalayıcı: transkript (birebir)
 │   ├── yt_wrap_data.cpp         # CLI sarmalayıcı: künye (birebir)
-│   ├── yt_wrap_likes.cpp        # CLI sarmalayıcı: beğenenler sondajı (birebir)
+│   ├── yt_wrap_likes.cpp        # beğenenler sondajı — PANEL İÇİNDE (v1.2.2:
+│   │                             CLI/stdout-yakalama kaldırıldı — Windows
+│   │                             çökmesi bu yüzden oluyordu; HttpClient
+│   │                             ile aynı 5 uç yoklanır)
 │   ├── yt_net.cpp               # IP kontrolü, kimlik, stealth GET, yardımcılar
 │   └── assets.h                 # ÜRETİLEN: gömülü HTML (tools/embed_assets.py)
 ├── html/                        # PANEL KAYNAĞI (assets.h'a gömülür)
@@ -204,9 +285,10 @@ cpp/userpanel/                     # AI_TOOLS deposunda panelin evi
 - Çekirdekler `AI_TOOLS/cpp/common/` üstlerini (`httpx.hpp` ham OpenSSL
   Python-parmak-izli çekirdek, `json.hpp`, `util.hpp`) kullanır —
   CLI araçlarla AYNI ağ katmanı, AYNI hız.
-- Transkript/künye/beğenenler, test edilmiş CLI araçlarının **birebir
-  sarmalayıcısıdır** (mantık değişikliği sıfır; `main` makrosuyla yeniden
-  adlandırılır).
+- Transkript/künye, test edilmiş CLI araçlarının **birebir sarmalayıcısıdır**
+  (mantık değişikliği sıfır; `main` makrosuyla yeniden adlandırılır; sonuç
+  stdout yakalama ile alınır). Beğenenler sondajı v1.2.2'de panel-içi
+  uygulamadır (Windows çökmesi giderildi).
 - Arama/yorum/kanal çekirdekleri CLI'lardan panele uyarlanmıştır:
   dosya yazıcı yerine canlı iş deposu + duraklat/durdur kontrol noktaları.
 - İş verileri `panel_jobs/` altında: `<iş>.jsonl` (sonuçlar),

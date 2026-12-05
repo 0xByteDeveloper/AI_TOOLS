@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Çift Dil Transkripti — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.dual { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.dcol { overflow: auto; height: 520px; background: var(--surface); }
+.dcol.first { border-right: 1px solid var(--border); }
+.dhead {
+  position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center;
+  padding: 10px 14px; background: var(--surface2); border-bottom: 1px solid var(--border);
+  font-size: 13px; font-weight: 700;
+}
+.dhead .lang { color: var(--accent2); }
+.drow { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 8px 12px; cursor: pointer; transition: background .12s; }
+.drow:hover { background: var(--surface2); }
+.drow.active { background: rgba(255,0,51,.12); }
+.drow .t { font-size: 11.5px; color: var(--muted2); font-family: "Cascadia Code", Consolas, monospace; padding-top: 2px; }
+.drow .x { font-size: 13.8px; line-height: 1.55; }
+.merged .drow { grid-template-columns: 52px 1fr 1fr; }
+.merged .drow .x2 { color: #d9d0e8; font-size: 13.8px; line-height: 1.55; }
+.bar-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Çift Dil <span>Transkripti</span> <span class="lchip">Lab 2</span></h1>
+  <p class="lsub">Aynı videonun transkriptini <b>iki dilde</b> yan yana gör: orijinal parça + YouTube otomatik çevirisi
+     (veya doğrudan başka dildeki parça). Satıra tıkla → mini oynatıcı o saniyeye atlar. İki dili de SRT olarak indir.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div class="lcard">
+    <div class="bar-head">
+      <span class="lsub-title" style="margin:0; border:0; flex-basis:100%">Parça seçimi</span>
+      <select class="lselect" id="a-lang"></select>
+      <select class="lselect" id="a-translate"></select>
+      <button class="lbtn accent" id="a-load">⇄ İkisini birlikte çek</button>
+      <span class="lchip" id="a-src" hidden></span>
+    </div>
+    <div class="lbtnrow" style="margin-top:10px">
+      <div class="lseg" id="viewmode">
+        <button data-v="dual" class="on">Yan yana</button>
+        <button data-v="merged">Kaynaşık</button>
+        <button data-v="onlyb">Yalnız B</button>
+      </div>
+      <button class="lbtn small" id="sync-scroll" title="A kolonunda kaydırınca B de kayar">🔗 Senkron kaydırma: AÇIK</button>
+      <input class="linput" id="search" placeholder="🔍 her iki dilde ara…" style="min-width:200px">
+      <div style="flex:1"></div>
+      <button class="lbtn small" id="exp-a">⬇ SRT (A)</button>
+      <button class="lbtn small" id="exp-b">⬇ SRT (B)</button>
+      <button class="lbtn small" id="exp-p">⬇ Paralel TXT</button>
+      <button class="lbtn small" id="copy-all">📋 Tümünü kopyala</button>
+    </div>
+  </div>
+
+  <div id="playermount" class="pwrap" style="max-width:520px; margin: 0 0 14px" hidden></div>
+
+  <div id="stage">
+    <div class="dual" id="dual">
+      <div class="dcol first" id="colA">
+        <div class="dhead"><span class="lang">A</span><span id="head-a">orijinal</span></div>
+        <div class="lempty">yükleniyor…</div>
+      </div>
+      <div class="dcol" id="colB">
+        <div class="dhead"><span class="lang">B</span><span id="head-b">çeviri</span></div>
+        <div class="lempty">yükleniyor…</div>
+      </div>
+    </div>
+    <div id="info" style="margin-top:8px; font-size:12px; color:var(--muted2)"></div>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtClock, videoId, loadTranscript, listTranscripts, fillLangSelectors,
+        srtFrom, download, copy, toast, nav, videoBar, makePlayer, store, debounce } = L;
+nav(2);
+
+let VID = "", A = null, B = null, pairs = [], player = null, playerReady = false, curPair = -1, timer = null;
+let syncScroll = true, viewMode = "dual", infoText = "", headAText = "orijinal", headBText = "çeviri";
+
+const bar = videoBar(document.getElementById("vbar"), { onGo: init });
+const aLang = document.getElementById("a-lang");
+const aTr = document.getElementById("a-translate");
+const savedVid = store.get("vid2", "");
+if (savedVid) init(savedVid); else document.getElementById("stage").innerHTML =
+  `<div class="lempty">👆 bir video gir — örnek: <b>dQw4w9WgXcQ</b> (Rick Astley)</div>`;
+
+async function init(raw) {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid2", vid);
+  document.getElementById("stage").innerHTML = `<div class="skel"><span class="spin"></span> altyazı parçaları listeleniyor…</div>`;
+  await fillLangSelectors(vid, aLang, aTr);
+  await fetchBoth();
+}
+
+async function fetchBoth() {
+  if (!VID) return;
+  const stage = document.getElementById("stage");
+  stage.innerHTML = `<div class="skel"><span class="spin"></span> iki transkript birlikte çekiliyor…</div>`;
+  try {
+    const optsA = { lang: aLang.value || undefined };           // A: orijinal parça
+    const trB = aTr.value;                                       // B: çeviri ya da farklı dil
+    const optsB = trB ? { lang: aLang.value || undefined, translate: trB } : {};
+    const [da, db] = await Promise.all([
+      loadTranscript(VID, optsA),
+      trB ? loadTranscript(VID, optsB) : Promise.resolve(null),
+    ]);
+    A = da; B = db;
+    if (!trB) {
+      // B seçilmediyse: TR parça varsa onu, yoksa İngilizce çeviriyi dene
+      try { B = await loadTranscript(VID, { translate: "tr" }); }
+      catch { try { B = await loadTranscript(VID, { translate: "en" }); } catch { B = null; } }
+    }
+    if (!B) toast("B kolu için çeviri alınamadı — yalnız A gösteriliyor", "err");
+    pairs = align(A.events, B ? B.events : []);
+    headAText = `orijinal · ${A.lang}` + (A.title ? ` · ${A.title.slice(0, 46)}` : "");
+    headBText = B ? `çeviri · ${B.lang}${B.translatedTo ? " → " + B.translatedTo : ""}` : "—";
+    infoText =
+      `✓ A: ${A.events.length} parça (${A.source})` + (B ? ` · B: ${B.events.length} parça (${B.source})` : "") +
+      ` · hizalama: ${pairs.length} satır`;
+    document.getElementById("a-src").hidden = false;
+    document.getElementById("a-src").textContent = `A: ${A.lang} → B: ${B ? (B.translatedTo || B.lang) : "?"}`;
+    buildStage();
+    if (!player) startMiniPlayer();
+  } catch (e) {
+    stage.innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+  }
+}
+
+// A ve B olaylarını zaman yakınlığıyla hizalar (aynı indis varsa doğrudan eşler)
+function align(aEvents, bEvents) {
+  if (!bEvents.length) return aEvents.map(e => ({ a: e, b: null }));
+  const out = [];
+  let j = 0;
+  for (const a of aEvents) {
+    let best = null, bestD = Infinity;
+    for (let k = Math.max(0, j - 2); k < Math.min(bEvents.length, j + 6); k++) {
+      const d = Math.abs(bEvents[k].start_ms - a.start_ms);
+      if (d < bestD) { bestD = d; best = k; }
+    }
+    if (best != null && bestD <= 2500) { out.push({ a, b: bEvents[best] }); j = best + 1; }
+    else out.push({ a, b: null });
+  }
+  return out;
+}
+
+function buildStage() {
+  const stage = document.getElementById("stage");
+  const mkRow = (p, i) => {
+    const t = fmtClock(p.a.start_ms);
+    if (viewMode === "merged")
+      return `<div class="drow" data-i="${i}"><span class="t">${t}</span>
+        <span class="x">${esc(p.a.text)}</span><span class="x x2">${p.b ? esc(p.b.text) : "—"}</span></div>`;
+    if (viewMode === "onlyb")
+      return `<div class="drow" data-i="${i}"><span class="t">${t}</span><span class="x">${p.b ? esc(p.b.text) : "—"}</span></div>`;
+    return null;
+  };
+  if (viewMode === "dual") {
+    stage.innerHTML = `
+      <div class="dual">
+        <div class="dcol first" id="colA">
+          <div class="dhead"><span class="lang">A</span><span>${esc(headAText)}</span></div>
+          ${pairs.map((p, i) => `<div class="drow" data-i="${i}"><span class="t">${fmtClock(p.a.start_ms)}</span><span class="x">${esc(p.a.text)}</span></div>`).join("")}
+        </div>
+        <div class="dcol" id="colB">
+          <div class="dhead"><span class="lang">B</span><span>${esc(headBText)}</span></div>
+          ${pairs.map((p, i) => `<div class="drow" data-i="${i}"><span class="t">${fmtClock(p.a.start_ms)}</span><span class="x">${p.b ? esc(p.b.text) : "—"}</span></div>`).join("")}
+        </div>
+      </div>
+      <div id="info" style="margin-top:8px; font-size:12px; color:var(--muted2)">${esc(infoText)}</div>`;
+    // senkron kaydırma
+    const ca = document.getElementById("colA"), cb = document.getElementById("colB");
+    let lock = false;
+    ca.addEventListener("scroll", () => {
+      if (!syncScroll || lock) return; lock = true;
+      cb.scrollTop = ca.scrollTop * (cb.scrollHeight - cb.clientHeight) / Math.max(1, ca.scrollHeight - ca.clientHeight);
+      setTimeout(() => lock = false, 60);
+    });
+  } else {
+    stage.innerHTML = `
+      <div class="dual merged" id="dual">
+        <div class="dcol">
+          <div class="dhead"><span class="lang">A+B</span><span>kaynaşık görünüm</span></div>
+          ${pairs.map(mkRow).filter(Boolean).join("")}
+        </div>
+      </div>
+      <div id="info" style="margin-top:8px; font-size:12px; color:var(--muted2)">${esc(infoText)}</div>`;
+  }
+  // tıkla → mini oynatıcıda o saniyeye atla
+  stage.querySelectorAll(".drow").forEach(el => {
+    el.onclick = () => {
+      const i = +el.dataset.i;
+      if (playerReady && player.seekTo) { try { player.seekTo(pairs[i].a.start_ms / 1000, true); player.playVideo(); } catch {} }
+      stage.querySelectorAll(".drow.active").forEach(x => x.classList.remove("active"));
+      el.classList.add("active");
+    };
+  });
+}
+
+function startMiniPlayer() {
+  const m = document.getElementById("playermount");
+  m.hidden = false;
+  makePlayer(m, VID, {
+    onReady: (p) => {
+      playerReady = true;
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        if (!playerReady) return;
+        let tMs = 0; try { tMs = p.getCurrentTime() * 1000; } catch { return; }
+        let idx = -1;
+        for (let i = 0; i < pairs.length; i++)
+          if (tMs >= pairs[i].a.start_ms - 150) idx = i;
+        if (idx !== curPair) {
+          curPair = idx;
+          document.querySelectorAll("#stage .drow.active").forEach(x => x.classList.remove("active"));
+          const el = document.querySelector(`#stage .drow[data-i="${idx}"]`);
+          if (el) { el.classList.add("active"); el.scrollIntoView({ block: "nearest" }); }
+        }
+      }, 250);
+    },
+  }).then(p => { player = p; }).catch(() => { m.hidden = true; });
+}
+
+/* ---------- kontroller ---------- */
+document.getElementById("a-load").onclick = fetchBoth;
+document.getElementById("viewmode").querySelectorAll("button").forEach(b => b.onclick = () => {
+  viewMode = b.dataset.v;
+  document.querySelectorAll("#viewmode button").forEach(x => x.classList.toggle("on", x === b));
+  buildStage();
+});
+document.getElementById("sync-scroll").onclick = (e) => {
+  syncScroll = !syncScroll;
+  e.currentTarget.textContent = `🔗 Senkron kaydırma: ${syncScroll ? "AÇIK" : "KAPALI"}`;
+  e.currentTarget.classList.toggle("on", syncScroll);
+};
+document.getElementById("search").oninput = debounce(applySearch, 130);
+function applySearch() {
+  const q = document.getElementById("search").value.toLocaleLowerCase("tr-TR");
+  document.querySelectorAll("#stage .drow").forEach(el => {
+    el.style.display = (!q || el.textContent.toLocaleLowerCase("tr-TR").includes(q)) ? "" : "none";
+  });
+}
+
+/* dışa aktarma */
+document.getElementById("exp-a").onclick = () => {
+  if (!A) { toast("A kolu yok", "err"); return; }
+  download(`${VID}_${A.lang}.srt`, srtFrom(A.events));
+};
+document.getElementById("exp-b").onclick = () => {
+  if (!B) { toast("B kolu yok — B dilini seçip yeniden çek", "err"); return; }
+  download(`${VID}_${B.translatedTo || B.lang}.srt`, srtFrom(B.events));
+};
+document.getElementById("exp-p").onclick = () => {
+  if (!A) return;
+  const txt = pairs.map(p =>
+    `[${fmtClock(p.a.start_ms)}]\nA: ${p.a.text}\nB: ${p.b ? p.b.text : "—"}`).join("\n\n");
+  download(`${VID}_paralel.txt`, txt);
+};
+document.getElementById("copy-all").onclick = () => {
+  if (!A) { toast("yüklenmedi", "err"); return; }
+  copy(pairs.map(p => `${fmtClock(p.a.start_ms)}  ${p.a.text}\n${p.b ? "                     " + p.b.text : ""}`).join("\n"));
+};
+</script>
+</body>
+</html>

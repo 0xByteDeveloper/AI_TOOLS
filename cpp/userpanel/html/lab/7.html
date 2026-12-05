@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Yorum Zekası — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.jobbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.jobbar .jobtitle { font-weight: 700; font-size: 14.5px; }
+.wcloud { line-height: 2.3; text-align: center; }
+.wcloud .w { cursor: pointer; margin: 2px; transition: color .15s; }
+.wcloud .w:hover { color: var(--accent2); }
+.cfilter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.clist { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow: auto; padding-right: 4px; }
+.rankrow { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 9px; cursor: pointer; }
+.rankrow:hover { background: var(--surface2); }
+.rankrow .ri { font-size: 11px; color: var(--muted2); width: 18px; font-weight: 800; }
+.rankrow .rn { flex: 1; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rankrow .rv { color: var(--muted); font-size: 12px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Yorum <span>Zekası</span> <span class="lchip">Lab 7</span></h1>
+  <p class="lsub">Panelin gerçek yorum motoruyla (duraklat/durdur/kaldığı yerden devam) yorumları çeker,
+     <b>akarken aynı anda</b> analiz eder: duygu analizi (TR+EN sözlük), en beğenilenler, en aktif yorumcular,
+     kelime bulutu, soru/link/uzun yorum filtreleri, CSV dışa aktarma.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div class="lcard">
+    <div class="lsub-title">Yorum çekme ayarları</div>
+    <div class="jobbar">
+      <select class="lselect" id="j-sort" title="sıralama">
+        <option value="newest">en yeni</option><option value="top">en popüler</option><option value="both">ikisi</option>
+      </select>
+      <input class="linput" id="j-max" type="number" value="3000" min="10" style="width:120px" title="hedef yorum sayısı">
+      <input class="linput" id="j-threads" type="number" value="8" min="1" max="64" style="width:80px" title="zincir">
+      <input class="linput" id="j-replies" type="number" value="0" min="0" style="width:80px" title="her üst yorumun yanıtları (0=çekme)">
+      <button class="lbtn accent big" id="j-start">💬 Yorumları çekmeyi başlat</button>
+      <button class="lbtn" id="j-pause" hidden>⏸ Duraklat</button>
+      <button class="lbtn danger" id="j-stop" hidden>⏹ Durdur</button>
+      <button class="lbtn" id="j-resume" hidden>▶ Kaldığı yerden devam</button>
+    </div>
+    <div id="j-progwrap" hidden style="margin-top:12px">
+      <div class="jobbar" style="margin-bottom:8px">
+        <span class="lchip blue" id="j-state">çalışıyor</span>
+        <span class="lchip" id="j-count">0 yorum</span>
+        <span class="lchip" id="j-speed">0/sn</span>
+        <span style="flex:1"></span>
+        <a class="lbtn small" id="j-jsonl">⬇ JSONL</a>
+      </div>
+      <div class="progress" style="height:8px; background:var(--surface3); border-radius:999px; overflow:hidden">
+        <div id="j-bar" style="height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#ff5e3a); transition:width .3s"></div>
+      </div>
+      <div style="font-size:12px; color:var(--muted2); margin-top:6px" id="j-status">başlatılıyor…</div>
+    </div>
+  </div>
+
+  <div class="lgrid g2" id="dash" hidden>
+    <div class="lcard">
+      <div class="lsub-title">Duygu analizi</div>
+      <div style="display:flex; gap:26px; align-items:center; flex-wrap:wrap">
+        <div class="pie" id="pie">
+          <div class="hole"><b id="pie-total">0</b><span>yorum</span></div>
+        </div>
+        <div class="legend">
+          <div class="li"><span class="sw" style="background:var(--ok)"></span> pozitif <b id="lg-pos">0</b></div>
+          <div class="li"><span class="sw" style="background:var(--err)"></span> negatif <b id="lg-neg">0</b></div>
+          <div class="li"><span class="sw" style="background:var(--surface3)"></span> nötr <b id="lg-neu">0</b></div>
+          <div class="li" style="color:var(--muted2); font-size:12.5px">skor = sözlük + emoji (TR/EN)</div>
+        </div>
+      </div>
+    </div>
+    <div class="lcard">
+      <div class="lsub-title">En beğenilen yorumlar</div>
+      <div id="top-likes"><div class="lempty">—</div></div>
+    </div>
+  </div>
+
+  <div class="lgrid g2" id="dash2" hidden>
+    <div class="lcard">
+      <div class="lsub-title">En aktif yorumcular</div>
+      <div id="top-authors"><div class="lempty">—</div></div>
+    </div>
+    <div class="lcard">
+      <div class="lsub-title">Kelime bulutu (durak sözcükler ayıklanmış)</div>
+      <div class="wcloud" id="wcloud"><div class="lempty">—</div></div>
+    </div>
+  </div>
+
+  <div class="lcard" id="listcard" hidden>
+    <div class="lsub-title">Yorum akışı</div>
+    <div class="cfilter">
+      <input class="linput" id="f-q" placeholder="🔍 yorumlarda ara…" style="flex:1; min-width:200px">
+      <div class="lseg" id="f-sent">
+        <button data-s="all" class="on">hepsi</button><button data-s="pos">😎 pozitif</button>
+        <button data-s="neu">😐 nötr</button><button data-s="neg">😠 negatif</button>
+      </div>
+      <button class="lbtn small on" id="f-qonly">❓ sadece sorular</button>
+      <button class="lbtn small" id="f-links" title="link içerenler">🔗 linkliler</button>
+      <span class="lchip" id="f-count">0 gösteriliyor</span>
+      <div style="flex:1"></div>
+      <button class="lbtn small" id="f-csv">⬇ CSV</button>
+      <button class="lbtn small" id="f-copy">📋 Tümünü kopyala</button>
+    </div>
+    <div class="clist" id="clist"><div class="lempty">yorum bekleniyor…</div></div>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtN, fmtK, videoId, toast, nav, videoBar, store, debounce,
+        startJob, jobStatus, jobControl, tokenize, wordFreq } = L;
+nav(7);
+
+let VID = "", jobId = "", since = 0, comments = [], timer = null, jobMeta = null;
+let fSent = "all", fQOnly = false, fLinks = false;
+
+videoBar(document.getElementById("vbar"), { onGo: (raw) => {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid7", vid);
+}});
+
+/* ---------------------------------------------------------- duygu sözlüğü */
+const POS = new Set(("harika müthiş süper güzel iyi harikaydı bayıldım sevdim beğendim efsane kral bravo tebrikler " +
+  "teşekkür sağol sağolsun emeğinize emeği helal başarılı kaliteli mükemmel perfect etkileyici ilham verici " +
+  "keyif aldım zevkle izledim favori sevdim mutlu oldum muhteşem fevkalade profesyonel şahane dolu dolu " +
+  "devam kesinlikle tavsiye abone oldum beğendim aydınlatıcı açıklayıcı net anlaşılır faydalı " +
+  "great good awesome amazing love loved best perfect excellent beautiful nice thanks thank helpful " +
+  "legend goat fire cool brilliant wonderful clear informative subscribe liked").split(/\s+/));
+const NEG = new Set(("kötü berbat rezalet sıkıcı yanlış saçma berbat hata bozuk yetersiz üzücü berbatımı " +
+  "sevmedim beğenmedim hayal kırıklığı beklemediğim zaman kaybı berbat ötesi sıkıcıydı cahilce " +
+  "kopya çalıntı boşa gereksiz aptalca iğrenç facia fiyasko başarısız yalan yanlış bilgi uydurma " +
+  "clickbait tık tuzağı başlık tuzağı reklam dolu yavaş berbat ses kalitesi kötü görüntü kötü " +
+  "bad worst terrible awful boring wrong hate dislike stupid waste trash garbage poor lie " +
+  "clickbait disappointing useless annoying").split(/\s+/));
+const NEGATORS = new Set("değil değil asla hiç yok yalnız ama fakat ancak".split(" "));
+const EMOJI_POS = /[\u{1F600}-\u{1F64F}\u2764\u{1F495}-\u{1F49F}\u{1F389}\u{1F44F}\u{1F64C}\u{1F525}\u{1F44D}\u2B50\u{1F31F}]/gu;
+const EMOJI_NEG = /[\u{1F621}\u{1F620}\u{1F44E}\u{1F4A9}\u{1F616}\u{1F625}\u{1F62D}\u{1F624}]/gu;
+
+function sentiment(text) {
+  let score = 0;
+  const toks = tokenize(text);
+  for (let i = 0; i < toks.length; i++) {
+    const w = toks[i];
+    let v = 0;
+    if (POS.has(w)) v = 1; else if (NEG.has(w)) v = -1;
+    if (v !== 0) {
+      for (let k = Math.max(0, i - 3); k < i; k++) if (NEGATORS.has(toks[k])) v = -v;
+      score += v;
+    }
+  }
+  const p = (text.match(EMOJI_POS) || []).length;
+  const n = (text.match(EMOJI_NEG) || []).length;
+  score += Math.min(3, p) - Math.min(3, n);
+  return score > 0 ? "pos" : score < 0 ? "neg" : "neu";
+}
+
+/* ---------------------------------------------------------- beğeni ayrıştırıcı */
+function parseLikes(s) {
+  let t = String(s == null ? "" : s).replace(/[\s\u00a0]/g, "");
+  const m = t.match(/^([\d.,]+)(B|K|Mn|Mr|M)?$/i);
+  if (!m) return 0;
+  let n = m[1]; const suf = (m[2] || "").toLowerCase();
+  let num;
+  if (n.includes(",") && n.includes(".")) {
+    const last = Math.max(n.lastIndexOf(","), n.lastIndexOf("."));
+    num = parseFloat(n.slice(0, last).replace(/[.,]/g, "") + "." + n.slice(last + 1));
+  } else if (n.includes(",")) {
+    const p = n.split(",");
+    num = (p.length > 1 && p[1].length === 3 && !suf) ? parseInt(p.join(""), 10) : parseFloat(n.replace(/,/g, "."));
+  } else if (n.includes(".")) {
+    const p = n.split(".");
+    num = (p.length > 1 && p[1].length === 3 && !suf) ? parseInt(p.join(""), 10) : parseFloat(n);
+  } else num = parseInt(n, 10);
+  if (!isFinite(num)) return 0;
+  if (suf === "b" || suf === "k") num *= 1e3;
+  else if (suf === "mn" || suf === "m" || suf === "mr") num *= 1e6;
+  return Math.round(num) || 0;
+}
+
+/* ---------------------------------------------------------- iş başlat */
+document.getElementById("j-start").onclick = async () => {
+  if (!VID) { toast("önce video gir", "err"); return; }
+  const p = {
+    type: "comments", videos: [VID],
+    sort: document.getElementById("j-sort").value,
+    max: parseInt(document.getElementById("j-max").value) || 3000,
+    threads: parseInt(document.getElementById("j-threads").value) || 8,
+    replies: parseInt(document.getElementById("j-replies").value) || 0,
+  };
+  const r = await startJob(p);
+  if (!r.ok) { toast("başlatılamadı: " + (r.error || "?"), "err"); return; }
+  jobId = r.id; since = 0; comments = []; jobMeta = null;
+  document.getElementById("j-jsonl").href = "/api/job/file?id=" + encodeURIComponent(jobId) + "&kind=jsonl";
+  showProgress(true);
+  toast("yorum çekme başladı — analiz akarken güncellenir", "ok");
+  if (timer) clearInterval(timer);
+  poll(); timer = setInterval(poll, 1200);
+};
+
+async function poll() {
+  if (!jobId) return;
+  let r;
+  try { r = await jobStatus(jobId, since); } catch { return; }
+  if (!r.ok) { stopPoll(); document.getElementById("j-status").textContent = "iş bulunamadı"; return; }
+  jobMeta = r.meta;
+  if (r.lines && r.lines.trim()) {
+    for (const line of r.lines.split("\n")) {
+      if (!line.trim()) continue;
+      try { comments.push(JSON.parse(line)); } catch {}
+    }
+    since += r.tail.returned;
+    renderAll();
+  }
+  const m = r.meta, c = m.counters || {};
+  document.getElementById("j-count").textContent = fmtN(c.total || comments.length) + " yorum";
+  document.getElementById("j-speed").textContent = (c.per_sec || 0) + "/sn";
+  document.getElementById("j-status").textContent = m.status_text || "";
+  document.getElementById("j-bar").style.width =
+    (c.target ? Math.min(100, c.total / c.target * 100) : Math.min(100, c.total / 30)) + "%";
+  setJobButtons(m.state);
+  if (m.state !== "running" && m.state !== "paused") { stopPoll(); document.getElementById("j-bar").style.width = "100%"; }
+}
+function stopPoll() { if (timer) clearInterval(timer); timer = null; }
+function setJobButtons(state) {
+  const running = state === "running", paused = state === "paused";
+  document.getElementById("j-pause").hidden = !running;
+  document.getElementById("j-stop").hidden = !running && !paused;
+  document.getElementById("j-resume").hidden = state !== "stopped";
+  const el = document.getElementById("j-state");
+  el.textContent = { running: "çalışıyor", paused: "duraklatıldı", done: "tamamlandı", stopped: "durduruldu", error: "hata" }[state] || state;
+  el.className = "lchip " + (state === "running" ? "blue" : state === "done" ? "ok" : state === "error" ? "err" : "warm");
+}
+function showProgress(on) {
+  document.getElementById("j-progwrap").hidden = !on;
+  document.getElementById("dash").hidden = !on;
+  document.getElementById("dash2").hidden = !on;
+  document.getElementById("listcard").hidden = !on;
+}
+document.getElementById("j-pause").onclick = async () => { await jobControl(jobId, "pause"); poll(); };
+document.getElementById("j-stop").onclick = async () => { await jobControl(jobId, "stop"); poll(); };
+document.getElementById("j-resume").onclick = async () => {
+  const r = await startJob({ type: "comments", videos: [VID], resume_from: jobId,
+    sort: document.getElementById("j-sort").value });
+  if (!r.ok) { toast("devam edilemedi: " + (r.error || "?"), "err"); return; }
+  jobId = r.id; stopPoll(); poll(); timer = setInterval(poll, 1200);
+  toast("kaldığı yerden devam ediliyor", "ok");
+};
+
+/* ---------------------------------------------------------- analiz + render */
+const renderAll = debounce(renderNow, 700);
+function renderNow() {
+  if (!comments.length) return;
+  // duygu
+  const counts = { pos: 0, neg: 0, neu: 0 };
+  for (const c of comments) { c._sent = sentiment(c.text); counts[c._sent]++; }
+  const total = comments.length;
+  const pct = k => (counts[k] / total * 100);
+  document.getElementById("pie").style.background =
+    `conic-gradient(var(--ok) 0 ${pct("pos")}%, var(--err) ${pct("pos")}% ${pct("pos") + pct("neg")}%, var(--surface3) ${pct("pos") + pct("neg")}% 100%)`;
+  document.getElementById("pie-total").textContent = fmtN(total);
+  document.getElementById("lg-pos").textContent = fmtN(counts.pos);
+  document.getElementById("lg-neg").textContent = fmtN(counts.neg);
+  document.getElementById("lg-neu").textContent = fmtN(counts.neu);
+
+  // en beğenilenler
+  const top = comments.slice().sort((a, b) => parseLikes(b.likes) - parseLikes(a.likes)).slice(0, 8);
+  document.getElementById("top-likes").innerHTML = top.map((c, i) =>
+    `<div class="rankrow" data-i="c${comments.indexOf(c)}"><span class="ri">${i + 1}</span>
+     <span class="rn">${esc(c.text.slice(0, 90))}…</span><span class="rv">👍 ${esc(c.likes)} · ${esc(c.author)}</span></div>`).join("");
+  bindRank("#top-likes");
+
+  // en aktif yorumcular
+  const authors = new Map();
+  for (const c of comments) {
+    const a = authors.get(c.author) || { n: 0, likes: 0 };
+    a.n++; a.likes += parseLikes(c.likes);
+    authors.set(c.author, a);
+  }
+  const topA = [...authors.entries()].sort((x, y) => y[1].n - x[1].n || y[1].likes - x[1].likes).slice(0, 8);
+  document.getElementById("top-authors").innerHTML = topA.map(([name, a], i) =>
+    `<div class="rankrow"><span class="ri">${i + 1}</span><span class="rn">${esc(name)}</span>
+     <span class="rv">${a.n} yorum · 👍 ${fmtN(a.likes)}</span></div>`).join("");
+
+  // kelime bulutu
+  const freq = wordFreq(comments.flatMap(c => tokenize(c.text)), 3);
+  const topW = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 42);
+  const maxF = topW.length ? topW[0][1] : 1;
+  document.getElementById("wcloud").innerHTML = topW.map(([w, f]) =>
+    `<span class="w" data-w="${esc(w)}" style="font-size:${(11 + (f / maxF) * 15).toFixed(1)}px; opacity:${(0.55 + (f / maxF) * 0.45).toFixed(2)}">${esc(w)}</span>`).join(" ");
+  document.querySelectorAll("#wcloud .w").forEach(el => el.onclick = () => {
+    document.getElementById("f-q").value = el.dataset.w;
+    renderList();
+  });
+
+  renderList();
+}
+function bindRank(sel) {
+  document.querySelectorAll(sel + " .rankrow").forEach(el => el.onclick = () => {
+    const i = +el.dataset.i.slice(1);
+    const node = document.querySelector(`#clist .cmt[data-c="${i}"]`);
+    if (node) node.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+}
+
+function renderList() {
+  const q = document.getElementById("f-q").value.toLocaleLowerCase("tr-TR");
+  const box = document.getElementById("clist");
+  const view = [];
+  for (let i = 0; i < comments.length; i++) {
+    const c = comments[i];
+    if (q && !String(c.text).toLocaleLowerCase("tr-TR").includes(q)) continue;
+    if (fSent !== "all" && c._sent !== fSent) continue;
+    if (fQOnly && !c.text.includes("?")) continue;
+    if (fLinks && !/https?:\/\//.test(c.text)) continue;
+    view.push(i);
+    if (view.length >= 300) break;
+  }
+  document.getElementById("f-count").textContent = `${view.length} / ${fmtN(comments.length)} gösteriliyor`;
+  box.innerHTML = view.map(i => {
+    const c = comments[i];
+    const tag = { pos: ["pos", "😎 pozitif"], neg: ["neg", "😠 negatif"], neu: ["neu", "😐 nötr"] }[c._sent || "neu"];
+    return `<div class="cmt" data-c="${i}">
+      <img class="cav" src="${esc(c.author_avatar || "")}" onerror="this.style.visibility='hidden'">
+      <div class="cbody">
+        <div class="chead"><span class="cauthor">${esc(c.author || "?")}</span>
+          ${c.verified ? '<span class="tagmini pos">✓</span>' : ""}
+          ${c.parent ? '<span class="tagmini neu">yanıt</span>' : ""}
+          <span class="cdate">${esc(c.published || "")}</span>
+          <span class="tagmini ${tag[0]}">${tag[1]}</span></div>
+        <div class="ctext">${esc(c.text)}</div>
+        <div class="cfoot"><span>👍 ${esc(c.likes || "0")}</span>
+          ${c.replies ? `<span>💬 ${esc(c.replies)}</span>` : ""}
+          <a href="https://www.youtube.com/watch?v=${esc(c.video)}" target="_blank" rel="noopener">↗ video</a></div>
+      </div></div>`;
+  }).join("") || `<div class="lempty">filtreye uyan yorum yok</div>`;
+}
+
+document.getElementById("f-q").addEventListener("input", debounce(renderList, 150));
+document.querySelectorAll("#f-sent button").forEach(b => b.onclick = () => {
+  fSent = b.dataset.s;
+  document.querySelectorAll("#f-sent button").forEach(x => x.classList.toggle("on", x === b));
+  renderList();
+});
+document.getElementById("f-qonly").onclick = (e) => {
+  fQOnly = !fQOnly; e.currentTarget.classList.toggle("on", fQOnly); renderList();
+};
+document.getElementById("f-links").onclick = (e) => {
+  fLinks = !fLinks; e.currentTarget.classList.toggle("on", fLinks); renderList();
+};
+
+/* CSV */
+document.getElementById("f-csv").onclick = () => {
+  if (!comments.length) { toast("yorum yok", "err"); return; }
+  const q = document.getElementById("f-q").value;
+  const rows = [["yazar", "metin", "begeni", "tarih", "duygu"].join(";")].concat(
+    comments.map(c => [c.author || "", '"' + String(c.text || "").replace(/"/g, '""') + '"',
+      parseLikes(c.likes), c.published || "", c._sent].join(";")));
+  download(`${VID || "yorumlar"}_analiz${q ? "_" + q : ""}.csv`, rows.join("\n"), "text/csv");
+};
+document.getElementById("f-copy").onclick = () => {
+  if (!comments.length) { toast("yorum yok", "err"); return; }
+  copy(comments.map(c => `${c.author} (${c.likes}): ${c.text}`).join("\n"));
+};
+</script>
+</body>
+</html>

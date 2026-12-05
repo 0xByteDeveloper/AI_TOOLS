@@ -7,8 +7,11 @@
 //   mod_3 çoklu      — 8 paralel zincir (aramada çok pencere, yorumda top+newest)
 //   mod_4 parmak izli— 8 zincir + her istekte FARKLI gerçekçi tarayıcı kimliği
 //   mod_5 pace'li    — 8 zincir + istek/sn tavanı + 403 duvar uykusu
-//   mod_6 VPN'li     — warp-cli otomatik BAĞLAN → IP doğrula → ölç → eski haline dön
-//                      (warp-cli yoksa genel proxy'ye düşer, o da yoksa notla anılır)
+//   mod_6 VPN'li     — AI_TOOLS VPN zinciri otomatik bağlan → ölç → kapat:
+//                      (1) zaten açık yerel proxy (opera 18080 / warp 1080 / hola 18086)
+//                      (2) python opera_vpn.py serve  — saf Python, Windows'ta bile
+//                      (3) python warp_vpn.py serve   — wireproxy SOCKS5
+//                      (4) kurulu warp-cli istemcisi
 //   mod_7 kombin     — parmak izi + çoklu zincir + pace (hepsi birden)
 //
 // Ölçüm: her mod bir JSONL satırı olarak canlı akar (panelde tablo),
@@ -25,13 +28,20 @@
 #include <mutex>
 #include <set>
 #include <thread>
+#include <vector>
 
 #ifdef _WIN32
 #include <direct.h>
 #include <windows.h>
 #else
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <csignal>
 #include <cstdio>
+#include <fcntl.h>
+#include <unistd.h>
 #endif
 
 namespace ytp {
@@ -57,60 +67,488 @@ static std::string runCapture(const std::string& cmd) {
     return out;
 }
 
-// ---------------------------------------------------------- VPN (warp-cli)
-// Cloudflare WARP istemcisi kuruluysa otomatik bağlan/kop. Kullanıcının
-// "vpnli şeyleri otomatik yapsın otomatik bağlansın" talebi.
+// ------------------------------------------------- VPN sağlayıcı zinciri (v2)
+// mod_6 artık SADECE warp-cli değil — AI_TOOLS'un ÇALIŞAN VPN'lerini dener:
+//   1) yerel : hâlihazırda açık AI_TOOLS VPN proxy'si (yeniden başlatmaz)
+//               warp wireproxy SOCKS5 :1080 · opera HTTP :18080 · hola HTTP :18086
+//   2) opera : python AI_TOOLS/Net_VPN/opera_vpn.py serve 18080 EU (saf Python)
+//   3) warp  : python AI_TOOLS/Net_VPN/warp_vpn.py serve 1080 (wireproxy SOCKS5)
+//   4) warp-cli: kurulu resmî Cloudflare istemcisi (sistem geneli yönlendirir)
+// İş bitince BİZİM başlattığımız süreç ağacı kapatılır; hazır olanına dokunulmaz.
 struct VpnGuard {
-    bool available = false;      // warp-cli bulundu mu
-    bool wasConnected = false;   // başlangıçta zaten bağlı mıydı (geri al)
-    bool connectedNow = false;   // biz bağladık mı
+    bool ok = false;               // VPN sağlandı mı
+    bool weSpawned = false;        // biz başlattık → iş sonunda kapatırız
+    std::string provider;          // "yerel-opera" | "opera" | "warp" | "warp-cli" | "yerel-warp"...
+    std::string proxy;             // "http://127.0.0.1:18080" | "socks5://127.0.0.1:1080" | "" (warp-cli)
     std::string note;
+#ifdef _WIN32
+    unsigned long pid = 0;
+#else
+    pid_t pid = -1;
+#endif
+    std::function<void(const std::string&)> onLog;   // iş günlüğüne canlı satır
+    void log(const std::string& s) { if (onLog) onLog(s); }
 
-    void detect() {
-        std::string st = toLower(runCapture("warp-cli --accept-tos status 2>&1"));
-        if (st.empty()) st = toLower(runCapture("warp-cli status 2>&1"));
-        if (contains(st, "connected") || contains(st, "disconnected")) {
-            available = true;
-            wasConnected = contains(st, "connected") && !contains(st, "disconnected");
-        } else {
-            note = "warp-cli bulunamadı";
-        }
+    // ---- küçük yardımcılar ----
+    static bool fileExists(const std::string& p) {
+        if (p.empty()) return false;
+        FILE* f = fopen(p.c_str(), "rb");
+        if (!f) return false;
+        fclose(f);
+        return true;
     }
-    bool connect() {
-        if (!available) return false;
-        runCapture("warp-cli --accept-tos connect 2>&1 || warp-cli connect 2>&1");
-        for (int i = 0; i < 24; i++) {   // en çok ~24 sn bekle
-            jt::sleepSec(1.0);
-            std::string st = toLower(runCapture("warp-cli --accept-tos status 2>&1"));
-            if (contains(st, "connected") && !contains(st, "disconnected")) {
-                connectedNow = true;
-                return true;
+    static std::string tailOfFile(const std::string& path, size_t n = 200) {
+        try {
+            std::string d = jt::readFile(path);
+            if (d.size() > n) d = d.substr(d.size() - n);
+            // yeni satırları düzleştir — tablo hücresi tek satır kalsın
+            for (auto& c : d) if (c == '\n' || c == '\r') c = ' ';
+            return d;
+        } catch (...) { return "?"; }
+    }
+    // localhost TCP sondası (1 sn zaman aşımı); socksGreet=true → SOCKS5 selamı doğrula
+    static bool portOpen(int port, bool socksGreet) {
+        jt::sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
+        if (fd == jt::kInvalidSock) return false;
+        struct sockaddr_in a {};
+        a.sin_family = AF_INET;
+        a.sin_port = htons((unsigned short)port);
+        a.sin_addr.s_addr = htonl(0x7F000001);   // 127.0.0.1
+        bool conn = false;
+#ifdef _WIN32
+        u_long nb = 1;
+        ioctlsocket(fd, FIONBIO, &nb);
+        conn = ::connect(fd, (struct sockaddr*)&a, sizeof a) == 0;
+        if (!conn && WSAGetLastError() == WSAEWOULDBLOCK) {
+            fd_set w; FD_ZERO(&w); FD_SET(fd, &w);
+            struct timeval tv{1, 0};
+            if (select(0, nullptr, &w, nullptr, &tv) > 0 && FD_ISSET(fd, &w)) {
+                int soerr = 0; socklen_t sl = sizeof soerr;
+                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, (char*)&soerr, &sl) == 0 && soerr == 0)
+                    conn = true;
             }
         }
-        note = "warp-cli 24 sn'de bağlanamadı";
+        if (conn) { u_long zero = 0; ioctlsocket(fd, FIONBIO, &zero); }
+#else
+        int fl = fcntl(fd, F_GETFL, 0);
+        fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+        int rc = ::connect(fd, (struct sockaddr*)&a, sizeof a);
+        if (rc == 0) conn = true;
+        else if (errno == EINPROGRESS) {
+            struct pollfd p{fd, POLLOUT, 0};
+            if (poll(&p, 1, 1000) > 0 && (p.revents & POLLOUT)) {
+                int soerr = 0; socklen_t sl = sizeof soerr;
+                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &sl) == 0 && soerr == 0)
+                    conn = true;
+            }
+        }
+        fcntl(fd, F_SETFL, fl);
+#endif
+        if (!conn) { jt::sockClose(fd); return false; }
+        if (!socksGreet) { jt::sockClose(fd); return true; }
+        // SOCKS5 selamı: 05 01 00 → 05 00 (gerçekten SOCKS5 sunucusu mu?)
+        unsigned char greet[3] = {5, 1, 0};
+        bool isSocks = false;
+        if (jt::sockSend(fd, (const char*)greet, 3) == 3) {
+            unsigned char gr[2] = {0, 0};
+            int got = 0;
+            while (got < 2) {
+                int n = jt::sockRecv(fd, (char*)gr + got, 2 - got);
+                if (n <= 0) break;
+                got += n;
+            }
+            isSocks = got == 2 && gr[0] == 5 && gr[1] == 0;
+        }
+        jt::sockClose(fd);
+        return isSocks;
+    }
+    bool waitPort(int port, bool socksGreet, double seconds) {
+        for (double t = 0.0; t < seconds; t += 0.5) {
+            if (portOpen(port, socksGreet)) return true;
+            jt::sleepSec(0.5);
+        }
         return false;
     }
-    void restore() {
-        if (!available || !connectedNow) return;
-        if (!wasConnected)
-            runCapture("warp-cli --accept-tos disconnect 2>&1 || warp-cli disconnect 2>&1");
-        connectedNow = false;
+    // AI_TOOLS kökü (v1.2.2 — çok daha geniş arama; kullanıcı raporu:
+    // "AI_TOOLS klasörü bulunamadı" idi ama klasör kullanıcıda mevcuttu):
+    //   0) ipucu normalleştirme — tırnak/at, Net_VPN ya da opera_vpn.py'ye
+    //      işaret ediyorsa köke çık, AI_TOOLS-main gibi adları kabul et
+    //   1) ortam değişkeni AI_TOOLS_DIR
+    //   2) exe'nin üst klasörleri (exe AI_TOOLS içindeyse bulunur — 8 seviye)
+    //   3) exe çevresi + USERPROFILE klasikleri
+    //   4) Windows: TÜM diskler (C:..) sığ tarama — AI_TOOLS, Users/*, Masaüstü,
+    //      İndirilenler, Belgeler (+ OneDrive) — bulununca ayara YAZILIR
+    static std::string normDir(std::string p) {
+        while (!p.empty() && (p.back() == '/' || p.back() == '\\')) p.pop_back();
+        return p;
+    }
+    static std::string findAiTools(const std::string& hintIn) {
+        auto dirOk = [](const std::string& d) {
+            std::string p = normDir(d);
+            if (p.empty()) return false;
+            return fileExists(p + "/Net_VPN/opera_vpn.py") || fileExists(p + "/Net_VPN/warp_vpn.py");
+        };
+        auto normHint = [&](std::string h) -> std::string {
+            h = jt::trim(h);
+            // tırnakları at (sürükle-bırak kopyaları tırnakla gelir)
+            while (!h.empty() && (h.front() == '"' || h.front() == '\'')) h.erase(h.begin());
+            while (!h.empty() && (h.back() == '"' || h.back() == '\'')) h.pop_back();
+            h = normDir(h);
+            if (h.empty()) return "";
+            // doğrudan dosya verilmişse (opera_vpn.py) → üst-üst klasör
+            if (jt::contains(jt::toLower(h), "opera_vpn.py") || jt::contains(jt::toLower(h), "warp_vpn.py")) {
+                for (int i = 0; i < 3; i++) {
+                    size_t cut = std::max(h.rfind('/'), h.rfind('\\'));
+                    if (cut == std::string::npos) break;
+                    h = normDir(h.substr(0, cut));
+                    if (dirOk(h)) return h;
+                }
+                h = normDir(hintIn);   // dosya yolu kök vermedi — akış aşağı devam
+            }
+            if (dirOk(h)) return h;
+            // .../Net_VPN ile bitiyorsa bir üst
+            std::string low = jt::toLower(h);
+            if (low.size() >= 8 && low.substr(low.size() - 8) == "/net_vpn") {
+                h = normDir(h.substr(0, low.size() - 8));
+                if (dirOk(h)) return h;
+            }
+            // .../AI_TOOLS-main, /ai_tools, /AI_TOOLS(2) gibi: kendisi klasör adı olabilir
+            return "";
+        };
+        // 0) kullanıcı ipucu (en güçlü sinyal)
+        {
+            std::string h = normHint(hintIn);
+            if (!h.empty()) return h;
+        }
+        // 1) ortam değişkeni
+        if (const char* env = getenv("AI_TOOLS_DIR")) {
+            std::string h = normHint(env);
+            if (!h.empty()) return h;
+        }
+        // 2) exe'nin üst klasörleri — panel AI_TOOLS içinde bir yerdeyse
+        {
+            std::string d = normDir(exeDir());
+            for (int i = 0; i < 8 && !d.empty(); i++) {
+                if (dirOk(d)) return d;
+                size_t cut = std::max(d.rfind('/'), d.rfind('\\'));
+                if (cut == std::string::npos) break;
+                d = normDir(d.substr(0, cut));
+            }
+        }
+        // 3) klasik yerler
+        std::string e = exeDir();
+        std::vector<std::string> cands = {
+            e + "/AI_TOOLS", e + "/../AI_TOOLS", e + "/../../AI_TOOLS", e + "/../../../AI_TOOLS",
+            e + "/../..", e + "/..",
+        };
+#ifdef _WIN32
+        std::string prof = getenv("USERPROFILE") ? getenv("USERPROFILE") : "";
+        if (!prof.empty()) {
+            for (const char* sub : {"", "/Desktop", "/Downloads", "/Documents",
+                                     "/OneDrive/Desktop", "/OneDrive/Documents", "/OneDrive/Masaüstü"}) {
+                cands.push_back(prof + sub);                          // kendisi AI_TOOLS ise
+                cands.push_back(prof + sub + "/AI_TOOLS");
+                cands.push_back(prof + sub + "/AI_TOOLS-main");
+                cands.push_back(prof + sub + "/ai_tools");
+            }
+        }
+        cands.push_back("C:/AI_TOOLS");
+        cands.push_back("D:/AI_TOOLS");
+#else
+        cands.push_back(std::string(getenv("HOME") ? getenv("HOME") : "/root") + "/AI_TOOLS");
+#endif
+        for (auto& c : cands) {
+            std::string p = normDir(c);
+            if (dirOk(p)) return p;
+        }
+        // 4) Windows: tüm disklerde sığ tarama (sabit + çıkarılabilir)
+#ifdef _WIN32
+        {
+            char drives[256];
+            DWORD n = GetLogicalDriveStringsA(sizeof drives, drives);
+            for (DWORD i = 0; i < n && i < sizeof drives;) {
+                std::string drv(drives + i);
+                i += drv.size() + 1;
+                UINT t = GetDriveTypeA(drv.c_str());
+                if (t != DRIVE_FIXED && t != DRIVE_REMOTE && t != DRIVE_UNKNOWN) continue;
+                std::string root = normDir(drv);   // "C:"
+                // disk kökü + Users/* klasikleri
+                std::vector<std::string> dc = {root + "/AI_TOOLS", root + "/ai_tools", root + "/AI_TOOLS-main"};
+                for (auto& c : dc) if (dirOk(normDir(c))) return normDir(c);
+                // Users/<herkes>/{Desktop,Downloads,Documents,OneDrive/...}/AI_TOOLS*
+                std::string users = root + "/Users";
+                WIN32_FIND_DATAA fd;
+                HANDLE h = FindFirstFileA((users + "\\*").c_str(), &fd);
+                if (h != INVALID_HANDLE_VALUE) {
+                    do {
+                        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                            std::string un(fd.cFileName);
+                            if (un == "." || un == ".." || un.size() < 2) continue;
+                            for (const char* sub : {"", "/Desktop", "/Downloads", "/Documents",
+                                                     "/OneDrive/Desktop", "/OneDrive/Documents"}) {
+                                std::string base = users + "/" + un + sub;
+                                if (dirOk(base)) return base;
+                                if (dirOk(base + "/AI_TOOLS")) return base + "/AI_TOOLS";
+                                if (dirOk(base + "/AI_TOOLS-main")) return base + "/AI_TOOLS-main";
+                            }
+                        }
+                    } while (FindNextFileA(h, &fd));
+                    FindClose(h);
+                }
+            }
+        }
+#endif
+        return "";
+    }
+    // python yorumlayıcısı: python → py -3 → python3 (çıktısında "python" geçen ilk)
+    static std::string pythonCmd() {
+        static std::string cached;   // "-" = bulunamadı işareti
+        if (!cached.empty()) return cached == "-" ? "" : cached;
+        struct { const char* cmd; const char* test; } cands[] = {
+            {"python", "python --version"}, {"py -3", "py -3 --version"},
+            {"python3", "python3 --version"},
+        };
+        for (auto& c : cands) {
+            std::string out = toLower(runCapture(std::string(c.test) + " 2>&1"));
+            if (contains(out, "python")) { cached = c.cmd; return cached; }
+        }
+        cached = "-";
+        return "";
+    }
+    // arka plan süreci (ayrık + günlük dosyasına yönlendirilmiş); pid saklanır
+    bool spawnBg(const std::string& fullCmd, const std::string& logPath) {
+#ifdef _WIN32
+        SECURITY_ATTRIBUTES sa{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};   // tanıtıcı kalıtımı
+        HANDLE hLog = CreateFileA(logPath.c_str(), GENERIC_WRITE,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
+                                  CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (hLog == INVALID_HANDLE_VALUE) return false;
+        STARTUPINFOA si{};
+        si.cb = sizeof si;
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdOutput = hLog;
+        si.hStdError = hLog;
+        PROCESS_INFORMATION pi{};
+        std::string cl = "cmd.exe /c " + fullCmd;   // PATH'ten python; /T ağaç kapatma için
+        std::vector<char> buf(cl.begin(), cl.end());
+        buf.push_back('\0');
+        BOOL w = CreateProcessA(nullptr, buf.data(), nullptr, nullptr, TRUE,
+                                 DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
+                                 nullptr, nullptr, &si, &pi);
+        CloseHandle(hLog);          // çocuk kalıtsal kopyayı tutar
+        if (!w) return false;
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        pid = pi.dwProcessId;
+        return true;
+#else
+        pid_t p = fork();
+        if (p < 0) return false;
+        if (p == 0) {
+            setsid();   // oturum lideri → kill(-pid) tüm ağacı (python+wireproxy) kapatır
+            std::string sh = fullCmd + " >>'" + logPath + "' 2>&1";
+            execl("/bin/sh", "sh", "-c", sh.c_str(), (char*)nullptr);
+            _exit(127);
+        }
+        pid = p;
+        return true;
+#endif
+    }
+    // bizim başlattığımız süreci ağacıyla kapat
+    void down() {
+        if (!weSpawned || !pidValid()) { weSpawned = false; return; }
+        log("[" + provider + "] VPN süreci kapatılıyor…");
+#ifdef _WIN32
+        system(("taskkill /PID " + std::to_string(pid) + " /T /F >nul 2>&1").c_str());
+        pid = 0;
+#else
+        kill(-pid, SIGTERM);
+        for (int i = 0; i < 10; i++) {
+            jt::sleepSec(0.1);
+            if (kill(-pid, 0) != 0) { pid = -1; weSpawned = false; return; }
+        }
+        kill(-pid, SIGKILL);
+        pid = -1;
+#endif
+        weSpawned = false;
+    }
+    bool pidValid() const {
+#ifdef _WIN32
+        return pid != 0;
+#else
+        return pid > 0;
+#endif
+    }
+
+    // ---- çıkış IP'si proxy üzerinden (yoksa doğrudan) ----
+    static std::string exitIp(const std::string& viaProxy) {
+        auto ic = ipCheck(viaProxy);
+        if (ic && ic->get("ok") && ic->get("ok")->truthy()) {
+            const jt::Json* info = ic->get("info");
+            std::string ip = info ? jt::S(info->get("ip")) : "";
+            if (!ip.empty()) return ip;
+        }
+        return "?";
+    }
+
+    // ---- ANA ZİNCİR: sağlayıcı sırayla denenir, ilk çalışan kazanır ----
+    // want: auto | opera | warp | warp-cli | off
+    bool up(const std::string& want, const std::string& aiToolsHint) {
+        if (want == "off") {
+            note = "VPN kapalı seçildi — VPN'siz ölçüldü";
+            return false;
+        }
+        std::vector<std::string> why;   // neden başarısız — nota birleşik girer
+        auto pushWhy = [&](const std::string& s) { why.push_back(s); log("VPN: " + s); };
+
+        // 1) hâlihazırda açık yerel AI_TOOLS VPN proxy'si → yeniden başlatma!
+        struct LocalP { const char* proxy; const char* name; int port; bool socks; };
+        std::vector<LocalP> locals;
+        if (want == "auto" || want == "opera")
+            locals.push_back({"http://127.0.0.1:18080", "opera", 18080, false});
+        if (want == "auto" || want == "warp")
+            locals.push_back({"socks5://127.0.0.1:1080", "warp", 1080, true});
+        if (want == "auto")
+            locals.push_back({"http://127.0.0.1:18086", "hola", 18086, false});
+        for (auto& lp : locals) {
+            if (!portOpen(lp.port, lp.socks)) continue;
+            log("[" + std::string(lp.name) + "] yerel proxy :" + std::to_string(lp.port) +
+                " açık — çıkış doğrulanıyor…");
+            std::string ip = exitIp(lp.proxy);
+            if (ip != "?") {
+                ok = true;
+                provider = std::string("yerel-") + lp.name;
+                proxy = lp.proxy;
+                note = std::string("zaten açık ") + lp.name + " VPN proxy'si kullanıldı (çıkış " +
+                        ip + ", " + lp.proxy + ") — kapatılmadı";
+                log("[" + provider + "] " + note);
+                return true;
+            }
+            pushWhy(std::string(lp.name) + " port açık ama proxy yanıt vermiyor");
+        }
+
+        // 2) kurulu resmî warp-cli istemcisi
+        if (want == "auto" || want == "warp-cli") {
+            std::string st = toLower(runCapture("warp-cli --accept-tos status 2>&1"));
+            if (st.empty()) st = toLower(runCapture("warp-cli status 2>&1"));
+            if (contains(st, "connected") || contains(st, "disconnected")) {
+                bool wasConn = contains(st, "connected") && !contains(st, "disconnected");
+                if (wasConn) {
+                    ok = true;
+                    provider = "warp-cli";
+                    proxy = "";   // sistem geneli yönlendirir — istekler doğrudan gider
+                    note = "warp-cli zaten bağlıydı — sistem VPN'i üzerinden ölçüldü";
+                    log("[warp-cli] zaten bağlı");
+                    return true;
+                }
+                runCapture("warp-cli --accept-tos connect 2>&1 || warp-cli connect 2>&1");
+                for (int i = 0; i < 24; i++) {
+                    jt::sleepSec(1.0);
+                    std::string s2 = toLower(runCapture("warp-cli --accept-tos status 2>&1"));
+                    if (contains(s2, "connected") && !contains(s2, "disconnected")) {
+                        ok = true;
+                        provider = "warp-cli";
+                        weSpawned = true;   // biz bağladık → iş sonunda disconnect
+                        proxy = "";
+                        note = "warp-cli bağlandı — iş sonunda eski haline döndürülecek";
+                        log("[warp-cli] bağlandı");
+                        return true;
+                    }
+                }
+                pushWhy("warp-cli: 24 sn'de bağlanamadı");
+            } else {
+                pushWhy("warp-cli kurulu değil");
+            }
+        }
+
+        // 3) AI_TOOLS Python VPN'leri: opera (her yerde) → warp (wireproxy)
+        std::string aiTools = findAiTools(aiToolsHint);
+        // v1.2.2: arama bulduysa yolu HATIRLA — kullanıcı bir daha girmesin
+        if (!aiTools.empty()) {
+            saveAiToolsPath(aiTools);
+            log("[vpn] AI_TOOLS bulundu: " + aiTools + " — ayarlara kaydedildi");
+        }
+        std::string py = pythonCmd();
+        auto spawnServe = [&](const char* pname, const std::string& script,
+                              const std::string& scriptArgs, const char* proxyStr, int port,
+                              bool socks, double waitSec, const char* credFile,
+                              const char* credHint) -> bool {
+            if (aiTools.empty()) {
+                pushWhy(std::string(pname) +
+                        ": AI_TOOLS klasörü bulunamadı — tam yolu Benchmark sekmesindeki "
+                        "'AI_TOOLS klasörü' alanına yaz (ör. C:\\Users\\senn\\Downloads\\AI_TOOLS); "
+                        "bir kez girilince hatırlanır");
+                return false;
+            }
+            if (py.empty()) {
+                pushWhy(std::string(pname) + ": python bulunamadı (python / py -3 / python3)");
+                return false;
+            }
+            if (!fileExists(aiTools + "/Net_VPN/" + credFile)) {
+                pushWhy(std::string(pname) + ": Net_VPN/" + credFile + " yok — önce bir kez: " +
+                        std::string(credHint));
+                return false;
+            }
+            std::string lg = jobsDir() + "/vpn_" + pname + ".log";
+            log("[" + std::string(pname) + "] python " + script + " " + scriptArgs +
+                " başlatılıyor…");
+            // betik YOLU tırnak içinde, ARGÜMANLAR dışında (boşluklu yollar için)
+            std::string cmd = py + " \"" + aiTools + "/Net_VPN/" + script + "\" " + scriptArgs;
+            if (!spawnBg(cmd, lg)) {
+                pushWhy(std::string(pname) + ": süreç başlatılamadı");
+                return false;
+            }
+            weSpawned = true;   // süreç bizim — artık her başarısızlıkta down() kapatır
+            provider = pname;
+            if (!waitPort(port, socks, waitSec)) {
+                pushWhy(std::string(pname) + ": port :" + std::to_string(port) + " " +
+                        std::to_string((long long)waitSec) + " sn'de açılmadı — log: " +
+                        tailOfFile(lg));
+                down();
+                return false;
+            }
+            // wireproxy el sıkışması TEMBEL (veri akınca başlar) → birkaç deneme
+            std::string ip = "?";
+            for (int i = 0; i < 8 && ip == "?"; i++) {
+                ip = exitIp(proxyStr);
+                if (ip == "?") jt::sleepSec(2.0);
+            }
+            if (ip == "?") {
+                pushWhy(std::string(pname) + ": proxy açıldı ama çıkış IP doğrulanamadı — log: " +
+                        tailOfFile(lg));
+                down();
+                return false;
+            }
+            ok = true;
+            proxy = proxyStr;
+            note = std::string(pname) + " VPN bağlandı (çıkış " + ip +
+                   ") — iş sonunda otomatik kapatılacak";
+            log("[" + std::string(pname) + "] hazır — çıkış IP " + ip);
+            return true;
+        };
+        if ((want == "auto" || want == "opera") &&
+            spawnServe("opera", "opera_vpn.py", "serve 18080 EU", "http://127.0.0.1:18080",
+                       18080, false, 60.0, "opera_creds.json",
+                       "python opera_vpn.py register"))
+            return true;
+        // ilk çalıştırmada wireproxy'yi KENDISI indirir (Windows dahil) — cömert bekle
+        if ((want == "auto" || want == "warp") &&
+            spawnServe("warp", "warp_vpn.py", "serve 1080", "socks5://127.0.0.1:1080",
+                       1080, true, 150.0, "warp_session.json",
+                       "python warp_vpn.py register"))
+            return true;
+
+        note = "VPN sağlanamadı: " + [&] {
+            std::string s;
+            for (auto& w : why) { if (!s.empty()) s += " · "; s += w; }
+            return s;
+        }();
+        return false;
     }
 };
 
 // ---------------------------------------------------------- mod tanımları
-struct BenchCfg {
-    std::string id;              // "mod_1"
-    std::string name;            // "temel"
-    std::string desc;            // insan açıklaması
-    int threads = 1;
-    double delay = 0.0;
-    bool uaRotate = false;        // her istekte farklı gerçekçi kimlik UA'sı
-    double pace = 0.0;            // istek/sn tavanı
-    double wallSleep = 0.0;       // 403 duvar uykusu
-    bool vpn = false;
-};
-
+// (BenchCfg/BenchRun panel_core.hpp'te — yt_channel.cpp kanal iş yükü de kullanır)
 static std::vector<BenchCfg> benchModes() {
     return {
         {"mod_1", "temel",       "tek zincir · gecikmesiz · parite UA",              1, 0.0,  false, 0,   0,  false},
@@ -118,28 +556,11 @@ static std::vector<BenchCfg> benchModes() {
         {"mod_3", "çoklu",       "8 paralel zincir",                                 8, 0.0,  false, 0,   0,  false},
         {"mod_4", "parmak izli", "8 zincir · her istekte farklı tarayıcı kimliği",   8, 0.0,  true,  0,   0,  false},
         {"mod_5", "pace'li",     "8 zincir · 10 istek/sn tavanı + 403 uykusu",        8, 0.0,  false, 10,  20, false},
-        {"mod_6", "VPN'li",      "warp-cli otomatik bağlan → ölç → eski hal",         8, 0.0,  false, 0,   0,  true},
+        {"mod_6", "VPN'li",      "AI_TOOLS VPN otomatik (opera/warp/warp-cli) → ölç → kapat", 8, 0.0, false, 0, 0, true},
         {"mod_7", "kombin",      "parmak izi + 8 zincir + 15/sn pace",               8, 0.0,  true,  15,  0,  false},
     };
 }
 
-// ---------------------------------------------------------- ölçüm sonucu
-// (atomik: paralel işçiler artırır)
-struct BenchRun {
-    std::atomic<bool> ok{true};
-    std::string note;                    // ilk hata notu (mutex'li)
-    std::mutex noteM;
-    double seconds = 0.0;
-    std::atomic<long long> results{0};
-    long long requests = 0, errors = 0, http403 = 0, wallSleeps = 0;
-    double avgLatency = 0.0;
-    double perSec() const { return seconds > 0.2 ? results.load() / seconds : 0.0; }
-    void fail(const std::string& why) {
-        ok = false;
-        std::lock_guard<std::mutex> g(noteM);
-        if (note.empty()) note = why;
-    }
-};
 
 // ---------------------------------------------------------- iş yükü: ARAMA
 // Sorguyu 8 farklı filtre penceresiyle çeker; threads>1 → pencereler
@@ -296,17 +717,37 @@ static void runCommentsBench(BenchRun& r, Job& job, const BenchCfg& cfg,
         else body->set("continuation", cont);
         return body;
     };
-    // yanıtta commentThreadRenderer düğümlerini say (üst yorumlar)
-    // — dizi VE nesne dallarına in (yanıt kökü dizi alanlar taşıdığı için)
-    std::function<void(const jt::Json*, long long&)> countThreads =
-        [&](const jt::Json* o, long long& cnt) {
-            if (!o) return;
-            if (o->isObj()) {
-                if (o->get("commentThreadRenderer")) cnt++;
-                for (auto& kv : o->obj) countThreads(kv.second.get(), cnt);
-            } else if (o->isArr()) {
-                for (auto& v : o->arr) countThreads(v.get(), cnt);
+    // sayfa yürüyücüsü — yt_comments.cpp parsePage ile birebir: YALNIZ yorum
+    // bölümünün continuationItems öğeleri (derin arama YOK — derin arama
+    // öneri/watch-next bölümünün anahtarını çalıp zinciri saptırıyordu)
+    auto walkCommentItems = [&](const jt::Json* d, const std::function<void(const jt::Json*)>& fn) {
+        const jt::Json* eps = d->get("onResponseReceivedEndpoints");
+        if (!eps || !eps->isArr()) return;
+        for (auto& epV : eps->arr) {
+            const jt::Json* ep = epV.get();
+            for (const char* cmdName : {"reloadContinuationItemsCommand", "appendContinuationItemsCommand", "appendContinuationItemsAction"}) {
+                const jt::Json* cmd = ep->get(cmdName);
+                if (!cmd) continue;
+                const jt::Json* cis = cmd->get("continuationItems");
+                if (!cis || !cis->isArr()) continue;
+                for (auto& itV : cis->arr) fn(itV.get());
             }
+        }
+    };
+    // yanıttaki ÜST yorumları say — ESKİ (commentThreadRenderer) ve YENİ
+    // (commentViewModel) format birlikte; anahtar (commentKey/sharedKey) ile
+    // TEKİLLEŞTİRİLİR — gerçek işin total'iyle birebir karşılaştırılabilir
+    std::function<void(const jt::Json*, std::set<std::string>&)> countThreads =
+        [&](const jt::Json* d, std::set<std::string>& keys) {
+            walkCommentItems(d, [&](const jt::Json* it) {
+                const jt::Json* tr = it->get("commentThreadRenderer");
+                const jt::Json* vm = tr ? tr->get("commentViewModel") : it->get("commentViewModel");
+                if (!vm || !vm->isObj()) return;
+                std::string key = jt::S(jt::Jp(vm, "commentKey"));
+                if (key.empty()) key = jt::S(jt::Jp(vm, "sharedKey"));
+                if (key.empty()) key = "_anon_" + std::to_string((size_t)vm);
+                keys.insert(key);
+            });
         };
     auto getSortTokens = [&](jt::HttpClient& cli) -> std::map<std::string, std::string> {
         std::map<std::string, std::string> out;
@@ -341,6 +782,11 @@ static void runCommentsBench(BenchRun& r, Job& job, const BenchCfg& cfg,
     jt::Pace pace(cfg.pace);
     jt::Pace* pacePtr = cfg.pace > 0 ? &pace : nullptr;
 
+    // zincirler arası TEKİL yorum anahtarları (newest+top örtüşebilir) —
+    // gerçek işin total'iyle birebir sayım bu sayede
+    std::mutex uniqM;
+    std::set<std::string> uniqKeys;
+
     auto worker = [&](int wid, std::string sortTok) {
         std::vector<std::string> uas;
         if (cfg.uaRotate)
@@ -373,32 +819,38 @@ static void runCommentsBench(BenchRun& r, Job& job, const BenchCfg& cfg,
                 r.fail(e.what());
                 return;
             }
-            long long cnt = 0;
-            countThreads(d.get(), cnt);
-            if (cnt == 0) {
+            long long before = 0;
+            {
+                std::lock_guard<std::mutex> g(uniqM);
+                before = (long long)uniqKeys.size();
+            }
+            countThreads(d.get(), uniqKeys);
+            long long added = 0;
+            {
+                std::lock_guard<std::mutex> g(uniqM);
+                added = (long long)uniqKeys.size() - before;
+            }
+            if (added == 0) {
                 empty++;
                 if (empty >= 2) break;
                 jt::sleepSec(1.0);
                 continue;
             }
             empty = 0;
-            r.results += cnt;
+            r.results += added;
             if (target > 0 && r.results.load() >= target) return;
-            std::function<void(const jt::Json*, std::string&)> findTok =
-                [&](const jt::Json* o, std::string& out) {
-                    if (!o || !out.empty()) return;
-                    if (o->isObj()) {
-                        if (const jt::Json* cir = o->get("continuationItemRenderer")) {
-                            const jt::Json* t = jt::Jp(cir, "continuationEndpoint", "continuationCommand", "token");
-                            if (t && t->isStr()) out = t->s;
-                        }
-                        for (auto& kv : o->obj) { if (!out.empty()) return; findTok(kv.second.get(), out); }
-                    } else if (o->isArr()) {
-                        for (auto& v : o->arr) { if (!out.empty()) return; findTok(v.get(), out); }
-                    }
-                };
+            // sonraki sayfa anahtarı — YALNIZ yorum bölümünün öğelerinden
+            // (parsePage ile birebir): continuationEndpoint · yeni format "Daha fazla" düğmesi
             std::string next;
-            findTok(d.get(), next);
+            walkCommentItems(d.get(), [&](const jt::Json* it) {
+                if (!next.empty()) return;
+                const jt::Json* cir = it->get("continuationItemRenderer");
+                if (!cir) return;
+                const jt::Json* t = jt::Jp(cir, "continuationEndpoint", "continuationCommand", "token");
+                if (!t || !t->isStr())
+                    t = jt::Jp(cir, "button", "buttonRenderer", "command", "continuationCommand", "token");
+                if (t && t->isStr()) next = t->s;
+            });
             tok = next;
         }
     };
@@ -430,13 +882,17 @@ void startBenchmarkJob(std::shared_ptr<Job> job) {
     Job& j = *job;
     const jt::Json* p = j.params.get();
     std::string workload = PS(p, "workload", "search");
-    if (workload != "search" && workload != "comments") workload = "search";
+    if (workload != "search" && workload != "comments" && workload != "channel")
+        workload = "search";
     std::string query = PS(p, "query");
     std::string video = PS(p, "video");
+    std::string channel = PS(p, "channel");
     long long target = std::max(1LL, PI(p, "target", workload == "comments" ? 300 : 120));
     std::string lang = PS(p, "lang", "tr");
     std::string gl = PS(p, "gl", "TR");
     std::string proxy = PS(p, "proxy");
+    std::string vpnProvider = PS(p, "vpn_provider", "auto");   // auto|opera|warp|warp-cli|off
+    std::string aiTools = PS(p, "ai_tools");                   // boş = otomatik bul
     std::vector<std::string> want = PList(p, "modes");   // boş = hepsi
     auto all = benchModes();
     if (want.empty())
@@ -457,17 +913,25 @@ void startBenchmarkJob(std::shared_ptr<Job> job) {
             return;
         }
     }
+    if (workload == "channel" && channel.empty()) {
+        std::lock_guard<std::mutex> g(j.m);
+        j.error = "kanal yok (URL / @kullanıcı / kanal ID)";
+        j.setState(JobState::Error);
+        return;
+    }
     j.maxTarget = 0;
     {
         std::lock_guard<std::mutex> g(j.m);
         j.statusText = "benchmark başlıyor — " + std::to_string(want.size()) + " mod";
     }
     j.log("benchmark işi başladı — iş yükü: " + workload +
-          (workload == "search" ? " '" + query + "'" : " " + video) +
+          (workload == "search" ? " '" + query + "'" :
+           workload == "comments" ? " " + video : " kanal " + channel) +
           ", hedef " + std::to_string(target) + ", modlar: " +
           [&]{ std::string s; for (auto& w : want) { if (!s.empty()) s += ", "; s += w; } return s; }());
 
-    j.threads.emplace_back([job, workload, query, video, target, lang, gl, proxy, want, all]() mutable {
+    j.threads.emplace_back([job, workload, query, video, channel, target, lang, gl, proxy,
+                            vpnProvider, aiTools, want, all]() mutable {
         Job& jb = *job;
         auto results = jt::Json::mkArr();
         int mi = 0;
@@ -484,47 +948,36 @@ void startBenchmarkJob(std::shared_ptr<Job> job) {
             }
             jb.log("[" + cfg.id + " " + cfg.name + "] başlıyor — " + cfg.desc);
 
+            // ---- mod_6: AI_TOOLS VPN zinciri (opera/warp/warp-cli) otomatik ----
             VpnGuard vpn;
+            vpn.onLog = [&jb](const std::string& s) { jb.log(s); };
+            std::string runProxy = proxy;   // iş seviyesi genel proxy (mod_6'da VPN proxy'si yerini alır)
             std::string ipNote;
             if (cfg.vpn) {
-                vpn.detect();
-                if (vpn.available) {
-                    auto before = ipCheck("");
-                    std::string ipBefore;
-                    if (before && before->get("ok") && before->get("ok")->truthy()) {
-                        const jt::Json* info = before->get("info");
-                        ipBefore = info ? jt::S(info->get("ip")) : "?";
-                    }
-                    if (vpn.wasConnected) {
-                        ipNote = "VPN zaten bağlıydı (" + ipBefore + ")";
-                    } else if (vpn.connect()) {
-                        auto after = ipCheck("");
-                        std::string ipAfter;
-                        if (after && after->get("ok") && after->get("ok")->truthy()) {
-                            const jt::Json* info = after->get("info");
-                            ipAfter = info ? jt::S(info->get("ip")) : "?";
-                        }
-                        ipNote = "warp-cli bağlandı: " + ipBefore + " → " + ipAfter;
-                    } else {
-                        ipNote = vpn.note;
-                    }
-                } else if (!proxy.empty()) {
-                    ipNote = "warp-cli yok → genel proxy kullanılıyor";
+                std::string ipBefore = VpnGuard::exitIp("");
+                if (vpn.up(vpnProvider, aiTools)) {
+                    if (!vpn.proxy.empty()) runProxy = vpn.proxy;
+                    std::string ipAfter = VpnGuard::exitIp(vpn.proxy);
+                    ipNote = vpn.provider + ": " + ipBefore + " → " + ipAfter +
+                             " (" + vpn.note + ")";
                 } else {
-                    ipNote = "warp-cli yok — VPN'siz ölçüldü (genel proxy de boş)";
+                    ipNote = vpn.note;
+                    if (!runProxy.empty()) ipNote += " — genel proxy ile ölçülüyor";
                 }
             }
 
             BenchRun run;
             try {
                 if (workload == "search")
-                    runSearchBench(run, jb, cfg, query, target, lang, gl, proxy);
+                    runSearchBench(run, jb, cfg, query, target, lang, gl, runProxy);
+                else if (workload == "comments")
+                    runCommentsBench(run, jb, cfg, video, target, lang, runProxy);
                 else
-                    runCommentsBench(run, jb, cfg, video, target, lang, proxy);
+                    runChannelBench(run, jb, channel, target, cfg, lang, gl, runProxy);
             } catch (std::exception& e) {
                 run.fail(e.what());
             }
-            vpn.restore();
+            vpn.down();
 
             // sonuç satırı — panelde canlı tablo olarak akar
             auto line = jt::Json::mkObj();
@@ -535,12 +988,12 @@ void startBenchmarkJob(std::shared_ptr<Job> job) {
             line->set("ok", run.ok.load());
             line->set("seconds", (double)((long long)(run.seconds * 100)) / 100.0);
             line->set("results", run.results.load());
-            line->set("requests", run.requests);
+            line->set("requests", run.requests.load());
             line->set("per_sec", (double)((long long)(run.perSec() * 10)) / 10.0);
             line->set("avg_latency", run.avgLatency > 0 ? (double)((long long)(run.avgLatency * 10000)) / 10000.0 : 0.0);
-            line->set("errors", run.errors);
-            line->set("http403", run.http403);
-            line->set("wall_sleeps", run.wallSleeps);
+            line->set("errors", run.errors.load());
+            line->set("http403", run.http403.load());
+            line->set("wall_sleeps", run.wallSleeps.load());
             line->set("threads", (long long)cfg.threads);
             line->set("delay", cfg.delay);
             line->set("pace", cfg.pace);
@@ -557,6 +1010,14 @@ void startBenchmarkJob(std::shared_ptr<Job> job) {
             results->push(line->clone());
             jb.addLine(std::move(line), cfg.id);
             jb.flush();
+            // v1.2.2: her mod bitince meta diske — panel çakılırsa bile biten
+            // modlar İşler listesinde gerçek sayıyla geri gelir
+            {
+                std::lock_guard<std::mutex> g(jb.m);
+                jb.statusText = "mod " + std::to_string(mi) + "/" + std::to_string(want.size()) +
+                                " bitti: " + cfg.name;
+            }
+            jb.saveMeta();
             jb.log("[" + cfg.id + " " + cfg.name + "] bitti — " +
                    std::to_string(run.results.load()) + " sonuç / " +
                    std::to_string((long long)(run.seconds * 10) / 10) + " sn (" +
@@ -574,7 +1035,8 @@ void startBenchmarkJob(std::shared_ptr<Job> job) {
             sum->set("kind", "benchmark_summary");
             sum->set("workload", workload);
             if (workload == "search") sum->set("query", query);
-            else sum->set("video", video);
+            else if (workload == "comments") sum->set("video", video);
+            else sum->set("channel", channel);
             sum->set("target", target);
             sum->set("date", nowStamp());
             sum->set("modes", std::move(results));
@@ -597,6 +1059,30 @@ std::string benchDir() {
     return dir;
 }
 
+// v1.2.2: VPN zincirini tek atımlık test — Benchmark sekmesindeki düğme:
+// bağlan → IP önce/sonra → kapat. Benchmark koşmadan VPN'i doğrulamaya yarar.
+jt::JsonPtr vpnTest(const std::string& want, const std::string& aiToolsHint) {
+    auto j = jt::Json::mkObj();
+    j->set("ok", true);
+    std::string ipBefore = VpnGuard::exitIp("");
+    VpnGuard vpn;
+    std::vector<std::string> logLines;
+    vpn.onLog = [&](const std::string& s) { logLines.push_back(s); };
+    bool up = vpn.up(want.empty() ? "auto" : want, aiToolsHint);
+    std::string ipAfter = up ? VpnGuard::exitIp(vpn.proxy) : ipBefore;
+    j->set("up", up);
+    j->set("provider", up ? vpn.provider : "");
+    j->set("proxy", up ? vpn.proxy : "");
+    j->set("ip_before", ipBefore);
+    j->set("ip_after", ipAfter);
+    j->set("note", vpn.note);
+    auto lg = jt::Json::mkArr();
+    for (auto& l : logLines) lg->push(jt::Json::mkStr(l));
+    j->set("log", std::move(lg));
+    if (up) vpn.down();   // bizim başlattığımızsa kapat; hazır olanına dokunmaz
+    return j;
+}
+
 jt::JsonPtr benchList() {
     auto out = jt::Json::mkObj();
     out->set("ok", true);
@@ -612,6 +1098,7 @@ jt::JsonPtr benchList() {
             e->set("workload", jt::S(d->get("workload")));
             e->set("query", jt::S(d->get("query")));
             e->set("video", jt::S(d->get("video")));
+            e->set("channel", jt::S(d->get("channel")));
             e->set("target", d->get("target") ? d->get("target")->asInt() : 0);
             auto modes = jt::Json::mkArr();
             if (const jt::Json* ms = d->get("modes")) {

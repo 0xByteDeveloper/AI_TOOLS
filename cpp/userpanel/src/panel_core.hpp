@@ -81,6 +81,10 @@ struct Job {
     std::string fileMeta;        // <id>.meta.json — durum/sayaç kalıcılığı
     bool restored = false;       // açılışta diskten geri yüklenen iş mi
     double storedElapsed = 0.0;  // geri yüklenen işin kayıtlı süresi
+    // v1.2.2: bittiğinde süre DONDURULUR — bitmiş işin süresi sonsuz büyümesin
+    double endElapsed = 0.0;      // bitişteki kesin süre (Done/Stopped/Error)
+    // v1.2.2: geri yüklenen işin disk satır sayısı (listede gerçek sonuç sayısı)
+    long long diskLines = 0;     // .jsonl'den sayılan satır (lazy yüklemeye gerek kalmadan)
     // canlı işlerde satırlar zaten bellekte → lazy yükleme KAPALI;
     // yalnız restoreAll() geri yüklediği işlerde false yapar
     std::atomic<bool> linesLoaded{true};
@@ -265,8 +269,13 @@ struct Job {
         j->set("params", params ? params->clone() : jt::Json::mkObj());
         if (!resumeFrom.empty()) j->set("resume_from", resumeFrom);
         if (restored) j->set("restored", true);   // yeniden başlatmadan geri yüklenen iş
-        double elapsed = t0 > 0 ? ((pauseStart > 0 ? pauseStart : jt::nowSec()) - t0)
-                                : storedElapsed;
+        // v1.2.2: bitmiş işlerde süre DONDURULUR (büyümeye devam etmez)
+        JobState stv = (JobState)state.load();
+        double elapsed;
+        if (stv == JobState::Done || stv == JobState::Stopped || stv == JobState::Error)
+            elapsed = endElapsed > 0 ? endElapsed : (t0 > 0 ? jt::nowSec() - t0 : storedElapsed);
+        else
+            elapsed = t0 > 0 ? ((pauseStart > 0 ? pauseStart : jt::nowSec()) - t0) : storedElapsed;
         j->set("elapsed", (double)((long long)(elapsed * 100)) / 100.0);
         auto p = jt::Json::mkObj();
         p->set("total", total);
@@ -296,10 +305,12 @@ struct Job {
             j->set("bytes_done", bytesDone);
             j->set("bytes_total", bytesTotal);
             j->set("out_file", outName);
+            if (!outFile.empty()) j->set("out_path", outFile);   // v1.2.2: tam yol (restore'da dosya bulunur)
         }
         j->set("status_text", statusText);
         if (!error.empty()) j->set("error", error);
-        j->set("lines_total", (long long)lines.size());
+        // v1.2.2: henüz lazy yüklenmemiş geri yüklenen işte GERÇEK satır sayısı
+        j->set("lines_total", lines.empty() ? diskLines : (long long)lines.size());
         j->set("file_jsonl", fileJsonl);
         return j;
     }
@@ -361,12 +372,46 @@ inline std::vector<std::string> PList(const jt::Json* j, const char* k) {
     return out;
 }
 
+// ------- benchmark ortakları (yt_bench.cpp + yt_channel.cpp) -------
+// mod tanımı: tek zincir / çoklu / parmak izli / pace'li / VPN'li / kombin
+struct BenchCfg {
+    std::string id;              // "mod_1"
+    std::string name;            // "temel"
+    std::string desc;            // insan açıklaması
+    int threads = 1;
+    double delay = 0.0;
+    bool uaRotate = false;        // her istekte farklı gerçekçi kimlik UA'sı
+    double pace = 0.0;            // istek/sn tavanı
+    double wallSleep = 0.0;       // 403 duvar uykusu
+    bool vpn = false;
+};
+// ölçüm sonucu (atomik: paralel işçiler artırır)
+struct BenchRun {
+    std::atomic<bool> ok{true};
+    std::string note;                    // ilk hata notu (mutex'li)
+    std::mutex noteM;
+    double seconds = 0.0;
+    std::atomic<long long> results{0};
+    std::atomic<long long> requests{0}, errors{0}, http403{0}, wallSleeps{0};
+    double avgLatency = 0.0;
+    double perSec() const { return seconds > 0.2 ? results.load() / seconds : 0.0; }
+    void fail(const std::string& why) {
+        ok = false;
+        std::lock_guard<std::mutex> g(noteM);
+        if (note.empty()) note = why;
+    }
+};
+void startBenchmarkJob(std::shared_ptr<Job> job);   // ⚡ tüm hız modlarında ölçüm
+// kanal iş yükü (yt_channel.cpp): UU pencere tekniği · cfg.threads paralel bölge
+void runChannelBench(BenchRun& r, Job& job, const std::string& channel, long long target,
+                     const BenchCfg& cfg, const std::string& lang, const std::string& gl,
+                     const std::string& proxy);
+
 // ------- iş başlatıcılar (yt_*.cpp tanımlar; main.cpp çağırır) -------
 void startSearchJob(std::shared_ptr<Job> job);
 void startCommentsJob(std::shared_ptr<Job> job);
 void startChannelJob(std::shared_ptr<Job> job);
 void startDownloadJob(std::shared_ptr<Job> job);
-void startBenchmarkJob(std::shared_ptr<Job> job);   // ⚡ tüm hız modlarında ölçüm
 
 // ------- tek atımlık işlemler (yt_wrap_*.cpp / yt_net.cpp tanımlar) -------
 jt::JsonPtr videoDataFetch(const std::string& video, const std::string& proxy,
@@ -377,7 +422,13 @@ jt::JsonPtr fetchCommentReplies(const std::string& video, const std::string& tok
                                 const std::string& lang, const std::string& proxy);
 jt::JsonPtr transcriptList(const std::string& video, const std::string& proxy, long timeoutSec);
 jt::JsonPtr transcriptFetch(const jt::Json* params);
-jt::JsonPtr likesProbe(const std::vector<std::string>& videos);
+// v1.2.2: beğenenler sondajı — PANET İÇİNDE çalışır (CLI sarmalama + stdout
+// yakalama YOK: Windows'ta çökme kaynağıydı). Aynı 5 ucu yoklar.
+jt::JsonPtr likesProbe(const std::vector<std::string>& videos, const std::string& proxy);
+// v1.2.2: VPN zinciri tek atımlık test (yt_bench.cpp — VpnGuard up/down)
+jt::JsonPtr vpnTest(const std::string& want, const std::string& aiToolsHint);
+// v1.2.2: VpnGuard bulduğu AI_TOOLS yolunu ayarlara yazar (main.cpp tanımlar)
+void saveAiToolsPath(const std::string& path);
 jt::JsonPtr ipCheck(const std::string& proxy);
 jt::JsonPtr stealthFetch(const std::string& url, const std::string& proxy,
                          const std::string& browser, const std::string& os,

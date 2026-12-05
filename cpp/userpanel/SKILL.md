@@ -27,6 +27,29 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 - Sunucu SADECE 127.0.0.1'e bağlanır.
 - Ayarlar ve iş dosyaları `cpp/userpanel/panel_jobs/` altındadır.
 
+## LAB sayfaları (v1.3.0)
+
+Adres çubuğundan doğrudan erişilen 10 deney sayfası — hepsi panelin GERÇEK
+API'leriyle çalışır (mock yok; transkript/künye/yorum motoru aynı çekirdek):
+
+| Adres | Sayfa | Ne yapar (özet) |
+|---|---|---|
+| `/lab` | Lab hub | 10 sayfanın kart dizini |
+| `/1/` | Senkron Oynatıcı | video + zaman damgalı transkript: cümleye tıkla-atla, oynarken vurgu, 0.25×–2× hız, kalite önerisi, klavye (J/L/←→/F/C), cümle kopyala + t= linki |
+| `/2/` | Çift Dil Transkripti | orijinal + YouTube çevirisi (veya başka dil) yan yana; senkron kaydırma, kaynaşık görünüm, hizalama, çift SRT + paralel TXT |
+| `/3/` | Arama & Analiz | tam metin arama (önce/sonraki gezinme), WPM/kelime istatistikleri, anahtar kelime çubukları, zaman yoğunluğu haritası, eşleşme CSV'si |
+| `/4/` | Sinematik Mod | kendi CC bindirmemiz: yazı boyutu/opaklık/konum/arka plan ayarları + kelime kelime KARAOKE modu |
+| `/5/` | Dublaj Laboratuvarı | canlı Türkçe dublaj önizlemesi: çevrilmiş transkripti tarayıcı sesleriyle zamana senkron okur, orijinal ses kısılır (ducking), ses/hız/perde/ofset ayarlı |
+| `/6/` | AI Atölyesi | transkriptten 6 üretici: özet, YouTube bölüm listesi (0:00 formatında yapıştırılır), anahtar kelimeler + hashtag, X/LinkedIn/WhatsApp paketi, SEO etiketleri, soru-cevap testi |
+| `/7/` | Yorum Zekası | yorumları arkada çeker (duraklat/durdur/kaldığı yerden devam) + AKARKEN analiz: duygu pastası (TR/EN sözlük + emoji + olumsuzluk), en beğenilenler, en aktif yorumcular, kelime bulutu, soru/link filtreleri, CSV |
+| `/8/` | Video Radar | çoklu video künye karşılaştırma (paralel çekim), beğeni oranı + etkileşim skoru, sıralanabilir tablo, beğeni sondajı, CSV |
+| `/9/` | Klip Fabrikası | cümleye tıkla → A→B döngüsü, zaman linki, embed kodu, klip SRT, alıntı koleksiyonu (Markdown), videoyu kalitesiyle indir |
+| `/10/` | Komuta Merkezi | oynatıcı + 5 sekmeli panel (transkript/çeviri/arama/yorumlar/künye) aynı anda; Ctrl+K komut paleti (hız, çevir, video: ID, lab aç…), Alt+1-5 sekmeler, alt durum şeridi |
+
+Lab kaynakları `html/lab/` altındadır (1.html…10.html, hub.html, lab.css,
+lab.js) ve `tools/embed_assets.py` ile EXE'ye gömülür. `/N`, `/N/`, `/N/index.html`
+bicimlerinin hepsi aynı sayfayı verir.
+
 ## API (panel HTML'i bunları kullanır; ajan da kullanabilir)
 
 | Uç | Ne yapar |
@@ -48,6 +71,9 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 | `POST /api/net/ipcheck` | çıkış IP teşhisi: `{proxy?}` |
 | `POST /api/net/identity` | kimlik üret: `{browser, os, locale, count, seed}` |
 | `POST /api/net/fetch` | stealth GET: `{url, proxy?, browser, os, locale, timeout}` |
+
+Statik varlıklar: `/` `/index.html` `/app.js` `/style.css` `/lab` `/lab.css`
+`/lab.js` `/1/` … `/10/` (hepsi EXE'ye gömülü).
 
 ### İş parametreleri (özet)
 

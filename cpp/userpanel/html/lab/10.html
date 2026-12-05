@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · Komuta Merkezi — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.cmdgrid { display: grid; grid-template-columns: minmax(340px, 1.1fr) minmax(360px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .cmdgrid { grid-template-columns: 1fr; } }
+.statusstrip {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  padding: 8px 20px; background: rgba(15,15,15,.95); border-top: 1px solid var(--border);
+  font-size: 12.5px; color: var(--muted); backdrop-filter: blur(8px);
+}
+.statusstrip b { color: var(--text); }
+.statusstrip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; animation: lspin 1s infinite; }
+.statusstrip .dot.idle { background: var(--surface3); animation: none; }
+body { padding-bottom: 52px; }
+.trline.k { background: rgba(62,166,255,.1); }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Komuta <span>Merkezi</span> <span class="lchip">Lab 10</span></h1>
+  <p class="lsub">Her şey bir arada: oynatıcı + transkript + çeviri + arama + yorumlar + künye — hepsi <b>aynı anda</b>,
+     arkada işler dönerken öndekini kullanmaya devam edersin. <kbd style="background:var(--surface3);border-radius:6px;padding:1px 7px">Ctrl</kbd>+<kbd style="background:var(--surface3);border-radius:6px;padding:1px 7px">K</kbd> komut paleti her şeyi yönetir.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div class="cmdgrid">
+    <div>
+      <div class="pwrap" id="player"></div>
+      <div class="lbtnrow" style="margin-top:12px">
+        <button class="lbtn small" id="p-b10">⏪ 10</button>
+        <button class="lbtn accent" id="p-play">▶ Oynat</button>
+        <button class="lbtn small" id="p-f10">10 ⏩</button>
+        <select class="lselect" id="p-rate">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+        <button class="lbtn" id="p-pal">⌘ Paleti aç <span style="color:var(--muted2); font-size:11px">Ctrl+K</span></button>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div class="dtabs" id="dtabs">
+        <div class="dtab on" data-t="tr">📝 Transkript</div>
+        <div class="dtab" data-t="cev">🌐 Çeviri</div>
+        <div class="dtab" data-t="ara">🔍 Arama</div>
+        <div class="dtab" data-t="yor">💬 Yorumlar</div>
+        <div class="dtab" data-t="kun">📋 Künye</div>
+      </div>
+      <div class="dbody">
+        <div class="dpanel" id="dp-tr">
+          <div class="lbtnrow" style="margin-bottom:10px">
+            <select class="lselect" id="tr-lang"></select>
+            <button class="lbtn small accent" id="tr-load">↻ Yükle</button>
+            <span class="lchip" id="tr-info">—</span>
+          </div>
+          <div class="trlist" id="tr-list" style="height: 400px"><div class="lempty">video bekleniyor…</div></div>
+        </div>
+
+        <div class="dpanel" id="dp-cev" hidden>
+          <div class="lbtnrow" style="margin-bottom:10px">
+            <select class="lselect" id="cev-lang">
+              <option value="tr">Türkçe'ye çevir</option><option value="en">İngilizce'ye çevir</option>
+              <option value="de">Almanca'ya çevir</option><option value="es">İspanyolca'ya çevir</option>
+              <option value="ar">Arapça'ya çevir</option>
+            </select>
+            <button class="lbtn small accent" id="cev-load">🌐 Çeviriyi yükle</button>
+            <span class="lchip" id="cev-info">—</span>
+          </div>
+          <div class="trlist" id="cev-list" style="height: 400px"><div class="lempty">çeviri bekleniyor…</div></div>
+          <div class="lbtnrow" style="margin-top:8px"><button class="lbtn small" id="cev-srt">⬇ SRT</button>
+            <span style="font-size:12px;color:var(--muted2)">orijinal + çeviri birlikte kaydırılır</span></div>
+        </div>
+
+        <div class="dpanel" id="dp-ara" hidden>
+          <div class="lbtnrow" style="margin-bottom:10px">
+            <input class="linput" id="ara-q" placeholder="🔍 transkriptte ara…" style="flex:1">
+            <button class="lbtn small" id="ara-prev">↑</button>
+            <button class="lbtn small" id="ara-next">↓</button>
+            <span class="lchip" id="ara-n">0</span>
+          </div>
+          <div class="trlist" id="ara-list" style="height: 400px"><div class="lempty">transkript yükleyince ara</div></div>
+        </div>
+
+        <div class="dpanel" id="dp-yor" hidden>
+          <div class="lbtnrow" style="margin-bottom:10px">
+            <select class="lselect" id="yor-sort"><option value="newest">en yeni</option><option value="top">en popüler</option></select>
+            <input class="linput" id="yor-max" type="number" value="1000" min="10" style="width:100px" title="hedef">
+            <button class="lbtn small accent" id="yor-start">💬 Çek (arkada)</button>
+            <button class="lbtn small" id="yor-stop" hidden>⏹ Durdur</button>
+          </div>
+          <div id="yor-state" style="font-size:12.5px; color:var(--muted2); margin-bottom:8px">—</div>
+          <div class="trlist" id="yor-list" style="height: 360px"><div class="lempty">yorumlar burada canlı akacak — bu sırada diğer sekmeleri kullan!</div></div>
+        </div>
+
+        <div class="dpanel" id="dp-kun" hidden>
+          <div class="lbtnrow" style="margin-bottom:10px">
+            <button class="lbtn small accent" id="kun-load">📋 Künyeyi çek</button>
+            <span class="lchip" id="kun-src">—</span>
+          </div>
+          <div id="kun-body"><div class="lempty">künye bekleniyor…</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="statusstrip">
+  <span><span class="dot idle" id="st-dot"></span> <b id="st-state">hazır</b></span>
+  <span>⏱ <b id="st-time">00:00</b></span>
+  <span>📝 <b id="st-tr">—</b></span>
+  <span>🌐 <b id="st-cev">—</b></span>
+  <span>💬 <b id="st-yor">—</b></span>
+  <span id="st-last" style="margin-left:auto; color:var(--muted2)">—</span>
+</div>
+
+<div class="palwrap" id="palwrap">
+  <div class="pal">
+    <input id="pal-in" placeholder="komut yaz… (ör: hız 1.5, çevir tr, yorum çek, video: jNQXAC9IVRw, lab 5)" autocomplete="off">
+    <div class="plist" id="pal-list"></div>
+  </div>
+</div>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtN, fmtClock, videoId, loadTranscript, listTranscripts, fillLangSelectors,
+        loadKunye, srtFrom, download, copy, toast, nav, videoBar, makePlayer, store,
+        startJob, jobStatus, jobControl, ytLink } = L;
+nav(10);
+
+let VID = "", events = [], cevEvents = [], player = null, playerReady = false, timer = null;
+let yorJob = null, yorSince = 0, yorTimer = null, yorComments = [], curIdx = -1;
+
+videoBar(document.getElementById("vbar"), { onGo: load });
+const savedVid = store.get("vid10", "");
+if (savedVid) load(savedVid); else setStatus("video bekleniyor");
+
+function setStatus(t, busy) {
+  document.getElementById("st-state").textContent = t;
+  document.getElementById("st-dot").className = "dot" + (busy ? "" : " idle");
+}
+function lastAction(t) { document.getElementById("st-last").textContent = t; }
+
+async function load(raw) {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid10", vid);
+  setStatus("yükleniyor…", true);
+  if (!player) {
+    makePlayer("player", vid, { onReady: (p) => {
+      playerReady = true;
+      if (timer) clearInterval(timer);
+      timer = setInterval(tick, 220);
+    }}).then(p => { player = p; }).catch(() => {});
+  } else { try { player.loadVideoById(vid); } catch {} }
+  document.getElementById("tr-list").innerHTML = `<div class="skel"><span class="spin"></span> transkript çekiliyor…</div>`;
+  try {
+    const d = await loadTranscript(vid, {});
+    events = d.events;
+    document.getElementById("tr-info").textContent = `✓ ${events.length} · ${d.lang}`;
+    document.getElementById("st-tr").textContent = `${events.length} parça`;
+    renderTr();
+    lastAction("transkript yüklendi");
+  } catch (e) {
+    events = [];
+    document.getElementById("tr-list").innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+    document.getElementById("st-tr").textContent = "hata";
+  }
+  fillLangSelectors(vid, document.getElementById("tr-lang"), null);
+  setStatus(VID ? "hazır" : "video bekleniyor");
+}
+function renderTr() {
+  document.getElementById("tr-list").innerHTML = events.map((e, i) =>
+    `<div class="trline" data-i="${i}"><span class="t">${fmtClock(e.start_ms)}</span><span class="x">${esc(e.text)}</span></div>`).join("");
+  document.querySelectorAll("#tr-list .trline").forEach(el => el.onclick = () => {
+    const e = events[+el.dataset.i];
+    if (playerReady) { try { player.seekTo(e.start_ms / 1000, true); player.playVideo(); } catch {} }
+  });
+  syncCev();
+}
+function tick() {
+  if (!playerReady || !player || !player.getCurrentTime) return;
+  const tMs = player.getCurrentTime() * 1000;
+  document.getElementById("st-time").textContent = fmtClock(tMs);
+  let idx = -1;
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    if (tMs >= e.start_ms - 150 && tMs <= e.start_ms + Math.max(e.dur_ms || 0, 1300) + 350) idx = i;
+  }
+  if (idx !== curIdx) {
+    curIdx = idx;
+    document.querySelectorAll("#tr-list .trline.active").forEach(x => x.classList.remove("active"));
+    const el = document.querySelector(`#tr-list .trline[data-i="${idx}"]`);
+    if (el) { el.classList.add("active"); el.scrollIntoView({ block: "nearest" }); }
+    syncCev(idx);
+  }
+  let playing = false; try { playing = player.getPlayerState() === 1; } catch {}
+  document.getElementById("p-play").textContent = playing ? "⏸ Duraklat" : "▶ Oynat";
+  setStatus(playing ? "oynuyor" : "durakladı", playing);
+}
+function syncCev(idx) {
+  if (!cevEvents.length) return;
+  const i = idx != null && idx >= 0 ? idx : curIdx;
+  if (i < 0) return;
+  const e = cevEvents[Math.min(i, cevEvents.length - 1)];
+  const el = document.querySelector(`#cev-list .trline`);
+  if (e && el) {
+    document.querySelectorAll("#cev-list .trline.active").forEach(x => x.classList.remove("active"));
+    const target = document.querySelector(`#cev-list .trline[data-i="${Math.min(i, cevEvents.length - 1)}"]`);
+    if (target) { target.classList.add("active"); target.scrollIntoView({ block: "nearest" }); }
+  }
+}
+
+/* ---------------- sekme yönetimi ---------------- */
+document.querySelectorAll("#dtabs .dtab").forEach(t => t.onclick = () => showTab(t.dataset.t));
+function showTab(name) {
+  document.querySelectorAll("#dtabs .dtab").forEach(x => x.classList.toggle("on", x.dataset.t === name));
+  document.querySelectorAll(".dpanel").forEach(p => p.hidden = p.id !== "dp-" + name);
+}
+document.addEventListener("keydown", e => {
+  if (e.altKey && e.key >= "1" && e.key <= "5") {
+    e.preventDefault();
+    showTab(["tr", "cev", "ara", "yor", "kun"][+e.key - 1]);
+  }
+});
+
+/* ---------------- transport ---------------- */
+function togglePlay() { if (playerReady) { try { player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); } catch {} } }
+function nudge(s) { if (playerReady) { try { player.seekTo(Math.max(0, player.getCurrentTime() + s), true); } catch {} } }
+document.getElementById("p-play").onclick = togglePlay;
+document.getElementById("p-b10").onclick = () => nudge(-10);
+document.getElementById("p-f10").onclick = () => nudge(10);
+document.getElementById("p-rate").onchange = e => { if (playerReady) { try { player.setPlaybackRate(+e.target.value); } catch {} } };
+document.getElementById("tr-load").onclick = () => {
+  if (!VID) return;
+  loadTranscript(VID, { lang: document.getElementById("tr-lang").value || undefined })
+    .then(d => { events = d.events; renderTr(); toast("transkript yenilendi", "ok"); });
+};
+
+/* ---------------- çeviri ---------------- */
+document.getElementById("cev-load").onclick = async () => {
+  if (!VID) { toast("önce video", "err"); return; }
+  const lang = document.getElementById("cev-lang").value;
+  document.getElementById("cev-list").innerHTML = `<div class="skel"><span class="spin"></span> ${lang} çevirisi çekiliyor…</div>`;
+  try {
+    const d = await loadTranscript(VID, { translate: lang });
+    cevEvents = d.events;
+    document.getElementById("cev-info").textContent = `✓ ${d.lang} → ${d.translatedTo || lang}`;
+    document.getElementById("st-cev").textContent = `→ ${d.translatedTo || lang}`;
+    document.getElementById("cev-list").innerHTML = cevEvents.map((e, i) =>
+      `<div class="trline" data-i="${i}"><span class="t">${fmtClock(e.start_ms)}</span><span class="x">${esc(e.text)}</span></div>`).join("");
+    lastAction("çeviri yüklendi: " + (d.translatedTo || lang));
+  } catch (e) {
+    document.getElementById("cev-list").innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+  }
+};
+document.getElementById("cev-srt").onclick = () => {
+  if (!cevEvents.length) { toast("çeviri yok", "err"); return; }
+  download(`${VID}_${document.getElementById("cev-lang").value}.srt`, srtFrom(cevEvents));
+};
+
+/* ---------------- arama ---------------- */
+let araMatches = [], araPos = -1;
+function runAra() {
+  const q = document.getElementById("ara-q").value.trim().toLocaleLowerCase("tr-TR");
+  const list = document.getElementById("ara-list");
+  araMatches = []; araPos = -1;
+  if (!q || !events.length) {
+    document.getElementById("ara-n").textContent = "0";
+    list.innerHTML = `<div class="lempty">${events.length ? "arama yaz…" : "transkript yükle…"}</div>`;
+    return;
+  }
+  events.forEach((e, i) => { if (e.text.toLocaleLowerCase("tr-TR").includes(q)) araMatches.push(i); });
+  document.getElementById("ara-n").textContent = araMatches.length + "";
+  list.innerHTML = araMatches.length ? araMatches.map(i =>
+    `<div class="trline" data-i="${i}"><span class="t">${fmtClock(events[i].start_ms)}</span><span class="x">${esc(events[i].text)}</span></div>`).join("")
+    : `<div class="lempty">eşleşme yok</div>`;
+  document.querySelectorAll("#ara-list .trline").forEach(el => el.onclick = () => {
+    const e = events[+el.dataset.i];
+    if (playerReady) { try { player.seekTo(e.start_ms / 1000, true); player.playVideo(); } catch {} }
+  });
+  if (araMatches.length) stepAra(1);
+}
+function stepAra(d) {
+  if (!araMatches.length) return;
+  araPos = (araPos + d + araMatches.length) % araMatches.length;
+  const i = araMatches[araPos];
+  const el = document.querySelector(`#ara-list .trline[data-i="${i}"]`);
+  if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  const src = document.querySelector(`#tr-list .trline[data-i="${i}"]`);
+  if (src) { src.scrollIntoView({ block: "center", behavior: "smooth" });
+    document.querySelectorAll("#tr-list .trline.k").forEach(x => x.classList.remove("k"));
+    src.classList.add("k"); }
+}
+document.getElementById("ara-q").addEventListener("input", L.debounce(runAra, 140));
+document.getElementById("ara-prev").onclick = () => stepAra(-1);
+document.getElementById("ara-next").onclick = () => stepAra(1);
+
+/* ---------------- yorumlar (arkada) ---------------- */
+document.getElementById("yor-start").onclick = async () => {
+  if (!VID) { toast("önce video", "err"); return; }
+  const r = await startJob({ type: "comments", videos: [VID],
+    sort: document.getElementById("yor-sort").value,
+    max: parseInt(document.getElementById("yor-max").value) || 1000, threads: 8 });
+  if (!r.ok) { toast("yorum işi başlamadı: " + (r.error || "?"), "err"); return; }
+  yorJob = r.id; yorSince = 0; yorComments = [];
+  document.getElementById("yor-stop").hidden = false;
+  setStatus("yorumlar arkada çekiliyor", true);
+  lastAction("yorum işi başladı");
+  if (yorTimer) clearInterval(yorTimer);
+  const poll = async () => {
+    if (!yorJob) return;
+    let s; try { s = await jobStatus(yorJob, yorSince); } catch { return; }
+    if (!s.ok) { clearInterval(yorTimer); return; }
+    if (s.lines && s.lines.trim()) {
+      for (const line of s.lines.split("\n")) {
+        if (!line.trim()) continue;
+        try { yorComments.push(JSON.parse(line)); } catch {}
+      }
+      yorSince += s.tail.returned;
+      renderYor();
+    }
+    const m = s.meta, c = m.counters || {};
+    document.getElementById("yor-state").textContent =
+      `${m.state} · ${fmtN(c.total || 0)} yorum · ${(c.per_sec || 0)}/sn · ${m.status_text || ""}`;
+    document.getElementById("st-yor").textContent = `${c.total || 0} yorum`;
+    if (m.state !== "running" && m.state !== "paused") {
+      clearInterval(yorTimer); yorJob = null;
+      document.getElementById("yor-stop").hidden = true;
+      setStatus("hazır"); lastAction("yorum işi bitti: " + (c.total || 0));
+    }
+  };
+  poll(); yorTimer = setInterval(poll, 1300);
+  toast("yorumlar arkada çekiliyor — sen bu arada diğer işlerine bak", "ok");
+};
+document.getElementById("yor-stop").onclick = async () => {
+  if (yorJob) { await jobControl(yorJob, "stop"); }
+};
+function renderYor() {
+  const top = yorComments.slice(-400);
+  document.getElementById("yor-list").innerHTML = top.slice().reverse().map(c =>
+    `<div class="trline" style="cursor:default">
+      <span class="x"><b style="color:var(--text)">${esc(c.author || "?")}</b>
+      <span style="color:var(--muted2); font-size:11px">👍 ${esc(c.likes || "0")}</span><br>${esc(String(c.text || "").slice(0, 300))}</span></div>`).join("");
+}
+
+/* ---------------- künye ---------------- */
+document.getElementById("kun-load").onclick = async () => {
+  if (!VID) { toast("önce video", "err"); return; }
+  document.getElementById("kun-body").innerHTML = `<div class="skel"><span class="spin"></span> künye çekiliyor…</div>`;
+  try {
+    const r = await loadKunye(VID);
+    const m = r.meta, ch = m.channel || {};
+    document.getElementById("kun-src").textContent = (m.sources || []).join(", ");
+    const row = (k, v) => `<span class="k" style="color:var(--muted); font-weight:600">${k}</span><span class="v" style="word-break:break-word">${v}</span>`;
+    document.getElementById("kun-body").innerHTML = `
+      <div style="display:grid; grid-template-columns:130px 1fr; gap:8px 14px; font-size:13.5px">
+      ${row("Başlık", esc(m.title || "?"))}
+      ${row("Kanal", esc(ch.name || "?") + (ch.subscribers_text ? " · " + esc(ch.subscribers_text) : ""))}
+      ${row("Tarih", esc(m.date || m.upload_date || "?"))}
+      ${row("İzlenme", m.views != null ? fmtN(m.views) : "?")}
+      ${row("Beğeni", m.likes != null ? fmtN(m.likes) : "?")}
+      ${row("Yorum ~", m.comment_count != null ? "~" + fmtN(m.comment_count) : "?")}
+      ${row("Süre", m.duration_seconds ? fmtClock(m.duration_seconds * 1000) : "?")}
+      ${row("Link", `<a href="${ytLink(VID, 0)}" target="_blank">YouTube'da aç ↗</a>`)}
+      </div>`;
+    lastAction("künye yüklendi");
+  } catch (e) {
+    document.getElementById("kun-body").innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+  }
+};
+
+/* ---------------- komut paleti ---------------- */
+const palwrap = document.getElementById("palwrap"), palIn = document.getElementById("pal-in");
+let palSel = 0, palItems = [];
+
+const CMDS = [
+  { s: "Oynat / Duraklat", h: "boşluk", fn: togglePlay },
+  { s: "10 sn geri", h: "J", fn: () => nudge(-10) },
+  { s: "10 sn ileri", h: "L", fn: () => nudge(10) },
+  { s: "Hız: 1×", fn: () => setRate("1") }, { s: "Hız: 1.5×", fn: () => setRate("1.5") },
+  { s: "Hız: 2×", fn: () => setRate("2") }, { s: "Hız: 0.5×", fn: () => setRate("0.5") },
+  { s: "Transkripti yeniden yükle", fn: () => { if (VID) load(VID); } },
+  { s: "Türkçe'ye çevir", fn: () => { document.getElementById("cev-lang").value = "tr"; document.getElementById("cev-load").click(); showTab("cev"); } },
+  { s: "İngilizce'ye çevir", fn: () => { document.getElementById("cev-lang").value = "en"; document.getElementById("cev-load").click(); showTab("cev"); } },
+  { s: "Şu anki zamanda link kopyala", fn: () => { if (playerReady) { let t = 0; try { t = player.getCurrentTime(); } catch {} copy(ytLink(VID, t)); } else copy(ytLink(VID, 0)); } },
+  { s: "Şu anki cümleyi kopyala", fn: () => { if (curIdx >= 0 && events[curIdx]) { const e = events[curIdx]; copy(`"${e.text}" — ${ytLink(VID, e.start_ms / 1000)}`); } else toast("cümle yok", "err"); } },
+  { s: "Yorumları çek (arkada)", fn: () => { showTab("yor"); document.getElementById("yor-start").click(); } },
+  { s: "Yorum işini durdur", fn: () => document.getElementById("yor-stop").click() },
+  { s: "Künyeyi göster", fn: () => { showTab("kun"); document.getElementById("kun-load").click(); } },
+  { s: "Sekme: Transkript", h: "Alt+1", fn: () => showTab("tr") },
+  { s: "Sekme: Çeviri", h: "Alt+2", fn: () => showTab("cev") },
+  { s: "Sekme: Arama", h: "Alt+3", fn: () => showTab("ara") },
+  { s: "Sekme: Yorumlar", h: "Alt+4", fn: () => showTab("yor") },
+  { s: "Sekme: Künye", h: "Alt+5", fn: () => showTab("kun") },
+];
+L.LABS.forEach(([n, title]) => CMDS.push({
+  s: `Lab ${n}: ${title} sayfasını aç`, fn: () => location.href = "/" + n + "/",
+}));
+CMDS.push({ s: "Ana panele dön", fn: () => location.href = "/" });
+
+function setRate(r) {
+  document.getElementById("p-rate").value = r;
+  document.getElementById("p-rate").onchange({ target: document.getElementById("p-rate") });
+  toast("hız: " + r + "×");
+}
+
+function openPal() { palwrap.classList.add("open"); palIn.value = ""; renderPal(""); palIn.focus(); }
+function closePal() { palwrap.classList.remove("open"); }
+document.getElementById("p-pal").onclick = openPal;
+palwrap.addEventListener("click", e => { if (e.target === palwrap) closePal(); });
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); openPal(); return; }
+  if (!palwrap.classList.contains("open")) {
+    if (e.key === " ") { const t = (e.target.tagName || "").toLowerCase(); if (t !== "input" && t !== "select") { e.preventDefault(); togglePlay(); } }
+    if (e.key === "j" || e.key === "J") nudge(-10);
+    if (e.key === "l" || e.key === "L") nudge(10);
+    return;
+  }
+  if (e.key === "Escape") closePal();
+  if (e.key === "ArrowDown") { e.preventDefault(); palSel = Math.min(palItems.length - 1, palSel + 1); paintPal(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); palSel = Math.max(0, palSel - 1); paintPal(); }
+  if (e.key === "Enter") { e.preventDefault(); const it = palItems[palSel]; if (it) { closePal(); it.fn(); } }
+});
+
+function renderPal(query) {
+  // video: <ID> — BÜYÜK/küçük harf duyarlı (YouTube ID'leri hassastır;
+  // tr-TR lowercaseda 'I'→'ı' olduğundan ID önce, lowercaseden ÖNCE yakalanır)
+  const vm = String(query).match(/^video[:\s]*([A-Za-z0-9_-]{11})\s*$/);
+  palItems = [];
+  if (vm)
+    palItems.push({ s: `Videoyu aç: ${vm[1]}`, h: "değiştir", fn: () => { document.getElementById("lvideo").value = vm[1]; load(vm[1]); } });
+  const q = String(query).toLocaleLowerCase("tr-TR");
+  for (const c of CMDS) {
+    const hay = c.s.toLocaleLowerCase("tr-TR");
+    if (!q || hay.includes(q) || isSubseq(q, hay)) palItems.push(c);
+  }
+  palItems = palItems.slice(0, 12);
+  palSel = 0;
+  paintPal();
+}
+function isSubseq(q, hay) {
+  let i = 0;
+  for (const ch of hay) { if (ch === q[i]) i++; if (i === q.length) return true; }
+  return false;
+}
+function paintPal() {
+  document.getElementById("pal-list").innerHTML = palItems.map((c, i) =>
+    `<div class="pitem ${i === palSel ? "sel" : ""}" data-i="${i}">${esc(c.s)}<span class="ph">${esc(c.h || "")}</span></div>`).join("")
+    || `<div class="lempty">komut yok</div>`;
+  document.querySelectorAll("#pal-list .pitem").forEach(el => el.onclick = () => {
+    const it = palItems[+el.dataset.i]; closePal(); it.fn();
+  });
+}
+palIn.addEventListener("input", () => renderPal(palIn.value));
+</script>
+</body>
+</html>

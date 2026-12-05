@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · AI Atölyesi — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.toolgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 16px; }
+.tool {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+}
+.tool .th { display: flex; align-items: center; gap: 11px; }
+.tool .ti {
+  width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(255,0,51,.22), rgba(255,0,51,.05));
+  border: 1px solid rgba(255,0,51,.3); display: flex; align-items: center; justify-content: center; font-size: 19px;
+}
+.tool .tt { font-weight: 800; font-size: 15px; }
+.tool .td { color: var(--muted); font-size: 12.8px; line-height: 1.5; }
+.tool .tout {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; font-size: 13.5px; line-height: 1.6; max-height: 340px; overflow: auto; display: none;
+}
+.tool .tout.show { display: block; }
+.tool .trow { display: flex; gap: 8px; }
+.sline { display: flex; gap: 10px; padding: 5px 0; }
+.sline .st { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--accent2); cursor: pointer; flex-shrink: 0; }
+.sline .sx { font-size: 13.5px; }
+.qcard { border: 1px solid var(--border); border-radius: 10px; padding: 10px 13px; margin: 7px 0; background: var(--surface); }
+.qcard .qq { font-size: 13.8px; margin-bottom: 7px; }
+.qcard .qo { display: flex; flex-wrap: wrap; gap: 7px; }
+.qcard .qo span {
+  padding: 4px 12px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border2); font-size: 12.5px;
+}
+.qcard .qo span.ok { border-color: var(--ok); color: var(--ok); }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>AI <span>Atölyesi</span> <span class="lchip">Lab 6</span></h1>
+  <p class="lsub">Video transkriptinden <b>6 üretici araç</b> — hepsi panelin verisiyle, tarayıcıda anında çalışır:
+     özet, YouTube bölüm listesi (00:00 formatında yapıştır!), anahtar kelimeler, sosyal medya paylaşımları, SEO etiketleri, soru-cevap testi.
+     Yani "transkript çekerken aynı anda içerik de üret".</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div id="status" class="lcard"><div class="skel"><span class="spin"></span> video bekleniyor…</div></div>
+
+  <div class="toolgrid" id="tools" hidden>
+    <!-- ÖZET -->
+    <div class="tool">
+      <div class="th"><div class="ti">📝</div><div><div class="tt">Video Özeti</div><div class="td">Anahtar kelime yoğunluğuna göre en önemli cümleler, zaman sırasıyla + atlama linkleri</div></div></div>
+      <div class="trow"><button class="lbtn small accent" data-gen="summary">✨ Üret</button>
+        <button class="lbtn small" data-dl="summary">⬇ .md</button>
+        <button class="lbtn small" data-cp="summary">📋 Kopyala</button></div>
+      <div class="tout" id="out-summary"><div class="lempty">üret de…</div></div>
+    </div>
+
+    <!-- BÖLÜM -->
+    <div class="tool">
+      <div class="th"><div class="ti">🧩</div><div><div class="tt">YouTube Bölümleri</div><div class="td">Sessizlik boşlukları + konu kelimelerinden bölüm listesi — video açıklamasına yapıştır, YouTube bölüm çubuğu oluşur</div></div></div>
+      <div class="trow"><button class="lbtn small accent" data-gen="chapters">✨ Üret</button>
+        <button class="lbtn small" data-dl="chapters">⬇ .txt</button>
+        <button class="lbtn small" data-cp="chapters">📋 Kopyala</button></div>
+      <div class="tout" id="out-chapters"><div class="lempty">üret de…</div></div>
+    </div>
+
+    <!-- ANAHTAR KELİME -->
+    <div class="tool">
+      <div class="th"><div class="ti">🔑</div><div><div class="tt">Anahtar Kelimeler</div><div class="td">Tekrar sayısına göre kelime ve ikili öbekler + hashtag önerileri</div></div></div>
+      <div class="trow"><button class="lbtn small accent" data-gen="keywords">✨ Üret</button>
+        <button class="lbtn small" data-cp="keywords">📋 Kopyala</button></div>
+      <div class="tout" id="out-keywords"><div class="lempty">üret de…</div></div>
+    </div>
+
+    <!-- SOSYAL -->
+    <div class="tool">
+      <div class="th"><div class="ti">📣</div><div><div class="tt">Sosyal Paylaşım Paketi</div><div class="td">X gönderisi (280 krk), X zinciri, LinkedIn gönderisi, WhatsApp özeti — künye sayılarıyla</div></div></div>
+      <div class="trow"><button class="lbtn small accent" data-gen="social">✨ Üret</button>
+        <button class="lbtn small" data-dl="social">⬇ .txt</button></div>
+      <div class="tout" id="out-social"><div class="lempty">üret de…</div></div>
+    </div>
+
+    <!-- SEO -->
+    <div class="tool">
+      <div class="th"><div class="ti">🏷️</div><div><div class="tt">SEO Etiketleri</div><div class="td">YouTube etiket alanına yapıştırılacak virgüllü liste + başlık önerisi</div></div></div>
+      <div class="trow"><button class="lbtn small accent" data-gen="seo">✨ Üret</button>
+        <button class="lbtn small" data-cp="seo">📋 Kopyala</button></div>
+      <div class="tout" id="out-seo"><div class="lempty">üret de…</div></div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="tool">
+      <div class="th"><div class="ti">❓</div><div><div class="tt">Soru-Cevap Testi</div><div class="td">Ana cümlelerden boşluk doldurma soruları (3 seçenek) + cevap anahtarı ve zaman linkleri</div></div></div>
+      <div class="trow"><button class="lbtn small accent" data-gen="quiz">✨ Üret</button>
+        <button class="lbtn small" data-dl="quiz">⬇ .txt</button></div>
+      <div class="tout" id="out-quiz"><div class="lempty">üret de…</div></div>
+    </div>
+  </div>
+
+  <div class="lbtnrow" id="allrow" hidden>
+    <button class="lbtn accent" id="gen-all">🚄 Hepsini üret (6/6)</button>
+    <button class="lbtn" id="dl-all">⬇ Tümü tek .md dosyası</button>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtClock, fmtN, fmtK, videoId, loadTranscript, loadKunye, srtFrom, download,
+        copy, toast, nav, videoBar, store, tokenize, wordFreq, ytLink } = L;
+nav(6);
+
+let VID = "", events = [], meta = null, results = {};
+
+videoBar(document.getElementById("vbar"), { onGo: load });
+const savedVid = store.get("vid6", "");
+if (savedVid) load(savedVid);
+else document.getElementById("status").innerHTML =
+  `<div class="lempty">👆 bir video gir — 6 araç birden hazır olacak (örnek: <b>UF8uR6Z6KLc</b>)</div>`;
+
+async function load(raw) {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid6", vid);
+  const st = document.getElementById("status");
+  st.innerHTML = `<div class="skel"><span class="spin"></span> transkript + künye çekiliyor…</div>`;
+  st.hidden = false;
+  document.getElementById("tools").hidden = true;
+  document.getElementById("allrow").hidden = true;
+  const [trRes, knRes] = await Promise.allSettled([
+    loadTranscript(vid, {}),
+    loadKunye(vid),
+  ]);
+  if (trRes.status === "rejected") {
+    st.innerHTML = `<div class="lout err">${esc(trRes.reason.message)}</div>`;
+    return;
+  }
+  events = trRes.value.events;
+  meta = knRes.status === "fulfilled" ? knRes.value.meta : {};
+  const views = meta.views ? ` · ${fmtN(meta.views)} görüntülenme` : "";
+  st.innerHTML = `<div class="lchip ok">✓ ${events.length} parça yüklendi</div>
+    <div class="lchip blue">${esc((meta.title || trRes.value.title || vid).slice(0, 72))}${views}</div>`;
+  document.getElementById("tools").hidden = false;
+  document.getElementById("allrow").hidden = false;
+  toast("6 araç hazır — hepsini birden de üretebilirsin", "ok");
+}
+
+/* ------------------------------------------------ ortak hesaplar */
+function kwStats() {
+  const tokens = events.flatMap(e => tokenize(e.text));
+  const freq = wordFreq(tokens, 3);
+  const bigrams = new Map();
+  for (const e of events) {
+    const ws = tokenize(e.text);
+    for (let i = 0; i < ws.length - 1; i++) {
+      const bg = ws[i] + " " + ws[i + 1];
+      if (ws[i].length < 3 || ws[i + 1].length < 3) continue;
+      bigrams.set(bg, (bigrams.get(bg) || 0) + 1);
+    }
+  }
+  return { tokens, freq, bigrams: [...bigrams.entries()].filter(x => x[1] >= 3).sort((a, b) => b[1] - a[1]) };
+}
+
+/* ------------------------------------------------ 1) ÖZET */
+function genSummary() {
+  const { freq } = kwStats();
+  const maxF = Math.max(1, ...freq.values());
+  const scored = events.map((e, i) => {
+    const ws = tokenize(e.text);
+    if (!ws.length) return { i, s: 0 };
+    let s = 0;
+    for (const w of ws) s += (freq.get(w) || 0) / maxF;
+    s /= Math.sqrt(ws.length);
+    if (e.text.length < 40 || e.text.length > 320) s *= 0.55;   // aşırı kısa/uzun cümle
+    if (i < events.length * 0.12) s *= 1.18;                      // açılış bonusu
+    return { i, s };
+  }).sort((a, b) => b.s - a.s).slice(0, Math.min(7, Math.max(3, Math.round(events.length / 25))));
+  const picked = scored.map(x => x.i).sort((a, b) => a - b);
+  results.summary = picked.map(i => {
+    const e = events[i];
+    return { t: fmtClock(e.start_ms), sec: Math.round(e.start_ms / 1000), text: e.text };
+  });
+  document.getElementById("out-summary").classList.add("show");
+  document.getElementById("out-summary").innerHTML =
+    `<div style="color:var(--muted); font-size:12px; margin-bottom:6px">${results.summary.length} cümle seçildi — zaman damgasına tıkla: video linki kopyalanır</div>` +
+    results.summary.map(s => `<div class="sline"><span class="st" data-t="${s.sec}">${s.t}</span><span class="sx">${esc(s.text)}</span></div>`).join("");
+  bindTimes("#out-summary");
+}
+function bindTimes(sel) {
+  document.querySelectorAll(sel + " .st").forEach(el => el.onclick = () => copy(ytLink(VID, +el.dataset.t)));
+}
+
+/* ------------------------------------------------ 2) BÖLÜMLER */
+function genChapters() {
+  const gaps = [];   // 8 sn üstü boşluklar = bölüm sınırı
+  for (let i = 1; i < events.length; i++) {
+    const prevEnd = events[i - 1].start_ms + (events[i - 1].dur_ms || 0);
+    if (events[i].start_ms - prevEnd > 8000) gaps.push(i);
+  }
+  // en az 3 bölge olsun; yoksa eşit dilim (max ~6 dk)
+  let bounds = [0];
+  const total = events.length ? events[events.length - 1].start_ms + 4000 : 0;
+  if (gaps.length >= 2) bounds = [0, ...gaps];
+  else {
+    const n = Math.max(2, Math.min(6, Math.ceil(total / 360000)));
+    for (let k = 1; k < n; k++) {
+      const t = total * k / n;
+      let bi = events.findIndex(e => e.start_ms > t);
+      if (bi < 0) bi = events.length - 1;
+      bounds.push(bi);
+    }
+  }
+  bounds = [...new Set(bounds)].sort((a, b) => a - b);
+  const chs = [];
+  for (let b = 0; b < bounds.length; b++) {
+    const i0 = bounds[b], i1 = b + 1 < bounds.length ? bounds[b + 1] : events.length;
+    const seg = events.slice(i0, Math.min(i1, i0 + 8));
+    const f = wordFreq(seg.flatMap(e => tokenize(e.text)), 4);
+    const top = [...f.entries()].sort((x, y) => y[1] - x[1]).slice(0, 2).map(x => x[0]);
+    let name = top.join(" · ");
+    if (!name) name = seg[0] ? seg[0].text.split(/[.,!?]/)[0].slice(0, 40) : "bölüm";
+    name = name[0].toLocaleUpperCase("tr-TR") + name.slice(1);
+    chs.push({ ms: events[i0].start_ms, name });
+  }
+  if (chs.length && chs[0].ms > 0) chs.unshift({ ms: 0, name: "Giriş" });  // YouTube 0:00 ister
+  results.chapters = chs;
+  document.getElementById("out-chapters").classList.add("show");
+  document.getElementById("out-chapters").innerHTML =
+    `<div style="color:var(--muted); font-size:12px; margin-bottom:6px">video açıklamasına yapıştır → YouTube bölüm çubuğu oluşur</div>` +
+    `<pre class="mono" style="margin:0; white-space:pre-wrap; font-size:13px">` +
+    esc(chs.map(c => `${ytChapterTs(c.ms)} ${c.name}`).join("\n")) + `</pre>`;
+}
+// YouTube bölüm biçimi: 0:00 · 0:11 · 11:23 · 1:02:03 (ilk satır MUTLAKA 0:00)
+function ytChapterTs(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  if (h) return `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`;
+  return `${m}:${String(x).padStart(2, "0")}`;
+}
+
+/* ------------------------------------------------ 3) ANAHTAR KELİMELER */
+function genKeywords() {
+  const { freq, bigrams } = kwStats();
+  const top = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24);
+  const tags = top.slice(0, 18).map(x => x[0]);
+  const tagsB = bigrams.slice(0, 8).map(x => x[0]);
+  results.keywords = { top, bigrams: tagsB, tags: [...tags, ...tagsB],
+    hashtags: tags.slice(0, 10).map(w => "#" + w.replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞü]/g, "")) };
+  document.getElementById("out-keywords").classList.add("show");
+  document.getElementById("out-keywords").innerHTML =
+    `<div style="margin-bottom:10px">` + top.map(([w, c]) =>
+      `<span class="kw"><b>${esc(w)}</b><i>${c}</i></span>`).join("") + `</div>` +
+    `<div style="color:var(--muted); font-size:12.5px; margin:8px 0 4px">ikili öbekler</div>` +
+    (tagsB.length ? tagsB.map(b => `<span class="kw"><b>${esc(b)}</b></span>`).join("") : "—") +
+    `<div style="color:var(--muted); font-size:12.5px; margin:10px 0 4px">hashtag</div>` +
+    results.keywords.hashtags.map(h => `<span class="kw"><b>${esc(h)}</b></span>`).join("");
+}
+
+/* ------------------------------------------------ 4) SOSYAL */
+function genSocial() {
+  if (!results.summary) genSummary();
+  const title = meta.title || (events[0] ? events[0].text.slice(0, 80) : "video");
+  const ch = (meta.channel && meta.channel.name) || "?";
+  const views = meta.views, likes = meta.likes;
+  const dur = events.length ? fmtClock(events[events.length - 1].start_ms + 3000) : "--:--";
+  const s1 = results.summary[0], s2 = results.summary[1] || results.summary[0];
+  const link = ytLink(VID, 0);
+  const k = fmtK(views), lk = fmtK(likes);
+  const parts = [];
+  parts.push(["X GÖNDERİSİ (≤280 krk)",
+    `${title.slice(0, 120)}\n\n▶ ${link}\n${s1 ? `“${s1.text.slice(0, 90)}…”` : ""}` +
+    (likes ? `\n👍 ${lk} beğeni` : "")]);
+  parts.push(["X ZİNCİRİ (3 gönderi)",
+    `1/ ${title.slice(0, 90)} — ${ch} kanalından\n\n${link}\n\n` +
+    `2/ ${s1 ? "“" + s1.text.slice(0, 200) + "”" : ""}\n(${s1 ? fmtClock(s1.sec * 1000) : ""})\n\n` +
+    `3/ ${s2 ? "“" + s2.text.slice(0, 200) + "”" : ""}\nDetaylar videoda ▶ ${link}`]);
+  parts.push(["LINKEDIN",
+    `${title}\n\n${ch} kanalında ${dur} uzunluğunda${views ? ` ${k} görüntülenme alan` : ""} bir video.\n\n` +
+    (s1 ? `Videodan çıkan ana mesaj: “${s1.text.slice(0, 180)}”\n\n` : "") +
+    `Sizin takeaway'iniz ne olurdu?\n\n▶ ${link}`]);
+  parts.push(["WHATSAPP ÖZETİ",
+    `🎬 *${title.slice(0, 90)}*\n${ch}${views ? " · " + k + " 👁" : ""}${likes ? " · " + lk + " 👍" : ""}\n\n` +
+    (results.summary || []).slice(0, 3).map(s => `• ${s.text.slice(0, 120)}`).join("\n") +
+    `\n\n▶ ${link}`]);
+  results.social = parts.map(p => p.join("\n")).join("\n\n" + "─".repeat(46) + "\n\n");
+  document.getElementById("out-social").classList.add("show");
+  document.getElementById("out-social").innerHTML =
+    parts.map(([h, b]) => `<div style="margin-bottom:12px"><div class="lsub-title" style="margin:0 0 6px">${esc(h)}</div>` +
+    `<pre class="mono" style="margin:0; white-space:pre-wrap; font-size:12.5px; color:#d6d6d6">${esc(b)}</pre></div>`).join("");
+}
+
+/* ------------------------------------------------ 5) SEO */
+function genSeo() {
+  if (!results.keywords) genKeywords();
+  const tWords = tokenize((meta.title || "")).filter(w => !L.STOPWORDS.has(w)).slice(0, 6);
+  const tags = [...new Set([...tWords, ...results.keywords.tags, ...results.keywords.tags.slice(0, 6)])]
+    .slice(0, 22).join(", ");
+  const baseTitle = meta.title || (events[0] ? events[0].text.slice(0, 70) : "Video");
+  results.seo = { tags, titles: [
+    baseTitle.slice(0, 96),
+    (baseTitle.slice(0, 76) + " | Tam Rehber").slice(0, 96),
+    (baseTitle.slice(0, 68) + " — " + (results.keywords.tags[0] || "inceleme") + " 2026").slice(0, 96),
+  ] };
+  document.getElementById("out-seo").classList.add("show");
+  document.getElementById("out-seo").innerHTML =
+    `<div class="lsub-title" style="margin:0 0 6px">etiketler (kopyala → YouTube etiket alanı)</div>` +
+    `<div class="lout mono" style="max-height:110px">${esc(tags)}</div>` +
+    `<div class="lsub-title" style="margin:14px 0 6px">başlık önerileri</div>` +
+    results.seo.titles.map((t, i) => `<div style="font-size:13.5px; margin:4px 0">${i + 1}. ${esc(t)} <i style="color:var(--muted2)">(${t.length} krk)</i></div>`).join("");
+}
+
+/* ------------------------------------------------ 6) QUIZ */
+function genQuiz() {
+  if (!results.keywords) genKeywords();
+  const pool = results.keywords.tags.filter(w => w.length >= 4);
+  const cands = events
+    .map((e, i) => ({ e, i }))
+    .filter(x => x.e.text.length > 60 && x.e.text.length < 260 &&
+      pool.some(w => new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(x.e.text)))
+    .sort((a, b) => b.e.text.length - a.e.text.length);
+  const chosen = [];
+  const usedIdx = new Set();
+  for (const c of cands) {
+    if (chosen.length >= 6) break;
+    if (usedIdx.has(c.i)) continue;
+    const w = pool.find(w => new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(c.e.text));
+    if (!w) continue;
+    const distract = pool.filter(x => x !== w && !c.e.text.toLowerCase().includes(x)).slice(0, 12);
+    if (distract.length < 2) continue;
+    const opts = [w, distract[Math.floor(Math.random() * distract.length)],
+      distract[Math.floor(Math.random() * distract.length)]].filter((v, idx, arr) => arr.indexOf(v) === idx);
+    if (opts.length < 3) continue;
+    chosen.push({ text: c.e.text.replace(new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i"), "______"),
+      answer: w, opts: opts.sort(() => Math.random() - 0.5), t: Math.round(c.e.start_ms / 1000) });
+    usedIdx.add(c.i);
+  }
+  results.quiz = chosen;
+  document.getElementById("out-quiz").classList.add("show");
+  document.getElementById("out-quiz").innerHTML = chosen.length ? chosen.map((q, i) =>
+    `<div class="qcard"><div class="qq">${i + 1}. ${esc(q.text)} <span class="st mono" data-t="${q.t}" style="color:var(--accent2); cursor:pointer; font-size:11.5px">(${fmtClock(q.t * 1000)})</span></div>` +
+    `<div class="qo">${q.opts.map(o => `<span class="${o === q.answer ? "ok" : ""}">${esc(o)}</span>`).join("")}</div></div>`).join("") +
+    `<div style="color:var(--muted); font-size:12px; margin-top:6px">yeşil = doğru cevap</div>`
+    : `<div class="lempty">bu video için uygun cümle bulunamadı</div>`;
+  bindTimes("#out-quiz");
+}
+
+/* ------------------------------------------------ üretici/kopyalayıcı bağla */
+const GENS = { summary: genSummary, chapters: genChapters, keywords: genKeywords,
+               social: genSocial, seo: genSeo, quiz: genQuiz };
+document.querySelectorAll("[data-gen]").forEach(b => b.onclick = () => {
+  if (!events.length) { toast("önce video yükle", "err"); return; }
+  GENS[b.dataset.gen]();
+});
+document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => {
+  const k = b.dataset.cp;
+  if (!results[k]) { toast("önce üret", "err"); return; }
+  if (k === "keywords") copy(results.keywords.tags.join(", "));
+  else if (k === "seo") copy(results.seo.tags);
+  else if (k === "summary") copy(results.summary.map(s => `[${s.t}] ${s.text}`).join("\n"));
+  else copy(String(results[k]));
+});
+document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => {
+  const k = b.dataset.dl;
+  if (!results[k]) { toast("önce üret", "err"); return; }
+  let txt = "";
+  if (k === "chapters") txt = results.chapters.map(c => `${fmtClock(c.ms)} ${c.name}`).join("\n");
+  else if (k === "summary") txt = results.summary.map(s => `[${s.t}] ${s.text}`).join("\n");
+  else txt = String(results[k]);
+  download(`${VID}_${k}.txt`, txt);
+});
+document.getElementById("gen-all").onclick = () => Object.values(GENS).forEach(fn => fn());
+document.getElementById("dl-all").onclick = () => {
+  if (!Object.keys(results).length) { toast("önce 'hepsini üret' yap", "err"); return; }
+  const md = [`# ${(meta.title || VID)}`, "", `- Video: ${ytLink(VID, 0)}`,
+    `- Kanal: ${(meta.channel || {}).name || "?"}`, "", "## Özet", "",
+    (results.summary || []).map(s => `- **[${s.t}]** ${s.text}`).join("\n"), "",
+    "## Bölümler", "", (results.chapters || []).map(c => `- ${fmtClock(c.ms)} ${c.name}`).join("\n"), "",
+    "## Anahtar kelimeler", "", (results.keywords ? results.keywords.tags.join(", ") : "—"), "",
+    "## SEO etiketleri", "", (results.seo ? results.seo.tags : "—"), "",
+    "## Sosyal paket", "", "```", (results.social || "—"), "```", "",
+    "## Quiz", "", (results.quiz || []).map((q, i) =>
+      `${i + 1}. ${q.text}\n   Seçenekler: ${q.opts.join(" / ")}  → Cevap: ${q.answer} (${fmtClock(q.t * 1000)})`).join("\n"), ""].join("\n");
+  download(`${VID}_ai_atolyesi.md`, md, "text/markdown");
+};
+</script>
+</body>
+</html>

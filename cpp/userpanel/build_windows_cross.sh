@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-#  YouTube Panel v1.2.0 — Linux → Windows ÇAPRAZ DERLEME
+#  YouTube Panel v1.2.3 — Linux → Windows ÇAPRAZ DERLEME
 #  (youtube_panel.exe üretir: tek dosya, hiçbir DLL gerektirmez)
 #
 #  Bu betik, dağıtılan youtube_panel.exe'nin birebir üretimidir.
@@ -28,8 +28,23 @@
 set -e
 cd "$(dirname "$0")"
 
-PREFIX="${PREFIX:-/home/z/xbuild/prefix}"
-export PATH="/home/z/xroot/usr/bin:$PATH"
+# Ortak AI_TOOLS C++ çekirdeği (common/httpx.hpp, YouTube_Video/, YouTube_Transcript/)
+# — panel bunları yt_wrap_*.cpp içinden include eder. Ağaç taşınırsa AITOOLS=/yol
+# ile açıkça verilebilir; yoksa üst klasörler ve bilinen sandbox yolu denenir.
+AITOOLS="${AITOOLS:-}"
+if [ -z "$AITOOLS" ]; then
+    for c in "$(cd .. && pwd)" "$(cd ../.. && pwd)" /home/z/my-project/AI_TOOLS/cpp; do
+        if [ -d "$c/YouTube_Video" ] && [ -d "$c/common" ]; then AITOOLS="$c"; break; fi
+    done
+fi
+if [ -z "$AITOOLS" ] || [ ! -d "$AITOOLS/YouTube_Video" ]; then
+    echo "HATA: AI_TOOLS C++ çekirdeği bulunamadı (YouTube_Video/ + common/). AITOOLS=/yol ile verin"
+    exit 1
+fi
+echo "AI_TOOLS çekirdeği: $AITOOLS"
+
+PREFIX="${PREFIX:-/home/z/my-project/xbuild/prefix}"
+export PATH="/home/z/my-project/xbuild/xroot/usr/bin:$PATH"
 
 command -v x86_64-w64-mingw32-g++ >/dev/null || {
     echo "HATA: x86_64-w64-mingw32-g++ yok (Debian: sudo apt install g++-mingw-w64-x86-64)"; exit 1; }
@@ -43,7 +58,7 @@ python3 tools/embed_ca.py 2>/dev/null || echo "  hazır src/ca_bundle.h kullanı
 echo "[3/4] Derleniyor (C++17, -O2, TÜM KÜTÜPHANELER STATİK)..."
 x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall -Wextra \
     -Wno-unused-parameter -Wno-misleading-indentation -Wno-unknown-pragmas \
-    -I.. -DCURL_STATICLIB \
+    -I"$AITOOLS" -DCURL_STATICLIB \
     -I"$PREFIX/ssl/include" -I"$PREFIX/curl/include" -I"$PREFIX/include" \
     -o youtube_panel.exe \
     src/main.cpp src/yt_search.cpp src/yt_comments.cpp src/yt_channel.cpp \

@@ -42,7 +42,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.2.0";
+static const char* PANEL_VERSION = "1.3.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -186,8 +186,11 @@ struct JobManager {
         if (type == "channel") return "Kanal: " + PS(p, "channel", "?");
         if (type == "download") return "İndir: " + PS(p, "video", "?");
         if (type == "benchmark") {
-            std::string wl = PS(p, "workload", "search") == "comments" ? "yorumlar" : "arama";
-            std::string w = wl == "arama" ? PS(p, "query", "?") : PS(p, "video", "?");
+            std::string wl = PS(p, "workload", "search");
+            std::string w;
+            if (wl == "comments") { wl = "yorumlar"; w = PS(p, "video", "?"); }
+            else if (wl == "channel") { wl = "kanal"; w = PS(p, "channel", "?"); }
+            else { wl = "arama"; w = PS(p, "query", "?"); }
             return "Benchmark: " + wl + " " + w;
         }
         return type;
@@ -260,6 +263,10 @@ struct JobManager {
             return r;
         }
         // denetçi: işçileri katılar, son durumu belirler
+        // v1.2.2: SON DURUM + süre + durum metni ÖNCE belirlenir, SONRA meta
+        // diske yazılır (v1.2.1'de sıra tersiydi: meta "running" olarak
+        // kalıcılaşıyordu → yeniden başlatmada bittiği iş "durduruldu"
+        // görünüyor + süre sayaçları eski kalıyordu — kullanıcı raporu)
         std::thread([jp] {
             for (auto& t : jp->threads)
                 if (t.joinable()) t.join();
@@ -271,7 +278,7 @@ struct JobManager {
                 if (jp->fh) { fclose(jp->fh); jp->fh = nullptr; }
             }
             jp->saveSeen();
-            jp->saveMeta();   // kalıcılık: yeniden başlatmada iş listede kalsın
+            // --- son durumu kesinleştir (meta YAZILMADAN ÖNCE) ---
             bool hasErr;
             { std::lock_guard<std::mutex> g(jp->m); hasErr = !jp->error.empty(); }
             if (hasErr) jp->setState(JobState::Error);
@@ -282,9 +289,21 @@ struct JobManager {
             } else {
                 jp->setState(JobState::Done);
                 std::lock_guard<std::mutex> g(jp->m);
-                jp->statusText = "tamamlandı (" + std::to_string(jp->total) + " sonuç)";
+                if (jp->type == "download") {
+                    // indirme işinin kendi metni zaten anlamlı ("tamamlandı: dosya") — ezme
+                    if (jp->statusText.empty()) jp->statusText = "tamamlandı";
+                } else {
+                    jp->statusText = "tamamlandı (" + std::to_string(jp->total) + " sonuç)";
+                }
                 if (!jp->finalNote.empty()) jp->statusText += " — " + jp->finalNote;
             }
+            // süreyi dondur (v1.2.2): bitmiş işin süresi listelerde büyümesin
+            {
+                std::lock_guard<std::mutex> g(jp->m);
+                if (jp->t0 > 0)
+                    jp->endElapsed = (jp->pauseStart > 0 ? jp->pauseStart : jt::nowSec()) - jp->t0;
+            }
+            jp->saveMeta();   // artık DOĞRU son durumla yazılır
             jp->log("iş bitti: " + std::string(jp->stateName()));
         }).detach();
         auto r = jt::Json::mkObj();
@@ -362,6 +381,19 @@ struct JobManager {
     // panel_jobs/*.jsonl tara → her işi listeye geri yükle. Durum ve sayaçlar
     // <id>.meta.json'dan gelir; meta yoksa tür satırdan Koklanır (v1.2.0).
     // Satırlar belleğe ALINMAZ — ilk görüntülemede (lazyLoadLines) doldurulur.
+    // v1.2.2: .jsonl SATIR SAYISI akışarak sayılır → "sonuç" sütunu meta
+    // bayat olsa bile GERÇEKTİR (v1.2.1'de eski/bozuk metalar 0 gösteriyordu).
+    static long long countFileLines(const std::string& path) {
+        FILE* f = fopen(path.c_str(), "rb");
+        if (!f) return 0;
+        long long n = 0;
+        char buf[65536];
+        size_t r;
+        while ((r = fread(buf, 1, sizeof buf, f)) > 0)
+            for (size_t i = 0; i < r; i++) if (buf[i] == '\n') n++;
+        fclose(f);
+        return n;
+    }
     int restoreAll() {
         auto files = listDirFiles(jobsDir(), ".jsonl");
         std::sort(files.begin(), files.end());   // kronolojik (zaman damgalı adlar)
@@ -401,6 +433,16 @@ struct JobManager {
                 if (meta->get("elapsed")) j->storedElapsed = meta->get("elapsed")->asDbl();
                 if (meta->get("status_text")) j->statusText = meta->get("status_text")->asStr();
                 if (meta->get("error")) j->error = meta->get("error")->asStr();
+                // v1.2.2: indirme işinin baytları + çıktı dosyası da geri gelir
+                if (j->type == "download") {
+                    if (meta->get("bytes_done")) j->bytesDone = meta->get("bytes_done")->asInt();
+                    if (meta->get("bytes_total")) j->bytesTotal = meta->get("bytes_total")->asInt();
+                    if (meta->get("out_file")) j->outName = meta->get("out_file")->asStr();
+                    if (meta->get("out_path")) j->outFile = meta->get("out_path")->asStr();
+                    // eski meta'da tam yol yoksa sunum adından türet
+                    if (j->outFile.empty() && !j->outName.empty() && j->outName.find('/') == std::string::npos)
+                        j->outFile = jobsDir() + "/" + j->id + "_" + j->outName;
+                }
                 if (j->statusText.empty())
                     j->statusText = "yeniden başlatmadan geri yüklendi — kaldığı yerden devam alınabilir";
                 haveMeta = !j->type.empty();
@@ -438,6 +480,12 @@ struct JobManager {
                 } catch (...) { continue; }
             }
             if (j->type.empty()) continue;
+            // v1.2.2: .jsonl satır sayısını akışarak say — "sonuç" sütunu her
+            // koşulda gerçek olsun (meta bayat/eksikse bile). Satırlar yine
+            // tembel yüklenir (bellek aynı); burada yalnız SAYI okunur.
+            j->diskLines = countFileLines(j->fileJsonl);
+            if (j->total < j->diskLines) j->total = j->diskLines;
+            // duraklatılmış eski metalar: süre yoksa meta dosya boyutuyla değil 0 kalır
             {
                 std::lock_guard<std::mutex> g(m);
                 jobs[id] = j;
@@ -546,6 +594,8 @@ struct Settings {
     std::string uaText;
     std::string lang = "tr";
     std::string gl = "TR";
+    std::string aiTools;              // v1.2.2: AI_TOOLS tam yolu (mod_6 VPN) — hatırlanır
+    std::string vpnProvider = "auto"; // v1.2.2: mod_6 VPN kaynağı tercihi
     std::string path() const { return jobsDir() + "/panel_settings.json"; }
     void load() {
         try {
@@ -556,6 +606,8 @@ struct Settings {
             uaText = jt::S(j->get("ua_text"));
             lang = jt::S(j->get("lang"), "tr");
             gl = jt::S(j->get("gl"), "TR");
+            aiTools = jt::S(j->get("ai_tools"));
+            vpnProvider = jt::S(j->get("vpn_provider"), "auto");
         } catch (...) {}
     }
     void save() {
@@ -566,6 +618,8 @@ struct Settings {
         j->set("ua_text", uaText);
         j->set("lang", lang);
         j->set("gl", gl);
+        j->set("ai_tools", aiTools);
+        j->set("vpn_provider", vpnProvider);
         jt::writeFile(path(), j->dumps());
     }
     jt::JsonPtr json() {
@@ -576,24 +630,54 @@ struct Settings {
         j->set("ua_text", uaText);
         j->set("lang", lang);
         j->set("gl", gl);
+        j->set("ai_tools", aiTools);
+        j->set("vpn_provider", vpnProvider);
         return j;
     }
 };
 static Settings g_settings;
 static JobManager g_mgr;
 
+// v1.2.2: VpnGuard bir AI_TOOLS yolu buldu → ayarlara YAZ (bir daha sorulmasın)
+namespace ytp {
+void saveAiToolsPath(const std::string& path) {
+    if (path.empty()) return;
+    {
+        std::lock_guard<std::mutex> g(g_settings.m);
+        if (g_settings.aiTools == path) return;
+        g_settings.aiTools = path;
+    }
+    g_settings.save();
+}
+}  // namespace ytp
+
 // iş başlatma parametrelerine genel ayarları işe (boşsa) uygula
 static void applyDefaults(jt::Json* p) {
-    std::string proxy, uaMode, uaText, lang, gl;
+    std::string proxy, uaMode, uaText, lang, gl, aiTools, vpnProvider;
     { std::lock_guard<std::mutex> g(g_settings.m);
       proxy = g_settings.proxy; uaMode = g_settings.uaMode;
-      uaText = g_settings.uaText; lang = g_settings.lang; gl = g_settings.gl; }
+      uaText = g_settings.uaText; lang = g_settings.lang; gl = g_settings.gl;
+      aiTools = g_settings.aiTools; vpnProvider = g_settings.vpnProvider; }
     if (p) {
         if (jt::S(p->get("proxy")).empty() && !proxy.empty()) p->set("proxy", proxy);
         if (jt::S(p->get("ua_mode")).empty()) p->set("ua_mode", uaMode);
         if (jt::S(p->get("ua_text")).empty() && !uaText.empty()) p->set("ua_text", uaText);
         if (jt::S(p->get("lang")).empty()) p->set("lang", lang);
         if (jt::S(p->get("gl")).empty()) p->set("gl", gl);
+        // v1.2.2: benchmark VPN parametreleri — bir kez girilen yol HATIRLANIR
+        if (jt::S(p->get("ai_tools")).empty() && !aiTools.empty()) p->set("ai_tools", aiTools);
+        if (jt::S(p->get("vpn_provider")).empty()) p->set("vpn_provider", vpnProvider);
+        // kullanıcı bu koşuda yol/proveder verdiyse ayarlara da işle
+        std::string hint = jt::S(p->get("ai_tools"));
+        if (!hint.empty() && hint != aiTools) {
+            { std::lock_guard<std::mutex> g(g_settings.m); g_settings.aiTools = hint; }
+            g_settings.save();
+        }
+        std::string vp = jt::S(p->get("vpn_provider"));
+        if (!vp.empty() && vp != vpnProvider && vp != "auto") {
+            { std::lock_guard<std::mutex> g(g_settings.m); g_settings.vpnProvider = vp; }
+            g_settings.save();
+        }
     }
 }
 
@@ -624,6 +708,8 @@ static void handleApi(int s, const HttpRequest& req) {
                 if (p->get("ua_text")) g_settings.uaText = p->get("ua_text")->asStr();
                 if (p->get("lang")) g_settings.lang = p->get("lang")->asStr();
                 if (p->get("gl")) g_settings.gl = p->get("gl")->asStr();
+                if (p->get("ai_tools")) g_settings.aiTools = p->get("ai_tools")->asStr();
+                if (p->get("vpn_provider")) g_settings.vpnProvider = p->get("vpn_provider")->asStr();
                 g_settings.save();
             }
         }
@@ -702,9 +788,11 @@ static void handleApi(int s, const HttpRequest& req) {
             std::string data;
             try { data = jt::readFile(job->outFile); } catch (...) {}
             const char* ct = "application/octet-stream";
-            if (jt::contains(job->outName, ".mp4") || jt::contains(job->outName, ".mkv") ||
-                jt::contains(job->outName, ".webm")) ct = "video/mp4";
+            if (jt::contains(job->outName, ".mp4")) ct = "video/mp4";
+            else if (jt::contains(job->outName, ".webm")) ct = "video/webm";
+            else if (jt::contains(job->outName, ".mkv")) ct = "video/x-matroska";
             else if (jt::contains(job->outName, ".m4a")) ct = "audio/mp4";
+            else if (jt::contains(job->outName, ".mp3")) ct = "audio/mpeg";
             httpRespond(s, 200, "OK", ct, data, job->outName.c_str());
         } else {
             httpRespond(s, 400, "Bad Request", "text/plain; charset=utf-8", "bilinmeyen kind");
@@ -794,7 +882,18 @@ static void handleApi(int s, const HttpRequest& req) {
         return;
     }
     if (req.path == "/api/video/likes") {
-        apiRespond(s, likesProbe(PList(p.get(), "videos")));
+        // v1.2.2: sondaj panel içinde çalışır — proxy genel ayardan
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        apiRespond(s, likesProbe(PList(p.get(), "videos"), proxy));
+        return;
+    }
+    if (req.path == "/api/vpn/test") {
+        // v1.2.2: VPN zincirini tek atımlık test et — bağlan → IP ölç → kapat
+        std::string want = PS(p.get(), "provider", "auto");
+        std::string hint = PS(p.get(), "ai_tools");
+        if (hint.empty()) { std::lock_guard<std::mutex> g(g_settings.m); hint = g_settings.aiTools; }
+        apiRespond(s, vpnTest(want, hint));
         return;
     }
     if (req.path == "/api/net/ipcheck") {
@@ -838,6 +937,38 @@ static void handleApi(int s, const HttpRequest& req) {
     apiRespond(s, std::move(e));
 }
 
+// ------------------------------------------------------------- lab sayfaları
+// v1.3.0: /1/ … /10/ lab sayfaları (+ /1, /1/index.html biçimleri) + /lab hub.
+// Adres çubuğundan doğrudan erişim için tasarlandı: http://127.0.0.1:PORT/3/
+static const char* labAssetFor(int n) {
+    switch (n) {
+        case 1: return ASSET_LAB_1;
+        case 2: return ASSET_LAB_2;
+        case 3: return ASSET_LAB_3;
+        case 4: return ASSET_LAB_4;
+        case 5: return ASSET_LAB_5;
+        case 6: return ASSET_LAB_6;
+        case 7: return ASSET_LAB_7;
+        case 8: return ASSET_LAB_8;
+        case 9: return ASSET_LAB_9;
+        case 10: return ASSET_LAB_10;
+        default: return nullptr;
+    }
+}
+// "/3", "/3/", "/3/index.html" → 3; uygun değil 0
+static int labNumberFor(const std::string& path) {
+    std::string p = path;
+    if (p.size() > 1 && p.back() == '/') p.pop_back();
+    if (p.size() > 11 && p.compare(p.size() - 11, 11, "/index.html") == 0)
+        p = p.substr(0, p.size() - 11);
+    if (p.size() < 2 || p[0] != '/') return 0;
+    std::string num = p.substr(1);
+    if (num.empty() || num.size() > 2) return 0;
+    for (char c : num)
+        if (c < '0' || c > '9') return 0;
+    return atoi(num.c_str());
+}
+
 // ------------------------------------------------------------- istemci işi
 static void clientThread(int s) {
     HttpRequest req;
@@ -851,6 +982,12 @@ static void clientThread(int s) {
         httpRespond(s, 200, "OK", "application/javascript; charset=utf-8", ASSET_APP_JS);
     } else if (req.path == "/style.css") {
         httpRespond(s, 200, "OK", "text/css; charset=utf-8", ASSET_STYLE_CSS);
+    } else if (req.path == "/lab.css") {
+        httpRespond(s, 200, "OK", "text/css; charset=utf-8", ASSET_LAB_CSS);
+    } else if (req.path == "/lab.js") {
+        httpRespond(s, 200, "OK", "application/javascript; charset=utf-8", ASSET_LAB_JS);
+    } else if (req.path == "/lab" || req.path == "/lab/" || req.path == "/lab/index.html") {
+        httpRespond(s, 200, "OK", "text/html; charset=utf-8", ASSET_LAB_HUB);
     } else if (req.path.rfind("/api/", 0) == 0) {
         try {
             handleApi(s, req);
@@ -863,7 +1000,14 @@ static void clientThread(int s) {
             } catch (...) {}
         }
     } else {
-        httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "yok");
+        // lab sayfaları: /1 … /10 (+ kapanış / ve index.html)
+        int labN = labNumberFor(req.path);
+        const char* labAsset = labN ? labAssetFor(labN) : nullptr;
+        if (labAsset) {
+            httpRespond(s, 200, "OK", "text/html; charset=utf-8", labAsset);
+        } else {
+            httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "yok");
+        }
     }
     jt::sleepSec(0.05);   // gönderim tamamlansın
     CLOSE_SOCK(s);
@@ -885,9 +1029,14 @@ static void printBanner(int port) {
     std::printf("     genisletme), video kunyesi (BEGENI DAHIL), transkript, yorumlar\n");
     std::printf("     (yorum kartindaki \xF0\x9F\x92\xAC'a tiklayinca yanitlar tek tikla cekilir,\n");
     std::printf("     mod/hiz/limit/duraklat/devam), kanal videolari, indirme,\n");
-    std::printf("     BENCHMARK (7 hiz modu + otomatik parmak izi/VPN baglanma),\n");
+    std::printf("     BENCHMARK (7 hiz modu + otomatik parmak izi/VPN baglanma +\n");
+    std::printf("       VPN test dugmesi + tum disklerde AI_TOOLS arama + SOCKS5 https),\n");
     std::printf("     proxy/fingerprint kombinasyonlari, otomatik kayit/yukleme\n");
     std::printf("     (isler panel kapansa da yeniden acilista geri gelir), sag-tik menusu\n");
+    std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
+    std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
+    std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");
+    std::printf("     komuta merkezi (+ Ctrl+K palet). Hub: /lab\n");
     std::printf("   Durdur: Ctrl+C\n\n");
     std::fflush(stdout);
 }

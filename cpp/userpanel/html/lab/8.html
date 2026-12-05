@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 · Video Radar — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.addrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.addrow input { flex: 1; min-width: 280px; }
+.vcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.vc { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.vc .vthumb { position: relative; aspect-ratio: 16/9; background: #111; }
+.vc .vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vc .vbody { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.vc .vt { font-weight: 700; font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vc .vcstats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.vc .vcstats .lstat { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 4px; text-align: center; }
+.vc .vcstats b { display: block; font-size: 14.5px; }
+.vc .vcstats span { font-size: 9.5px; color: var(--muted2); text-transform: uppercase; letter-spacing: .4px; }
+.vc .vfoot { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: auto; }
+.vc .del { margin-left: auto; cursor: pointer; color: var(--muted2); border: none; background: none; font-size: 15px; }
+.vc .del:hover { color: var(--err); }
+.probe { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Video <span>Radar</span> <span class="lchip">Lab 8</span></h1>
+  <p class="lsub">Birden çok videonun künyesini <b>paralel</b> çek, yan yana karşılaştır: izlenme, beğeni, beğeni oranı,
+     yorum sayısı, etkileşim skoru. Her video için beğeni erişim sondajı. Sıralanabilir karşılaştırma tablosu + CSV.</p>
+</header>
+
+<main class="lmain">
+  <div class="lcard">
+    <div class="lsub-title">Video ekle (link / ID — virgülle birden çok)</div>
+    <div class="addrow">
+      <input class="linput" id="add-in" placeholder="ör. jNQXAC9IVRw, dQw4w9WgXcQ ya da https://youtu.be/…"
+             autocomplete="off" spellcheck="false">
+      <button class="lbtn accent big" id="add-btn">➕ Ekle</button>
+      <button class="lbtn" id="add-demo">🎲 Örnek üçlü ekle</button>
+      <span class="lchip" id="add-count">0 video</span>
+      <div style="flex:1"></div>
+      <button class="lbtn small" id="cmp-csv">⬇ Karşılaştırma CSV</button>
+      <button class="lbtn small danger" id="cmp-clear">🗑 Tümünü sil</button>
+    </div>
+  </div>
+
+  <div class="vcards" id="cards"></div>
+
+  <div class="lcard" id="tablecard" hidden>
+    <div class="lsub-title">Karşılaştırma tablosu (sütun başlığına tıkla: sırala)</div>
+    <div style="overflow:auto">
+      <table class="cmptable" id="table">
+        <thead><tr>
+          <th data-k="title" class="sorted">başlık</th>
+          <th data-k="views">izlenme</th>
+          <th data-k="likes">beğeni</th>
+          <th data-k="likeRatio">beğeni %</th>
+          <th data-k="comments">yorum ~</th>
+          <th data-k="dur">süre</th>
+          <th data-k="eng">etkileşim /1B</th>
+          <th>sondaj</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="lnote" style="margin-top:10px">
+      <b>Etkileşim skoru</b> = (beğeni + yorum) / izlenme × 1000 → "her 1000 izlenmede kaç etkileşim".
+      Beğeni % = beğeni / izlenme. Yorum sayısı YouTube künyesinden yaklaşık gelir ("~").
+    </div>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtN, fmtK, fmtClock, videoId, loadKunye, likesProbe, download, copy,
+        toast, nav, store } = L;
+nav(8);
+
+let vids = store.get("radar8", []);   // [videoId]
+let info = {};                         // vid -> {meta, state}
+let sortKey = "title", sortDir = 1;
+
+const inp = document.getElementById("add-in");
+document.getElementById("add-btn").onclick = addFromInput;
+inp.addEventListener("keydown", e => { if (e.key === "Enter") addFromInput(); });
+document.getElementById("add-demo").onclick = () => { add(["jNQXAC9IVRw", "dQw4w9WgXcQ", "UF8uR6Z6KLc"]); };
+document.getElementById("cmp-clear").onclick = () => { vids = []; info = {}; store.set("radar8", []); render(); };
+document.getElementById("cmp-csv").onclick = exportCsv;
+document.querySelectorAll("#table th[data-k]").forEach(th => th.onclick = () => {
+  if (sortKey === th.dataset.k) sortDir = -sortDir;
+  else { sortKey = th.dataset.k; sortDir = 1; }
+  document.querySelectorAll("#table th").forEach(x => x.classList.toggle("sorted", x.dataset.k === sortKey));
+  renderTable();
+});
+
+function addFromInput() {
+  const raw = inp.value.trim();
+  if (!raw) { toast("video linki/ID gir", "err"); return; }
+  const ids = raw.split(/[\s,;\n]+/).map(videoId).filter(Boolean);
+  if (!ids.length) { toast("geçerli video ID'si çözümlenemedi", "err"); return; }
+  inp.value = "";
+  add(ids);
+}
+function add(ids) {
+  const fresh = [];
+  for (const v of ids) if (!vids.includes(v)) { vids.push(v); fresh.push(v); }
+  store.set("radar8", vids);
+  render();
+  fetchAll(fresh);
+}
+function fetchAll(ids) {
+  for (const vid of ids) {
+    info[vid] = { state: "loading" };
+    loadKunye(vid)
+      .then(r => { info[vid] = { state: "ok", meta: r.meta, thumb: r.thumb }; })
+      .catch(e => { info[vid] = { state: "err", err: e.message }; })
+      .finally(render);
+  }
+}
+
+/* ---------- kartlar ---------- */
+function likeRatio(m) { return m.views && m.likes ? m.likes / m.views * 100 : null; }
+function engagement(m) {
+  if (!m.views) return null;
+  const cm = m.comment_count || 0;
+  return ((m.likes || 0) + cm) / m.views * 1000;
+}
+function fmtRatio(v) { return v == null ? "?" : (v < 0.01 ? v.toFixed(3) : v.toFixed(2)) + "%"; }
+
+function render() {
+  const box = document.getElementById("cards");
+  document.getElementById("add-count").textContent = vids.length + " video";
+  if (!vids.length) {
+    box.innerHTML = `<div class="lempty" style="grid-column:1/-1">henüz video yok — yukarıdan ekle ya da 🎲 örnek üçlüyü dene</div>`;
+    document.getElementById("tablecard").hidden = true;
+    return;
+  }
+  box.innerHTML = vids.map(vid => {
+    const it = info[vid];
+    if (!it || it.state === "loading")
+      return `<div class="vc"><div class="vthumb" style="display:flex; align-items:center; justify-content:center">
+        <span class="spin"></span></div>
+        <div class="vbody"><div class="vt" style="color:var(--muted2)">${vid} — künye çekiliyor…</div></div></div>`;
+    if (it.state === "err")
+      return `<div class="vc"><div class="vthumb" style="display:flex; align-items:center; justify-content:center; color:var(--err)">✕</div>
+        <div class="vbody"><div class="vt" style="color:var(--err)">${vid} — alınamadı</div>
+        <div style="font-size:12px; color:var(--muted2)">${esc(it.err || "")}</div></div></div>`;
+    const m = it.meta, ch = m.channel || {};
+    return `<div class="vc" data-v="${vid}">
+      <div class="vthumb"><img src="https://i.ytimg.com/vi/${vid}/hqdefault.jpg" loading="lazy"
+        onerror="this.src='https://i.ytimg.com/vi/${vid}/mqdefault.jpg'"></div>
+      <div class="vbody">
+        <div class="vt" title="${esc(m.title || "")}">${esc(m.title || vid)}</div>
+        <div style="font-size:12.5px; color:var(--muted)">${esc(ch.name || "?")}${ch.subscribers_text ? " · " + esc(ch.subscribers_text) : ""}</div>
+        <div class="vcstats">
+          <div class="lstat"><b>${m.views != null ? fmtK(m.views) : "?"}</b><span>izlenme</span></div>
+          <div class="lstat"><b>${m.likes != null ? fmtK(m.likes) : "?"}</b><span>beğeni</span></div>
+          <div class="lstat"><b>${m.comment_count != null ? fmtK(m.comment_count) : "?"}</b><span>yorum ~</span></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted2)">
+          <span class="lchip">❤️ ${fmtRatio(likeRatio(m))}</span>
+          <span class="lchip">⚡ ${engagement(m) != null ? fmtK(Math.round(engagement(m))) : "?"} /1B</span>
+          ${m.duration_seconds ? `<span class="lchip">⏱ ${fmtClock(m.duration_seconds * 1000)}</span>` : ""}
+        </div>
+        <div class="vfoot">
+          <button class="lbtn small" data-probe="${vid}">👍 Beğeni sondajı</button>
+          <a class="lbtn small ghost" target="_blank" href="https://www.youtube.com/watch?v=${vid}">↗ aç</a>
+          <button class="del" data-del="${vid}" title="listeden çıkar">✕</button>
+        </div>
+        <div class="probe" id="probe-${vid}" hidden></div>
+      </div></div>`;
+  }).join("");
+
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    vids = vids.filter(v => v !== b.dataset.del);
+    delete info[b.dataset.del];
+    store.set("radar8", vids);
+    render();
+  });
+  box.querySelectorAll("[data-probe]").forEach(b => b.onclick = () => runProbe(b.dataset.probe));
+  renderTable();
+}
+
+/* ---------- tablo ---------- */
+function renderTable() {
+  const rows = vids.map(vid => {
+    const it = info[vid];
+    if (!it || it.state !== "ok") return null;
+    const m = it.meta;
+    return {
+      vid, title: m.title || vid, views: m.views || 0, likes: m.likes || 0,
+      likeRatio: likeRatio(m) || 0, comments: m.comment_count || 0,
+      dur: m.duration_seconds || 0, eng: engagement(m) || 0,
+    };
+  }).filter(Boolean);
+  document.getElementById("tablecard").hidden = !rows.length;
+  if (!rows.length) return;
+  rows.sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    if (typeof x === "string") return x.localeCompare(y, "tr") * sortDir;
+    return (x - y) * sortDir;
+  });
+  const maxV = Math.max(...rows.map(r => r.views), 1);
+  const maxL = Math.max(...rows.map(r => r.likes), 1);
+  const maxC = Math.max(...rows.map(r => r.comments), 1);
+  const maxE = Math.max(...rows.map(r => r.eng), 1);
+  const bar = (v, max) => `<div class="cellbar"><div style="width:${Math.min(100, v / max * 100)}%"></div></div>`;
+  document.getElementById("tbody").innerHTML = rows.map(r => `<tr>
+    <td style="max-width:340px"><b>${esc(r.title.slice(0, 58))}</b>${r.title.length > 58 ? "…" : ""}</td>
+    <td>${fmtN(r.views)}${bar(r.views, maxV)}</td>
+    <td>${fmtN(r.likes)}${bar(r.likes, maxL)}</td>
+    <td>${fmtRatio(r.likeRatio)}</td>
+    <td>${r.comments ? "~" + fmtN(r.comments) : "?"}${bar(r.comments, maxC)}</td>
+    <td>${r.dur ? fmtClock(r.dur * 1000) : "?"}</td>
+    <td>${fmtN(Math.round(r.eng))}${bar(r.eng, maxE)}</td>
+    <td><button class="lbtn small" data-probe="${r.vid}">sondaj</button></td>
+  </tr>`).join("");
+  document.querySelectorAll("#tbody [data-probe]").forEach(b => b.onclick = () => runProbe(b.dataset.probe));
+}
+
+/* ---------- beğeni sondajı ---------- */
+async function runProbe(vid) {
+  const box = document.getElementById("probe-" + vid);
+  if (!box) return;
+  box.hidden = false;
+  box.innerHTML = `<div class="skel"><span class="spin"></span> beğeni erişimi sondajlanıyor…</div>`;
+  try {
+    const r = await likesProbe([vid]);
+    if (!r.ok) throw new Error(r.error || "sondaj başarısız");
+    const rep = (r.report || "").trim().split("\n").slice(-14).join("\n");
+    box.innerHTML = `<div class="lout mono" style="max-height:260px; font-size:12px">${esc(rep)}</div>` +
+      (r.proof_file ? `<div style="font-size:11.5px; color:var(--muted2); margin-top:4px">kanıt dosyası kaydedildi</div>` : "");
+  } catch (e) {
+    box.innerHTML = `<div class="lout err" style="font-size:12.5px">${esc(e.message)}</div>`;
+  }
+}
+
+/* ---------- CSV ---------- */
+function exportCsv() {
+  const rows = vids.map(vid => info[vid] && info[vid].state === "ok" ? info[vid].meta : null).filter(Boolean);
+  if (!rows.length) { toast("tablo boş", "err"); return; }
+  const head = ["video_id", "baslik", "kanal", "izlenme", "begeni", "begeni_orani_%", "yorum~", "sure_sn", "etkilesim_1B"].join(";");
+  const out = [head].concat(rows.map(m => [
+    m.video_id, '"' + String(m.title || "").replace(/"/g, '""').slice(0, 120) + '"',
+    '"' + ((m.channel || {}).name || "") + '"',
+    m.views || 0, m.likes || 0, likeRatio(m) ? likeRatio(m).toFixed(3) : "",
+    m.comment_count || 0, m.duration_seconds || 0,
+    engagement(m) ? Math.round(engagement(m)) : "",
+  ].join(";")));
+  download("video_radar_karsilastirma.csv", out.join("\n"), "text/csv");
+}
+
+render();
+</script>
+</body>
+</html>

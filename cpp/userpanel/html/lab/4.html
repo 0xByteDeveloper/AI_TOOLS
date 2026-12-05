@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Sinematik Mod — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.cinema { max-width: 1020px; margin: 0 auto; }
+.ccctl { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+.ccctl label { display: flex; gap: 8px; align-items: center; }
+.hideui { opacity: 0; transition: opacity .4s; }
+.cinema:hover .ccctl, .cinema.showui .ccctl { opacity: 1; }
+.poslow { bottom: 34px; } .posmid { bottom: 46%; } .poshigh { top: 34px; }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Sinematik <span>Mod</span> <span class="lchip">Lab 4</span></h1>
+  <p class="lsub">Kendi altyazı bindirmemiz: YouTube'un altyazısı yerine panel transkriptinden çizilen, tamamen sana ayar uyan
+     CC katmanı. Yazı boyutu, konum, opaklık, arka plan… ve <b>karaoke modu</b>: kelime kelime okunan kelimeler renklenir.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div class="cinema" id="cinema">
+    <div class="pwrap ccwrap" id="player"></div>
+    <div class="ccover poslow" id="cc">
+      <div class="ccbox" id="ccbox" style="font-size:22px">altyazı burada görünecek…</div>
+    </div>
+    <div class="ptimeline" id="timeline"><div class="fill" id="tl-fill"></div></div>
+    <div class="pctl" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px">
+      <button class="lbtn small" id="c-back">◀ 5</button>
+      <button class="lbtn accent" id="c-play">▶ Oynat</button>
+      <button class="lbtn small" id="c-fwd">5 ▶</button>
+      <select class="lselect" id="c-rate">
+        <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <button class="lbtn small" id="c-hide" title="arayüzü 5 sn sakla (H)">🕶 Arayüzü sakla</button>
+      <div style="flex:1"></div>
+      <button class="lbtn small" id="c-copy">📋 Bu repliği kopyala</button>
+    </div>
+  </div>
+
+  <div class="lcard" style="max-width:1020px; margin-left:auto; margin-right:auto">
+    <div class="lsub-title">Altyazı ayarları</div>
+    <div class="lgrid g3">
+      <div class="lcard transparent" style="margin:0">
+        <div class="ccctl" style="flex-direction:column; align-items:flex-start; gap:12px">
+          <label>Dil <select class="lselect" id="t-lang"></select></label>
+          <label>Çeviri <select class="lselect" id="t-translate"></select></label>
+          <button class="lbtn small accent" id="t-reload">↻ Altyazıyı yeniden çek</button>
+          <span class="lchip" id="t-info">hazır</span>
+        </div>
+      </div>
+      <div class="lcard transparent" style="margin:0">
+        <div class="ccctl" style="flex-direction:column; align-items:flex-start; gap:12px">
+          <label>Boyut <input type="range" id="s-size" min="14" max="44" value="22"> <b id="v-size" class="mono">22px</b></label>
+          <label>Opaklık <input type="range" id="s-op" min="20" max="100" value="100"> <b id="v-op" class="mono">100%</b></label>
+          <label>Genişlik <input type="range" id="s-w" min="40" max="100" value="90"> <b id="v-w" class="mono">90%</b></label>
+        </div>
+      </div>
+      <div class="lcard transparent" style="margin:0">
+        <div class="ccctl" style="flex-direction:column; align-items:flex-start; gap:12px">
+          <label>Konum
+            <div class="lseg" id="s-pos">
+              <button data-p="poslow" class="on">alt</button>
+              <button data-p="posmid">orta</button>
+              <button data-p="poshigh">üst</button>
+            </div>
+          </label>
+          <label>Arka plan
+            <div class="lseg" id="s-bg">
+              <button data-b="0.62" class="on">yumuşak</button>
+              <button data-b="0.9">koyu</button>
+              <button data-b="0">yok</button>
+            </div>
+          </label>
+          <label class="chk" style="gap:8px; cursor:pointer">
+            <input type="checkbox" id="s-karaoke" checked style="accent-color:var(--accent); width:16px; height:16px">
+            🎤 karaoke modu (kelime kelime renklenir)
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="lnote" style="margin-top:12px">
+      💡 <b>H</b> arayüzü saklar, <b>Boşluk</b> oynatır, <b>← →</b> 5 sn atlar, <b>[ ]</b> hızı değiştirir.
+      Altyazı bindirmesi YouTube iframe'inin ÜZERİNE çizilir — YouTube kendi CC'sini kapatıp bizimkini kullanır.
+    </div>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtClock, videoId, loadTranscript, fillLangSelectors, copy, toast,
+        nav, videoBar, makePlayer, store, ytLink } = L;
+nav(4);
+
+let VID = "", events = [], player = null, playerReady = false, curIdx = -1, timer = null, durMs = 0;
+let cfg = store.get("cc4", { size: 22, op: 100, w: 90, pos: "poslow", bg: 0.62, karaoke: true });
+
+videoBar(document.getElementById("vbar"), { onGo: load });
+const savedVid = store.get("vid4", "");
+if (savedVid) load(savedVid); else document.getElementById("ccbox").textContent =
+  "👆 bir video gir — altyazı bindirmesi hazır olunca burada görünecek";
+
+async function load(raw) {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid4", vid);
+  const langSel = document.getElementById("t-lang");
+  const trSel = document.getElementById("t-translate");
+  document.getElementById("t-info").textContent = "transkript çekiliyor…";
+  try {
+    const d = await loadTranscript(vid, {
+      lang: langSel.value || undefined, translate: trSel.value || undefined,
+    });
+    events = d.events;
+    document.getElementById("t-info").textContent = `✓ ${events.length} parça · ${d.lang}` +
+      (d.translatedTo ? " → " + d.translatedTo : "");
+    curIdx = -1;
+  } catch (e) {
+    events = [];
+    document.getElementById("t-info").textContent = "hata";
+    toast(e.message, "err");
+  }
+  if (!player) {
+    try {
+      player = await makePlayer("player", vid, { onReady: onReady, cc: false });
+    } catch { /* oynatıcı yok — altyazı yine gösterilir */ }
+  } else {
+    try { player.loadVideoById(vid); } catch {}
+  }
+  await fillLangSelectors(vid, langSel, trSel);
+}
+
+function onReady(p) {
+  playerReady = true;
+  durMs = (p.getDuration() || 0) * 1000;
+  if (timer) clearInterval(timer);
+  timer = setInterval(tick, 100);
+  updatePlayBtn();
+}
+function updatePlayBtn() {
+  let playing = false;
+  try { playing = playerReady && player.getPlayerState && player.getPlayerState() === 1; } catch {}
+  document.getElementById("c-play").textContent = playing ? "⏸ Duraklat" : "▶ Oynat";
+}
+
+function tick() {
+  if (!playerReady || !player || !player.getCurrentTime) return;
+  const tMs = player.getCurrentTime() * 1000;
+  document.getElementById("s-time") && (document.getElementById("s-time").textContent = fmtClock(tMs));
+  if (durMs) document.getElementById("tl-fill").style.width = Math.min(100, tMs / durMs * 100) + "%";
+  let idx = -1;
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    if (tMs >= e.start_ms - 120 && tMs <= e.start_ms + Math.max(e.dur_ms || 0, 1400) + 300) idx = i;
+  }
+  if (idx !== curIdx) renderCC(idx, tMs);
+  else if (idx >= 0 && cfg.karaoke) karaokePaint(idx, tMs);
+  updatePlayBtn();
+}
+
+function renderCC(idx, tMs) {
+  curIdx = idx;
+  const box = document.getElementById("ccbox");
+  if (idx < 0 || !events[idx]) {
+    box.textContent = "";
+    box.dataset.i = "";
+    return;
+  }
+  const e = events[idx];
+  box.dataset.i = idx;
+  if (cfg.karaoke) {
+    const words = e.text.split(/\s+/);
+    box.innerHTML = words.map(w => `<span class="w">${esc(w)}</span>`).join(" ");
+  } else {
+    box.textContent = e.text;
+  }
+  karaokePaint(idx, tMs);
+}
+
+function karaokePaint(idx, tMs) {
+  const box = document.getElementById("ccbox");
+  const e = events[idx];
+  if (!e || +box.dataset.i !== idx) return;
+  const dur = Math.max(e.dur_ms || 0, 1200);
+  const frac = Math.min(1, Math.max(0, (tMs - e.start_ms) / dur));
+  const spans = box.querySelectorAll(".w");
+  const upto = Math.floor(frac * spans.length);
+  spans.forEach((s, i) => s.classList.toggle("sung", i < upto));
+}
+
+/* ---------- kontroller ---------- */
+function togglePlay() {
+  if (!playerReady) { toast("oynatıcı hazır değil", "err"); return; }
+  try { player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); } catch {}
+}
+function nudge(sec) { if (playerReady) { try { player.seekTo(Math.max(0, player.getCurrentTime() + sec), true); } catch {} } }
+document.getElementById("c-play").onclick = togglePlay;
+document.getElementById("c-back").onclick = () => nudge(-5);
+document.getElementById("c-fwd").onclick = () => nudge(5);
+document.getElementById("c-rate").onchange = e => { if (playerReady) { try { player.setPlaybackRate(+e.target.value); } catch {} } };
+document.getElementById("c-copy").onclick = () => {
+  if (curIdx < 0 || !events[curIdx]) { toast("şu an replik yok", "err"); return; }
+  const e = events[curIdx];
+  copy(`"${e.text}" — ${ytLink(VID, e.start_ms / 1000)}`);
+};
+document.getElementById("t-reload").onclick = () => { if (VID) load(VID); };
+document.getElementById("timeline").onclick = (ev) => {
+  const r = ev.currentTarget.getBoundingClientRect();
+  const frac = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+  if (durMs) nudge(frac * durMs / 1000 - (playerReady ? player.getCurrentTime() : 0));
+};
+let hideT = null;
+document.getElementById("c-hide").onclick = () => hideUI();
+function hideUI() {
+  const c = document.getElementById("cinema");
+  c.classList.add("hideui");
+  clearTimeout(hideT);
+  hideT = setTimeout(() => c.classList.remove("hideui"), 6000);
+}
+
+function applyCfg() {
+  const cc = document.getElementById("cc"), box = document.getElementById("ccbox");
+  cc.style.width = cfg.w + "%";
+  cc.style.bottom = ""; cc.style.top = "";
+  cc.className = "ccover " + cfg.pos;
+  box.style.fontSize = cfg.size + "px";
+  box.style.opacity = (cfg.op / 100).toFixed(2);
+  box.style.background = cfg.bg > 0 ? `rgba(8,8,8,${cfg.bg})` : "transparent";
+  document.getElementById("v-size").textContent = cfg.size + "px";
+  document.getElementById("v-op").textContent = cfg.op + "%";
+  document.getElementById("v-w").textContent = cfg.w + "%";
+  document.querySelectorAll("#s-pos button").forEach(b => b.classList.toggle("on", b.dataset.p === cfg.pos));
+  document.querySelectorAll("#s-bg button").forEach(b => b.classList.toggle("on", +b.dataset.b === +cfg.bg));
+  document.getElementById("s-karaoke").checked = !!cfg.karaoke;
+  store.set("cc4", cfg);
+}
+document.getElementById("s-size").oninput = e => { cfg.size = +e.target.value; applyCfg(); };
+document.getElementById("s-op").oninput = e => { cfg.op = +e.target.value; applyCfg(); };
+document.getElementById("s-w").oninput = e => { cfg.w = +e.target.value; applyCfg(); };
+document.querySelectorAll("#s-pos button").forEach(b => b.onclick = () => { cfg.pos = b.dataset.p; applyCfg(); });
+document.querySelectorAll("#s-bg button").forEach(b => b.onclick = () => { cfg.bg = +b.dataset.b; applyCfg(); });
+document.getElementById("s-karaoke").onchange = e => { cfg.karaoke = e.target.checked; applyCfg(); };
+applyCfg();
+
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea") return;
+  switch (e.key) {
+    case " ": case "k": case "K": e.preventDefault(); togglePlay(); break;
+    case "ArrowLeft": e.preventDefault(); nudge(-5); break;
+    case "ArrowRight": e.preventDefault(); nudge(5); break;
+    case "h": case "H": hideUI(); break;
+    case "[": { const s = document.getElementById("c-rate"); if (s.selectedIndex > 0) { s.selectedIndex--; s.onchange({ target: s }); } break; }
+    case "]": { const s = document.getElementById("c-rate"); if (s.selectedIndex < s.options.length - 1) { s.selectedIndex++; s.onchange({ target: s }); } break; }
+  }
+});
+</script>
+</body>
+</html>

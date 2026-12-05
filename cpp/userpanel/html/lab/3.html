@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Transkript Arama & Analiz — Panel Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f03'/%3E%3Cpath d='M13 10l10 6-10 6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/lab.css">
+<style>
+.searchrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.searchrow input { flex: 1; min-width: 240px; }
+.kwbar { display: flex; align-items: center; gap: 10px; margin: 4px 0; cursor: pointer; padding: 3px 6px; border-radius: 8px; }
+.kwbar:hover { background: var(--surface2); }
+.kwbar .w { width: 130px; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kwbar .bar { flex: 1; height: 8px; background: var(--surface3); border-radius: 6px; overflow: hidden; }
+.kwbar .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), #ff7a4d); border-radius: 6px; }
+.kwbar .c { width: 40px; text-align: right; color: var(--muted); font-size: 12px; }
+.dmap { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 10px; }
+.dmap .b { flex: 1; min-width: 3px; background: var(--surface3); border-radius: 2px 2px 0 0; cursor: pointer; transition: background .15s; }
+.dmap .b:hover { background: var(--accent2); }
+.mrow { display: flex; gap: 10px; padding: 7px 12px; border-radius: 9px; cursor: pointer; transition: background .12s; }
+.mrow:hover { background: var(--surface2); }
+.mrow .t { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--accent2); flex-shrink: 0; padding-top: 2px; }
+.mrow .x { font-size: 13.8px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="labnav" id="labnav"></div>
+
+<header class="lhero">
+  <h1>Transkript <span>Arama & Analiz</span> <span class="lchip">Lab 3</span></h1>
+  <p class="lsub">Zaman damgalı transkriptin tam metin araması: eşleşmeler listesi, önceki/sonraki gezinme, tıkla-atla linkleri.
+     Ayrıca kelime sıklığı, konuşma hızı (WPM), zaman yoğunluğu haritası ve en çok geçen anahtar kelimeler.</p>
+  <div class="lsearch" id="vbar"></div>
+</header>
+
+<main class="lmain">
+  <div class="searchrow">
+    <input class="linput" id="q" placeholder="🔍 transkriptte ara — kelime, cümle, ifade…">
+    <button class="lbtn" id="q-prev">↑ Önceki</button>
+    <button class="lbtn" id="q-next">↓ Sonraki</button>
+    <span class="lchip blue" id="q-count">0 eşleşme</span>
+    <div style="flex:1"></div>
+    <button class="lbtn small" id="exp-srt">⬇ SRT</button>
+    <button class="lbtn small" id="exp-txt">⬇ Zamanlı TXT</button>
+    <button class="lbtn small" id="exp-csv">⬇ Eşleşmeler CSV</button>
+  </div>
+
+  <div id="stats" class="lgrid g4"></div>
+
+  <div class="lgrid g2" style="margin-top: 4px">
+    <div class="lcard">
+      <div class="lsub-title">Anahtar kelimeler (durak sözcükler ayıklanmış)</div>
+      <div id="kws"><div class="lempty">video bekleniyor…</div></div>
+    </div>
+    <div>
+      <div class="lcard">
+        <div class="lsub-title">Zaman yoğunluğu (10 sn kovaları — tıkla: o ana link kopyala)</div>
+        <div class="dmap" id="dmap"></div>
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted2); margin-top:6px">
+          <span>00:00</span><span id="dmap-mid"></span><span id="dmap-end">--:--</span>
+        </div>
+      </div>
+      <div class="lcard">
+        <div class="lsub-title">Eşleşmeler <span id="m-title" style="color:var(--accent2); text-transform:none"></span></div>
+        <div id="matches" style="max-height: 420px; overflow:auto"><div class="lempty">arama kutusuna bir şey yaz…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lcard">
+    <div class="lsub-title">Tam transkript (cümleye tıkla → zaman linkini kopyala)</div>
+    <div class="trlist" id="full" style="height: 460px"><div class="lempty">video bekleniyor…</div></div>
+  </div>
+</main>
+<div id="toast-box"></div>
+<script src="/lab.js"></script>
+<script>
+"use strict";
+const { $, esc, fmtClock, fmtN, videoId, loadTranscript, srtFrom, download, copy,
+        toast, nav, videoBar, store, debounce, tokenize, wordFreq, densityMap, ytLink } = L;
+nav(3);
+
+let VID = "", events = [], kwList = [], matches = [], matchPos = -1;
+
+videoBar(document.getElementById("vbar"), { onGo: load });
+const savedVid = store.get("vid3", "");
+if (savedVid) load(savedVid); else renderStats(); // boş durum
+
+async function load(raw) {
+  const vid = videoId(raw);
+  if (!vid) { toast("geçerli video ID'si değil", "err"); return; }
+  VID = vid; store.set("vid3", vid);
+  document.getElementById("full").innerHTML = `<div class="skel"><span class="spin"></span> transkript çekiliyor…</div>`;
+  try {
+    const d = await loadTranscript(vid, {});
+    events = d.events;
+    renderStats();
+    renderKeywords();
+    renderDmap();
+    renderFull();
+    document.getElementById("m-title").textContent = d.title ? "· " + d.title.slice(0, 60) : "";
+    toast(`${events.length} parça yüklendi ✓`, "ok");
+  } catch (e) {
+    document.getElementById("full").innerHTML = `<div class="lout err">${esc(e.message)}</div>`;
+    document.getElementById("kws").innerHTML = `<div class="lempty">—</div>`;
+  }
+}
+
+/* ---------- istatistikler ---------- */
+function renderStats() {
+  const box = document.getElementById("stats");
+  if (!events.length) { box.innerHTML = `<div class="lempty" style="grid-column:1/-1">👆 bir video gir — istatistikler burada görünecek</div>`; return; }
+  const last = events[events.length - 1];
+  const totalMs = Math.max(last.start_ms + (last.dur_ms || 0), 1000);
+  const words = events.flatMap(e => tokenize(e.text));
+  const uniq = new Set(words).size;
+  const wpm = Math.round(words.length / (totalMs / 60000));
+  const longest = events.reduce((a, b) => (b.text.length > a.text.length ? b : a), events[0]);
+  const stat = (b, s) => `<div class="lstat"><b>${b}</b><span>${s}</span></div>`;
+  box.innerHTML =
+    stat(fmtClock(totalMs), "toplam süre") +
+    stat(fmtN(events.length), "cümle/parça") +
+    stat(fmtN(words.length), "kelime") +
+    stat(fmtN(uniq), "benzersiz kelime") +
+    stat(fmtN(wpm), "kelime/dk (WPM)") +
+    stat(fmtClock(longest.start_ms), "en uzun cümle anı") +
+    stat(fmtN(longest.text.length), "en uzun cümle (krk)") +
+    stat(fmtN(Math.round(words.length / events.length)), "ort. kelime/cümle");
+}
+
+/* ---------- anahtar kelimeler ---------- */
+function renderKeywords() {
+  const box = document.getElementById("kws");
+  const tokens = events.flatMap(e => tokenize(e.text));
+  const freq = wordFreq(tokens, 3);
+  kwList = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 22);
+  const max = kwList.length ? kwList[0][1] : 1;
+  if (!kwList.length) { box.innerHTML = `<div class="lempty">yeterli kelime yok</div>`; return; }
+  box.innerHTML = kwList.map(([w, c]) =>
+    `<div class="kwbar" data-w="${esc(w)}"><span class="w">${esc(w)}</span>
+      <span class="bar"><div style="width:${(c / max * 100).toFixed(1)}%"></div></span><span class="c">${c}</span></div>`).join("");
+  box.querySelectorAll(".kwbar").forEach(el => el.onclick = () => {
+    document.getElementById("q").value = el.dataset.w;
+    runSearch();
+  });
+}
+
+/* ---------- zaman yoğunluğu ---------- */
+function renderDmap() {
+  const map = document.getElementById("dmap");
+  const dens = densityMap(events, 10000);
+  const max = Math.max(1, ...dens);
+  const totalMs = events.length ? events[events.length - 1].start_ms + 4000 : 0;
+  document.getElementById("dmap-end").textContent = fmtClock(totalMs);
+  document.getElementById("dmap-mid").textContent = fmtClock(totalMs / 2);
+  map.innerHTML = dens.map((n, i) =>
+    `<div class="b" data-t="${i * 10}" style="height:${Math.max(6, n / max * 100)}%" title="${fmtClock(i * 10000)} — ${n} cümle"></div>`).join("");
+  map.querySelectorAll(".b").forEach(el => el.onclick = () => {
+    copy(ytLink(VID, +el.dataset.t));
+  });
+}
+
+/* ---------- tam transkript ---------- */
+function renderFull() {
+  const box = document.getElementById("full");
+  box.innerHTML = events.map((e, i) =>
+    `<div class="trline" data-i="${i}"><span class="t">${fmtClock(e.start_ms)}</span><span class="x">${esc(e.text)}</span></div>`).join("");
+  box.querySelectorAll(".trline").forEach(el => el.onclick = () => {
+    const e = events[+el.dataset.i];
+    copy(`"${e.text}" — ${ytLink(VID, e.start_ms / 1000)}`);
+  });
+}
+
+/* ---------- arama ---------- */
+const qEl = document.getElementById("q");
+qEl.addEventListener("input", debounce(runSearch, 140));
+qEl.addEventListener("keydown", e => { if (e.key === "Enter") stepMatch(e.shiftKey ? -1 : 1); });
+document.getElementById("q-prev").onclick = () => stepMatch(-1);
+document.getElementById("q-next").onclick = () => stepMatch(1);
+
+function runSearch() {
+  const q = qEl.value.trim();
+  matches = []; matchPos = -1;
+  if (!q || !events.length) {
+    document.getElementById("q-count").textContent = "0 eşleşme";
+    document.getElementById("matches").innerHTML = `<div class="lempty">arama kutusuna bir şey yaz…</div>`;
+    renderFull();
+    return;
+  }
+  const qLow = q.toLocaleLowerCase("tr-TR");
+  events.forEach((e, i) => {
+    const low = e.text.toLocaleLowerCase("tr-TR");
+    if (low.includes(qLow)) matches.push(i);
+  });
+  document.getElementById("q-count").textContent = fmtN(matches.length) + " eşleşme";
+  // tam listede vurgula
+  document.querySelectorAll("#full .trline").forEach(el => {
+    const e = events[+el.dataset.i];
+    el.classList.toggle("match", e.text.toLocaleLowerCase("tr-TR").includes(qLow));
+    el.querySelector(".x").innerHTML = esc(e.text).replace(
+      new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), m => `<mark>${m}</mark>`);
+  });
+  // eşleşme listesi
+  const mbox = document.getElementById("matches");
+  if (!matches.length) { mbox.innerHTML = `<div class="lempty">eşleşme yok — başka bir ifade dene</div>`; return; }
+  mbox.innerHTML = matches.map(i => {
+    const e = events[i];
+    const hx = esc(e.text).replace(
+      new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), m => `<mark>${m}</mark>`);
+    return `<div class="mrow" data-i="${i}"><span class="t">${fmtClock(e.start_ms)}</span><span class="x">${hx}</span></div>`;
+  }).join("");
+  mbox.querySelectorAll(".mrow").forEach(el => el.onclick = () => {
+    const e = events[+el.dataset.i];
+    copy(ytLink(VID, e.start_ms / 1000));
+  });
+  if (matches.length) stepMatch(1, true);
+}
+
+function stepMatch(dir, silent) {
+  if (!matches.length) return;
+  matchPos = (matchPos + dir + matches.length) % matches.length;
+  const i = matches[matchPos];
+  const line = document.querySelector(`#full .trline[data-i="${i}"]`);
+  if (line) {
+    document.querySelectorAll("#full .trline.active").forEach(x => x.classList.remove("active"));
+    line.classList.add("active");
+    line.scrollIntoView({ block: "center", behavior: "smooth" });
+    const mark = line.querySelector("mark");
+    document.querySelectorAll("#full mark.cur").forEach(x => x.classList.remove("cur"));
+    if (mark) mark.classList.add("cur");
+  }
+  const mrow = document.querySelector(`#matches .mrow[data-i="${i}"]`);
+  if (mrow) mrow.scrollIntoView({ block: "nearest" });
+  if (!silent) toast(`eşleşme ${matchPos + 1}/${matches.length}`);
+}
+
+/* ---------- dışa aktarma ---------- */
+document.getElementById("exp-srt").onclick = () => {
+  if (!events.length) { toast("transkript yok", "err"); return; }
+  download(`${VID || "transkript"}.srt`, srtFrom(events));
+};
+document.getElementById("exp-txt").onclick = () => {
+  if (!events.length) return;
+  download(`${VID || "transkript"}_zamanli.txt`,
+    events.map(e => `[${fmtClock(e.start_ms)}] ${e.text}`).join("\n"));
+};
+document.getElementById("exp-csv").onclick = () => {
+  if (!matches.length) { toast("önce arama yap", "err"); return; }
+  const q = qEl.value.replace(/"/g, '""');
+  const rows = [["saniye", "zaman", "metin"].join(";")].concat(
+    matches.map(i => [Math.round(events[i].start_ms / 1000), fmtClock(events[i].start_ms),
+      '"' + events[i].text.replace(/"/g, '""') + '"'].join(";")));
+  download(`${VID}_eslesmeler_${q.replace(/\s+/g, "_")}.csv`, rows.join("\n"), "text/csv");
+};
+</script>
+</body>
+</html>
