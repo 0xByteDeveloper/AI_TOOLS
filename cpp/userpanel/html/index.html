@@ -212,6 +212,7 @@
           <span id="g-dub-state" class="chip" style="padding:2px 10px" hidden></span>
           <div style="flex:1"></div>
           <button class="btn small" id="g-copyline" title="şu an okunan cümleyi + zaman linkini kopyala">📋 Bu cümleyi kopyala</button>
+          <button class="btn small ghost" id="g-dbg-btn" title="🐞 debug kayıtları — tüm olaylar (api/tts/çeviri/dublaj/hatalar) + .txt olarak kaydet">🐞 Debug</button>
           <button class="btn small ghost" id="g-help">⌨ Kısayollar</button>
         </div>
         <div class="panel" id="g-helpbox" hidden style="margin-top:12px">
@@ -264,8 +265,9 @@
         <div class="g-dpanel" id="g-dp-dub" hidden>
           <div class="g-vrow"><span style="min-width:118px">Ses motoru</span>
             <select class="big-select" id="g-engine" style="flex:1; padding:9px 12px; font-size:13px">
+              <option value="edge">🧠 Edge Nöral — Azure kalitesi (ÜCRETSİZ, limitsiz; sunucu vekili)</option>
+              <option value="google">☁ Google Klasik — her makinede Türkçe (ücretsiz)</option>
               <option value="browser">🔊 Tarayıcı — klasik (Google/Microsoft, ücretsiz)</option>
-              <option value="edge">🧠 Edge Nöral — Azure kalitesi (ÜCRETSİZ, limitsiz)</option>
               <option value="eleven">💎 ElevenLabs — en üst kalite (kendi anahtarın, 10dk/ay ücretsiz)</option>
               <option value="hf">🤗 HuggingFace — Kokoro vb. (ücretsiz token)</option>
             </select></div>
@@ -306,6 +308,7 @@
             <button class="btn danger" id="g-dub-stop" disabled>⏹ Durdur</button>
             <button class="btn small" id="g-dub-test">🔊 Ses testi</button>
           </div>
+          <div class="g-dub-now" id="g-dub-now">🎯 seçili dil · motor · ses · çeviri durumu burada görünür</div>
           <div class="g-engine-note" id="g-engine-note"></div>
         </div>
 
@@ -408,6 +411,26 @@
     <div class="g-pal">
       <input id="g-pal-in" placeholder="komut yaz… (ör: hız 1.5, çevir tr, dublaj başlat, sinema, video: jNQXAC9IVRw, lab 5)" autocomplete="off">
       <div class="plist" id="g-pal-list"></div>
+    </div>
+  </div>
+
+  <!-- v1.5.1: 🐞 DEBUG KAYITLARI — kayan pencere (g-dbg-btn ile açılır) -->
+  <div class="g-dbg" id="g-dbg" hidden>
+    <div class="g-dbg-head">
+      <b>🐞 Debug Kayıtları</b>
+      <span class="chip" id="g-dbg-n" style="padding:2px 10px">0</span>
+      <span style="color:var(--muted2); font-size:12px">api · tts · çeviri · dublaj · oynatıcı · hatalar</span>
+      <div style="flex:1"></div>
+      <button class="btn small" id="g-dbg-copy">📋 Kopyala</button>
+      <button class="btn small accent" id="g-dbg-save">⬇ .txt Kaydet</button>
+      <button class="btn small danger" id="g-dbg-clear">🗑 Temizle</button>
+      <button class="btn small ghost" id="g-dbg-close">✕ Kapat</button>
+    </div>
+    <div class="g-dbg-cats" id="g-dbg-cats"></div>
+    <div class="g-dbg-list" id="g-dbg-list">— henüz kayıt yok —</div>
+    <div class="g-dbg-foot">
+      <label class="chk" style="font-size:12px"><input type="checkbox" id="g-dbg-mirror"> konsola da yaz</label>
+      <span style="color:var(--muted2); font-size:12px">son 5000 kayıt tutulur — .txt olarak tamamı indirilir</span>
     </div>
   </div>
 </section>

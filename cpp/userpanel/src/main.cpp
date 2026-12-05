@@ -14,6 +14,7 @@
 #include <atomic>
 #include <algorithm>
 #include <cstring>
+#include <csignal>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -43,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.5.0";
+static const char* PANEL_VERSION = "1.5.1";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -1238,6 +1239,42 @@ static void handleApi(int s, const HttpRequest& req) {
         apiRespond(s, vpnTest(want, hint));
         return;
     }
+    // v1.5.1 GODMOD: SUNUCU TARIŞI TTS — Edge Nöral (WS) | Google klasik
+    // (tw-ob). Tarayıcı Origin engeli biter; TR ses her makinede vardır.
+    if (req.path == "/api/tts") {
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        std::string engine = PS(p.get(), "engine", "edge");
+        std::string text = PS(p.get(), "text");
+        long timeoutMs = (long)PI(p.get(), "timeout_ms", 20000);
+        jt::JsonPtr r;
+        if (engine == "google")
+            r = googleTts(text, PS(p.get(), "lang", "tr"), proxy, timeoutMs);
+        else
+            r = edgeTts(text, PS(p.get(), "voice"), proxy, timeoutMs);
+        // hata metnini istemciyle aynı dilde ver
+        if (!(r->get("ok") && r->get("ok")->truthy())) {
+            const jt::Json* e = r->get("error");
+            std::printf("[tts] engine=%s → HATA: %s\n", engine.c_str(),
+                        e ? e->asStr().c_str() : "?");
+        } else {
+            const jt::Json* b = r->get("bytes");
+            std::printf("[tts] engine=%s → %lld bayt, %lld ms\n", engine.c_str(),
+                        b ? b->asInt() : 0, r->get("ms") ? r->get("ms")->asInt() : 0);
+        }
+        std::fflush(stdout);
+        apiRespond(s, std::move(r));
+        return;
+    }
+    // v1.5.1 GODMOD: gtx ÇEVİRİ vekili (YouTube timedtext 429'a karşı)
+    if (req.path == "/api/translate") {
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        apiRespond(s, translateText(PS(p.get(), "text"), PS(p.get(), "source", "auto"),
+                                     PS(p.get(), "target", "tr"), proxy,
+                                     (long)PI(p.get(), "timeout_ms", 15000)));
+        return;
+    }
     // v1.5.0 GODMOD: videonun GERÇEK biçim listesi (kalite seçici + boyutlar)
     if (req.path == "/api/video/formats") {
         if (getenv("YT_DEBUG_TRACE")) {
@@ -1446,6 +1483,14 @@ static bool portProbeBusy(int port) {
 
 // ------------------------------------------------------------------- main
 int main(int argc, char** argv) {
+    // v1.5.1 KRİTİK: Linux/macOS'ta SIGPIPE'ı yoksay — ölü sokete yazma
+    // (ör. Edge TTS 403 sonrası SSL_shutdown'ın close_notify yazısı) süreci
+    // ANINDA öldürüyordu; artık EPIPE hatası döner, sunucu ayakta kalır.
+#ifndef _WIN32
+    struct sigaction sa{};
+    sa.sa_handler = SIG_IGN;
+    sigaction(SIGPIPE, &sa, nullptr);
+#endif
     int wantPort = 8765;
     bool forcePort = false;
 #ifdef _WIN32

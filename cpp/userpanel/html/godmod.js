@@ -1,9 +1,25 @@
 /* ============================================================
-   GODMOD Stüdyo — v1.4.0
+   GODMOD Stüdyo — v1.5.1 (DUBLAJ ONARIMI)
    Ana panelin "her şey" sekmesi: 10 lab deneyi tek sekmede.
    Oynatıcı + senkron transkript + sinema modu + altyazı bindirmesi
-   + çift dil + AI dublaj (4 TTS motoru) + klip/kırpma + analiz
+   + çift dil + AI dublaj (5 TTS motoru) + klip/kırpma + analiz
    + yorum zekası + Ctrl+K komut paleti.
+
+   v1.5.1 DUBLAJ ÇEKİRDEĞİ YENİDEN YAZILDI:
+   · Edge Nöral artık SUNUCU vekilinden (/api/tts) — tarayıcı
+     WebSocket Origin engeli bitti (tarayıcı-WS yalnız yedek).
+   · ☁ Google Klasik motoru eklendi — her makinede TR sesi.
+   · Çeviri: /api/translate (gtx vekili) — ilk 10 cümle ÖNCEDEN,
+     kalanı arka planda; 3 deneme + beklemeli yeniden dene;
+     yedekler: MyMemory → YouTube timedtext → orijinal metin.
+   · HIZ EŞLEME (kullanıcı mimarisi): her cümlenin konuşmacı süresi
+     ölçülür (start/dur + sonraki cümle) → TTS sesinin doğal süresi
+     ölçülür → playbackRate ile O CÜMLENİN süresine sığdırılır.
+   · Dur/Duraklat senkronu: kuşak (gen) belirteci — durdurulunca
+     bekleyen/promis'ten hiçbir ses sızamaz; sekme kapanınca
+     dublaj tamamen durur.
+   · 🐞 Debug Kayıtları: her olay kaydedilir — düğmeyle görüntüle,
+     kopyala, .txt olarak KAYDET.
 
    app.js'den yeniden kullanılan global'ler: $, $$, esc, fmtN, fmtDur,
    toast, copyText, api, go.  (Yeniden tanımlanmazlar!)
@@ -61,6 +77,87 @@ function gDownload(name, text, mime) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+
+/* ================================================================
+   v1.5.1: 🐞 DEBUG KAYITLARI — GODMOD'daki her önemli olay kaydedilir.
+   Düğme (g-status çubuğunda 🐞 Debug) → kayan pencere: kategori
+   süzgeci + tümünü kopyala + .txt OLARAK KAYDET + temizle.
+   Kategoriler: api | tts | xlat | dub | player | err | cfg
+   ================================================================ */
+const DBG = {
+  entries: [], max: 5000, cat: "*",
+  push(cat, msg, data) {
+    try {
+      const e = { d: new Date(), cat, msg,
+        data: data === undefined ? "" : (typeof data === "string" ? data : JSON.stringify(data)) };
+      this.entries.push(e);
+      if (this.entries.length > this.max) this.entries.splice(0, this.entries.length - this.max);
+      if (this._open) {
+        if (!this._pending) {
+          this._pending = true;
+          requestAnimationFrame(() => { this._pending = false; DBG.render(); });
+        }
+      }
+      if (this.mirror) console.log("[" + cat + "]", msg, e.data);
+    } catch (err) { /* kayıt hatası kaydı bozmasın */ }
+  },
+  fmt(e) {
+    const p2 = n => String(n).padStart(2, "0"), p3 = n => String(n).padStart(3, "0");
+    return `${p2(e.d.getHours())}:${p2(e.d.getMinutes())}:${p2(e.d.getSeconds())}.${p3(e.d.getMilliseconds())} ` +
+      `[${e.cat}] ${e.msg}` + (e.data ? "  |  " + e.data : "");
+  },
+  lines() {
+    const cs = this.cat;
+    return this.entries.filter(e => cs === "*" || e.cat === cs).map(e => this.fmt(e));
+  },
+  render() {
+    const list = $("#g-dbg-list"), n = $("#g-dbg-n");
+    if (!list) return;
+    list.textContent = this.lines().join("\n") || "— henüz kayıt yok —";
+    list.scrollTop = list.scrollHeight;
+    if (n) n.textContent = String(this.entries.length);
+  },
+  header() {
+    return [
+      "GODMOD Debug Kayıtları — Video Merkezi v1.5.1",
+      "Zaman: " + new Date().toString(),
+      "URL: " + location.href,
+      "Tarayıcı: " + navigator.userAgent,
+      "Motor: " + G.cfg.engine + " · Dublaj dili: " + G.cfg.dubLang +
+        " · ses: " + (G.cfg.edgeVoice || G.cfg.browserVoice || "-") +
+        " · hız: " + G.cfg.rate + " · autofit: " + !!G.cfg.autofit,
+      "Video: " + (G.vid || "-") + " · orijinal dil: " + (G.origLang || "?") +
+        " · cümle: " + G.events.length,
+      "=".repeat(72),
+    ].join("\n");
+  },
+  save() {
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    /* KAYDET her zaman TAMAMINI yazar (süzgeç yalnız görünüme uygulanır) —
+       kullanıcı isteği: "tümünü kaydedebileyim" */
+    const all = this.entries.map(e => this.fmt(e)).join("\n");
+    gDownload(`godmod_debug_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.txt`,
+      this.header() + (this.cat !== "*" ? `\n(süzgeç: ${this.cat} — dosyada TÜM ${this.entries.length} kayıt yazılı)\n` : "\n") + all + "\n");
+    toast("debug kayıtları .txt olarak indirildi (" + this.entries.length + " kayıt)", "ok");
+  },
+};
+function dlog(cat, msg, data) { DBG.push(cat, msg, data); }
+window.addEventListener("error", e =>
+  dlog("err", "JS hatası: " + e.message + "  @" + (e.filename || "?").split("/").pop() + ":" + e.lineno));
+window.addEventListener("unhandledrejection", e =>
+  dlog("err", "yakalanmamış Promise: " + (e.reason && (e.reason.message || e.reason) || "?")));
+
+/* v1.5.1: GODMOD api() sarmalayıcı — her istek/yanıt kayda geçer */
+async function gApi(path, body) {
+  const t0 = performance.now();
+  dlog("api", "→ " + path + (body ? "  " + JSON.stringify(body).slice(0, 180) : ""));
+  let r;
+  try { r = await api(path, body); }
+  catch (e) { dlog("err", path + " AĞ HATASI: " + e.message); throw e; }
+  const ms = Math.round(performance.now() - t0);
+  dlog("api", "← " + path + "  " + (r && r.ok ? "ok" : "HATA: " + ((r && (r.error || r.error_message)) || "?").slice(0, 120)) + "  (" + ms + " ms)");
+  return r;
+}
 const gStore = {
   get(k, d) { try { const v = localStorage.getItem("god." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("god." + k, JSON.stringify(v)); } catch {} },
@@ -110,9 +207,10 @@ const G = {
   kunye: null, chapters: [],
   A: null, B: null, loopOn: false, loops: 0,
   matches: [], matchPos: -1,
-  dub: { on: false, paused: false, played: new Set(), cache: new Map(), audio: null, fetching: new Set(), lastSpoken: -1 },
+  dub: { on: false, paused: false, played: new Set(), cache: new Map(), audio: null, fetching: new Set(), lastSpoken: -1,
+         gen: 0, lastIdx: -1, needTr: false, tr: null, trP: [], trDone: 0, trAbort: true, trSrc: "auto", via: "", trFailN: 0 },
   cfg: gStore.get("cfg", {
-    engine: "browser", dubLang: "tr", rate: 1, pitch: 1, dvol: 100, off: 0, autofit: true,
+    engine: "edge", dubLang: "tr", rate: 1, pitch: 1, dvol: 100, off: 0, autofit: true,
     browserVoice: "", edgeVoice: "", elevenKey: "", elevenVoice: "", hfToken: "", hfModel: "hexgrad/Kokoro-82M",
     ccOn: false, ccSize: 22, ccPos: "poslow", ccBg: 0.62, karaoke: true,
     quality: "auto", vol: 100,
@@ -157,6 +255,7 @@ function gpWait(on, txt) {
 function gpSetMode(m, opts) {
   opts = opts || {};
   if (["live", "prog", "full", "local", "yt"].indexOf(m) < 0) m = "live";
+  dlog("player", "mod: " + (GP.mode || "-") + " → " + m);
   const keep = opts.keepTime !== false;
   const t = keep ? gpCurSec() : 0;
   GP.mode = m;
@@ -179,7 +278,7 @@ async function gpLoadFormats() {
   const sel = $("#g-quality");
   sel.innerHTML = `<option value="">kalite: yüklenıyor…</option>`;
   try {
-    const r = await api("/api/video/formats", { video: G.vid });
+    const r = await gApi("/api/video/formats", { video: G.vid });
     if (!r.ok) {
       sel.innerHTML = `<option value="">kalite yok (${esc(String(r.error || "?").slice(0, 40))})</option>`;
       GP.fmts = [];
@@ -561,12 +660,16 @@ function gpPause() {
 }
 function gpSeek(sec, keepPlaying) {
   sec = Math.max(0, sec);
-  if (gpIsYt()) { try { GP.yt.seekTo(sec, true); } catch {} return; }
+  if (gpIsYt()) {
+    try { GP.yt.seekTo(sec, true); } catch {}
+    if (G.dub.on) { G.dub.gen++; G.dub.played.clear(); G.dub.lastIdx = -1; gDubCancelAudio(); }
+    return;
+  }
   const v = GP.v;
   const wasPlaying = keepPlaying === undefined ? !v.paused : keepPlaying;
   try { v.currentTime = sec; } catch {}
   if (GP.audioOn) { try { GP.a.currentTime = sec; } catch {} }
-  if (G.dub.on) { G.dub.played.clear(); gDubCancelAudio(); }
+  if (G.dub.on) { G.dub.gen++; G.dub.played.clear(); G.dub.lastIdx = -1; gDubCancelAudio(); }
   if (wasPlaying && v.paused) gpPlay();
 }
 function gpIsPlaying() {
@@ -610,8 +713,8 @@ function gpTurboStart(rate) {
     if (!gpIsPlaying()) return;
     const dt = (rate - 8) * step;
     try { v.currentTime = Math.min(v.duration || 1e9, v.currentTime + dt); } catch {}
-    if (GP.dub.on) gDubPause(true);   // turbo'da dublaj anlamsız — durdur
   }, step * 1000);
+  if (G.dub.on) { gDubStop(); toast("⚡ turbo hızda dublaj kapandı (anlamsız) — normal hıza dönünce yeniden başlat", "ok"); }
   $("#g-state").textContent = "⚡ turbo " + rate + "×";
   toast(`⚡ TURBO ${rate}× — ses kapalı, transkript + altyazı senkron akar`, "ok");
 }
@@ -643,35 +746,39 @@ GP.syncTimer = setInterval(() => {
   const drift = a.currentTime - v.currentTime;
   if (Math.abs(drift) > 0.14) { try { a.currentTime = v.currentTime; } catch {} }
 }, 400);
-/* video duraklayınca dublajı da yönet (video elemanı sürümü) */
-["play", "pause", "ended"].forEach(evName => {
-  document.addEventListener("DOMContentLoaded", () => {});
-});
-if (window.__gPlayerBooted === undefined) {
-  window.__gPlayerBooted = true;
-  const bindEv = () => {
-    const v = GP.v, a = GP.a;
-    if (!v) return;
-    v.addEventListener("play", () => { gUpdPlayBtn(); if (G.dub.on && G.dub.paused) gDubPause(false); });
-    v.addEventListener("pause", () => { gUpdPlayBtn(); if (G.dub.on && !G.dub.paused) gDubPause(true); });
-    v.addEventListener("ended", () => { if (G.dub.on) { gDubStop(); toast("video bitti — dublaj durdu"); } gUpdPlayBtn(); });
-    v.addEventListener("loadedmetadata", () => {
-      G.durMs = (v.duration || 0) * 1000;
-      gRenderTlDots();
-    });
-    v.addEventListener("waiting", () => { if (GP.mode !== "yt") gpWait(true, "akış bekletiliyor… (önbellek doluyor)"); });
-    v.addEventListener("playing", () => gpWait(false));
-    v.addEventListener("error", () => {
-      // canlı akış 2 kez hata verirse yedeğe düş
-      GP.__errN = (GP.__errN || 0) + 1;
-      if (GP.mode === "live" && GP.__errN >= 2) { GP.__errN = 0; gpUseYtFallback(true); }
-      else if (GP.mode !== "yt") toast("akış hatası — tekrar deneniyor (kaliteyi değiştirmeyi dene)", "err");
-    });
-    v.addEventListener("ratechange", () => { $("#g-rate-v").textContent = gClampRate() + "×"; });
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindEv, { once: true });
-  else bindEv();
+/* video duraklayınca dublajı da yönet (video elemanı sürümü) —
+   v1.5.1 KÖK NEDEN DÜZELTMESİ (kullanıcı: "video durdurulsa bile dublaj
+   konuşmaya devam ediyor"): eski kod bindEv'i yalnızca bir kez, GP.v daha
+   NULL iken çağırıyordu → play/pause/ended dinleyicileri HİÇ bağlanmıyordu.
+   Artık gLoad video elemanını bağlayana kadar her seferinde bağlanır
+   (elemana __gBound damgası — çift bağlama olmaz). */
+function gpBindPlayerEvents() {
+  const v = GP.v, a = GP.a;
+  if (!v || v.__gBound) return;
+  v.__gBound = true;
+  dlog("player", "oynatıcı olayları bağlandı (play/pause/ended/seeking)");
+  v.addEventListener("play", () => { gUpdPlayBtn(); if (G.dub.on && G.dub.paused) gDubPause(false); dlog("player", "▶ oynat"); });
+  v.addEventListener("pause", () => { gUpdPlayBtn(); if (G.dub.on && !G.dub.paused) gDubPause(true); dlog("player", "⏸ duraklat"); });
+  v.addEventListener("ended", () => { if (G.dub.on) { gDubStop(); toast("video bitti — dublaj durdu"); } gUpdPlayBtn(); });
+  /* v1.5.1: yerel video kumandasıyla atlama — konuşan dublajı da sıfırla */
+  v.addEventListener("seeking", () => {
+    if (G.dub.on) { G.dub.gen++; G.dub.played.clear(); G.dub.lastIdx = -1; gDubCancelAudio(); }
+  });
+  v.addEventListener("loadedmetadata", () => {
+    G.durMs = (v.duration || 0) * 1000;
+    gRenderTlDots();
+  });
+  v.addEventListener("waiting", () => { if (GP.mode !== "yt") gpWait(true, "akış bekletiliyor… (önbellek doluyor)"); });
+  v.addEventListener("playing", () => gpWait(false));
+  v.addEventListener("error", () => {
+    // canlı akış 2 kez hata verirse yedeğe düş
+    GP.__errN = (GP.__errN || 0) + 1;
+    if (GP.mode === "live" && GP.__errN >= 2) { GP.__errN = 0; gpUseYtFallback(true); }
+    else if (GP.mode !== "yt") toast("akış hatası — tekrar deneniyor (kaliteyi değiştirmeyi dene)", "err");
+  });
+  v.addEventListener("ratechange", () => { $("#g-rate-v").textContent = gClampRate() + "×"; });
 }
+gpBindPlayerEvents();
 
 /* ---------------------------------------------------------------- API: transkript / künye (panel çekirdeği) */
 async function gLoadTranscript(video, opts) {
@@ -679,7 +786,7 @@ async function gLoadTranscript(video, opts) {
   const body = { video, format: "json", backend: opts.backend || "auto", timeout: opts.timeout || 30 };
   if (opts.lang) body.lang = opts.lang;
   if (opts.translate) body.translate = opts.translate;
-  const r = await api("/api/video/transcript", body);
+  const r = await gApi("/api/video/transcript", body);
   if (!r.ok) {
     const hint = r.error_hint ? " — Çözüm: " + r.error_hint : "";
     throw new Error(r.error_message || r.error || "transkript alınamadı" + hint);
@@ -696,12 +803,12 @@ async function gLoadTranscript(video, opts) {
   };
 }
 async function gListTranscripts(video) {
-  const r = await api("/api/video/transcript", { video, list: true, timeout: 30 });
+  const r = await gApi("/api/video/transcript", { video, list: true, timeout: 30 });
   if (!r.ok) throw new Error(r.error_message || r.error || "altyazı listesi alınamadı");
   return r.tracks || [];
 }
 async function gKunye(video) {
-  const r = await api("/api/video/data", { video, thumb: false });
+  const r = await gApi("/api/video/data", { video, thumb: false });
   if (!r.ok) throw new Error(r.error || "künye alınamadı");
   return r.meta || {};
 }
@@ -724,11 +831,20 @@ async function gLoad(raw) {
 
   /* oynatıcı: elemanları bağla + seçili modu kur */
   GP.v = $("#g-video"); GP.a = $("#g-audio");
+  gpBindPlayerEvents();                      // v1.5.1: play/pause/ended dinleyicileri mutlaka bağlı
   if (!G.timer) G.timer = setInterval(gTick, 200);
   // kayıtlı kaliteyi geri yükle, biçim listesini çek, modu uygula
+  // v1.5.1: biçim listesi 2 DENEME — innertube 429/boş yanıt geçicidir;
+  // eski kod tek denemede YouTube yedeğine düşüyordu ("biçimler alınamadı")
   const savedSid = gStore.get("sid", "");
   if (savedSid) GP.sid = savedSid;
-  const fmtsOk = await gpLoadFormats();
+  let fmtsOk = await gpLoadFormats();
+  if (!fmtsOk) {
+    dlog("api", "biçimler 1. denemede alınamadı — 2,5 sn sonra yeniden deneniyor");
+    await new Promise(z => setTimeout(z, 2500));
+    fmtsOk = await gpLoadFormats();
+    if (!fmtsOk) dlog("api", "biçimler 2. denemede de yok — YouTube yedeğine düşülüyor");
+  }
   const savedMode = gStore.get("mode", "live");
   if (GP.mode === "yt" && fmtsOk) GP.mode = savedMode === "yt" ? "live" : savedMode;
   if (!fmtsOk && GP.mode !== "yt" && GP.mode !== "local") {
@@ -794,23 +910,50 @@ async function gLoadTranslation(lang) {
     $("#g-trinfo").textContent = `✓ çift dil: ${G.origLang} + ${G.trLang}`;
     gRenderTranscript();
     if (G.cfg.ccOn) gCcRender(G.curIdx, gCurMs(), true);
+    gDubUpdNow();
   } catch (e) {
+    /* v1.5.1: timedtext çevirisi (429 vb.) çöktüyse → gtx vekilinden
+       cümle cümle çevir (dublaj çekirdeğindeki motor) */
+    dlog("xlat", "transkript çevirisi timedtext'ten alınamadı (" + e.message + ") — gtx vekiline düşülüyor");
+    try {
+      const src = (G.origLang || "").slice(0, 2);
+      const n = G.events.length;
+      for (let i = 0; i < n; i += 3) {
+        const idxs = [i, i + 1, i + 2].filter(x => x < n);
+        const rs = await Promise.all(idxs.map(x => gTranslateOne(G.events[x].text, src, lang)));
+        idxs.forEach((x, k) => { G.trEvents[x] = { start_ms: G.events[x].start_ms, dur_ms: G.events[x].dur_ms, text: rs[k].text }; });
+      }
+      G.trLang = lang;
+      $("#g-trinfo").textContent = `✓ çift dil: ${G.origLang} + ${G.trLang} (gtx)`;
+      gRenderTranscript();
+      gDubUpdNow();
+      toast("çeviri gtx vekilinden hazırlandı ✓", "ok");
+      return;
+    } catch (e2) {
+      dlog("xlat", "gtx transkript çevirisi de başarısız: " + e2.message);
+    }
     G.trEvents = []; G.trLang = "";
     toast("çeviri alınamadı: " + e.message, "err");
     $("#g-trinfo").textContent = G.events.length ? `✓ ${G.events.length} parça · ${G.origLang} · çeviri yok` : "transkript yok";
+    gDubUpdNow();
   }
 }
 
+const G_TR_LANGS = ["tr", "en", "de", "es", "fr", "ar", "ru", "az"];
+const G_TR_NAMES = { tr: "Türkçe", en: "İngilizce", de: "Almanca", es: "İspanyolca", fr: "Fransızca", ar: "Arapça", ru: "Rusça", az: "Azerbaycanca" };
 function gFillLangs(video, langSel, trSel) {
+  // v1.5.1: çeviri listesi HER KOŞULDA doludur — dil listesi alınamasa bile
+  // (kullanıcı: "çevirme combobox'ı bomboş" kalmasın)
+  const fillTr = () => { trSel.innerHTML = `<option value="">çevirme (tek dil)</option>` +
+    G_TR_LANGS.map(l => `<option value="${l}">${G_TR_NAMES[l]}</option>`).join(""); };
   return gListTranscripts(video).then(tracks => {
     langSel.innerHTML = `<option value="">otomatik (ilk manuel parça)</option>` + tracks.map(t =>
       `<option value="${esc(t.lang)}">${esc(t.lang)} — ${esc(t.label || t.kind)}${t.kind === "asr" ? " (otomatik)" : ""}</option>`).join("");
-    trSel.innerHTML = `<option value="">çevirme (tek dil)</option>` +
-      ["tr", "en", "de", "es", "fr", "ar", "ru", "az"].map(l =>
-        `<option value="${l}">${({ tr: "Türkçe", en: "İngilizce", de: "Almanca", es: "İspanyolca", fr: "Fransızca", ar: "Arapça", ru: "Rusça", az: "Azerbaycanca" })[l]}</option>`).join("");
+    fillTr();
   }).catch(() => {
     langSel.innerHTML = `<option value="">otomatik</option>`;
-    trSel.innerHTML = `<option value="">çevirme</option>`;
+    fillTr();
+    dlog("api", "transkript dil listesi alınamadı — çeviri listesi yine dolduruldu");
   });
 }
 
@@ -903,6 +1046,16 @@ $("#g-timeline").onclick = (ev) => {
 function gCurMs() {
   return gpCurSec() * 1000;
 }
+/* v1.5.1: dublaj cümle seçici — senkron ofset (g-doff) uygulanır */
+function gDubIdxFor(tMs) {
+  const t = tMs - (G.cfg.off || 0) * 1000;
+  let idx = -1;
+  for (let i = 0; i < G.events.length; i++) {
+    const end = G.events[i].start_ms + Math.max(G.events[i].dur_ms || 0, 1200);
+    if (t >= G.events[i].start_ms - 150 && t <= end + 400) idx = i;
+  }
+  return idx;
+}
 function gTick() {
   if (!G.ready && !GP.v && !gpIsYt()) return;
   const tMs = gCurMs();
@@ -919,8 +1072,17 @@ function gTick() {
   if (idx !== G.curIdx) {
     gSetActive(idx, true);
     gCcRender(idx, tMs, true);
-    if (G.dub.on && !G.dub.paused && idx >= 0) gDubSpeak(idx);
   } else if (idx >= 0 && G.cfg.karaoke) gKaraokePaint(idx, tMs);
+  /* v1.5.1 dublaj tetiği — ofset uygulanır; yalnız video GERÇEKTEN oynarken
+     konuşur (duraklatınca hayalet konuşma olmaz — kullanıcı hatası #3) */
+  if (G.dub.on && !G.dub.paused) {
+    const dIdx = gDubIdxFor(tMs);
+    if (dIdx >= 0 && dIdx !== G.dub.lastIdx) {
+      G.dub.lastIdx = dIdx;
+      if (gpIsPlaying()) gDubSpeak(dIdx);
+      else dlog("dub", "cümle " + dIdx + " atlandı — video oynamıyor");
+    }
+  }
   /* A-B döngüsü */
   if (G.loopOn && G.A != null && G.B != null && tMs >= G.B - 60) {
     G.loops++; gUpdAB();
@@ -1169,16 +1331,36 @@ const G_EDGE_VOICES = [
   ["ja-JP-NanamiNeural", "🇯🇵 Nanami · Japonca"], ["ko-KR-SunHiNeural", "🇰🇷 Sun-Hi · Korece"],
   ["hi-IN-SwaraNeural", "🇮🇳 Swara · Hintçe"], ["zh-CN-XiaoxiaoNeural", "🇨🇳 Xiaoxiao · Çince"],
 ];
-const G_ENGINE_NAMES = { browser: "Tarayıcı (klasik)", edge: "Edge Nöral", eleven: "ElevenLabs", hf: "HuggingFace" };
+const G_ENGINE_NAMES = { browser: "Tarayıcı (klasik)", edge: "Edge Nöral", google: "Google Klasik", eleven: "ElevenLabs", hf: "HuggingFace" };
+/* dil kodu → Edge nöral ses (varsayılan; kullanıcı listeden değiştirebilir) */
+const G_LANG_EDGE = {
+  tr: "tr-TR-AhmetNeural", en: "en-US-GuyNeural", de: "de-DE-ConradNeural", es: "es-ES-AlvaroNeural",
+  fr: "fr-FR-HenriNeural", ar: "ar-SA-ZariyahNeural", ru: "ru-RU-DmitryNeural", it: "it-IT-DiegoNeural",
+  pt: "pt-BR-AntonioNeural", ja: "ja-JP-NanamiNeural", ko: "ko-KR-SunHiNeural", hi: "hi-IN-SwaraNeural",
+  zh: "zh-CN-XiaoxiaoNeural", az: "tr-TR-EmelNeural",
+};
+const G_LANG_NAMES = {
+  tr: "Türkçe", en: "İngilizce", de: "Almanca", es: "İspanyolca", fr: "Fransızca", ar: "Arapça",
+  ru: "Rusça", it: "İtalyanca", pt: "Portekizce", ja: "Japonca", ko: "Korece", hi: "Hintçe",
+  zh: "Çince", az: "Azerbaycanca",
+};
+function gEdgeVoiceFor(lang) { return G_LANG_EDGE[lang] || (lang === "tr" ? "tr-TR-AhmetNeural" : "en-US-GuyNeural"); }
 const G_ENGINE_NOTES = {
   browser: `🔊 <b>Tarayıcı sesleri (klasik)</b> — Google/Microsoft'ın tarayıcıya gömdüğü sesler.
     <b>Ücretsiz, sınırsız, anahtar yok.</b> Kalite işletim sistemine göre değişir;
     Windows/Edge'te adında <b>“Natural”</b> geçen sesler belirgin şekilde iyidir.
-    <span class="ok">Sıfır kurulum, anında çalışır — basit seslendirme için ideal.</span>`,
-  edge: `🧠 <b>Edge Nöral</b> — Microsoft'un Azure sinir sesleri, tarayıcıdan <b>DOĞRDAN WebSocket</b> ile:
-    <b>ÜCRETSİZ, LİMİTSİZ, API anahtarı YOK</b> (Edge'in “Yüksek Sesle Oku” servisi).
+    <span class="ok">Sıfır kurulum, anında çalışır — basit seslendirme için ideal.</span>
+    <b>Not:</b> sisteminizde seçtiğiniz dilin sesi yoksa (ör. Türkçe) Edge Nöral ya da
+    Google Klasik motorunu seçin — ikisi de her makinede Türkçe konuşur.`,
+  edge: `🧠 <b>Edge Nöral</b> — Microsoft Azure sinir sesleri, <b>artık SUNUCU vekiliyle</b> (v1.5.1):
+    tarayıcı WebSocket'indeki <b>Origin engeli bitti</b> — kalite aynı, hata yok.
+    <b>ÜCRETSİZ, LİMİTSİZ, API anahtarı YOK.</b>
     Türkçe <b>Ahmet/Emel</b>, 140+ ülke sesi — <span class="ok">ElevenLabs'a en yakın ücretsiz kalite.</span>
-    Gecikme ~0,5–1 sn; ilk cümlede biraz bekleyebilir. Bağlantı kabul edilmezse tarayıcı motoruna döner.`,
+    Gecikme ~0,3–1 sn; ilk cümlede biraz bekleyebilir.`,
+  google: `☁ <b>Google Klasik</b> — Google Çeviri'nin klasik ses motoru (translate.google.com),
+    <b>sunucu vekiliyle</b>: her makinede <b>Türkçe dahil 40+ dil konuşur</b> —
+    işletim sistemine ses paketi kurmak gerekmez. <b>Ücretsiz, anahtar yok.</b>
+    <span class="ok">Edge Nöral'ın ulaşmadığı yerde güvenilir yedek.</span>`,
   eleven: `💎 <b>ElevenLabs</b> — piyasanın en doğal TTS'i. Ücretsiz hesapta <b>ayda ~10 dakika</b> kredi.
     elevenlabs.io → profil → <b>API Keys</b> → anahtarı yukarıya yapıştır (ses alanına voice-id;
     boş bırakırsan Rachel kullanılır). Türkçe dahil 29 dil destekler.`,
@@ -1187,7 +1369,35 @@ const G_ENGINE_NOTES = {
     Model adını huggingface.co'dan kopyala; model TTS görevini desteklemeli. Kalite modele göre değişir.`,
 };
 
-/* ---- Edge Nöral: DRM anahtarı (Sec-MS-GEC) + WebSocket sentezi ---- */
+/* ---- v1.5.1: TTS ÇAĞRILARI — önce SUNUCU vekili (/api/tts), sonra yedekler ----
+   Edge Nöral tarayıcıdan DOĞRUDAN çağrılamaz (WebSocket Origin engeli);
+   panel sunucusu (aynı makinede) serbestçe bağlanır → ses base64 mp3
+   olarak döner. Google Klasik (tw-ob) her makinede Türkçe konuşur. */
+function gB64Blob(b64, type) {
+  const bin = atob(b64);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type });
+}
+async function gServerTts(engine, text, extra) {
+  const t0 = performance.now();
+  const r = await gApi("/api/tts", Object.assign({ engine, text, timeout_ms: 15000 }, extra || {}));
+  if (!r || !r.ok) throw new Error((r && (r.error || "sunucu TTS hatası")) || "sunucu TTS hatası");
+  dlog("tts", `sunucu ${engine} ✓ ${r.bytes} bayt ${r.ms}ms (yol ${Math.round(performance.now() - t0)}ms)`,
+    Object.assign({ ilk: text.slice(0, 48) }, extra || {}));
+  return gB64Blob(r.audio, "audio/mpeg");
+}
+/* Edge Nöral: sunucu vekili → tarayıcı WS yedeği (tek başına açılan sayfalar için) */
+async function gEdgeTts(text, voice) {
+  try { return await gServerTts("edge", text, { voice }); }
+  catch (e) {
+    dlog("tts", "sunucu Edge başarısız — tarayıcı WS yedeği deneniyor: " + e.message);
+    return gEdgeTtsDirect(text, voice);
+  }
+}
+async function gGoogleTts(text, lang) { return gServerTts("google", text, { lang: lang || "tr" }); }
+
+/* ---- Edge Nöral: DRM anahtarı (Sec-MS-GEC) + tarayıcı WS sentezi (YEDEK) ---- */
 const G_EDGE_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 async function gEdgeHash() {
   let ticks = (Date.now() / 1000 + 11644473600) * 1e7;   // 1601'den 100-ns tıkları
@@ -1196,7 +1406,7 @@ async function gEdgeHash() {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
-function gEdgeTts(text, voice) {
+function gEdgeTtsDirect(text, voice) {   // YEDEK: doğrudan tarayıcı WS (Origin engeline takılabilir)
   return new Promise(async (resolve, reject) => {
     let sec;
     try { sec = await gEdgeHash(); }
@@ -1301,6 +1511,8 @@ function gFillVoices() {
       `<option value="${esc(v.name)}">${esc(v.name)} — ${esc(v.lang)}${v.localService ? "" : " ☁"}</option>`).join("");
     if (G.cfg.browserVoice && sorted.some(v => v.name === G.cfg.browserVoice)) sel.value = G.cfg.browserVoice;
     else { const m = sorted.find(v => v.lang.startsWith(want)); if (m) sel.value = m.name; }
+    if (!sorted.some(v => v.lang.startsWith(want)))
+      dlog("dub", `uyarı: tarayıcıda ${G_LANG_NAMES[want] || want} sesi yok (${voices.length} ses) — Edge Nöral veya Google Klasik seçilebilir`);
   } else if (eng === "edge") {
     const want = G.cfg.dubLang;
     const sorted = G_EDGE_VOICES.slice().sort((a, b) =>
@@ -1308,16 +1520,20 @@ function gFillVoices() {
     sel.innerHTML = sorted.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join("");
     if (G.cfg.edgeVoice && sorted.some(v => v[0] === G.cfg.edgeVoice)) sel.value = G.cfg.edgeVoice;
     else { const m = sorted.find(v => v[0].startsWith(want)); if (m) sel.value = m[0]; }
+  } else if (eng === "google") {
+    const want = G.cfg.dubLang;
+    sel.innerHTML = `<option value="${esc(want)}">${esc(G_LANG_NAMES[want] || want)} — otomatik Google sesi</option>`;
   } else {
     sel.innerHTML = `<option value="">— motor ayırıcı alanlarında belirtilir —</option>`;
   }
+  gDubUpdNow();
 }
 function gEngineApply(save) {
   const eng = $("#g-engine").value;
+  if (G.cfg.engine !== eng) { G.dub.cache.clear(); dlog("cfg", "TTS motoru: " + G.cfg.engine + " → " + eng); }
   G.cfg.engine = eng; gSaveCfg();
   $("#g-row-eleven").hidden = eng !== "eleven";
   $("#g-row-hf").hidden = eng !== "hf";
-  $("#g-row-voice").hidden = eng === "eleven" || eng === "hf";
   $("#g-engine-note").innerHTML = G_ENGINE_NOTES[eng] || "";
   gFillVoices();
   gDubState("");
@@ -1325,36 +1541,172 @@ function gEngineApply(save) {
 $("#g-engine").onchange = () => gEngineApply(true);
 $("#g-voice").onchange = e => {
   if (G.cfg.engine === "browser") G.cfg.browserVoice = e.target.value;
-  else if (G.cfg.engine === "edge") G.cfg.edgeVoice = e.target.value;
+  else if (G.cfg.engine === "edge") { if (G.cfg.edgeVoice !== e.target.value) G.dub.cache.clear(); G.cfg.edgeVoice = e.target.value; }
   gSaveCfg();
+  gDubUpdNow();
 };
 $("#g-voice-refresh").onclick = gFillVoices;
-$("#g-dub-lang").onchange = e => { G.cfg.dubLang = e.target.value; gSaveCfg(); gFillVoices(); };
+$("#g-dub-lang").onchange = e => {
+  if (G.cfg.dubLang !== e.target.value) dlog("cfg", "dublaj dili: " + G.cfg.dubLang + " → " + e.target.value);
+  G.cfg.dubLang = e.target.value; gSaveCfg(); gFillVoices();
+  G.dub.trAbort = true; G.dub.tr = null; G.dub.trP = []; G.dub.cache.clear();
+  if (G.dub.on) { gDubStop(); toast("dublaj dili değişti — yeniden başlat", "ok"); }
+};
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = gFillVoices;
 
-/* ---- dublaj metni: çeviri (dubLang) yoksa orijinal ---- */
-async function gDubPrepare() {
+/* v1.5.1: dublaj panelinde CANLI durum satırı — seçili dil/motor/ses/çeviri
+   (kullanıcı: "dublaj dili Türkçe seçili ama görünmüyor") */
+function gDubUpdNow() {
+  const el = document.getElementById("g-dub-now");
+  if (!el) return;
   const lang = G.cfg.dubLang;
-  if (!G.events.length || lang === G.origLang) { G.dubEvents = null; return; }
-  if (G.trLang === lang && G.trEvents.length) { G.dubEvents = null; return; }   // transkript çevirisi zaten yüklü
-  try {
-    const d = await gLoadTranscript(G.vid, { lang: $("#g-lang").value || undefined, translate: lang });
-    if (d.events.length === G.events.length) G.dubEvents = d.events;
-    else G.dubEvents = G.events.map(e => {
-      let best = null, bd = 1e12;
-      for (const t of d.events) { const dd = Math.abs(t.start_ms - e.start_ms); if (dd < bd) { bd = dd; best = t; } }
-      return bd < 1600 ? best : null;
-    });
-    toast("dublaj metni " + lang.toUpperCase() + " çevirisiyle hazırlandı ✓", "ok");
-  } catch (e) {
-    toast("çeviri alınamadı — orijinal dilde seslendirilecek: " + e.message, "err");
-    G.dubEvents = null;
+  const eng = G_ENGINE_NAMES[G.cfg.engine] || G.cfg.engine;
+  let voice = "—";
+  if (G.cfg.engine === "edge") voice = G.cfg.edgeVoice || gEdgeVoiceFor(lang);
+  else if (G.cfg.engine === "browser") voice = G.cfg.browserVoice || "otomatik";
+  else if (G.cfg.engine === "google") voice = G_LANG_NAMES[lang] || lang;
+  let tr = "gerekmiyor (aynı dil)";
+  if (G.dub.needTr || (G.dub.tr && G.dub.tr.length))
+    tr = G.dub.tr && G.dub.tr.length
+      ? `${G.dub.trDone}/${G.dub.tr.length} cümle (${G.dub.via || "…"})`
+      : (G.trLang === lang && G.trEvents.length ? `transkript çevirisi (${G.trLang})` : "hazırlanıyor…");
+  el.innerHTML = `🎯 <b>${esc(G_LANG_NAMES[lang] || lang)}</b> · ${esc(eng)} · ses: <b>${esc(voice)}</b> · çeviri: ${esc(tr)}`;
+}
+
+/* ================================================================
+   v1.5.1 DUBLAJ ÇEKİRDEĞİ — ÖNCEDEN-ÇEVİRİ + HIZ EŞLEME (kullanıcı mimarisi)
+   1) Başlat anında İLK 10 CÜMLEYİ ÇEVİR (gtx vekili; 3'erli paketler)
+   2) Kalan cümleler ARKA PLANDA sırayla çevrilir (kayıt ilerler)
+   3) Her cümlenin KONUŞMACI SÜRESİ ölçülür (start/dur + sonraki cümle
+      aralığı) → TTS sesinin doğal süresi ölçülür → playbackRate ile
+      cümlenin süresine sığdırılır → ms kayması yok.
+   Yedek zinciri: gtx → MyMemory (sunucu) → YouTube timedtext → orijinal.
+   ================================================================ */
+async function gTranslateOne(text, src, dst) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await gApi("/api/translate", { text, source: src || "auto", target: dst, timeout_ms: 12000 });
+      if (r && r.ok && r.text) return { text: r.text, via: r.via || "?" };
+      throw new Error((r && r.error) || "boş yanıt");
+    } catch (e) {
+      if (i === 2) throw e;
+      const wait = 450 * (i + 1) + Math.floor(Math.random() * 250);
+      dlog("xlat", `deneme ${i + 1}/3 başarısız (${e.message}) — ${wait} ms sonra yeniden`);
+      await new Promise(z => setTimeout(z, wait));
+    }
   }
 }
+/* tek cümlenin çeviri promise'u — önbellekli (arka plan + anlık aynı p'den) */
+function gDubTrOne(i) {
+  if (G.dub.trP[i]) return G.dub.trP[i];
+  const src = G.events[i] && G.events[i].text;
+  if (!src) return Promise.reject(new Error("cümle yok"));
+  const p = gTranslateOne(src, G.dub.trSrc, G.cfg.dubLang)
+    .then(r => { G.dub.tr[i] = r.text; G.dub.trDone++; gDubUpdNow(); return r.text; })
+    .catch(e => { G.dub.trP[i] = null; throw e; });
+  G.dub.trP[i] = p;
+  return p;
+}
+/* arka plan: kalan cümleleri sırayla çevir (doğal hız sınırı) */
+function gDubBgTranslate() {
+  const gen = G.dub.gen;
+  (async () => {
+    for (let i = 0; i < G.events.length; i++) {
+      if (G.dub.trAbort || G.dub.gen !== gen) break;
+      if (G.dub.tr[i]) continue;
+      try { await gDubTrOne(i); G.dub.trFailN = 0; }
+      catch (e) {
+        G.dub.trFailN = (G.dub.trFailN || 0) + 1;
+        dlog("xlat", "arka plan cümle " + i + " başarısız: " + e.message);
+        if (G.dub.trFailN >= 3) {
+          toast("arka plan çevirisi durdu — çevrilenler konuşulacak", "err");
+          break;
+        }
+        await new Promise(z => setTimeout(z, 900));
+      }
+    }
+    gDubUpdNow();
+    dlog("xlat", "arka plan çevirisi bitti: " + G.dub.trDone + "/" + G.events.length);
+  })();
+}
+/* konuşmacı süresi: cümlenin kendi süresi + sonraki cümleye kadar boşluk */
+function gEventDurMs(i) {
+  const e = G.events[i]; if (!e) return 1500;
+  const next = G.events[i + 1];
+  const byNext = next ? next.start_ms - e.start_ms : 0;
+  return Math.min(15000, Math.max(e.dur_ms || 0, byNext, 900));
+}
+/* blob sesinin DOĞAL süresini ölç (metadata) */
+function gBlobDur(blob) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob);
+    const a = new Audio();
+    a.preload = "metadata";
+    const to = setTimeout(() => { URL.revokeObjectURL(u); rej(new Error("meta süre aşımı")); }, 4000);
+    a.onloadedmetadata = () => { clearTimeout(to); const d = a.duration; URL.revokeObjectURL(u); res(d); };
+    a.onerror = () => { clearTimeout(to); URL.revokeObjectURL(u); rej(new Error("meta hatası")); };
+    a.src = u;
+  });
+}
+/* ---- çeviri hazırlığı: ilk 10 cümle ÖNCEDEN, kalanı arka planda ---- */
+async function gDubPrepare() {
+  const lang = G.cfg.dubLang;
+  G.dub.trAbort = true;                    // önceki arka plan işini durdur
+  G.dub.needTr = false;
+  G.dub.tr = null; G.dub.trP = []; G.dub.trDone = 0; G.dub.trFailN = 0; G.dub.via = "";
+  gDubUpdNow();
+  if (!G.events.length) return;
+  const orig = (G.origLang || "").slice(0, 2);
+  if (!lang || lang === orig) {            // hedef = orijinal → çeviri gerekmez
+    dlog("dub", "çeviri gerekmiyor: dublaj dili = orijinal (" + orig + ")");
+    gDubUpdNow();
+    return;
+  }
+  if (G.trLang === lang && G.trEvents.length) {   // transkript çevirisi zaten yüklü
+    dlog("dub", "çeviri zaten yüklü (transkript: " + G.trLang + ") — orijinalden kullanılıyor");
+    gDubUpdNow();
+    return;
+  }
+  G.dub.needTr = true;
+  G.dub.tr = new Array(G.events.length).fill(null);
+  G.dub.trSrc = orig && orig !== "?" ? orig : "auto";
+  gDubState("🌐 ilk cümleler çevriliyor…");
+  const firstN = Math.min(10, G.events.length);
+  try {
+    for (let k = 0; k < firstN; k += 3)
+      await Promise.all([...Array(Math.min(3, firstN - k)).keys()].map(x => gDubTrOne(k + x)));
+    G.dub.via = "gtx";
+    dlog("xlat", "ilk paket hazır: " + G.dub.trDone + "/" + firstN + " cümle (" + G.dub.trSrc + "→" + lang + ")");
+    gDubUpdNow();
+    gDubBgTranslate();                      // kalanlar arka planda
+  } catch (e) {
+    // gtx+MyMemory kümesi çöktü → YouTube timedtext çevirisi (eski yol)
+    dlog("xlat", "gtx ilk paket başarısız (" + e.message + ") — YouTube timedtext deneniyor");
+    try {
+      const d = await gLoadTranscript(G.vid, { lang: $("#g-lang").value || undefined, translate: lang });
+      G.dub.tr = G.events.map((e, i2) => {
+        if (d.events.length === G.events.length) return d.events[i2] && d.events[i2].text;
+        let best = null, bd = 1e12;
+        for (const t of d.events) { const dd = Math.abs(t.start_ms - e.start_ms); if (dd < bd) { bd = dd; best = t; } }
+        return bd < 1600 && best ? best.text : null;
+      });
+      G.dub.trDone = G.dub.tr.filter(Boolean).length;
+      G.dub.via = "youtube";
+      toast("çeviri YouTube altyazısından hazırlandı ✓", "ok");
+    } catch (e2) {
+      G.dub.needTr = false; G.dub.tr = null;
+      toast("çeviri alınamadı (" + e.message + " / " + e2.message + ") — ORİJİNAL dilde seslendirilecek", "err");
+      dlog("err", "çeviri tüm yollarla başarısız — orijinal konuşulacak");
+    }
+    gDubUpdNow();
+  }
+}
+/* dublajda okunacak metin: önceden-çeviri → transkript çevirisi → orijinal */
 function gDubText(i) {
-  const e = G.dubEvents && G.dubEvents[i];
-  if (e && e.text) return e.text;
-  return gCcText(i);            // transkript çevirisi ya da orijinal
+  if (G.dub.needTr && G.dub.tr && G.dub.tr[i]) return G.dub.tr[i];
+  if (!G.dub.needTr && G.trLang === G.cfg.dubLang && G.trEvents[i] && G.trEvents[i].text) return G.trEvents[i].text;
+  const e = G.events[i];
+  return e ? e.text : "";
 }
 
 /* ---- seslendirme: tarayıcı ---- */
@@ -1365,13 +1717,14 @@ function gPickBrowserVoice() {
 }
 function gSpeakBrowser(i) {
   const synth = window.speechSynthesis;
-  if (!synth) { toast("bu tarayıcı konuşma sentezi desteklemiyor — Edge Nöral motorunu seç", "err"); gDubStop(); return; }
+  if (!synth) { toast("bu tarayıcı konuşma sentezi desteklemiyor — Edge Nöral ya da Google Klasik motorunu seç", "err"); gDubStop(); return; }
   const e = G.events[i];
   const text = gDubText(i);
   let rate = G.cfg.rate;
-  if (G.cfg.autofit && e && e.dur_ms > 800) {
-    const estSec = text.length / 14.5;
-    rate = Math.min(1.8, Math.max(0.6, rate * (estSec / (e.dur_ms / 1000))));
+  if (G.cfg.autofit && e) {
+    const targetSec = gEventDurMs(i) / 1000;
+    const estSec = text.length / 14.5;              // tarayıcı motorunda süre ölçülemez — tahmin
+    rate = Math.min(2.6, Math.max(0.55, rate * (estSec / targetSec)));
   }
   const u = new SpeechSynthesisUtterance(text);
   const v = gPickBrowserVoice();
@@ -1381,44 +1734,76 @@ function gSpeakBrowser(i) {
   G.dub.played.add(i);
   synth.cancel();
   synth.speak(u);
+  dlog("dub", `tarayıcı cümle ${i} ${rate.toFixed(2)}×  "${text.slice(0, 48)}"`);
   gDubState("🔊 tarayıcı · konuşuyor");
 }
 
-/* ---- seslendirme: blob motorları (edge/eleven/hf) + önden getirme ---- */
-function gDubEnsureAudio(i) {
-  if (i < 0 || i >= G.events.length || G.dub.cache.has(i)) return;
+/* ---- seslendirme: blob motorları (edge/google/eleven/hf) + önden getirme ----
+   ÖNBELLEK ANAHTARI metin+motor+ses'tir (indeks değil) — çeviri gelince
+   bayat ses kullanılmaz. */
+function gDubAudioKey(text) {
+  return G.cfg.engine + "|" + (G.cfg.engine === "edge" ? (G.cfg.edgeVoice || gEdgeVoiceFor(G.cfg.dubLang)) : "") + "|" + text;
+}
+async function gDubEnsureAudio(i) {
+  if (i < 0 || i >= G.events.length) return;
+  if (G.dub.needTr && G.dub.tr && !G.dub.tr[i]) {
+    try { await gDubTrOne(i); } catch (e) { dlog("xlat", "cümle " + i + " çevirisi yok: " + e.message); return; }
+  }
   const text = gDubText(i);
   if (!text) return;
+  const ck = gDubAudioKey(text);
+  if (G.dub.cache.has(ck)) return;
+  const eng = G.cfg.engine;
   const p = (async () => {
-    if (G.cfg.engine === "edge") return gEdgeTts(text, G.cfg.edgeVoice || (G.cfg.dubLang === "tr" ? "tr-TR-AhmetNeural" : "en-US-GuyNeural"));
-    if (G.cfg.engine === "eleven") return gElevenTts(text);
+    if (eng === "edge") return gEdgeTts(text, G.cfg.edgeVoice || gEdgeVoiceFor(G.cfg.dubLang));
+    if (eng === "google") return gGoogleTts(text, G.cfg.dubLang);
+    if (eng === "eleven") return gElevenTts(text);
     return gHfTts(text);
   })();
-  G.dub.cache.set(i, p);
-  p.catch(() => { try { G.dub.cache.delete(i); } catch {} });
+  G.dub.cache.set(ck, p);
+  p.catch(() => { try { G.dub.cache.delete(ck); } catch {} });
 }
 function gDubCancelAudio() {
-  if (G.dub.audio) { try { G.dub.audio.pause(); } catch {} G.dub.audio = null; }
+  if (G.dub.audio) {
+    try { G.dub.audio.pause(); } catch {}
+    try { if (G.dub.audio.src && G.dub.audio.src.startsWith("blob:")) URL.revokeObjectURL(G.dub.audio.src); } catch {}
+    G.dub.audio = null;
+  }
 }
 async function gDubSpeak(i) {
   if (!G.dub.on || G.dub.paused || i < 0 || !G.events[i]) return;
   if (G.cfg.engine === "browser") { if (!G.dub.played.has(i)) gSpeakBrowser(i); return; }
   if (G.dub.played.has(i)) return;
   G.dub.played.add(i);
-  for (let j = i; j < Math.min(G.events.length, i + 4); j++) gDubEnsureAudio(j);   // önden getir: 4 cümle
-  const key = i;
+  const gen = G.dub.gen;                      // KUŞAK — dur/seek/stop sonrası hiçbir ses sızmaz
+  const targetMs = gEventDurMs(i);
   try {
-    const blob = await G.dub.cache.get(i);
-    if (!G.dub.on || G.curIdx !== key) return;          // kullanıcı atladı / durdurdu
+    await gDubEnsureAudio(i);                 // çeviri (gerekirse) + ses önbelleği
+    const text = gDubText(i);
+    const ck = gDubAudioKey(text);
+    for (let j = i; j < Math.min(G.events.length, i + 6); j++) gDubEnsureAudio(j);   // önden getir: 6 cümle
+    const blob = await G.dub.cache.get(ck);
+    if (G.dub.gen !== gen || !G.dub.on || G.dub.paused) return;   // durduruldu / atlattı / duraklatıldı
     gDubCancelAudio();
     const a = new Audio(URL.createObjectURL(blob));
     a.volume = G.cfg.dvol / 100;
-    a.playbackRate = Math.min(2, Math.max(0.5, G.cfg.rate));
+    let rate = G.cfg.rate;
+    if (G.cfg.autofit) {
+      /* HIZ EŞLEME: sesin doğal süresi ölçülür → cümlenin konuşmacı
+         süresine sığacak playbackRate seçilir (0.55×–2.6× aralığında) */
+      const nat = await gBlobDur(blob).catch(() => 0);
+      if (nat > 0.25 && targetMs > 700)
+        rate = Math.min(2.6, Math.max(0.55, nat * G.cfg.rate / (targetMs / 1000)));
+    }
+    if (G.dub.gen !== gen || !G.dub.on || G.dub.paused) { try { a.pause(); } catch {} return; }
+    a.playbackRate = rate;
     G.dub.audio = a;
     a.onended = () => { if (G.dub.audio === a) G.dub.audio = null; };
+    dlog("dub", `cümle ${i} ${rate.toFixed(2)}× hedef ${(targetMs / 1000).toFixed(1)} sn  "${text.slice(0, 48)}"`);
     await a.play().catch(() => {});
     gDubState("🎧 " + G_ENGINE_NAMES[G.cfg.engine] + " · konuşuyor");
   } catch (e) {
+    dlog("err", "TTS cümle " + i + ": " + e.message);
     toast("dublaj sesi alınamadı: " + e.message, "err");
     gDubStop();
   }
@@ -1435,9 +1820,14 @@ async function gDubStart() {
   if (!G.events.length) { toast("önce transkript yükle", "err"); return; }
   if (!gpReady()) { toast("oynatıcı hazır değil (internet?)", "err"); return; }
   gShowTab("dub");
+  const gen = ++G.dub.gen;                   // KUŞAK belirteci — eski bekleyenler ölür
+  dlog("dub", "dublaj başlatılıyor: motor=" + G.cfg.engine + " dil=" + G.cfg.dubLang +
+    " ses=" + (G.cfg.edgeVoice || G.cfg.browserVoice || "otomatik"));
+  gDubState("hazırlanıyor…");
   await gDubPrepare();
-  G.dub.on = true; G.dub.paused = false; G.dub.played.clear();
-  G.preDubVol = G.cfg.vol;
+  if (G.dub.gen !== gen) return;             // arada durduruldu
+  G.dub.on = true; G.dub.paused = false; G.dub.trAbort = false;
+  G.dub.played.clear(); G.dub.lastIdx = -1;
   G.preDubVol = G.cfg.vol;
   gpSetVol(Math.min(G.cfg.vol, 15));                                    // orijinal sesi kıs (ducking)
   $("#g-dub-start").disabled = true;
@@ -1445,21 +1835,36 @@ async function gDubStart() {
   $("#g-dub-stop").disabled = false;
   gpPlay();
   gDubState("🎙️ " + G_ENGINE_NAMES[G.cfg.engine] + " · başlıyor…");
-  if (G.curIdx >= 0) gDubSpeak(G.curIdx);
+  gDubUpdNow();
+  if (G.curIdx >= 0) { G.dub.lastIdx = G.curIdx; gDubSpeak(G.curIdx); }
   toast("🎙️ dublaj: " + G_ENGINE_NAMES[G.cfg.engine] + " · " + G.cfg.dubLang.toUpperCase() +
     " — orijinal ses otomatik kısıldı (🔊 kaydırıcıyla ayarla)", "ok");
 }
 function gDubPause(pausing) {
   if (!G.dub.on) return;
   G.dub.paused = pausing;
+  G.dub.gen++;                              // bekleyen sentez/atlamalar anında ölsün
   const synth = window.speechSynthesis;
-  if (G.cfg.engine === "browser" && synth) { try { pausing ? synth.pause() : synth.resume(); } catch {} }
-  else if (G.dub.audio) { try { pausing ? G.dub.audio.pause() : G.dub.audio.play().catch(() => {}); } catch {} }
+  if (pausing) {
+    /* DUR: konuşan sesi TAMAMEN kes (Chrome'un synth.pause()'ı hatalıdır:
+       bekleyen cümleler dakikalar sonra yeniden konuşmaya başlardı) */
+    if (synth) { try { synth.cancel(); } catch {} }
+    gDubCancelAudio();
+    dlog("dub", "dublaj duraklatıldı — konuşan ses kesildi");
+  } else {
+    /* DEVAM: içinde bulunulan cümleyi baştan söylet */
+    G.dub.played.delete(G.dub.lastIdx);
+    G.dub.lastIdx = -1;
+    dlog("dub", "dublaj devam ediyor");
+  }
   $("#g-dub-pause").textContent = pausing ? "▶ Devam" : "⏸ Duraklat";
-  gDubState(pausing ? "duraklatıldı" : (G.dub.audio || G.cfg.engine === "browser" ? "🎙️ konuşuyor" : "hazır"));
+  gDubState(pausing ? "duraklatıldı" : "hazır — cümleyle devam edecek");
 }
 function gDubStop() {
+  if (G.dub.on) dlog("dub", "dublaj durduruldu");
+  G.dub.gen++;                              // bekleyen TTS/çeviri konuşmaları geçersiz
   G.dub.on = false; G.dub.paused = false;
+  G.dub.trAbort = true;                     // arka plan çevirisi dursun
   if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch {} }
   gDubCancelAudio();
   if (G.preDubVol != null) { gpSetVol(G.preDubVol); G.cfg.vol = G.preDubVol; $("#g-vol").value = G.preDubVol; G.preDubVol = null; }
@@ -1468,10 +1873,16 @@ function gDubStop() {
   $("#g-dub-stop").disabled = true;
   $("#g-dub-pause").textContent = "⏸ Duraklat";
   gDubState("");
+  gDubUpdNow();
 }
 $("#g-dub-start").onclick = gDubStart;
 $("#g-dub-pause").onclick = () => gDubPause(!G.dub.paused);
 $("#g-dub-stop").onclick = gDubStop;
+/* sekme KAPANINCA dublaj tamamen dursun — hayalet konuşma biter */
+window.addEventListener("pagehide", () => {
+  if (G.dub.on) { dlog("dub", "sayfa kapanıyor — dublaj durduruldu"); gDubStop(); }
+  if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch {} }
+});
 $("#g-dub-test").onclick = async () => {
   if (G.cfg.engine === "browser") {
     const synth = window.speechSynthesis;
@@ -1484,10 +1895,12 @@ $("#g-dub-test").onclick = async () => {
   }
   try {
     gDubState("🧪 test ediliyor…");
+    const TEST = "Merhaba! Ben nöral dublaj sesin. Bu bir senkron testi.";
     const blob = G.cfg.engine === "edge"
-      ? await gEdgeTts("Merhaba! Ben nöral dublaj sesin. Bu bir senkron testi.", G.cfg.edgeVoice || "tr-TR-AhmetNeural")
-      : G.cfg.engine === "eleven" ? await gElevenTts("Merhaba! Ben nöral dublaj sesin. Bu bir senkron testi.")
-      : await gHfTts("Merhaba! Ben nöral dublaj sesin. Bu bir senkron testi.");
+      ? await gEdgeTts(TEST, G.cfg.edgeVoice || gEdgeVoiceFor(G.cfg.dubLang))
+      : G.cfg.engine === "google" ? await gGoogleTts(TEST, G.cfg.dubLang || "tr")
+      : G.cfg.engine === "eleven" ? await gElevenTts(TEST)
+      : await gHfTts(TEST);
     const a = new Audio(URL.createObjectURL(blob));
     a.volume = G.cfg.dvol / 100;
     await a.play().catch(() => {});
@@ -2053,7 +2466,8 @@ const G_PAL = [
   { s: "Almanca'ya çevir", fn: () => { $("#g-translate").value = "de"; $("#g-translate").onchange({ target: $("#g-translate") }); gShowTab("tr"); } },
   { s: "Dublajı başlat", fn: () => { gShowTab("dub"); gDubStart(); } },
   { s: "Dublajı durdur", fn: () => gDubStop() },
-  { s: "Motor: 🧠 Edge Nöral (ücretsiz Azure sesleri)", fn: () => { $("#g-engine").value = "edge"; gEngineApply(true); gShowTab("dub"); } },
+  { s: "Motor: 🧠 Edge Nöral (ücretsiz Azure sesleri — sunucu vekili)", fn: () => { $("#g-engine").value = "edge"; gEngineApply(true); gShowTab("dub"); } },
+  { s: "Motor: ☁ Google Klasik (her makinede Türkçe)", fn: () => { $("#g-engine").value = "google"; gEngineApply(true); gShowTab("dub"); } },
   { s: "Motor: 🔊 Tarayıcı (klasik, ücretsiz)", fn: () => { $("#g-engine").value = "browser"; gEngineApply(true); gShowTab("dub"); } },
   { s: "Motor: 💎 ElevenLabs (kendi anahtarın)", fn: () => { $("#g-engine").value = "eleven"; gEngineApply(true); gShowTab("dub"); } },
   { s: "Motor: 🤗 HuggingFace (Kokoro vb.)", fn: () => { $("#g-engine").value = "hf"; gEngineApply(true); gShowTab("dub"); } },
@@ -2070,6 +2484,8 @@ const G_PAL = [
   { s: "Sekme: Klip", h: "Alt+3", fn: () => gShowTab("clip") },
   { s: "Sekme: Analiz", h: "Alt+4", fn: () => gShowTab("an") },
   { s: "Sekme: Yorumlar", h: "Alt+5", fn: () => gShowTab("cm") },
+  { s: "🐞 Debug kayıtlarını göster", h: "hata ayıklama", fn: () => gDbgToggle(true) },
+  { s: "🐞 Debug kayıtlarını .txt indir", fn: () => DBG.save() },
 ];
 [["arama", "Arama sayfası"], ["video", "Video Merkezi sayfası"], ["kanal", "Kanal sayfası"],
  ["indir", "İndir sayfası"], ["baglanti", "Bağlantı sayfası"], ["benchmark", "Benchmark sayfası"],
@@ -2179,10 +2595,51 @@ $("#g-cc-toggle").onclick = () => {
   gCcRender(G.curIdx, gCurMs(), true);
   toast(G.cfg.ccOn ? "altyazı bindirmesi açık (çeviri yüklüyse çevirisi gösterilir)" : "altyazı bindirmesi kapalı");
 };
+/* v1.5.1: TEK SEFERLİK motor geçişi — eski varsayılan "Tarayıcı"da Türkçe ses
+   bulunamıyordu ("ses listesinde Türkçe yok"); Edge Nöral artık sunucu vekiliyle
+   her yerde çalıştığından varsayılan o olur (kullanıcı istediğinde geri alınır) */
+if (G.cfg.engine === "browser" && gStore.get("engMig", 0) < 1) {
+  G.cfg.engine = "edge"; gSaveCfg(); gStore.set("engMig", 1);
+  dlog("cfg", "varsayılan motor: Tarayıcı → Edge Nöral (sunucu vekili; Türkçe ses her makinede)");
+}
 $("#g-engine").value = G.cfg.engine;
 gEngineApply(false);
 gApplyCc();
 gUpdAB();
+
+/* ================================================================
+   v1.5.1: 🐞 DEBUG PANELİ — düğmeyle aç/kapa; kategori süzgeci;
+   tümünü kopyala; .txt olarak kaydet; temizle; konsol aynası
+   ================================================================ */
+function gDbgToggle(on) {
+  const box = $("#g-dbg");
+  box.hidden = !on;
+  DBG._open = on;
+  if (on) {
+    DBG.render();
+    dlog("cfg", "debug paneli açıldı — " + DBG.entries.length + " kayıt");
+  }
+}
+$("#g-dbg-btn").onclick = () => gDbgToggle($("#g-dbg").hidden);
+$("#g-dbg-close").onclick = () => gDbgToggle(false);
+$("#g-dbg-clear").onclick = () => { DBG.entries.length = 0; DBG.render(); dlog("cfg", "debug kayıtları temizlendi"); };
+$("#g-dbg-copy").onclick = () => copyText(DBG.header() + "\n" + DBG.lines().join("\n"), "debug kayıtları (" + DBG.entries.length + ")");
+$("#g-dbg-save").onclick = () => DBG.save();
+$("#g-dbg-mirror").onchange = e => { DBG.mirror = e.target.checked; };
+/* kategori süzgeci düğmeleri */
+(function gDbgCatsInit() {
+  const cats = [["*", "Tümü"], ["api", "API"], ["tts", "TTS"], ["xlat", "Çeviri"], ["dub", "Dublaj"], ["player", "Oynatıcı"], ["err", "Hatalar"]];
+  $("#g-dbg-cats").innerHTML = cats.map(([c, n]) =>
+    `<button class="btn small${c === "*" ? " accent" : " ghost"}" data-c="${c}">${n}</button>`).join("");
+  $("#g-dbg-cats").querySelectorAll("button").forEach(b => b.onclick = () => {
+    DBG.cat = b.dataset.c;
+    $("#g-dbg-cats").querySelectorAll("button").forEach(x => {
+      x.className = "btn small" + (x === b ? " accent" : " ghost");
+    });
+    DBG.render();
+  });
+})();
+dlog("cfg", "GODMOD v1.5.1 yüklendi — dublaj çekirdeği: sunucu TTS + önceden-çeviri + hız eşleme");
 
 /* GODMOD'dan başka sayfaya geçilirse sinema modundan çık */
 window.addEventListener("hashchange", () => {

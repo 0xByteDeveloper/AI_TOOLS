@@ -1,4 +1,24 @@
-# YouTube Panel v1.5.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.5.1 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.5.1 — DUBLAJ ONARIMI (Edge sunucu vekili + önceden-çeviri + hız eşleme + debug)
+
+- **Edge Nöral TTS artık SUNUCU VEKİLİYLE** (`POST /api/tts`): tarayıcı WebSocket'indeki
+  Origin engeli bitti — kalite aynı, "bağlantı/Origin engeli" hatası yok. Tarayıcı-WS yedek.
+- **☁ Google Klasik motoru** (`client=tw-ob`): her makinede Türkçe dahil 40+ dil —
+  işletim sistemine ses paketi kurmak gerekmez.
+- **Çeviri 429 çözümü**: `POST /api/translate` gtx vekili (anahtar yok) + MyMemory yedeği;
+  dublajda **ilk 10 cümle ÖNCEDEN çevrilir**, kalanı arka planda (kayıt ilerler);
+  3 deneme + beklemeli yeniden dene; yedekler: gtx → MyMemory → YouTube timedtext → orijinal.
+- **HIZ EŞLEME** (kullanıcı mimarisi): her cümlenin konuşmacı süresi ölçülür, TTS sesinin
+  doğal süresi ölçülür, playbackRate cümlenin süresine sığdırılır (0.55×–2.6×).
+- **Dur/Duraklat senkronu**: kuşak (gen) belirteci — durdurunca bekleyen hiçbir ses sızmaz;
+  Chrome'un hatalı `synth.pause()`'ı yerine tam iptal; sekme kapanınca dublaj durur;
+  turbo hızda dublaj kapanır; ofset kaydırıcısı artık gerçekten çalışır.
+- **🐞 Debug Kayıtları**: GODMOD araç çubuğundaki düğmeyle tüm olaylar (api/tts/çeviri/
+  dublaj/oynatıcı/hata) görüntülenir, süzülür, kopyalanır, **.txt olarak kaydedilir**.
+- Biçim listesi 2 denemeye çıktı (innertube 429 geçicidir); transkript + biçim sonuçları
+  sunucuda 8–10 dk önbelleklenir; "çevirme" kutusu her koşulda dolu; dublaj panelinde
+  canlı durum satırı (dil/motor/ses/çeviri).
 
 ## v1.5.0 — GODMOD 4 İZLEME MODU + SSL DÜZELTMESİ
 
@@ -101,6 +121,21 @@ komut) ya da Linux'tan `build_windows_cross.sh` (yöntemi betiğin başında).
 ---
 
 # sürüm geçmişi
+
+## v1.5.1 — 8 kullanıcı raporu düzeltmesi (dublaj çekirdeği)
+
+| # | Rapor | Kök neden | Düzeltme |
+|---|---|---|---|
+| 1 | **Edge Nöral "bağlantı/Origin engeli"** (2 kez) | Tarayıcı WebSocket'i Origin başlığını sahtelemez; Microsoft ucu chrome-extension Origin'i ister → tarayıcıdan doğrudan bağlanılamaz | TTS **sunucuya taşındı**: `POST /api/tts` (Edge WS istemcisi C++'ta, Sec-MS-GEC **v2** DRM'siyle); tarayıcı-WS yalnız yedek |
+| 2 | **Çeviri HTTP 429** (1103 bayt "Sorry…") | YouTube timedtext IP'yi oranı sınırlıyor; retry yok; tek yol | `POST /api/translate` gtx vekili (anahtar yok) + MyMemory yedeği; **3 deneme** + beklemeli geri çekilme; yedek zinciri gtx→MyMemory→timedtext→orijinal; transkript/biçim sonuçları sunucuda 8–10 dk önbellek |
+| 3 | **Dublaj durmuyor** ("video durdurulsa/sekme kapatılsa bile 1 dk sonra konuşuyor") | Chrome `synth.pause()` hatalı (kuyruk hayalet konuşur); bekleyen TTS promise'leri `dub.on` dışına sızıyor; sekme kapanınca kuyruk durmuyordu | **Kuşak (gen) belirteci**: her dur/seek/dil-değişimi bekleyenleri geçersiz kılar; duraklatma tam iptal eder; `pagehide`'da dublaj kapanır; turbo'da dublaj durur; video oynamıyorsa cümle tetiklenmez |
+| 4 | **Türkçe yerine İngilizce seslendiriyor** | Çeviri 429 düşünce orijinal (İngilizce) metne düşüyordu — motor değil çeviri hatası | Çeviri artık 4 katmanlı (yukarıda); ayrıca **hedef = orijinal dil** ise gereksiz çeviri yapılmaz |
+| 5 | **Türkçe ses listede yok** | Tarayıcı motoru işletim sistemindeki seslerle sınırlı; kullanıcının makinesinde TR sesi yok | Varsayılan motor **Edge Nöral** (sunucu vekili — TR dahil her dil, otomatik tek seferlik geçiş); **☁ Google Klasik** motoru eklendi (her makinede TR); listede TR sesi yoksa uyarı kaydı |
+| 6 | **"biçimler alınamadı — gömük oynatıcı"** | innertube geçici 429/boş yanıtta tek denemeyle yedeğe düşülüyordu | Biçim listesi **2 deneme** (2,5 sn ara) + sunucuda 8 dk önbellek |
+| 7 | **GODMOD transkript çeviri kutusu boş + dil yok + "dublaj dili görünmüyor"** | Dil listesi istediği başarısızsa `catch` boş bırakıyordu | Çeviri kutusu **her koşulda** 8 dille dolu; transkript çevirisi timedtext'ten gelmezse gtx'e düşer; dublaj panelinde **canlı durum satırı** (dil/motor/ses/çeviri) |
+| 8 | **"debug log ekle — bastığımda göreyim, tümünü kaydedebileyim"** | Yoktu | **🐞 Debug düğmesi** + kayan pencere: kategori süzgeci (api/tts/çeviri/dublaj/oynatıcı/hata), tümünü kopyala, **.txt olarak kaydet**, temizle, konsol aynası; 5000 kayıt |
+
+Ayrıca: **hız eşleme** mimarisi (kullanıcı isteği) — her cümlenin konuşmacı süresi ölçülür, TTS sesinin doğal süresi ölçülür, `playbackRate` cümleye sığdırılır; **ilk 10 cümle başlat anında çevrilir**, kalanı arka planda; senkron ofset kaydırıcısı artık gerçekten uygulanıyor.
 
 ## v1.2.3 — 2 kullanıcı raporu düzeltmesi
 

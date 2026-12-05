@@ -27,7 +27,13 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 - Sunucu SADECE 127.0.0.1'e bağlanır.
 - Ayarlar ve iş dosyaları `cpp/userpanel/panel_jobs/` altındadır.
 
-## GODMOD sekmesi (v1.5.0) — her şey tek ekranda
+## GODMOD sekmesi (v1.5.1) — her şey tek ekranda
+
+- **Dublaj v1.5.1**: Edge Nöral + Google Klasik **sunucu vekilleri**
+  (`POST /api/tts` — tarayıcı Origin engeli yok), önceden-çeviri
+  (`POST /api/translate` gtx + MyMemory yedeği; ilk 10 cümle başlat anında),
+  hız eşleme (cümle süresine playbackRate sığdırma), 🐞 debug kayıtları
+  (görüntüle + .txt kaydet).
 
 Ana panelde `⚡ GODMOD` (sol menü, `/` + `#godmod`). 10 lab deneyinin TÜMÜ
 tek sekmede birleşir; `html/godmod.js` + `html/godmod.css` (sunucu rotaları

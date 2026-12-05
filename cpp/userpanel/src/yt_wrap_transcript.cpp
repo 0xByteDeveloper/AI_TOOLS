@@ -1,13 +1,20 @@
 // yt_wrap_transcript.cpp — YouTube_Transcript/youtube_transcript.cpp CLI'sini
 // birebir sarmalar (main yeniden adlandırılır; sıfır mantık değişikliği).
 // Çıktı dosyaları panel_jobs altına yazılır; --list --json stdout'u yakalanır.
+// v1.5.1: 10 dk sonuç önbelleği (timedtext 429 oranı sınırlarını rahatlatır).
 #include "panel_core.hpp"
+
+#include <chrono>
+#include <unordered_map>
 
 #define main yt_transcript_cli_main
 #include "YouTube_Transcript/youtube_transcript.cpp"
 #undef main
 
 namespace ytp {
+
+// v1.5.1: önbellek sarmalayıcısı — iç fonksiyon aşağıda tanımlı
+jt::JsonPtr transcriptFetchInner(const jt::Json* p);
 
 static int callCli(const std::vector<std::string>& args) {
     std::vector<char*> argv;
@@ -37,6 +44,38 @@ jt::JsonPtr transcriptList(const std::string& video, const std::string& proxy, l
 }
 
 jt::JsonPtr transcriptFetch(const jt::Json* p) {
+    // v1.5.1: SONUÇ ÖNBELLEĞİ — YouTube timedtext 429 oranı sınırlıyor; aynı
+    // vid+dil+çeviri için 10 dk boyunca tekrar istek atılmaz (hata 90 sn).
+    // Saklama biçimi: serileştirilmiş JSON dizgesi (kopya derdi yok).
+    static std::mutex cacheM;
+    static std::unordered_map<std::string, std::pair<std::string, long long>> cache;   // (dizge, sonlanma ms)
+    std::string ck = PS(p, "video") + "|" + PS(p, "lang") + "|" + PS(p, "translate") + "|" +
+                     PS(p, "format") + "|" + (PB(p, "timestamps", false) ? "T" : "-") + "|" + PS(p, "backend");
+    auto nowMs = [] {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+    };
+    {
+        std::lock_guard<std::mutex> g(cacheM);
+        auto it = cache.find(ck);
+        if (it != cache.end() && nowMs() < it->second.second) {
+            try {
+                auto j = jt::Json::parse(it->second.first);
+                if (j && j->get("ok") && j->get("ok")->truthy())
+                    return jt::Json::parse(it->second.first);   // yalnız başarılı sonuç önbellekten döner
+            } catch (...) {}
+            cache.erase(it);
+        }
+    }
+    auto out = transcriptFetchInner(p);
+    if (out->get("ok") && out->get("ok")->truthy()) {
+        std::lock_guard<std::mutex> g(cacheM);
+        cache[ck] = { out->dumps(), nowMs() + 600000 };
+    }
+    return out;
+}
+
+jt::JsonPtr transcriptFetchInner(const jt::Json* p) {
     // p: {video, lang, translate, format, timestamps, backend, proxy, timeout}
     std::string video = PS(p, "video");
     std::string vid = extractVideoId(video);

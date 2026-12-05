@@ -455,6 +455,17 @@ jt::JsonPtr vpnTest(const std::string& want, const std::string& aiToolsHint);
 jt::JsonPtr clipProbe();
 jt::JsonPtr clipExport(const std::string& jobOrVidItag, double aSec, double bSec,
                        const std::string& hint);
+// v1.5.1: sunucu tarafı TTS + çeviri (yt_tts.cpp)
+// Edge Nöral: Azure sinir sesleri WS ile (Tarayıcı Origin engelini aşar)
+jt::JsonPtr edgeTts(const std::string& text, const std::string& voice,
+                    const std::string& proxy, long timeoutMs);
+// Google klasik: translate_tts (client=tw-ob) — her makinede TR dahil
+jt::JsonPtr googleTts(const std::string& text, const std::string& lang,
+                      const std::string& proxy, long timeoutMs);
+// gtx çeviri vekili (anahtar yok; 3 uç yedeği)
+jt::JsonPtr translateText(const std::string& text, const std::string& source,
+                          const std::string& target, const std::string& proxy,
+                          long timeoutMs);
 // v1.2.2: VpnGuard bulduğu AI_TOOLS yolunu ayarlara yazar (main.cpp tanımlar)
 void saveAiToolsPath(const std::string& path);
 jt::JsonPtr ipCheck(const std::string& proxy);

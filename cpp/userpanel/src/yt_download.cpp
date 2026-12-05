@@ -19,7 +19,9 @@
 
 #include <sys/stat.h>
 #include <cstdlib>
+#include <chrono>
 #include <map>
+#include <unordered_map>
 
 #ifdef _WIN32
 #include <direct.h>   // _mkdir (MinGW: sys/stat.h bildirmez)
@@ -686,7 +688,37 @@ std::string gcacheDir() {
     return dir;
 }
 
+// v1.5.1: biçim listesi önbellek sarmalayıcısı — iç fonksiyon aşağıda
+jt::JsonPtr videoFormatsListInner(const std::string& vid, const std::string& proxy);
+
 jt::JsonPtr videoFormatsList(const std::string& vid, const std::string& proxy) {
+    ytrace("videoFormatsList GIRIS vid=" + vid + " proxy=" + (proxy.empty() ? "YOK" : "VAR"));
+    // v1.5.1: 8 dk önbellek (başarılı) — oynatıcı her yeniden kurulduğunda
+    // innertube'ü tekrar tekrar döverek 429'lara davetiye çıkarmıyordu.
+    static std::mutex cacheM;
+    static std::unordered_map<std::string, std::pair<std::string, long long>> cache;
+    {
+        std::lock_guard<std::mutex> g(cacheM);
+        auto it = cache.find(vid + "|" + proxy);
+        if (it != cache.end()) {
+            long long nowMs = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+            if (nowMs < it->second.second) {
+                try { return jt::Json::parse(it->second.first); } catch (...) { cache.erase(it); }
+            } else cache.erase(it);
+        }
+    }
+    auto out = videoFormatsListInner(vid, proxy);
+    if (out->get("ok") && out->get("ok")->truthy()) {
+        std::lock_guard<std::mutex> g(cacheM);
+        long long nowMs = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        cache[vid + "|" + proxy] = { out->dumps(), nowMs + 480000 };
+    }
+    return out;
+}
+
+jt::JsonPtr videoFormatsListInner(const std::string& vid, const std::string& proxy) {
     ytrace("videoFormatsList GIRIS vid=" + vid + " proxy=" + (proxy.empty() ? "YOK" : "VAR"));
     auto out = jt::Json::mkObj();
     if (extractVideoId(vid).empty()) { out->set("ok", false); out->set("error", "geçerli video ID yok"); return out; }

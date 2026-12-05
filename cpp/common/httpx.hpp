@@ -230,10 +230,14 @@ public:
         bool viaProxy = !proxy.empty();
         std::string phost; int pport = 1080;  // curl'un varsayılan proxy portu ile aynı
         std::string proxyAuthB64;  // "user:pass" base64'i (Basic proxy yetkilendirmesi)
+        bool proxyIsSocks5 = false;   // v1.5.1: socks5://[user:pass@]host:port
         if (viaProxy) {
             std::string p = proxy;
             size_t pp = p.find("://");
-            if (pp != std::string::npos) p = p.substr(pp + 3);
+            if (pp != std::string::npos) {
+                proxyIsSocks5 = (p.substr(0, pp) == "socks5" || p.substr(0, pp) == "socks5h");
+                p = p.substr(pp + 3);
+            }
             // Kimlik bilgili proxy: "http://user:pass@host:port" → SON '@' üzerinden
             // ayır (parola içinde '@' olabilir). "user:pass" birebir alınır
             // (URL-kod-çözme gereksiz — Basic şema ham bayt ister); kalan kısım
@@ -303,7 +307,57 @@ public:
         setsockopt(fd_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
         setsockopt(fd_, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
 #endif
-        if (viaProxy) {
+        if (viaProxy && proxyIsSocks5) {
+            // v1.5.1: SOCKS5 tüneli (RFC 1928) — warp_vpn'ın socks5h://127.0.0.1:1080
+            // gibi VPN zincirleri artık SslCore yollarında (TTS/çeviri vekilleri) da
+            // çalışır. Kimlik: "socks5://user:pass@host:port" (RFC 1929).
+            std::string authUser, authPass;
+            if (!proxyAuthB64.empty()) {
+                std::string creds = b64Decode(proxyAuthB64);
+                size_t colon = creds.find(':');
+                if (colon != std::string::npos) {
+                    authUser = creds.substr(0, colon);
+                    authPass = creds.substr(colon + 1);
+                } else authUser = creds;
+            }
+            auto socksRead = [&](unsigned char* buf, int n) -> bool {
+                int got = 0;
+                while (got < n) {
+                    int k = sockRecv(fd_, (char*)buf + got, n - got);
+                    if (k <= 0) return false;
+                    got += k;
+                }
+                return true;
+            };
+            // 1) karşılama: yöntemler (kullanıcı/parola varsa ikisi de)
+            std::string hello = authUser.empty()
+                ? std::string("\x05\x01\x00", 3)
+                : std::string("\x05\x02\x00\x02", 4);
+            if (!sendAll(hello)) { close(); return false; }
+            unsigned char sel[2] = {0, 0};
+            if (!socksRead(sel, 2) || sel[0] != 0x05) { close(); return false; }
+            if (sel[1] == 0x02) {
+                std::string req(1, (char)0x01);
+                req += (char)authUser.size(); req += authUser;
+                req += (char)authPass.size(); req += authPass;
+                if (!sendAll(req)) { close(); return false; }
+                unsigned char vr[2] = {0, 0};
+                if (!socksRead(vr, 2) || vr[1] != 0x00) { close(); return false; }
+            } else if (sel[1] != 0x00) { close(); return false; }
+            // 2) CONNECT: hedef alan adıyla (ATYP=0x03)
+            std::string req(1, (char)0x05);
+            req += (char)0x01; req += '\0'; req += (char)0x03;
+            req += (char)(unsigned char)host.size(); req += host;
+            req += (char)((port >> 8) & 0xFF); req += (char)(port & 0xFF);
+            if (!sendAll(req)) { close(); return false; }
+            unsigned char rep[4] = {0, 0, 0, 0};
+            if (!socksRead(rep, 4) || rep[1] != 0x00) { close(); return false; }
+            // bağlı adresi + portu tüket (ATYP'e göre)
+            unsigned char skip[262];
+            if (rep[3] == 0x01) { if (!socksRead(skip, 4 + 2)) { close(); return false; } }
+            else if (rep[3] == 0x04) { if (!socksRead(skip, 16 + 2)) { close(); return false; } }
+            else { unsigned char l[1]; if (!socksRead(l, 1)) { close(); return false; } if (!socksRead(skip, l[0] + 2)) { close(); return false; } }
+        } else if (viaProxy) {
             std::string req = "CONNECT " + host + ":" + std::to_string(port) +
                               " HTTP/1.1\r\nHost: " + host + ":" + std::to_string(port) +
                               "\r\n";
@@ -335,6 +389,24 @@ public:
             return false;
         }
         return true;
+    }
+
+    // v1.5.1: ham TLS erişimi — panelin WebSocket istemcisi (Edge TTS) için
+    // ince genel sarmalayıcılar. sendAll/readLine/readN özel kalır; buradan
+    // yalnız gönder/oku ikilisi açılır (WS protokolü üstte yürür).
+    bool rawSendAll(const std::string& s) { return sendAll(s); }
+    // En çok len bayt oku. Dönen: >0 okunan; 0 = bağlantı kapandı; -1 = hata
+    // (zaman aşımı dahil — soket seçenekleriyle sınırlı).
+    long rawRecvSome(char* buf, int len) {
+        if (ssl_) {
+            int n = SSL_read(ssl_, buf, len);
+            return n > 0 ? n : (n == 0 ? 0 : -1);
+        }
+        if (fd_ != kInvalidSock) {
+            int n = sockRecv(fd_, buf, len);
+            return n > 0 ? n : (n == 0 ? 0 : -1);
+        }
+        return -1;
     }
 
     // HTTP/1.1 istek. reuseRetry=true ise: daha önce istek servis etmiş
@@ -390,6 +462,33 @@ private:
         } else if (i + 2 == in.size()) {
             unsigned v = (unsigned char)in[i] << 16 | (unsigned char)in[i + 1] << 8;
             out += T[(v >> 18) & 63]; out += T[(v >> 12) & 63]; out += T[(v >> 6) & 63]; out += '=';
+        }
+        return out;
+    }
+
+    // v1.5.1: SOCKS5 kullanıcı/parola için base64 çözücü (b64Encode'un eşi)
+    static std::string b64Decode(const std::string& in) {
+        auto val = [](char c) -> int {
+            if (c == '+') return 62;
+            if (c == '/') return 63;
+            if (c >= 'A' && c <= 'Z') return c - 'A';
+            if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+            if (c >= '0' && c <= '9') return c - '0' + 52;
+            return -1;
+        };
+        std::string out;
+        out.reserve(in.size() / 4 * 3 + 3);
+        int buf = 0, bits = 0;
+        for (char c : in) {
+            if (c == '=') break;
+            int v = val(c);
+            if (v < 0) continue;
+            buf = (buf << 6) | v;
+            bits += 6;
+            if (bits >= 8) {
+                bits -= 8;
+                out += (char)((buf >> bits) & 0xFF);
+            }
         }
         return out;
     }
