@@ -29,10 +29,59 @@ struct BackendFail : std::runtime_error {
 };
 
 // ---------- HTTP (Python http_fetch: proxy'li, kisa zaman asimi) ----------
+// DÜZELTME (panel v1.2.3'te kaybolan): Windows'ta statik OpenSSL'li libcurl
+// --without-ca-bundle --without-ca-path ile derlendiği için HİÇBİR CA kaynağı
+// yoktur → her HTTPS isteği CURLE_PEER_FAILED_VERIFICATION (60) ile ölür:
+// "Ağ hatası: SSL peer certificate or SSH remote key was not OK".
+// Çözüm: panelin gömülü Mozilla CA demeti (embeddedCaPemHook) bu ham curl
+// tutamacına da bağlanır — önce CAINFO_BLOB (curl ≥ 7.71, temp dosyası yok),
+// olmazsa %TEMP%'e yazılan PEM dosyası (httpx.hpp curl kaçış yoluyla aynı).
+// gömülü PEM'i süreç ömrü boyunca sabit tut (CAINFO_BLOB NOCOPY için)
+#ifdef _WIN32
+static const char* pem_keepAlive() {
+    const char* pem = jt::embeddedCaPemHook ? jt::embeddedCaPemHook() : nullptr;
+    return (pem && *pem) ? pem : "";
+}
+#endif
+static void curlApplyEmbeddedCa(CURL* c) {
+#ifdef _WIN32
+    if (!jt::embeddedCaPemHook) return;
+#if LIBCURL_VERSION_NUM >= 0x074700   /* 7.71.0: CURLOPT_CAINFO_BLOB */
+    static struct curl_blob blob = []() -> struct curl_blob {
+        struct curl_blob b = {nullptr, 0, CURL_BLOB_NOCOPY};
+        b.data = (void*)pem_keepAlive();
+        b.len = strlen((const char*)b.data);
+        return b;
+    }();
+    if (blob.data && blob.len) curl_easy_setopt(c, CURLOPT_CAINFO_BLOB, &blob);
+#else
+    /* eski curl: PEM'i bir kez %TEMP%'e yaz, CAINFO ile göster */
+    static std::string caFile = []() -> std::string {
+        const char* pem = pem_keepAlive();
+        if (!*pem) return "";
+        char tdir[MAX_PATH];
+        if (!GetTempPathA(MAX_PATH, tdir)) return "";
+        std::string dir = tdir;
+        if (!dir.empty() && dir.back() != '\\' && dir.back() != '/') dir += '\\';
+        std::string p = dir + "ai_tools_transcript_cacert.pem";
+        FILE* f = fopen(p.c_str(), "wb");
+        if (!f) return "";
+        fwrite(pem, 1, strlen(pem), f);
+        fclose(f);
+        return p;
+    }();
+    if (!caFile.empty()) curl_easy_setopt(c, CURLOPT_CAINFO, caFile.c_str());
+#endif
+#else
+    (void)c;   // Linux: sistem CA yolu zaten OpenSSL varsayılanı
+#endif
+}
+
 static std::pair<long, std::string> httpFetch(const std::string& url, const std::vector<std::string>& hdrPairs,
                                               const std::string& data, const std::string& proxy, long timeoutMs) {
     CURL* c = curl_easy_init();
     std::string buf;
+    curlApplyEmbeddedCa(c);
     curl_easy_setopt(c, CURLOPT_URL, url.c_str());
     curl_easy_setopt(c, CURLOPT_HTTP_VERSION, (long)CURL_HTTP_VERSION_1_1);
     curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);

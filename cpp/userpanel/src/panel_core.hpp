@@ -115,6 +115,12 @@ struct Job {
     long long bytesDone = 0, bytesTotal = 0;
     std::string outFile;                // indirilen dosya adı (indirme işi)
     std::string outName;                // sunum adı
+    // v1.5.0 GODMOD: seçilen biçimin ETİKETİ ("360p") + itag numarası — UI
+    // "istenen 240p → inen 360p" ayrımını net gösterir (kalite şaşmaz)
+    std::string fmtLabel;
+    int fmtItag = 0;
+    std::string fmtSid;                  // v1.5.0: "it<itag>" | "pq<label>" (akış anahtarı)
+    bool cacheMode = false;             // gcache: izledikçe indir modu
     // ağ istatistikleri
     jt::HttpStats stats;
 
@@ -306,6 +312,10 @@ struct Job {
             j->set("bytes_total", bytesTotal);
             j->set("out_file", outName);
             if (!outFile.empty()) j->set("out_path", outFile);   // v1.2.2: tam yol (restore'da dosya bulunur)
+            if (!fmtLabel.empty()) j->set("quality_label", fmtLabel);   // v1.5.0: GERÇEK inen kalite
+            if (fmtItag > 0) j->set("itag", (long long)fmtItag);
+            if (!fmtSid.empty()) j->set("sid", fmtSid);
+            if (cacheMode) j->set("cache", true);
         }
         j->set("status_text", statusText);
         if (!error.empty()) j->set("error", error);
@@ -413,6 +423,20 @@ void startCommentsJob(std::shared_ptr<Job> job);
 void startChannelJob(std::shared_ptr<Job> job);
 void startDownloadJob(std::shared_ptr<Job> job);
 
+// ------- v1.5.0 GODMOD oynatıcı altyapısı (yt_download.cpp) -------
+// videonun GERÇEK biçim listesi: sid (it<itag> | pq<label>), kalite etiketi,
+// yükseklik, sesli mi, yaklaşık boyut — kalite seçici + indirme boyutları
+jt::JsonPtr videoFormatsList(const std::string& video, const std::string& proxy);
+// canlı akış bilgisi (mime + toplam boyut) — /api/video/stream başlıkları için
+jt::JsonPtr streamInfo(const std::string& video, const std::string& sid, const std::string& proxy);
+// canlı akış: [start,end] baytlarını sink'e akıt (end<0 = sona dek);
+// sink false dönerse istemci koptu demektir → durur
+long streamRange(const std::string& video, const std::string& sid, long long start, long long end,
+                 const std::function<bool(const char*, size_t)>& sink,
+                 const std::string& proxy);
+// izledikçe-indir önbellek klasörü (panel_jobs/gcache)
+std::string gcacheDir();
+
 // ------- tek atımlık işlemler (yt_wrap_*.cpp / yt_net.cpp tanımlar) -------
 jt::JsonPtr videoDataFetch(const std::string& video, const std::string& proxy,
                            const std::string& lang, bool wantThumb);
@@ -427,6 +451,10 @@ jt::JsonPtr transcriptFetch(const jt::Json* params);
 jt::JsonPtr likesProbe(const std::vector<std::string>& videos, const std::string& proxy);
 // v1.2.2: VPN zinciri tek atımlık test (yt_bench.cpp — VpnGuard up/down)
 jt::JsonPtr vpnTest(const std::string& want, const std::string& aiToolsHint);
+// v1.5.0: klip kesme (yt_net.cpp) — ffmpeg varsa sunucuda hızlı kes
+jt::JsonPtr clipProbe();
+jt::JsonPtr clipExport(const std::string& jobOrVidItag, double aSec, double bSec,
+                       const std::string& hint);
 // v1.2.2: VpnGuard bulduğu AI_TOOLS yolunu ayarlara yazar (main.cpp tanımlar)
 void saveAiToolsPath(const std::string& path);
 jt::JsonPtr ipCheck(const std::string& proxy);

@@ -345,7 +345,16 @@ class JobView {
     if (t.type === "comments") stats.push(["üst / yanıt", fmtN(c.toplevel) + " / " + fmtN(c.replies)]);
     if (m.youtube_estimate) stats.push(["YT tahmini", fmtK(m.youtube_estimate)]);
     if (m.type === "download") {
-      stats = [["indirilen", fmtBytes(m.bytes_done)], ["toplam", m.bytes_total ? fmtBytes(m.bytes_total) : "?"], ["süre", fmtElapsed(m.elapsed)]];
+      // v1.5.0: GERÇEK inen kalite etiketi + itag — "240p istedim, 360p indi"
+      // belirsizliği bitti; önbellek işi (izledikçe indir) de işaretlenir
+      const q = m.quality_label ? m.quality_label : "";
+      const cache = m.cache ? " · önbellek (izledikçe indir)" : "";
+      stats = [
+        ["kalite", q ? q + (m.itag ? " (itag " + m.itag + ")" : "") : "?"],
+        ["indirilen", fmtBytes(m.bytes_done)],
+        ["toplam", m.bytes_total ? fmtBytes(m.bytes_total) : "?"],
+        ["süre", fmtElapsed(m.elapsed) + cache],
+      ];
     }
     $(`#jh-stats-${t.id}`).innerHTML =
       stats.map(s => `<div class="stat"><b>${esc(s[1])}</b><span>${esc(s[0])}</span></div>`).join("") +
@@ -366,8 +375,9 @@ class JobView {
       prog.firstElementChild.style.width = pct + "%";
       if (m.state === "done" && m.out_file && !this.dlShown) {
         this.dlShown = true;
+        const qTxt = m.quality_label ? " [" + m.quality_label + "]" : "";
         $(`#jr-${t.id}`).insertAdjacentHTML("beforeend",
-          `<div class="dlfile">📦 <a href="/api/job/file?id=${t.id}&kind=out" download>⬇ ${esc(m.out_file || "dosya")} indir (${fmtBytes(m.bytes_done)})</a></div>`);
+          `<div class="dlfile">📦 <a href="/api/job/file?id=${t.id}&kind=out" download>⬇ ${esc(m.out_file || "dosya")}${qTxt} indir (${fmtBytes(m.bytes_done)})</a></div>`);
       }
     } else prog.style.display = "none";
   }

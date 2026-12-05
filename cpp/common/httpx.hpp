@@ -229,10 +229,21 @@ public:
         host_ = host; port_ = port;
         bool viaProxy = !proxy.empty();
         std::string phost; int pport = 1080;  // curl'un varsayılan proxy portu ile aynı
+        std::string proxyAuthB64;  // "user:pass" base64'i (Basic proxy yetkilendirmesi)
         if (viaProxy) {
             std::string p = proxy;
             size_t pp = p.find("://");
             if (pp != std::string::npos) p = p.substr(pp + 3);
+            // Kimlik bilgili proxy: "http://user:pass@host:port" → SON '@' üzerinden
+            // ayır (parola içinde '@' olabilir). "user:pass" birebir alınır
+            // (URL-kod-çözme gereksiz — Basic şema ham bayt ister); kalan kısım
+            // host:port olarak eskisi gibi çözülür.
+            size_t at = p.rfind('@');
+            if (at != std::string::npos) {
+                std::string creds = p.substr(0, at);
+                if (!creds.empty()) proxyAuthB64 = b64Encode(creds);
+                p = p.substr(at + 1);
+            }
             size_t c = p.rfind(':');
             if (c != std::string::npos) { phost = p.substr(0, c); pport = atoi(p.substr(c + 1).c_str()); }
             else phost = p;
@@ -295,7 +306,10 @@ public:
         if (viaProxy) {
             std::string req = "CONNECT " + host + ":" + std::to_string(port) +
                               " HTTP/1.1\r\nHost: " + host + ":" + std::to_string(port) +
-                              "\r\n\r\n";
+                              "\r\n";
+            if (!proxyAuthB64.empty())  // kimlik bilgili proxy → Basic yetkilendirme
+                req += "Proxy-Authorization: Basic " + proxyAuthB64 + "\r\n";
+            req += "\r\n";
             if (!sendAll(req)) { close(); return false; }
             // yanıt durum satırı + başlıkları oku
             std::string line;
@@ -357,6 +371,29 @@ public:
     }
 
 private:
+    // ---- mini base64 kodlayıcı (yalnız proxy Basic yetkilendirmesi için). ----
+    // Sınıf içi private static: httpx.hpp tek başına derlenebilir kalır ve
+    // util.hpp ile aynı TU'da bulunsa bile jt::b64encode ile çakışmaz.
+    static std::string b64Encode(const std::string& in) {
+        static const char T[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        std::string out;
+        out.reserve((in.size() + 2) / 3 * 4);
+        size_t i = 0;
+        while (i + 2 < in.size()) {
+            unsigned v = (unsigned char)in[i] << 16 | (unsigned char)in[i + 1] << 8 | (unsigned char)in[i + 2];
+            out += T[(v >> 18) & 63]; out += T[(v >> 12) & 63]; out += T[(v >> 6) & 63]; out += T[v & 63];
+            i += 3;
+        }
+        if (i + 1 == in.size()) {
+            unsigned v = (unsigned char)in[i] << 16;
+            out += T[(v >> 18) & 63]; out += T[(v >> 12) & 63]; out += "==";
+        } else if (i + 2 == in.size()) {
+            unsigned v = (unsigned char)in[i] << 16 | (unsigned char)in[i + 1] << 8;
+            out += T[(v >> 18) & 63]; out += T[(v >> 12) & 63]; out += T[(v >> 6) & 63]; out += '=';
+        }
+        return out;
+    }
+
     static SSL_CTX* sharedCtx() {
         static SSL_CTX* ctx = nullptr;
         static std::once_flag once;

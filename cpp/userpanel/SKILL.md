@@ -27,14 +27,20 @@ ya da `build_windows_cross.sh` (Linux'tan çapraz; dağıtılan EXE'nin üretimi
 - Sunucu SADECE 127.0.0.1'e bağlanır.
 - Ayarlar ve iş dosyaları `cpp/userpanel/panel_jobs/` altındadır.
 
-## GODMOD sekmesi (v1.4.0) — her şey tek ekranda
+## GODMOD sekmesi (v1.5.0) — her şey tek ekranda
 
 Ana panelde `⚡ GODMOD` (sol menü, `/` + `#godmod`). 10 lab deneyinin TÜMÜ
 tek sekmede birleşir; `html/godmod.js` + `html/godmod.css` (sunucu rotaları
 `/godmod.js`, `/godmod.css` — assets.h'a gömülür).
 
-- **Oynatıcı**: cümleye tıkla-atla, canlı vurgu, 0.25×–2× hız, kalite
-  önerisi, orijinal ses, bölüm çubuğu (künye açıklamasından), I/O = A/B.
+- **Oynatıcı — 4 izleme modu (v1.5.0)**: 🔴 Canlı (sunucu akış proxy'si,
+  kalite değişir) · ⏬ İzledikçe indir (YouTube gibi: izlerken dosyaya iner,
+  ileri geri serbest) · 💾 Tam indir (önce tamamen iner) · 📂 Yerel dosya
+  (mp4/webm/mkv/m4a tüm GODMOD özellikleriyle). Kalite seçici GERÇEK biçim
+  listesinden (itag/boyut etiketli). Hız 0.25×–16× gerçek + 24×/32×/50× TURBO
+  (seek-ziplama); yüksek kalite (480p+) ayrı ses akışıyla çift eleman senkron.
+  Cümleye tıkla-atla, canlı vurgu, orijinal ses, bölüm çubuğu (künye
+  açıklamasından), I/O = A/B.
 - **Sinema modu (C)**: tüm panel siyah perde, oynatıcı büyür, transkript alt
   şeride iner, altyazı bindirmesi (boyut/konum/zemin + karaoke) açılır.
   H arayüzü saklar, Esc çıkar.
@@ -44,10 +50,18 @@ tek sekmede birleşir; `html/godmod.js` + `html/godmod.css` (sunucu rotaları
   ElevenLabs (kullanıcının xi-api-key'i) / HuggingFace (Kokoro-82M vb.).
   Çeviri + seslendirme videoya senkron (otofit hız, ofset, ducking).
 - **Klip**: A→B döngü, link/embed/Markdown/SRT, yt-dlp komutu, alıntılar,
-  video indirme (kalite seçili gerçek dosya).
+  video indirme (kalite seçili gerçek dosya), ✂ dosyayı kes (sunucuda ffmpeg,
+  mp4, saniyeler) + 🎥 tarayıcıda kaydet (MediaRecorder webm, her modda).
 - **Analiz (düğmeyle)**: istatistikler, anahtar kelimeler, zaman yoğunluğu,
   en ilginç anlar, özet, SEO paketi.
-- **Yorumlar**: arkada çeker + duygu/top/aktif yorumcu analizi.
+- **Yorumlar**: arkada çeker + duygu/top/aktif yorumcu analizi (v1.5.0:
+  duygu sözlükleri TR/EN/PT/ES/FR/DE/IT/RU + emoji; 🏆/👤 listeleri textbox
+  ile sınırlanır; yorumcuya tıkla → yorumları).
+- **v1.5.0 ağ**: SSL CA demeti artık transkriptin ham libcurl katmanına da
+  bağlı (Windows "SSL peer certificate" hatası giderildi); kullanıcı
+  adı/parolalı proxy'ler (SslCore CONNECT, Proxy-Authorization: Basic);
+  ayarlar kaydı donması düzeltildi. "İndirilenler" menüsü önbellek/indirme
+  dosyalarını tek listede açar; indirme kalite şeffaflığı (itag + boyut).
 - **Ctrl+K palet**: her şeyi yazarak komuta et (`video: ID`, `hız 1.5`,
   `çevir tr`, `dublaj başlat`, lab aç…).
 

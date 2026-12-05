@@ -120,7 +120,402 @@ const G = {
 };
 function gSaveCfg() { gStore.set("cfg", G.cfg); }
 
-/* ---------------------------------------------------------------- oynatıcı (YouTube iframe API) */
+/* ================================================================
+   OYNATICI ÇEKİRDEĞİ (v1.5.0) — 4 MODLU soyutlama
+   live : sunucudan canlı akış proxy'si   (<video> + gerekirse <audio>)
+   prog : izledikçe indir (gcache önbelleği) — YouTube gibi
+   full : tam indir → dosyadan oynat
+   local: kullanıcı yerel dosyası (object URL)
+   yt   : YouTube iframe (yedek — akış biçimleri hiç gelmezse otomatik)
+   TÜM GODMOD özellikleri 4 modda da aynı soyutlamayla çalışır.
+   ================================================================ */
+const GP = {
+  mode: gStore.get("mode", "live"),        // live | prog | full | local | yt
+  v: null, a: null,                         // <video>, <audio> (çift akış)
+  yt: null,                                 // iframe yedeği
+  fmts: [], bestAudioSid: "",               // biçim listesi + en iyi ses
+  sid: "",                                  // seçili biçim
+  audioOn: false,                           // ayrı ses akışı aktif mi
+  cacheJob: null, cacheTimer: null,
+  turboTimer: null, turboRate: 0,
+  syncTimer: null,
+  localURL: "", localName: "",
+  dlFile: null,                             // indirilenler seçimi {kind, sid|job, name}
+  ready: false,
+};
+
+function gpV() { return GP.v; }
+function gpA() { return GP.a; }
+
+/* ---- yardımcılar: bekleme kutusu ---- */
+function gpWait(on, txt) {
+  const w = $("#g-waitbox"), t = $("#g-wait-txt");
+  if (w) { w.hidden = !on; if (on && txt) t.textContent = txt; }
+}
+
+/* ---- modlar ---- */
+function gpSetMode(m, opts) {
+  opts = opts || {};
+  if (["live", "prog", "full", "local", "yt"].indexOf(m) < 0) m = "live";
+  const keep = opts.keepTime !== false;
+  const t = keep ? gpCurSec() : 0;
+  GP.mode = m;
+  gStore.set("mode", m);
+  $$("#g-modes .g-mode").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("#g-dlfile").disabled = (m === "local" || m === "yt");
+  $("#g-quality").disabled = (m === "local" || m === "yt");
+  if (G.vid) {
+    if (m === "local") {
+      gpOpenLocalPicker();
+    } else {
+      gpApplyMode({ time: t, autoplay: opts.autoplay !== false });
+    }
+  }
+}
+$$("#g-modes .g-mode").forEach(b => b.onclick = () => gpSetMode(b.dataset.m));
+
+/* ---- biçim listesi + kalite seçici ---- */
+async function gpLoadFormats() {
+  const sel = $("#g-quality");
+  sel.innerHTML = `<option value="">kalite: yüklenıyor…</option>`;
+  try {
+    const r = await api("/api/video/formats", { video: G.vid });
+    if (!r.ok) {
+      sel.innerHTML = `<option value="">kalite yok (${esc(String(r.error || "?").slice(0, 40))})</option>`;
+      GP.fmts = [];
+      return false;
+    }
+    GP.fmts = r.formats || [];
+    GP.bestAudioSid = r.best_audio_sid || "";
+    // sırala: sesli önce (yüksekten alçağa), sonra ayrı-ses video (yüksekten alçağa)
+    const aud = GP.fmts.filter(f => f.has_audio && !f.audio_only)
+      .sort((x, y) => (y.height || 0) - (x.height || 0));
+    const vid = GP.fmts.filter(f => !f.has_audio && !f.audio_only)
+      .sort((x, y) => (y.height || 0) - (x.height || 0));
+    const audOnly = GP.fmts.filter(f => f.audio_only);
+    const mb = (n) => n > 0 ? " · " + fmtBytes(n) : "";
+    sel.innerHTML =
+      (aud.length ? `<optgroup label="sesli (tek dosya)">` + aud.map(f =>
+        `<option value="${esc(f.sid)}">${esc(f.label)}${mb(f.size)}</option>`).join("") + `</optgroup>` : "") +
+      (vid.length ? `<optgroup label="yüksek kalite (ses ayrı akar)">` + vid.map(f =>
+        `<option value="${esc(f.sid)}">${esc(f.label)} · ses ayrı${mb(f.size)}</option>`).join("") + `</optgroup>` : "") +
+      (audOnly.length ? `<optgroup label="yalnız ses">` + audOnly.map(f =>
+        `<option value="${esc(f.sid)}">${esc(f.label)} (ses)${mb(f.size)}</option>`).join("") + `</optgroup>` : "");
+    // akıllı varsayılan: mevcut seçim listede mi? yoksa en iyi sesli, yoksa en iyi
+    let def = GP.sid && GP.fmts.some(f => f.sid === GP.sid) ? GP.sid
+      : (aud.length ? aud[0].sid : (vid.length ? vid[0].sid : (audOnly.length ? audOnly[0].sid : "")));
+    if (def) sel.value = def;
+    GP.sid = sel.value;
+    return true;
+  } catch (e) {
+    sel.innerHTML = `<option value="">kalite: alınamadı</option>`;
+    GP.fmts = [];
+    return false;
+  }
+}
+$("#g-quality").onchange = async () => {
+  GP.sid = $("#g-quality").value;
+  gStore.set("sid", GP.sid);
+  if (!GP.sid) return;
+  const t = gpCurSec();
+  if (GP.mode === "live" || GP.mode === "prog" || GP.mode === "full")
+    await gpApplyMode({ time: t, autoplay: true });
+};
+
+/* ---- mod uygula: kaynak kur + zamana dön ---- */
+async function gpApplyMode(opts) {
+  opts = opts || {};
+  if (!G.vid) return;
+  const t = Math.max(0, opts.time || 0);
+  const wasPlaying = opts.autoplay !== false;
+  gpStopCacheWatch();
+  gpTurboStop();
+  // mod: yt yedeği
+  if (GP.mode === "yt") { gpUseYtFallback(); return; }
+  // mod: local — dosya seçilmemişse seçiciyi aç
+  if (GP.mode === "local" && !GP.localURL) { gpOpenLocalPicker(); return; }
+  // indirilenler listesinden açık dosya
+  if (GP.dlFile && GP.mode !== "local") {
+    gpUseFileSource(GP.dlFile, t, wasPlaying);
+    return;
+  }
+  const v = GP.v, a = GP.a;
+  if (!GP.sid) { await gpLoadFormats(); }
+  if (!GP.sid) { gpUseYtFallback(true); return; }   // biçim yok → iframe yedeği
+  const f = GP.fmts.find(x => x.sid === GP.sid);
+  if (!f) { gpUseYtFallback(true); return; }
+  // ---- CANLI: doğrudan akış proxy'si ----
+  if (GP.mode === "live") {
+    gpWait(true, "canlı akış hazırlanıyor…");
+    v.src = `/api/video/stream?vid=${G.vid}&sid=${encodeURIComponent(GP.sid)}`;
+    v.load();
+    if (!f.has_audio && !f.audio_only && GP.bestAudioSid && GP.bestAudioSid !== GP.sid) {
+      a.src = `/api/video/stream?vid=${G.vid}&sid=${encodeURIComponent(GP.bestAudioSid)}`;
+      a.load();
+      GP.audioOn = true;
+    } else { gpDetachAudio(); }
+    gpOnReady(v, () => {
+      gpWait(false);
+      if (t > 0.3) v.currentTime = t;
+      gpSetVol(G.cfg.vol);
+      if (wasPlaying) gpPlay();
+      toast(`🔴 canlı: ${f.label}${GP.audioOn ? " + ses" : ""} — kalite/volume/hız tam kontrollü`, "ok");
+    });
+    return;
+  }
+  // ---- PROG (izledikçe indir) / FULL (tam indir): önbellek işi + dosyadan oynat ----
+  const full = GP.mode === "full";
+  gpWait(true, full ? "tamamen indiriliyor — bitince oynatılacak…" : "izledikçe indir modu başlıyor…");
+  // eski önbellek işini durdur (aynı vid+sid için) + yeni iş başlat
+  await gpStopCacheJob();
+  const audioNeeded = !f.has_audio && !f.audio_only && GP.bestAudioSid && GP.bestAudioSid !== GP.sid;
+  try {
+    const r = await api("/api/job/start", {
+      type: "download", video: G.vid, cache: true, sid: GP.sid,
+    });
+    if (!r.ok) {
+      gpWait(false);
+      toast("önbellek işi başlamadı: " + (r.error || "?"), "err");
+      gpUseYtFallback(true);
+      return;
+    }
+    GP.cacheJob = r.id;
+    const srcPath = (sid) => `/api/video/file?vid=${G.vid}&sid=${encodeURIComponent(sid)}`;
+    // ses: ayrı akış gerekiyorsa önce SES dosyası (küçük, hızlı biter)
+    if (audioNeeded) {
+      a.src = srcPath(GP.bestAudioSid);
+      a.load();
+      GP.audioOn = true;
+    } else gpDetachAudio();
+    v.src = srcPath(GP.sid);
+    v.load();
+    const minBytes = full ? 1e18 : 0;   // full: dosya bitmeden oynatma
+    gpWatchCache({ full, time: t, autoplay: wasPlaying, label: f.label, audioNeeded });
+  } catch (e) {
+    gpWait(false);
+    toast("indirme başlatılamadı: " + e.message, "err");
+  }
+}
+
+function gpOnReady(v, fn) {
+  const h = () => { cleanup(); fn(); };
+  const e = () => { cleanup(); gpUseYtFallback(true); };
+  const cleanup = () => {
+    v.removeEventListener("loadedmetadata", h);
+    v.removeEventListener("error", e);
+    clearTimeout(to);
+  };
+  v.addEventListener("loadedmetadata", h, { once: true });
+  v.addEventListener("error", e, { once: true });
+  const to = setTimeout(() => { if (v.readyState >= 1) { cleanup(); fn(); } else gpWait(true, "akış bekleniyor… (sunucu biçimi hazırlıyor)"); }, 30000);
+}
+
+/* önbellek işini izle: prog → dolan dosyayı oynat; full → bitince oynat */
+function gpWatchCache(o) {
+  const v = GP.v;
+  let started = false;
+  const tryStart = () => {
+    if (started || !GP.cacheJob) return;
+    started = true;
+    gpWait(false);
+    v.playbackRate = gClampRate();
+    if (o.time > 0.3) { try { v.currentTime = o.time; } catch {} }
+    gpSetVol(G.cfg.vol);
+    if (o.autoplay) gpPlay();
+    toast(`${o.full ? "💾" : "⏬"} ${o.label}: ${o.full ? "tamamlandı" : "izledikçe indir — ileri geri serbest"}${o.audioNeeded ? " + ses" : ""}`, "ok");
+  };
+  const poll = async () => {
+    if (!GP.cacheJob) { clearInterval(GP.cacheTimer); GP.cacheTimer = null; return; }
+    let s; try { s = await api(`/api/job/status?id=${encodeURIComponent(GP.cacheJob)}&since=0&limit=1`); } catch { return; }
+    if (!s.ok) return;
+    const m = s.meta || {};
+    const doneB = m.bytes_done || 0, totB = m.bytes_total || 0;
+    // önbellek çubuğu
+    const line = $("#g-cacheline"), bar = $("#g-cachebar"), txt = $("#g-cachetxt");
+    line.hidden = false;
+    if (totB > 0) bar.firstElementChild.style.width = Math.min(100, doneB / totB * 100) + "%";
+    txt.textContent = `${fmtBytes(doneB)} / ${totB ? fmtBytes(totB) : "?"} ${m.state === "running" ? "· iniyor" : "· " + ({ done: "bitti ✓", stopped: "durduruldu", error: "hata" }[m.state] || m.state)}`;
+    if (m.state === "error") {
+      clearInterval(GP.cacheTimer); GP.cacheTimer = null;
+      gpWait(false); line.hidden = true;
+      toast("indirme hatası: " + (m.error || "?"), "err");
+      return;
+    }
+    if (m.state !== "running" && m.state !== "paused") {
+      clearInterval(GP.cacheTimer); GP.cacheTimer = null; done = true;
+      // job bitti: dosya adı değişmiş olabilir (split: .part → final) → src tazele
+      const srcPath = (sid) => `/api/video/file?vid=${G.vid}&sid=${encodeURIComponent(sid)}`;
+      if (v.src !== location.origin + srcPath(GP.sid) && v.src !== srcPath(GP.sid)) {
+        const t = v.currentTime, wasP = !v.paused;
+        v.src = srcPath(GP.sid); v.load();
+        gpOnReady(v, () => { if (t > 0.3) v.currentTime = t; if (wasP) gpPlay(); });
+      }
+      if (!started) tryStart();
+      gRefreshDlFiles();
+      return;
+    }
+    // prog: ilk baytlar inince oynatmaya başla (sunucu eksik aralıklarda bekler)
+    if (!o.full && !started && doneB > 262144) {
+      if (v.readyState === 0) { /* metadata bekleniyor */ }
+      tryStart();
+    }
+    if (o.full && !started && doneB >= totB && totB > 0) tryStart();
+  };
+  if (GP.cacheTimer) clearInterval(GP.cacheTimer);
+  GP.cacheTimer = setInterval(poll, 1000);
+  // prog modunda metadata'ı hemen dene (sunucu dosya dolana dek bekler)
+  if (!o.full) {
+    gpOnReady(v, () => { if (!started && (m0BytesOk())) tryStart(); });
+  }
+  poll();
+  function m0BytesOk() { return true; }
+}
+
+function gpStopCacheWatch() {
+  if (GP.cacheTimer) { clearInterval(GP.cacheTimer); GP.cacheTimer = null; }
+  $("#g-cacheline").hidden = true;
+}
+async function gpStopCacheJob() {
+  if (GP.cacheJob) {
+    try { await api("/api/job/control", { id: GP.cacheJob, action: "stop" }); } catch {}
+    GP.cacheJob = null;
+  }
+}
+
+/* ---- indirilenler listesi ---- */
+async function gRefreshDlFiles(keepSel) {
+  if (!G.vid) return;
+  const sel = $("#g-dlfile");
+  const cur = keepSel ? sel.value : "";
+  try {
+    const r = await api(`/api/video/files?vid=${encodeURIComponent(G.vid)}`);
+    if (!r.ok || !r.files || !r.files.length) {
+      sel.innerHTML = `<option value="">📁 indirilenler (yok)</option>`;
+      GP.dlFile = null;
+      return;
+    }
+    sel.innerHTML = `<option value="">📁 indirilenler (${r.files.length})</option>` +
+      r.files.map(f => {
+        const v = JSON.stringify(f);
+        const lbl = `${f.label || f.name} · ${fmtBytes(f.size)}${f.running ? " · iniyor" : ""}`;
+        return `<option value='${esc(v)}'>${esc(lbl)}</option>`;
+      }).join("");
+    if (cur) sel.value = cur;
+  } catch { /* sessiz */ }
+}
+$("#g-dlfile").onchange = () => {
+  const raw = $("#g-dlfile").value;
+  if (!raw) { GP.dlFile = null; return; }
+  try { GP.dlFile = JSON.parse(raw); } catch { GP.dlFile = null; return; }
+  gpUseFileSource(GP.dlFile, 0, true);
+};
+function gpUseFileSource(f, t, autoplay) {
+  const v = GP.v, a = GP.a;
+  gpStopCacheWatch();
+  gpTurboStop();
+  gpWait(true, "dosya açılıyor…");
+  const url = f.kind === "job"
+    ? `/api/video/file?job=${encodeURIComponent(f.job)}`
+    : `/api/video/file?vid=${G.vid}&sid=${encodeURIComponent(f.sid)}`;
+  v.src = url;
+  v.load();
+  gpDetachAudio();
+  // ses ayrıysa (gcache ses dosyası) — en iyi ses sid'iyle dene
+  const hasAudioTrack = !(f.kind === "gcache" && GP.fmts.find(x => x.sid === f.sid && !x.has_audio && !x.audio_only));
+  if (!hasAudioTrack && GP.bestAudioSid && GP.bestAudioSid !== f.sid) {
+    a.src = `/api/video/file?vid=${G.vid}&sid=${encodeURIComponent(GP.bestAudioSid)}`;
+    a.load();
+    GP.audioOn = true;
+  }
+  gpOnReady(v, () => {
+    gpWait(false);
+    if (t > 0.3) v.currentTime = t;
+    gpSetVol(G.cfg.vol);
+    if (autoplay) gpPlay();
+    toast(`📁 ${f.label || f.name} açıldı`, "ok");
+  });
+}
+
+/* ---- yerel dosya ---- */
+function gpOpenLocalPicker() {
+  let inp = document.getElementById("g-localfile");
+  if (!inp) {
+    inp = document.createElement("input");
+    inp.type = "file";
+    inp.id = "g-localfile";
+    inp.accept = "video/*,audio/*,.mp4,.webm,.mkv,.m4a,.mp3";
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      if (GP.localURL) URL.revokeObjectURL(GP.localURL);
+      GP.localURL = URL.createObjectURL(f);
+      GP.localName = f.name;
+      const v = GP.v, a = GP.a;
+      gpStopCacheWatch();
+      gpDetachAudio();
+      v.src = GP.localURL;
+      v.load();
+      gpOnReady(v, () => {
+        gpWait(false);
+        G.durMs = (v.duration || 0) * 1000;
+        gpSetVol(G.cfg.vol);
+        gpPlay();
+        toast(`📂 ${f.name} — tüm GODMOD özellikleri bu dosyada çalışır`, "ok");
+      });
+      // süre transkript yoksa da zaman çizgisi için gerekli
+      v.addEventListener("durationchange", () => { G.durMs = (v.duration || 0) * 1000; }, { once: true });
+    };
+  }
+  inp.click();
+}
+
+/* ---- iframe yedeği (biçimler hiç gelmediğinde) ---- */
+function gpUseYtFallback(auto) {
+  const v = GP.v, a = GP.a;
+  v.removeAttribute("src"); v.load();
+  gpDetachAudio();
+  GP.mode = "yt";
+  $$("#g-modes .g-mode").forEach(b => b.classList.toggle("on", b.dataset.m === "yt"));
+  gpWait(true, "biçimler alınamadı — YouTube gömük oynatıcı kullanılıyor…");
+  const boot = () => {
+    gYtApi().then(YT => {
+      $("#g-player").hidden = false;
+      v.style.display = "none";
+      if (GP.yt && GP.yt.loadVideoById) { try { GP.yt.loadVideoById(G.vid); } catch {} gpWait(false); return; }
+      GP.yt = new YT.Player("g-player", {
+        videoId: G.vid,
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0 },
+        events: {
+          onReady: (ev) => {
+            gpWait(false);
+            G.ready = true;
+            try { ev.target.setVolume(G.cfg.vol); } catch {}
+            G.durMs = (ev.target.getDuration() || 0) * 1000;
+            if (G.timer) clearInterval(G.timer);
+            G.timer = setInterval(gTick, 200);
+            if (auto) ev.target.playVideo();
+            toast("⚠ bu videonun biçimleri alınamadı — YouTube yedeği açık (kalite değiştirme yalnız 4 modda)", "err");
+          },
+          onStateChange: (ev) => {
+            gUpdPlayBtn();
+            if (G.dub.on) {
+              if (ev.data === 2) gDubPause(true);
+              else if (ev.data === 1 && G.dub.paused) gDubPause(false);
+              else if (ev.data === 0) { gDubStop(); toast("video bitti — dublaj durdu"); }
+            }
+          },
+          onError: () => toast("oynatıcı hatası: video gömülebilir olmayabilir", "err"),
+        },
+      });
+    }).catch(() => {
+      gpWait(false);
+      toast("oynatıcı yüklenemedi — transkript/analiz/dublaj-metni yine çalışır", "err");
+    });
+  };
+  boot();
+}
 let gYtLoading = null;
 function gYtApi() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
@@ -135,44 +530,147 @@ function gYtApi() {
   });
   return gYtLoading;
 }
-function gMakePlayer(videoId) {
-  return new Promise(async (resolve, reject) => {
-    let YT;
-    try { YT = await gYtApi(); }
-    catch (e) {
-      $("#g-pwrap").classList.add("g-offline");
-      toast("oynatıcı yüklenemedi — transkript/analiz/dublaj-metni yine çalışır", "err");
-      reject(e); return;
-    }
-    let resolved = false;
-    const give = (x) => { if (!resolved) { resolved = true; resolve(x); } };
-    const p = new YT.Player("g-player", {
-      videoId,
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0 },
-      events: {
-        onReady: (ev) => {
-          G.ready = true;
-          try { ev.target.setVolume(G.cfg.vol); } catch {}
-          G.durMs = (ev.target.getDuration() || 0) * 1000;
-          if (G.timer) clearInterval(G.timer);
-          G.timer = setInterval(gTick, 200);
-          gUpdPlayBtn();
-          give(ev.target);
-        },
-        onStateChange: (ev) => {
-          gUpdPlayBtn();
-          // video durakladıysa dublajı da duraklat / devam
-          if (G.dub.on) {
-            if (ev.data === 2) gDubPause(true);
-            else if (ev.data === 1 && G.dub.paused) gDubPause(false);
-            else if (ev.data === 0) { gDubStop(); toast("video bitti — dublaj durdu"); }
-          }
-        },
-        onError: () => toast("oynatıcı hatası: video gömülebilir olmayabilir", "err"),
-      },
+
+/* ---- birleşik kontrol API'si (4 mod + yedek) ---- */
+function gpIsYt() { return GP.mode === "yt" && GP.yt; }
+function gpReady() {
+  if (gpIsYt()) return !!G.ready;
+  return !!(GP.v && (GP.v.currentSrc || GP.v.src));
+}
+
+function gpCurSec() {
+  if (gpIsYt()) { try { return GP.yt.getCurrentTime() || 0; } catch { return 0; } }
+  const v = GP.v;
+  return v && v.currentTime ? v.currentTime : 0;
+}
+function gpDurationSec() {
+  if (gpIsYt()) { try { return GP.yt.getDuration() || 0; } catch { return 0; } }
+  const v = GP.v;
+  return v && isFinite(v.duration) ? v.duration : 0;
+}
+function gpPlay() {
+  if (gpIsYt()) { try { GP.yt.playVideo(); } catch {} return; }
+  gpTurboCheck();
+  GP.v.play().catch(() => {});
+  if (GP.audioOn) { try { GP.a.currentTime = GP.v.currentTime; GP.a.play().catch(() => {}); } catch {} }
+}
+function gpPause() {
+  if (gpIsYt()) { try { GP.yt.pauseVideo(); } catch {} return; }
+  GP.v.pause();
+  if (GP.audioOn) GP.a.pause();
+}
+function gpSeek(sec, keepPlaying) {
+  sec = Math.max(0, sec);
+  if (gpIsYt()) { try { GP.yt.seekTo(sec, true); } catch {} return; }
+  const v = GP.v;
+  const wasPlaying = keepPlaying === undefined ? !v.paused : keepPlaying;
+  try { v.currentTime = sec; } catch {}
+  if (GP.audioOn) { try { GP.a.currentTime = sec; } catch {} }
+  if (G.dub.on) { G.dub.played.clear(); gDubCancelAudio(); }
+  if (wasPlaying && v.paused) gpPlay();
+}
+function gpIsPlaying() {
+  if (gpIsYt()) { try { return GP.yt.getPlayerState() === 1; } catch { return false; } }
+  return GP.v ? !GP.v.paused && !GP.v.ended : false;
+}
+function gpDetachAudio() {
+  const a = GP.a;
+  GP.audioOn = false;
+  if (!a) return;
+  try { a.pause(); a.removeAttribute("src"); a.load(); } catch {}
+}
+/* hız: ≤16 gerçek playbackRate; üstü TURBO (seek-ziplama) */
+function gClampRate() {
+  let r = parseFloat($("#g-rate").value) || 1;
+  return Math.min(16, r);
+}
+function gpSetRate(r) {
+  $("#g-rate").value = String(r);
+  $("#g-rate-v").textContent = r + "×";
+  const rr = parseFloat(r) || 1;
+  if (gpIsYt()) { try { GP.yt.setPlaybackRate(Math.min(2, rr)); } catch {} return; }
+  if (rr <= 16) {
+    gpTurboStop();
+    GP.v.playbackRate = rr;
+    if (GP.audioOn) GP.a.playbackRate = rr;
+    $("#g-state").textContent = "hız " + r + "×";
+  } else {
+    gpTurboStart(rr);
+  }
+}
+function gpTurboStart(rate) {
+  const v = GP.v;
+  gpTurboStop();
+  GP.turboRate = rate;
+  v.muted = true;
+  if (GP.audioOn) GP.a.muted = true;
+  v.playbackRate = 8;   // alttan: kalanı seek zıplamayla
+  const step = 0.2;
+  GP.turboTimer = setInterval(() => {
+    if (!gpIsPlaying()) return;
+    const dt = (rate - 8) * step;
+    try { v.currentTime = Math.min(v.duration || 1e9, v.currentTime + dt); } catch {}
+    if (GP.dub.on) gDubPause(true);   // turbo'da dublaj anlamsız — durdur
+  }, step * 1000);
+  $("#g-state").textContent = "⚡ turbo " + rate + "×";
+  toast(`⚡ TURBO ${rate}× — ses kapalı, transkript + altyazı senkron akar`, "ok");
+}
+function gpTurboStop() {
+  if (GP.turboTimer) { clearInterval(GP.turboTimer); GP.turboTimer = null; }
+  if (GP.turboRate) {
+    GP.turboRate = 0;
+    if (GP.v) GP.v.muted = false;
+    if (GP.a) GP.a.muted = false;
+  }
+}
+function gpTurboCheck() {   // duraklatıp oynatınca turbo yeniden kur
+  const r = parseFloat($("#g-rate").value) || 1;
+  if (r > 16 && gpIsPlaying()) gpTurboStart(r);
+}
+function gpSetVol(pct) {
+  const p = Math.max(0, Math.min(100, +pct || 0));
+  if (gpIsYt()) { try { GP.yt.setVolume(p); } catch {} return; }
+  if (GP.v) GP.v.volume = p / 100;
+  if (GP.a) GP.a.volume = p / 100;
+}
+/* çift akış senkron: her 400 ms drift düzelt (ayrı ses modu) */
+GP.syncTimer = setInterval(() => {
+  if (!GP.audioOn || !GP.v || !GP.a) return;
+  const v = GP.v, a = GP.a;
+  if (GP.turboRate) return;   // turbo: ses zaten kapalı
+  if (v.paused) { if (!a.paused) a.pause(); return; }
+  if (a.paused) { a.currentTime = v.currentTime; a.play().catch(() => {}); }
+  const drift = a.currentTime - v.currentTime;
+  if (Math.abs(drift) > 0.14) { try { a.currentTime = v.currentTime; } catch {} }
+}, 400);
+/* video duraklayınca dublajı da yönet (video elemanı sürümü) */
+["play", "pause", "ended"].forEach(evName => {
+  document.addEventListener("DOMContentLoaded", () => {});
+});
+if (window.__gPlayerBooted === undefined) {
+  window.__gPlayerBooted = true;
+  const bindEv = () => {
+    const v = GP.v, a = GP.a;
+    if (!v) return;
+    v.addEventListener("play", () => { gUpdPlayBtn(); if (G.dub.on && G.dub.paused) gDubPause(false); });
+    v.addEventListener("pause", () => { gUpdPlayBtn(); if (G.dub.on && !G.dub.paused) gDubPause(true); });
+    v.addEventListener("ended", () => { if (G.dub.on) { gDubStop(); toast("video bitti — dublaj durdu"); } gUpdPlayBtn(); });
+    v.addEventListener("loadedmetadata", () => {
+      G.durMs = (v.duration || 0) * 1000;
+      gRenderTlDots();
     });
-    setTimeout(() => give(p), 2500);   /* onReady gecikirse de akışı kilitleme */
-  });
+    v.addEventListener("waiting", () => { if (GP.mode !== "yt") gpWait(true, "akış bekletiliyor… (önbellek doluyor)"); });
+    v.addEventListener("playing", () => gpWait(false));
+    v.addEventListener("error", () => {
+      // canlı akış 2 kez hata verirse yedeğe düş
+      GP.__errN = (GP.__errN || 0) + 1;
+      if (GP.mode === "live" && GP.__errN >= 2) { GP.__errN = 0; gpUseYtFallback(true); }
+      else if (GP.mode !== "yt") toast("akış hatası — tekrar deneniyor (kaliteyi değiştirmeyi dene)", "err");
+    });
+    v.addEventListener("ratechange", () => { $("#g-rate-v").textContent = gClampRate() + "×"; });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindEv, { once: true });
+  else bindEv();
 }
 
 /* ---------------------------------------------------------------- API: transkript / künye (panel çekirdeği) */
@@ -216,18 +714,30 @@ async function gLoad(raw) {
   $("#g-stage").hidden = false;
   $("#g-boot").hidden = true;
   gDubStop();
+  gpStopCacheWatch();
+  gpTurboStop();
+  GP.dlFile = null; $("#g-dlfile").value = "";
   G.curIdx = -1; G.matches = []; G.matchPos = -1;
+  G.durMs = 0; G.ready = false;
   $("#g-trlist").innerHTML = `<div class="g-anwait"><span class="pulse"></span> transkript çekiliyor…</div>`;
   $("#g-trinfo").textContent = "transkript çekiliyor…";
 
-  /* oynatıcı */
-  let playerOk = true;
-  if (!G.player) {
-    try { G.player = await gMakePlayer(vid); } catch { playerOk = false; }
+  /* oynatıcı: elemanları bağla + seçili modu kur */
+  GP.v = $("#g-video"); GP.a = $("#g-audio");
+  if (!G.timer) G.timer = setInterval(gTick, 200);
+  // kayıtlı kaliteyi geri yükle, biçim listesini çek, modu uygula
+  const savedSid = gStore.get("sid", "");
+  if (savedSid) GP.sid = savedSid;
+  const fmtsOk = await gpLoadFormats();
+  const savedMode = gStore.get("mode", "live");
+  if (GP.mode === "yt" && fmtsOk) GP.mode = savedMode === "yt" ? "live" : savedMode;
+  if (!fmtsOk && GP.mode !== "yt" && GP.mode !== "local") {
+    // biçim yok — yedek iframe'e düş
+    gpUseYtFallback(false);
   } else {
-    try { G.player.loadVideoById(vid); G.ready = false; G.durMs = 0; }
-    catch { playerOk = false; }
+    await gpApplyMode({ time: 0, autoplay: true });
   }
+  gRefreshDlFiles();
 
   /* dil seçicileri + transkript (orijinal) — önceki seçimler korunur */
   const langSel = $("#g-lang"), trSel = $("#g-translate");
@@ -258,7 +768,7 @@ async function gLoad(raw) {
     gRenderChapters();
   }).catch(() => { G.kunye = null; G.chapters = []; gRenderChapters(); });
 
-  if (playerOk) toast("GODMOD hazır ⚡ — sinema modu için 🎬, palet için Ctrl+K", "ok");
+  toast("GODMOD hazır ⚡ — mod: " + ({ live: "🔴 canlı", prog: "⏬ izledikçe indir", full: "💾 tam indir", local: "📂 yerel" }[GP.mode] || "YouTube yedeği"), "ok");
 }
 
 async function gLoadTranslation(lang) {
@@ -391,12 +901,13 @@ $("#g-timeline").onclick = (ev) => {
 
 /* ---------------------------------------------------------------- ana sayaç */
 function gCurMs() {
-  if (!G.ready || !G.player || !G.player.getCurrentTime) return 0;
-  return G.player.getCurrentTime() * 1000;
+  return gpCurSec() * 1000;
 }
 function gTick() {
-  if (!G.ready) return;
+  if (!G.ready && !GP.v && !gpIsYt()) return;
   const tMs = gCurMs();
+  const dur = gpDurationSec() * 1000;
+  if (dur > 0 && Math.abs(dur - G.durMs) > 500) { G.durMs = dur; gRenderTlDots(); }
   $("#g-time").textContent = gClock(tMs) + " / " + gClock(G.durMs || gTotalMs());
   if (G.durMs) $("#g-tl-fill").style.width = Math.min(100, tMs / G.durMs * 100) + "%";
   /* aktif cümle */
@@ -456,24 +967,20 @@ function gApplyCc() {
 
 /* ---------------------------------------------------------------- taşıma kontrolleri */
 function gTogglePlay() {
-  if (!G.ready) { toast("oynatıcı henüz hazır değil", "err"); return; }
-  try { G.player.getPlayerState() === 1 ? G.player.pauseVideo() : G.player.playVideo(); } catch {}
+  if (!gpIsYt() && !GP.v.src && !GP.localURL && !GP.v.currentSrc) { toast("oynatıcı henüz hazır değil (modu seç)", "err"); return; }
+  if (gpIsPlaying()) gpPause(); else gpPlay();
 }
-function gNudge(sec) { if (G.ready) { try { gSeek(Math.max(0, G.player.getCurrentTime() + sec)); } catch {} } }
+function gNudge(sec) { gSeek(gpCurSec() + sec); }
 function gSeek(sec) {
-  if (G.player && G.player.seekTo) { try { G.player.seekTo(sec, true); } catch {} }
-  if (G.dub.on) { G.dub.played.clear(); gDubCancelAudio(); }   // atlamada dublajı tazele
+  gpSeek(sec);
 }
 function gSetRate(r) {
-  $("#g-rate").value = r;
-  $("#g-rate-v").textContent = r + "×";
-  if (G.ready && G.player.setPlaybackRate) { try { G.player.setPlaybackRate(+r); } catch {} }
+  gpSetRate(r);
 }
 function gUpdPlayBtn() {
-  let playing = false;
-  try { playing = G.ready && G.player.getPlayerState && G.player.getPlayerState() === 1; } catch {}
+  const playing = gpIsPlaying();
   $("#g-play").textContent = playing ? "⏸ Duraklat" : "▶ Oynat";
-  $("#g-state").textContent = playing ? "oynuyor" : (G.ready ? "durakladı" : "hazır");
+  $("#g-state").textContent = GP.turboRate ? ("⚡ turbo " + GP.turboRate + "×") : (playing ? "oynuyor" : (GP.v && GP.v.src || gpIsYt() ? "durakladı" : "hazır"));
 }
 $("#g-play").onclick = gTogglePlay;
 $("#g-b10").onclick = () => gNudge(-10);
@@ -481,20 +988,9 @@ $("#g-b5").onclick = () => gNudge(-5);
 $("#g-f5").onclick = () => gNudge(5);
 $("#g-f10").onclick = () => gNudge(10);
 $("#g-rate").onchange = e => gSetRate(e.target.value);
-$("#g-quality").onchange = e => {
-  G.cfg.quality = e.target.value; gSaveCfg();
-  const q = e.target.value;
-  if (q !== "auto" && G.ready && G.player.setPlaybackQuality) {
-    try {
-      G.player.setPlaybackQuality(q);
-      toast("kalite önerisi gönderildi: " + q.toUpperCase() +
-        " — YouTube kabul ederse uygular (oynatıcı boyutuna göre değişebilir)");
-    } catch {}
-  }
-};
 $("#g-vol").oninput = e => {
   G.cfg.vol = +e.target.value; gSaveCfg();
-  if (G.ready) { try { G.player.setVolume(G.cfg.vol); } catch {} }
+  gpSetVol(G.cfg.vol);
 };
 $("#g-full").onclick = () => {
   const w = $("#g-pwrap");
@@ -937,16 +1433,17 @@ function gDubState(t) {
 }
 async function gDubStart() {
   if (!G.events.length) { toast("önce transkript yükle", "err"); return; }
-  if (!G.ready) { toast("oynatıcı hazır değil (internet?)", "err"); return; }
+  if (!gpReady()) { toast("oynatıcı hazır değil (internet?)", "err"); return; }
   gShowTab("dub");
   await gDubPrepare();
   G.dub.on = true; G.dub.paused = false; G.dub.played.clear();
   G.preDubVol = G.cfg.vol;
-  try { G.player.setVolume(Math.min(G.cfg.vol, 15)); } catch {}    // orijinal sesi kıs (ducking)
+  G.preDubVol = G.cfg.vol;
+  gpSetVol(Math.min(G.cfg.vol, 15));                                    // orijinal sesi kıs (ducking)
   $("#g-dub-start").disabled = true;
   $("#g-dub-pause").disabled = false;
   $("#g-dub-stop").disabled = false;
-  try { G.player.playVideo(); } catch {}
+  gpPlay();
   gDubState("🎙️ " + G_ENGINE_NAMES[G.cfg.engine] + " · başlıyor…");
   if (G.curIdx >= 0) gDubSpeak(G.curIdx);
   toast("🎙️ dublaj: " + G_ENGINE_NAMES[G.cfg.engine] + " · " + G.cfg.dubLang.toUpperCase() +
@@ -965,7 +1462,7 @@ function gDubStop() {
   G.dub.on = false; G.dub.paused = false;
   if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch {} }
   gDubCancelAudio();
-  if (G.preDubVol != null && G.ready) { try { G.player.setVolume(G.preDubVol); } catch {} G.preDubVol = null; }
+  if (G.preDubVol != null) { gpSetVol(G.preDubVol); G.cfg.vol = G.preDubVol; $("#g-vol").value = G.preDubVol; G.preDubVol = null; }
   $("#g-dub-start").disabled = false;
   $("#g-dub-pause").disabled = true;
   $("#g-dub-stop").disabled = true;
@@ -1040,7 +1537,7 @@ function gUpdAB() {
   });
 }
 $$("#page-godmod [data-set]").forEach(b => b.onclick = () => {
-  if (!G.ready) { toast("oynatıcı hazır değil", "err"); return; }
+  if (!gpReady()) { toast("oynatıcı hazır değil", "err"); return; }
   gSetAB(b.dataset.set);
 });
 $$("#page-godmod [data-set-in]").forEach(b => b.onclick = () => {
@@ -1052,7 +1549,7 @@ $$("#page-godmod [data-set-in]").forEach(b => b.onclick = () => {
 $("#g-ab-loop").onclick = () => {
   if (G.A == null || G.B == null) { toast("önce A ve B'yi ayarla (I / O kısayolları da olur)", "err"); return; }
   G.loopOn = !G.loopOn; G.loops = 0; gUpdAB();
-  if (G.loopOn && G.ready) { try { gSeek(G.A / 1000); G.player.playVideo(); } catch {} }
+  if (G.loopOn) { gSeek(G.A / 1000); gpPlay(); }
   toast(G.loopOn ? `döngü: ${gClock(G.A)} → ${gClock(G.B)}` : "döngü kapandı");
 };
 $("#g-ab-clear").onclick = () => { G.A = G.B = null; G.loops = 0; G.loopOn = false; gUpdAB(); };
@@ -1069,6 +1566,100 @@ $("#g-sh-link").onclick = () => {
 $("#g-sh-embed").onclick = () => {
   if (G.A == null || G.B == null) { toast("A ve B gerekli", "err"); return; }
   copyText(`<iframe width="560" height="315" src="https://www.youtube.com/embed/${G.vid}?start=${Math.floor(G.A / 1000)}&end=${Math.floor(G.B / 1000)}" title="klip" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>`, "embed kodu");
+};
+/* ---- v1.5.0: DOSYAYI KES (sunucuda ffmpeg) — indirilmiş/önbellek dosyada ---- */
+let gFfmpegOK = null;
+(async () => { try { const r = await api("/api/clip/probe", {}); gFfmpegOK = !!r.has_ffmpeg; } catch { gFfmpegOK = false; } })();
+function gClipSource() {
+  // öncelik: indirilenler seçimi > açık önbellek işi > bu videonun bitmiş indirmeleri
+  if (GP.dlFile) {
+    return GP.dlFile.kind === "job"
+      ? { source: "job:" + GP.dlFile.job, name: GP.dlFile.name || "indirilen" }
+      : { source: "gcache:" + G.vid + ":" + GP.dlFile.sid, name: GP.dlFile.name || "önbellek" };
+  }
+  return null;
+}
+$("#g-sh-cut").onclick = async () => {
+  const state = $("#g-sh-state"), out = $("#g-sh-out");
+  if (G.A == null || G.B == null) { toast("önce A ve B'yi ayarla (I / O)", "err"); return; }
+  const src = gClipSource();
+  if (!src) { toast("önce kaliteyle bir mod aç (İzledikçe/Tam indir) ya da İndirilenler'den dosya seç — canlı ve yerel modda 'Tarayıcıda kaydet' kullan", "err"); return; }
+  if (gFfmpegOK === false) { toast("sunucuda ffmpeg yok — 'Tarayıcıda kaydet' düğmesini kullan", "err"); return; }
+  state.hidden = false; state.textContent = "kesiliyor…";
+  try {
+    const r = await api("/api/clip/export", {
+      source: src.source,
+      a: Math.max(0, G.A / 1000), b: Math.max(0.2, G.B / 1000),
+    });
+    if (!r.ok) { state.hidden = true; toast("kesilemedi: " + (r.error || "?"), "err"); return; }
+    state.hidden = true;
+    out.innerHTML = `<div class="dlfile">✂ Klip hazır (<b>${fmtBytes(r.size)}</b>) —
+      <a href="/api/clip/file?name=${encodeURIComponent(r.file)}" target="_blank">⬇ ${esc(r.file)} indir</a></div>`;
+    toast("klip kesildi ✓ (" + fmtBytes(r.size) + ")", "ok");
+  } catch (e) {
+    state.hidden = true;
+    toast("kesme hatası: " + e.message, "err");
+  }
+};
+/* ---- v1.5.0: TARAYICIDA KAYDET (MediaRecorder, webm) — her modda çalışır ---- */
+$("#g-sh-rec").onclick = async () => {
+  const state = $("#g-sh-state"), out = $("#g-sh-out");
+  if (G.A == null || G.B == null) { toast("önce A ve B'yi ayarla (I / O)", "err"); return; }
+  if (gpIsYt()) { toast("YouTube yedeğiyle kayıt yapılamaz — 4 moddan birini kullan", "err"); return; }
+  const v = GP.v;
+  const dur = (G.B - G.A) / 1000;
+  if (dur > 600) { toast("tarayıcı kaydı en çok 10 dk klibi destekler — Dosyayı kes'i kullan", "err"); return; }
+  try {
+    state.hidden = false; state.textContent = "kayıt sürüyor (gerçek zamanlı)…";
+    gSeek(G.A / 1000);
+    // canvas akışı
+    const cv = document.createElement("canvas");
+    cv.width = v.videoWidth || 640; cv.height = v.videoHeight || 360;
+    const ctx = cv.getContext("2d");
+    const paint = () => {
+      if (!window.__gRecOn) return;
+      try { ctx.drawImage(v, 0, 0, cv.width, cv.height); } catch {}
+      requestAnimationFrame(paint);
+    };
+    const streams = [cv.captureStream(25)];
+    try {
+      const actx = new AudioContext();
+      const srcN = actx.createMediaElementSource(GP.audioOn ? GP.a : v);
+      const dest = actx.createMediaStreamDestination();
+      srcN.connect(dest); srcN.connect(actx.destination);
+      dest.stream.getAudioTracks().forEach(t => streams[0].addTrack(t));
+    } catch { /* ses yakalanamazsa sessiz kayıt */ }
+    const rec = new MediaRecorder(streams[0], { mimeType: "video/webm" });
+    const chunks = [];
+    rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+    const done = () => new Promise(res => { rec.onstop = res; });
+    window.__gRecOn = true;
+    paint();
+    rec.start(500);
+    gpPlay();
+    const t0 = performance.now();
+    const stopAt = setInterval(() => {
+      if (gpCurSec() >= G.B / 1000 || performance.now() - t0 > (dur + 15) * 1000) {
+        clearInterval(stopAt);
+        window.__gRecOn = false;
+        rec.stop();
+        gpPause();
+      }
+    }, 250);
+    await done();
+    state.hidden = true;
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${G.vid || "klip"}_${gClock(G.A).replace(/:/g, "-")}.webm`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    out.innerHTML = `<div class="dlfile">🎥 Kayıt bitti — <b>${fmtBytes(blob.size)}</b> webm indirildi</div>`;
+    toast("tarayıcı kaydı tamam ✓", "ok");
+  } catch (e) {
+    state.hidden = true;
+    toast("kayıt hatası: " + e.message, "err");
+  }
 };
 $("#g-sh-quote").onclick = () => {
   const md = gClipMarkdown();
@@ -1265,11 +1856,11 @@ function gAnalyze() {
     });
     body.querySelectorAll(".g-dmap .b").forEach(el => el.onclick = () => {
       gSeek(+el.dataset.t);
-      try { G.player.playVideo(); } catch {}
+      gpPlay();
     });
     body.querySelectorAll(".g-mrow").forEach(el => el.onclick = () => {
       gSeek(ev[+el.dataset.i].start_ms / 1000);
-      try { G.player.playVideo(); } catch {}
+      gpPlay();
       gSetActive(+el.dataset.i, true);
     });
     const seo = $("#g-seo-copy");
@@ -1282,10 +1873,53 @@ function gAnalyze() {
 /* ================================================================
    YORUM ZEKASI — arkada çeker, akarken analiz eder
    ================================================================ */
-G.cm = { job: null, since: 0, timer: null, comments: [] };
-const G_POS = new Set(("harika muhteşem mükemmel süper güzel teşekkür sağol efsane komik ilginç faydalı eğlenceli sevimli iyi aşırı bayıldım müthiş kaliteli öneririm sevdim helalrespect saygı best favorite love great awesome amazing good cool nice funny helpful beautiful perfect thank thanks legend quality recommend incredible fire banger goat").split(" "));
-const G_NEG = new Set(("kötü berbat rezalet sıkıcı saçma gereksiz felaket tiksindirici iğrenç utanç aptalca hataya hata yavaş uyuttu önermiyorum kopya çalmış intihal beğenmedim anlaşılmaz boşa rezil trash worst garbage boring stupid bad cringe horrible terrible waste clickbait scam dislike mid").split(" "));
-const G_NEG_PHRASES = ["zaman kaybı", "beğenmedim", "izlemeyin", "kötü olmuş"];
+G.cm = { job: null, since: 0, timer: null, comments: [], openAuthor: "" };
+
+/* ---- çok dilli duygu sözlükleri (v1.5.0) ----
+   Kullanıcı bulgusu: yalnız TR+EN sözlüklerle Portekizce yorumlar %3 olumlu
+   görünüyordu. Artık PT/ES/FR/DE/IT/RU + emoji sinyalleri de sayılıyor. */
+const G_POS = new Set((
+  "harika muhteşem mükemmel süper güzel teşekkür sağol efsane komik ilginç faydalı eğlenceli sevimli iyi aşırı bayıldım müthiş kaliteli öneririm sevdim helalrespect saygı dostum" +
+  " best favorite love loved great amazing awesome good cool nice funny helpful beautiful perfect thank thanks thanku thx legend quality recommend incredible fire banger goat epic nicee" +
+  " ótimo otimo incrível incrivel perfeito obrigado obrigada maravilhoso demais adoro amei sensacional top fera mito show genial demais legal bacana brabo massa lindo linda sensacional" +
+  " genial excelente gracias fantastico increíble increible maravilloso me encanta encanta encanta genial perfecto buenísimo buenisimo buenisimo" +
+  " génial genial magnifique parfait super merci excellent adorable génial trop" +
+  " wunderbar toll super danke schön schon großartig grossartig fantastisch geil perfekt hammer" +
+  " fantastico perfetto grazie bellissimo meraviglioso stupendo top troppo bello" +
+  " круто супер спасибо отлично класс огонь обожаю шикарно топ" +
+  " obrigadão valeu showww demaiss ameii top dms melhor incrivrl"
+).split(/\s+/).filter(Boolean));
+const G_NEG = new Set((
+  "kötü berbat rezalet sıkıcı saçma gereksiz felaket tiksindirici iğrenç utanç aptalca hataya hata yavaş uyuttu önermiyorum kopya çalmış intihal beğenmedim anlaşılmaz boşa rezil" +
+  " trash worst garbage boring stupid bad cringe horrible terrible waste clickbait scam dislike mid awful sucks wack lame" +
+  " péssimo pessimo horrível horrivel lixo ruim odeio odiei triste chato cansativo perda tempo não funciona nuncar funciona bugado erro falha" +
+  " peor horrible basura malo mala aburrido aburrida inútil inutil pena pérdida no funciona" +
+  " nul nulle mauvais déçu decu horrible ennuyeux inutile arnaque dommage casse" +
+  " schlecht schlimm langweilig müll muder schlecht enttäusch endtaeusch doof kaputt" +
+  " peggio brutto pessimo noioso inutile deluso schifo" +
+  " плохо отстой мусор скучно фу плохо не работает отстойнейший"
+).split(/\s+/).filter(Boolean));
+const G_NEG_PHRASES = ["zaman kaybı", "beğenmedim", "izlemeyin", "kötü olmuş",
+  "perda de tempo", "não funciona", "nao funciona", "no funciona", "ne fonctionne pas",
+  "funktioniert nicht", "waste of time", "doesn't work", "dosent work", "dont work",
+  "não presta", "nao presta", "perdi meu tempo", "perdí mi tiempo", "temps perdu"];
+const G_POS_EMOJI = /([❤️😍🥰😘🔥💯👏🙌🎉🤩😊😇💖💘💝👍✨🫶😍🏆⚡])/u;
+const G_NEG_EMOJI = /([👎💔😡🤮😤🙄😭😢😕😖😐😑🤬👎🏾])/u;
+
+function gSentiment(c) {
+  const t = String(c.text || "").toLocaleLowerCase("tr-TR");
+  let p = 0, n = 0;
+  for (const w of G_POS) if (t.includes(w)) { p++; break; }
+  for (const w of G_NEG) if (t.includes(w)) { n++; break; }
+  if (!n) for (const ph of G_NEG_PHRASES) if (t.includes(ph)) { n++; break; }
+  if (G_POS_EMOJI.test(String(c.text || ""))) p += 0.5;
+  if (G_NEG_EMOJI.test(String(c.text || ""))) n += 0.5;
+  return p > n ? "pos" : (n > p ? "neg" : "neu");
+}
+function gCmBadges(c) {
+  return c.parent ? `<span class="chip" style="padding:1px 8px; font-size:11px; background:rgba(255,255,255,.07)">↩ yanıt</span>` :
+    `<span class="chip" style="padding:1px 8px; font-size:11px; background:rgba(80,180,120,.13); color:var(--ok)">video yorumu</span>`;
+}
 $("#g-cm-start").onclick = async () => {
   if (!G.vid) { toast("önce video yükle", "err"); return; }
   gDubStop();
@@ -1295,7 +1929,7 @@ $("#g-cm-start").onclick = async () => {
     max: parseInt($("#g-cm-max").value) || 500, threads: 8,
   });
   if (!r.ok) { toast("yorum işi başlamadı: " + (r.error || "?"), "err"); return; }
-  G.cm = { job: r.id, since: 0, timer: null, comments: [] };
+  G.cm = { job: r.id, since: 0, timer: null, comments: [], openAuthor: "" };
   $("#g-cm-stop").hidden = false;
   $("#g-cm-state").textContent = "yorumlar arkada çekiliyor… (bu sırada diğer her şeyi kullanabilirsin)";
   if (G.cm.timer) clearInterval(G.cm.timer);
@@ -1326,26 +1960,32 @@ $("#g-cm-start").onclick = async () => {
 $("#g-cm-stop").onclick = async () => {
   if (G.cm.job) { await api("/api/job/control", { id: G.cm.job, action: "stop" }); }
 };
+["g-cm-topn", "g-cm-authn"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.oninput = () => gCmRender();
+});
 function gCmRender() {
   const cs = G.cm.comments;
   if (!cs.length) { $("#g-cm-body").innerHTML = `<div class="g-anwait">yorumlar bekleniyor…</div>`; return; }
   let pos = 0, neg = 0, neu = 0, q = 0, emoji = 0;
-  const authors = new Map();
+  const authors = new Map();          // ad → {n, likes, comments[]}
   for (const c of cs) {
-    const t = String(c.text || "").toLocaleLowerCase("tr-TR");
-    let p = 0, n = 0;
-    for (const w of G_POS) if (t.includes(w)) { p++; break; }
-    for (const w of G_NEG) if (t.includes(w)) { n++; break; }
-    if (!n) for (const ph of G_NEG_PHRASES) if (t.includes(ph)) { n++; break; }
-    if (p > n) pos++; else if (n > p) neg++; else neu++;
-    if (t.includes("?")) q++;
+    const s2 = gSentiment(c);
+    if (s2 === "pos") pos++; else if (s2 === "neg") neg++; else neu++;
+    if (String(c.text || "").includes("?")) q++;
     if (/\p{Extended_Pictographic}/u.test(String(c.text || ""))) emoji++;
     const a = c.author || "?";
-    authors.set(a, (authors.get(a) || 0) + 1);
+    if (!authors.has(a)) authors.set(a, { n: 0, likes: 0, top: 0, rep: 0, comments: [] });
+    const A = authors.get(a);
+    A.n++; A.likes += (parseInt(String(c.likes).replace(/[^\d]/g, "")) || 0);
+    if (c.parent) A.rep++; else A.top++;
+    A.comments.push(c);
   }
   const num = (v) => { const f = parseFloat(String(v).replace(/[^\d.]/g, "")); return isNaN(f) ? 0 : f; };
-  const top3 = cs.slice().sort((a, b) => num(b.likes) - num(a.likes)).slice(0, 3);
-  const topAuth = [...authors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const topN = Math.max(1, Math.min(50, parseInt($("#g-cm-topn").value) || 3));
+  const authN = Math.max(1, Math.min(50, parseInt($("#g-cm-authn").value) || 5));
+  const topC = cs.slice().sort((a, b) => num(b.likes) - num(a.likes)).slice(0, topN);
+  const topAuth = [...authors.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, authN);
   const tot = cs.length;
   const pct = (x) => Math.round(x / tot * 100);
 
@@ -1356,16 +1996,37 @@ function gCmRender() {
     `<div class="g-stat"><b>%${pct(neu)}</b><span>nötr</span></div>` +
     `<div class="g-stat"><b>${fmtN(q)}</b><span>soru</span></div>` +
     `<div class="g-stat"><b>${fmtN(emoji)}</b><span>emoji'li</span></div></div>`;
-  html += `<div class="g-senti" title="duygu dağılımı">
+  html += `<div class="g-senti" title="duygu dağılımı (TR/EN/PT/ES/FR/DE/IT/RU sözlük + emoji)">
     <div class="pos" style="width:${pct(pos)}%">${pct(pos)}%</div>
     <div class="neu" style="width:${pct(neu)}%">${pct(neu)}%</div>
     <div class="neg" style="width:${pct(neg)}%">${pct(neg)}%</div></div>`;
-  html += `<div class="panel" style="margin:12px 0 0"><div class="subtitle" style="margin-top:0">🏆 En beğenilen yorumlar</div>` +
-    top3.map(c => `<div class="g-crow"><div class="ca"><b>${esc(c.author || "?")}</b><span>👍 ${esc(String(c.likes ?? "?"))}</span></div>
+  /* 🏆 en beğenilen N yorum (textbox ile sınırlı) */
+  html += `<div class="panel" style="margin:12px 0 0"><div class="subtitle" style="margin-top:0">🏆 En beğenilen yorumlar <span class="chip" style="padding:2px 9px; margin-left:4px; font-size:11px">ilk ${topN}</span></div>` +
+    topC.map(c => `<div class="g-crow"><div class="ca"><b>${esc(c.author || "?")}</b><span>👍 ${esc(String(c.likes ?? "?"))}</span></div>
       <div class="ct">${esc(String(c.text || "").slice(0, 260))}</div></div>`).join("") + `</div>`;
-  html += `<div class="panel" style="margin:12px 0 0"><div class="subtitle" style="margin-top:0">👤 En aktif yorumcular</div>` +
-    topAuth.map(([a, n]) => `<div class="g-mrow" style="cursor:default"><span class="t">${n}×</span><span class="x">${esc(a)}</span></div>`).join("") + `</div>`;
+  /* 👤 en aktif N yorumcu — tıkla: yorumları açılır (video yorumu vs yanıt ayrımıyla) */
+  html += `<div class="panel" style="margin:12px 0 0"><div class="subtitle" style="margin-top:0">👤 En aktif yorumcular <span class="chip" style="padding:2px 9px; margin-left:4px; font-size:11px">ilk ${authN} · tıkla: yorumları</span></div>` +
+    topAuth.map(([a, A]) => {
+      const open = G.cm.openAuthor === a;
+      return `<div class="g-mrow" data-auth="${esc(a)}" style="cursor:pointer">
+        <span class="t">${A.n}×</span><span class="x">${esc(a)}</span>
+        <span class="chip" style="padding:1px 8px; font-size:11px; background:rgba(80,180,120,.13); color:var(--ok)">${A.top} video</span>
+        <span class="chip" style="padding:1px 8px; font-size:11px; background:rgba(255,255,255,.07)">${A.rep} yanıt</span>
+        <span class="chip" style="padding:1px 8px; font-size:11px; background:rgba(255,255,255,.07)">👍 ${A.likes}</span>
+        <span style="color:var(--muted)">${open ? "▾" : "▸"}</span></div>` +
+        (open ? `<div class="g-authlist">` + A.comments.map(c =>
+          `<div class="g-crow" style="padding:7px 10px; border-left:2px solid ${c.parent ? "var(--muted)" : "var(--ok)"}">
+            <div class="ca"><b>${esc(c.author || "?")}</b>${gCmBadges(c)}<span>👍 ${esc(String(c.likes ?? "?"))}</span></div>
+            <div class="ct">${esc(String(c.text || "").slice(0, 300))}</div></div>`).join("") + `</div>` : "");
+    }).join("") + `</div>`;
   $("#g-cm-body").innerHTML = html;
+  /* yorumcu satırlarına tıklama: o yazarın yorumlarını aç/kapat */
+  $("#g-cm-body").querySelectorAll(".g-mrow[data-auth]").forEach(el => {
+    el.onclick = () => {
+      G.cm.openAuthor = G.cm.openAuthor === el.dataset.auth ? "" : el.dataset.auth;
+      gCmRender();
+    };
+  });
 }
 
 /* ================================================================

@@ -18,6 +18,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <sys/stat.h>
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -42,7 +43,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.4.0";
+static const char* PANEL_VERSION = "1.5.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -132,6 +133,32 @@ static void httpRespond(int s, int code, const char* status, const char* ctype,
     head += "Connection: close\r\n\r\n";
     sockSendAll(s, head.data(), head.size());
     if (!body.empty()) sockSendAll(s, body.data(), body.size());
+}
+
+// v1.5.0 GODMOD: AKIŞ yanıtı — başlıklar yazılır, gövde PARÇA PARÇA akıtılır
+// (video oynatıcı: canlı proxy + büyüyen önbellek dosyası). Content-Length
+// bilinmiyorsa (0) gönderilmez — bağlantı kapanınca biter (geçerli HTTP/1.1).
+static void httpStreamHead(int s, int code, const char* status,
+                            const std::vector<std::pair<std::string, std::string>>& headers) {
+    std::string head = "HTTP/1.1 " + std::to_string(code) + " " + status + "\r\n";
+    for (auto& h : headers) head += h.first + ": " + h.second + "\r\n";
+    head += "Cache-Control: no-store\r\n";
+    head += "Connection: close\r\n\r\n";
+    sockSendAll(s, head.data(), head.size());
+}
+// "bytes=A-B" | "bytes=A-" → (start, end) — end = -1: sona dek; yoksa (0,-1,false)
+static bool parseRangeHeader(const std::string& v, long long& start, long long& end) {
+    start = 0; end = -1;
+    std::string t = trimStr(v);
+    if (t.compare(0, 6, "bytes=", 0, 6) != 0) return false;
+    std::string spec = t.substr(6);
+    size_t dash = spec.find('-');
+    if (dash == std::string::npos) return false;
+    std::string a = trimStr(spec.substr(0, dash)), b = trimStr(spec.substr(dash + 1));
+    if (a.empty()) return false;   // sonek aralığı (bytes=-N) desteklenmez
+    start = atoll(a.c_str());
+    end = b.empty() ? -1 : atoll(b.c_str());
+    return true;
 }
 
 // ------------------------------------------------------------- query param
@@ -710,8 +737,13 @@ static void handleApi(int s, const HttpRequest& req) {
                 if (p->get("gl")) g_settings.gl = p->get("gl")->asStr();
                 if (p->get("ai_tools")) g_settings.aiTools = p->get("ai_tools")->asStr();
                 if (p->get("vpn_provider")) g_settings.vpnProvider = p->get("vpn_provider")->asStr();
-                g_settings.save();
             }
+            // DÜZELTME (kilitlenme): save() kendi g_settings.m kilidini alır —
+            // kilidi TUTARKEN çağrılırsa özyinelemeli olmayan mutex İKİZİ
+            // kilitlenir; bu uç artık sonsuza dek kilit tutar ve hello dahil
+            // HER istek (g_settings.m bekleyenler) asla dönmez. save() kilitten
+            // SONRA, ayrı çağrılmalı.
+            g_settings.save();
         }
         auto j = jt::Json::mkObj();
         j->set("ok", true);
@@ -805,6 +837,316 @@ static void handleApi(int s, const HttpRequest& req) {
         apiRespond(s, benchList());
         return;
     }
+
+    // ====================================================================
+    // v1.5.0 GODMOD — OYNATICI UÇLARI (GET; <video>/<audio> src olarak kullanır)
+    // ====================================================================
+
+    // ---- CANLI AKIŞ PROXY'Sİ: tarayıcı Range → googlevideo ≤384 KB parçalar ----
+    if (req.path == "/api/video/stream") {
+        std::string vid = extractVideoId(qParam(req.query, "vid"));
+        std::string sid = qParam(req.query, "sid");
+        if (vid.empty() || sid.empty()) {
+            httpRespond(s, 400, "Bad Request", "text/plain; charset=utf-8", "vid ve sid gerek");
+            return;
+        }
+        std::string proxy;
+        { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        long long start = 0, end = -1;
+        bool hasRange = false;
+        auto rh = req.headers.find("range");
+        if (rh != req.headers.end()) hasRange = parseRangeHeader(rh->second, start, end);
+        // mime + toplam boyut (kayıt defterinden; yoksa 1-bayt sondaj streamRange içinde)
+        auto info = streamInfo(vid, sid, proxy);
+        if (!(info->get("ok") && info->get("ok")->truthy())) {
+            httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8",
+                        info->get("error") ? info->get("error")->asStr() : "biçim bulunamadı");
+            return;
+        }
+        std::string mime = info->get("mime") ? info->get("mime")->asStr() : "video/mp4";
+        long long total = info->get("total") ? info->get("total")->asInt() : 0;
+        if (total > 0 && end < 0) end = total - 1;
+        if (total > 0 && end >= total) end = total - 1;
+        std::vector<std::pair<std::string, std::string>> hs;
+        hs.push_back({"Content-Type", mime});
+        hs.push_back({"Accept-Ranges", "bytes"});
+        if (hasRange) {
+            long long serveEnd = end >= 0 ? end : (total > 0 ? total - 1 : -1);
+            if (start > 0 || serveEnd >= 0) {
+                hs.push_back({"Content-Range", "bytes " + std::to_string(start) + "-" +
+                               std::to_string(serveEnd) + "/" +
+                               (total > 0 ? std::to_string(total) : "*")});
+                if (serveEnd >= start)
+                    hs.push_back({"Content-Length", std::to_string(serveEnd - start + 1)});
+                httpStreamHead(s, 206, "Partial Content", hs);
+            } else {
+                httpStreamHead(s, 206, "Partial Content", hs);
+            }
+        } else {
+            if (total > 0) hs.push_back({"Content-Length", std::to_string(total)});
+            httpStreamHead(s, 200, "OK", hs);
+        }
+        long rc = streamRange(vid, sid, start, end, [s](const char* d, size_t n) {
+            return sockSendAll(s, d, n);
+        }, proxy);
+        if (rc != 206 && rc != 200) {
+            std::printf("[stream] vid=%s sid=%s start=%lld end=%lld → rc=%ld\n",
+                        vid.c_str(), sid.c_str(), start, end, rc);
+            std::fflush(stdout);
+        }
+        (void)rc;   // -3 = istemci kapandı (video elemanı durdurdu) — normal
+        return;
+    }
+
+    // ---- YEREL DOSYA (gcache önbelleği ya da bitmiş indirme) + Range ----
+    // Büyüyen önbellek: istenen bayt henüz inmediyse ÇALIŞAN iş bitene dek bekle
+    // (izledikçe indir: oynatıcı ağdan bekliyormuş gibi durur, dosya dolunca akar)
+    if (req.path == "/api/video/file") {
+        std::string vid = extractVideoId(qParam(req.query, "vid"));
+        std::string sid = qParam(req.query, "sid");
+        // sid temizliği: dosya adına girer — yalnız alfanümerik
+        {
+            std::string cl;
+            for (char c : sid) if (isalnum((unsigned char)c)) cl += c;
+            sid = cl;
+        }
+        std::string jobId = qParam(req.query, "job");
+        bool wantDownload = qParam(req.query, "download") == "1";
+        std::string path;
+        long long total = 0;
+        std::shared_ptr<Job> srcJob;
+        if (!jobId.empty()) {
+            srcJob = g_mgr.get(jobId);
+            if (!srcJob || srcJob->outFile.empty()) {
+                httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "iş/dosya bulunamadı");
+                return;
+            }
+            path = srcJob->outFile;
+            std::lock_guard<std::mutex> g(srcJob->m);
+            total = srcJob->bytesTotal;
+        } else if (!vid.empty() && !sid.empty()) {
+            // gcache/<vid>_<sid>.<ext> dosyasını bul
+            std::string prefix = vid + "_" + sid + ".";
+            for (auto& f : listDirFiles(gcacheDir(), "")) {
+                if (jt::startsWith(f, prefix)) { path = gcacheDir() + "/" + f; break; }
+            }
+            // dosya yoksa / küçükse: bu vid+sid için ÇALIŞAN önbellek işi var mı?
+            auto liveJob = [&]() -> std::shared_ptr<Job> {
+                for (auto& j : g_mgr.all()) {
+                    if (j->type != "download" || (JobState)j->state.load() != JobState::Running) continue;
+                    auto* pr = j->params.get();
+                    if (!pr) continue;
+                    if (extractVideoId(PS(pr, "video")) != vid) continue;
+                    if (!PB(pr, "cache", false)) continue;
+                    if (PS(pr, "sid") != sid) continue;
+                    return j;
+                }
+                return nullptr;
+            };
+            double deadline = jt::nowSec() + 240;   // en çok 4 dk bekle (indirme hızına bağlı)
+            while (jt::nowSec() < deadline) {
+                std::string curPath = path;
+                long long sz = 0;
+                if (!curPath.empty()) {
+                    struct stat stv;
+                    if (stat(curPath.c_str(), &stv) == 0) sz = stv.st_size;
+                }
+                if (sz > 65536) break;   // dosya oynatmaya yetecek kadar doldu
+                auto jb = liveJob();
+                if (!jb) {              // iş kalmadı — dosya ya yok ya da o kadar inmemiş
+                    if (!curPath.empty()) {
+                        struct stat stv;
+                        if (stat(curPath.c_str(), &stv) == 0 && stv.st_size > 0) break;
+                    }
+                    httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8",
+                                "önbellek dosyası yok — izledikçe indir modunu başlat");
+                    return;
+                }
+                // işin yazacağı dosya adıyla eşleş (split: ses önce iner)
+                {
+                    std::lock_guard<std::mutex> g(jb->m);
+                    if (!jb->outFile.empty() && jb->outFile != curPath) {
+                        // iş bitmiş ama farklı dosyaya yazdı (ör. ses) — video dosyasını bekle
+                    }
+                    if (jb->bytesTotal > 0) total = jb->bytesTotal;
+                }
+                jt::sleepSec(0.25);
+                if (path.empty()) {
+                    for (auto& f : listDirFiles(gcacheDir(), "")) {
+                        if (jt::startsWith(f, prefix)) { path = gcacheDir() + "/" + f; break; }
+                    }
+                }
+            }
+            if (path.empty()) {
+                httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "önbellek dosyası bulunamadı");
+                return;
+            }
+            auto jb = liveJob();
+            if (jb) { std::lock_guard<std::mutex> g(jb->m); if (jb->bytesTotal > 0) total = jb->bytesTotal; }
+        } else {
+            httpRespond(s, 400, "Bad Request", "text/plain; charset=utf-8", "vid+sid ya da job gerek");
+            return;
+        }
+        // toplam boyut: iş biliyorsa o; yoksa dosyanın kendisi (bitmiş indirme)
+        struct stat stv;
+        if (stat(path.c_str(), &stv) != 0) {
+            httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "dosya yok");
+            return;
+        }
+        long long fsize = stv.st_size;
+        if (total <= 0 || (!srcJob && fsize > total)) total = fsize;
+        const char* mime = "video/mp4";
+        if (jt::contains(path, ".webm")) mime = "video/webm";
+        else if (jt::contains(path, ".mkv")) mime = "video/x-matroska";
+        else if (jt::contains(path, ".m4a")) mime = "audio/mp4";
+        else if (jt::contains(path, ".mp3")) mime = "audio/mpeg";
+        // Range çözümle
+        long long start = 0, end = -1;
+        bool hasRange = false;
+        auto rh = req.headers.find("range");
+        if (rh != req.headers.end()) hasRange = parseRangeHeader(rh->second, start, end);
+        // büyüyen dosya: start henüz yoksa iş çalışırken BEKLE (izledikçe indir)
+        if (hasRange) {
+            auto liveJob2 = [&]() -> std::shared_ptr<Job> {
+                if (srcJob) return (JobState)srcJob->state.load() == JobState::Running ? srcJob : nullptr;
+                for (auto& j : g_mgr.all()) {
+                    if (j->type != "download" || (JobState)j->state.load() != JobState::Running) continue;
+                    auto* pr = j->params.get();
+                    if (!pr || extractVideoId(PS(pr, "video")) != vid || !PB(pr, "cache", false)) continue;
+                    return j;
+                }
+                return nullptr;
+            };
+            double deadline = jt::nowSec() + 240;
+            while (start >= fsize && jt::nowSec() < deadline) {
+                auto jb = liveJob2();
+                if (!jb) break;
+                jt::sleepSec(0.25);
+                if (stat(path.c_str(), &stv) == 0) fsize = stv.st_size;
+                else break;
+            }
+        }
+        long long serveEnd = hasRange ? (end < 0 ? fsize - 1 : std::min(end, fsize - 1)) : fsize - 1;
+        if (serveEnd < start || start >= fsize) {
+            std::string cr = "bytes */" + (total > 0 ? std::to_string(total) : std::to_string(fsize));
+            httpStreamHead(s, 416, "Range Not Satisfiable", {{"Content-Range", cr}});
+            return;
+        }
+        // dosyayı akıt
+        FILE* fp = fopen(path.c_str(), "rb");
+        if (!fp) { httpRespond(s, 500, "Err", "text/plain; charset=utf-8", "dosya açılamadı"); return; }
+        if (start > 0) fseek(fp, (long)start, SEEK_SET);
+        std::vector<std::pair<std::string, std::string>> hs;
+        hs.push_back({"Content-Type", mime});
+        hs.push_back({"Accept-Ranges", "bytes"});
+        long long len = serveEnd - start + 1;
+        if (hasRange) {
+            hs.push_back({"Content-Range", "bytes " + std::to_string(start) + "-" +
+                           std::to_string(serveEnd) + "/" + std::to_string(total > 0 ? total : fsize)});
+            hs.push_back({"Content-Length", std::to_string(len)});
+            if (wantDownload)
+                hs.push_back({"Content-Disposition", "attachment; filename=\"" + vid + "_" + sid + "\""});
+            httpStreamHead(s, 206, "Partial Content", hs);
+        } else {
+            hs.push_back({"Content-Length", std::to_string(len)});
+            httpStreamHead(s, 200, "OK", hs);
+        }
+        {
+            char buf[256 * 1024];
+            long long left = len;
+            while (left > 0) {
+                size_t want = (size_t)std::min<long long>(sizeof buf, left);
+                size_t got = fread(buf, 1, want, fp);
+                if (got == 0) break;
+                if (!sockSendAll(s, buf, got)) break;
+                left -= (long long)got;
+            }
+        }
+        fclose(fp);
+        return;
+    }
+
+    // ---- VİDEONUN İNDİRİLMİŞ DOSYALARI (gcache + bitmiş indirmeler) ----
+    if (req.path == "/api/video/files") {
+        std::string vid = extractVideoId(qParam(req.query, "vid"));
+        auto out = jt::Json::mkObj();
+        if (vid.empty()) { out->set("ok", false); out->set("error", "vid gerek"); apiRespond(s, std::move(out)); return; }
+        auto arr = jt::Json::mkArr();
+        // 1) gcache dosyaları: <vid>_<sid>.<ext>  (sid: it<itag> | pq<label>)
+        std::map<std::string, bool> running;
+        for (auto& j : g_mgr.all()) {
+            if (j->type != "download" || (JobState)j->state.load() != JobState::Running) continue;
+            auto* pr = j->params.get();
+            if (!pr || extractVideoId(PS(pr, "video")) != vid || !PB(pr, "cache", false)) continue;
+            running[PS(pr, "sid")] = true;
+        }
+        for (auto& f : listDirFiles(gcacheDir(), "")) {
+            if (!jt::startsWith(f, vid + "_")) continue;
+            size_t dot = f.rfind('.');
+            size_t usc = f.rfind('_', dot == std::string::npos ? std::string::npos : dot);
+            if (dot == std::string::npos || usc == std::string::npos) continue;
+            std::string sid = f.substr(usc + 1, dot - usc - 1);
+            if (sid.empty()) continue;
+            // sid alfanümerik olmalı (it137 | pq360p)
+            bool ok = true;
+            for (char c : sid) if (!isalnum((unsigned char)c)) ok = false;
+            if (!ok) continue;
+            struct stat stv;
+            std::string p = gcacheDir() + "/" + f;
+            if (stat(p.c_str(), &stv) != 0) continue;
+            auto o = jt::Json::mkObj();
+            o->set("name", f);
+            o->set("sid", sid);
+            o->set("size", (long long)stv.st_size);
+            o->set("kind", "gcache");
+            o->set("running", running.count(sid) > 0);
+            arr->arr.push_back(std::move(o));
+        }
+        // 2) bitmiş indirme işleri (outFile'lı)
+        for (auto& j : g_mgr.all()) {
+            if (j->type != "download") continue;
+            JobState st = (JobState)j->state.load();
+            if (st != JobState::Done && st != JobState::Stopped) continue;
+            std::string of, lbl, nm, fs;
+            int fg = 0;
+            { std::lock_guard<std::mutex> g(j->m); of = j->outFile; lbl = j->fmtLabel; nm = j->outName; fg = j->fmtItag; fs = j->fmtSid; }
+            if (of.empty()) continue;
+            auto* pr = j->params.get();
+            if (!pr || extractVideoId(PS(pr, "video")) != vid) continue;
+            struct stat stv;
+            if (stat(of.c_str(), &stv) != 0) continue;
+            auto o = jt::Json::mkObj();
+            o->set("name", nm.empty() ? of : nm);
+            o->set("job", j->id);
+            o->set("sid", fs);
+            o->set("label", lbl);
+            o->set("size", (long long)stv.st_size);
+            o->set("kind", "job");
+            arr->arr.push_back(std::move(o));
+        }
+        out->set("ok", true);
+        out->set("files", std::move(arr));
+        apiRespond(s, std::move(out));
+        return;
+    }
+
+    // ---- klip dosyası indir (ffmpeg çıktısı) ----
+    if (req.path == "/api/clip/file") {
+        std::string name = qParam(req.query, "name");
+        if (name.find('/') != std::string::npos || name.find('\\') != std::string::npos ||
+            name.find("..") != std::string::npos ||
+            name.compare(0, 5, "klip_", 0, 5) != 0 ||
+            name.size() < 9 || name.compare(name.size() - 4, 4, ".mp4", 0, 4) != 0) {
+            httpRespond(s, 400, "Bad Request", "text/plain; charset=utf-8", "geçersiz ad");
+            return;
+        }
+        std::string p = jobsDir() + "/clips/" + name;
+        std::string data;
+        try { data = jt::readFile(p); } catch (...) {}
+        if (data.empty()) { httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8", "klip yok"); return; }
+        httpRespond(s, 200, "OK", "video/mp4", data, name.c_str());
+        return;
+    }
     if (req.path == "/api/bench/file") {
         std::string name = qParam(req.query, "name");
         // yol enjeksiyonuna kapalı: yalnız bench_*.json taban adı
@@ -894,6 +1236,41 @@ static void handleApi(int s, const HttpRequest& req) {
         std::string hint = PS(p.get(), "ai_tools");
         if (hint.empty()) { std::lock_guard<std::mutex> g(g_settings.m); hint = g_settings.aiTools; }
         apiRespond(s, vpnTest(want, hint));
+        return;
+    }
+    // v1.5.0 GODMOD: videonun GERÇEK biçim listesi (kalite seçici + boyutlar)
+    if (req.path == "/api/video/formats") {
+        if (getenv("YT_DEBUG_TRACE")) {
+            std::fprintf(stderr, "[YTR] api /api/video/formats GIRIS\n");
+            std::fflush(stderr);
+        }
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        apiRespond(s, videoFormatsList(PS(p.get(), "video"), proxy));
+        return;
+    }
+    // v1.5.0 GODMOD: ffmpeg klip kesme (indirilmiş dosyada A→B)
+    if (req.path == "/api/clip/probe") {
+        apiRespond(s, clipProbe());
+        return;
+    }
+    if (req.path == "/api/clip/export") {
+        // source: "gcache:VID:ITAG" (önbellek) ya da "job:ID" (bitmiş indirme)
+        std::string source = PS(p.get(), "source");
+        double a = PD(p.get(), "a", 0.0), b = PD(p.get(), "b", 0.0);
+        std::string key = source;
+        if (jt::startsWith(source, "job:")) {
+            auto jb = g_mgr.get(source.substr(4));
+            if (!jb || jb->outFile.empty()) {
+                auto e = jt::Json::mkObj();
+                e->set("ok", false);
+                e->set("error", "indirme işi/dosyası bulunamadı");
+                apiRespond(s, std::move(e));
+                return;
+            }
+            key = "file:" + jb->outFile;
+        }
+        apiRespond(s, clipExport(key, a, b, ""));
         return;
     }
     if (req.path == "/api/net/ipcheck") {
@@ -1037,11 +1414,12 @@ static void printBanner(int port) {
     std::printf("       VPN test dugmesi + tum disklerde AI_TOOLS arama + SOCKS5 https),\n");
     std::printf("     proxy/fingerprint kombinasyonlari, otomatik kayit/yukleme\n");
     std::printf("     (isler panel kapansa da yeniden acilista geri gelir), sag-tik menusu\n");
-    std::printf("   GODMOD (v1.4.0): ana panelde ⚡ sekmesi — oynatici + senkron\n");
-    std::printf("     transkript + cift dil + sinema modu + altyazi bindirmesi (karaoke)\n");
-    std::printf("     + AI DUBLAJ (4 TTS motoru: tarayici / Edge Nöral ücretsiz /\n");
-    std::printf("       ElevenLabs / HuggingFace) + klip A-B + ilginç analiz + yorum\n");
-    std::printf("       zekasi + Ctrl+K komut paleti — hepsi tek ekranda\n");
+    std::printf("   GODMOD (v1.5.0): ana panelde ⚡ sekmesi — 4 izleme modu (canli /\n");
+    std::printf("     izledikce indir / tam indir / yerel dosya) + GERCEK kalite\n");
+    std::printf("     degistirme (itag/boyut etiketli bicim listesi) + 0.25x-16x hiz\n");
+    std::printf("     + 24x/32x/50x TURBO + cok dilli yorum analizi (8 dil + emoji)\n");
+    std::printf("     + ffmpeg klip kesme + SSL duzeltmesi (gömülü CA demeti artik ham\n");
+    std::printf("     libcurl katmanina da bagli) — hepsi tek ekranda\n");
     std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
     std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
     std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");

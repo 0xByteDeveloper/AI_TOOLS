@@ -156,9 +156,23 @@
 
       <!-- ============ SOL: OYNATICI ============ -->
       <div class="g-pcol">
+        <!-- v1.5.0: 4 İZLEME MODU — canlı / izledikçe indir / tam indir / yerel dosya -->
+        <div class="g-modes" id="g-modes">
+          <button class="g-mode on" data-m="live" title="sunucudan anında akıt — diske hiçbir şey yazılmaz">🔴 Canlı</button>
+          <button class="g-mode" data-m="prog" title="YouTube gibi: izlerken arkada dosyaya iner — izledikçe indirilir">⏬ İzledikçe indir</button>
+          <button class="g-mode" data-m="full" title="önce tamamen iner, sonra oynatılır">💾 Tam indir</button>
+          <button class="g-mode" data-m="local" title="bilgisayarındaki video/ses dosyasını seç ve tüm GODMOD özellikleriyle oynat">📂 Yerel dosya</button>
+        </div>
         <div class="g-pwrap" id="g-pwrap">
-          <div id="g-player"></div>
+          <video id="g-video" playsinline preload="metadata"></video>
+          <audio id="g-audio" preload="metadata"></audio>
+          <div id="g-player" hidden></div>
           <div class="g-cc poslow" id="g-cc" hidden><div class="g-ccbox" id="g-ccbox"></div></div>
+          <div class="g-offline" id="g-waitbox" hidden><div><span class="pulse"></span> <span id="g-wait-txt">hazırlanıyor…</span></div></div>
+        </div>
+        <div class="g-cachelne" id="g-cacheline" hidden>
+          <div class="g-cbar" id="g-cachebar"><div></div></div>
+          <span class="mono" id="g-cachetxt">—</span>
         </div>
         <div class="g-timeline" id="g-timeline" title="cümle noktaları + bölümler — tıkla: atla">
           <div class="abregion" id="g-ab-region" hidden></div>
@@ -172,17 +186,20 @@
           <button class="btn accent" id="g-play" title="Boşluk / K">▶ Oynat</button>
           <button class="btn small" id="g-f5" title="→ · 5 sn ileri">5 ▶</button>
           <button class="btn small" id="g-f10" title="L · 10 sn ileri">10 ⏩</button>
-          <select class="big-select" id="g-rate" style="padding:9px 12px; font-size:13px" title="oynatma hızı">
+          <select class="big-select" id="g-rate" style="padding:9px 10px; font-size:13px" title="oynatma hızı — 16× üstü TURBO: seek-ziplama ile (video kare kare akar)">
             <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option>
             <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
-            <option value="1.75">1.75×</option><option value="2">2×</option>
+            <option value="1.75">1.75×</option><option value="2">2×</option><option value="3">3×</option>
+            <option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
+            <option value="24">24× ⚡</option><option value="32">32× ⚡</option><option value="50">50× ⚡⚡</option>
           </select>
-          <select class="big-select" id="g-quality" style="padding:9px 12px; font-size:13px" title="kalite önerisi (YouTube izin verirse uygular)">
-            <option value="auto">kalite: otomatik</option>
-            <option value="tiny">144p</option><option value="small">240p</option><option value="medium">360p</option>
-            <option value="large">480p</option><option value="hd720">720p</option><option value="hd1080">1080p</option>
+          <select class="big-select" id="g-quality" style="padding:9px 10px; font-size:13px; max-width:190px" title="GERÇEK kalite — sunucudaki biçim listesinden; değiştirince oynatıcı kaldığı yerden yeni kaliteyle sürer">
+            <option value="">kalite: yükleniyor…</option>
           </select>
-          <span class="g-vol" title="orijinal video sesi">🔊<input type="range" id="g-vol" min="0" max="100" value="100"></span>
+          <select class="big-select" id="g-dlfile" style="padding:9px 10px; font-size:13px; max-width:210px" title="bu videonun indirilmiş/önbellek dosyaları — seçince o dosyadan oynatılır">
+            <option value="">📁 indirilenler…</option>
+          </select>
+          <span class="g-vol" title="video sesi">🔊<input type="range" id="g-vol" min="0" max="100" value="100"></span>
           <button class="btn small" id="g-cc-toggle" title="panel transkriptinden altyazı bindirmesi (karaoke dahil)">💬 Altyazı</button>
           <button class="btn small" id="g-cinema" title="C · sinema modu: siyah perde + büyük oynatıcı + altyazı">🎬 Sinema</button>
           <button class="btn small" id="g-full" title="F · tam ekran">⛶ Tam ekran</button>
@@ -309,8 +326,17 @@
             <button class="btn small" data-set-in="B">→ B</button>
             <span class="chip" style="padding:4px 11px">kısayol: I / O</span>
           </div>
-          <div class="panel" style="margin:12px 0">
-            <div class="subtitle" style="margin-top:0">Klibi çıkar</div>
+          <div class="panel">
+            <div class="subtitle" style="margin-top:0">Klibi çıkar (A→B)</div>
+            <div class="btnrow" style="margin-top:4px">
+              <button class="btn accent small" id="g-sh-cut" title="indirilmiş/önbellek dosyayı ffmpeg ile kes (saniyeler sürer, mp4) — canlı/yerel modda tarayıcı kaydına düşer">✂ Dosyayı kes</button>
+              <button class="btn small" id="g-sh-rec" title="tarayıcıda A→B arasını GERÇEK ZAMANLI kaydeder (webm) — her modda çalışır">🎥 Tarayıcıda kaydet</button>
+              <span class="chip" id="g-sh-state" hidden style="padding:4px 11px">…</span>
+            </div>
+            <div id="g-sh-out" style="margin-top:8px"></div>
+          </div>
+          <div class="panel">
+            <div class="subtitle" style="margin-top:0">Klibi paylaş</div>
             <div class="btnrow" style="margin-top:4px">
               <button class="btn small" id="g-sh-link">🔗 Zaman linki</button>
               <button class="btn small" id="g-sh-embed">📦 Embed kodu</button>
@@ -366,6 +392,10 @@
             <button class="btn small danger" id="g-cm-stop" hidden>⏹ Durdur</button>
           </div>
           <div class="g-info" id="g-cm-state" style="margin:0 0 8px">— yorumlar ARKADA çekilir, sen bu sırada diğer her şeyi kullanmaya devam edebilirsin</div>
+          <div class="g-trhead" style="border:none; padding-top:0">
+            <label class="mono" style="font-size:12px; color:var(--muted)">🏆 en beğenilen: <input id="g-cm-topn" type="number" value="3" min="1" max="50" style="width:64px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none"> yorum</label>
+            <label class="mono" style="font-size:12px; color:var(--muted)">👤 en aktif: <input id="g-cm-authn" type="number" value="5" min="1" max="50" style="width:64px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none"> kişi</label>
+          </div>
           <div id="g-cm-body"><div class="g-anwait">analiz bekleniyor…</div></div>
         </div>
       </div>

@@ -18,9 +18,24 @@
 #include "panel_core.hpp"
 
 #include <sys/stat.h>
+#include <cstdlib>
+#include <map>
+
+#ifdef _WIN32
+#include <direct.h>   // _mkdir (MinGW: sys/stat.h bildirmez)
+#endif
 
 namespace ytp {
 namespace {
+
+// ---- geçici teşhis izleri (yalnız YT_DEBUG_TRACE=1 iken stderr'e) ----
+static void ytrace(const std::string& m) {
+    static const bool on = getenv("YT_DEBUG_TRACE") != nullptr;
+    if (!on) return;
+    static const double t0 = jt::nowSec();
+    std::fprintf(stderr, "[YTR +%7.2fs] %s\n", jt::nowSec() - t0, m.c_str());
+    std::fflush(stderr);
+}
 
 using namespace jt;
 
@@ -65,13 +80,18 @@ struct Fmt {
 // TÜM istemcilerden biçim topla — her biçim kendi istemcisinin UA'sını taşır.
 // Boş dönme nedeni (LOGIN_REQUIRED vs.) playReason'a yazılır.
 std::vector<Fmt> innertubeFormats(const std::string& vid, const std::string& proxy,
-                                  Job& job, std::string& playReason) {
+                                  Job& job, std::string& playReason, bool earlyStop = false,
+                                  long timeoutMs = 30000) {
     std::vector<Fmt> all;
+    bool hasProg = false, hasAdaptiveV = false;
+    ytrace("innertubeFormats giris vid=" + vid + " proxy=" + (proxy.empty() ? "YOK" : "VAR") +
+           " earlyStop=" + (earlyStop ? "1" : "0") + " timeoutMs=" + std::to_string(timeoutMs));
     for (auto& cl : IT_CLIENTS) {
         if (job.checkpoint()) return all;
         jt::JsonPtr d;
+        ytrace("innertube " + std::string(cl.name) + ": POST basliyor");
         try {
-            HttpClient cli("https://www.youtube.com", nullptr, nullptr, cl.ua, 30000, proxy);
+            HttpClient cli("https://www.youtube.com", nullptr, nullptr, cl.ua, timeoutMs, proxy);
             auto body = Json::mkObj();
             auto ctx = Json::mkObj();
             auto client = Json::mkObj();
@@ -83,11 +103,14 @@ std::vector<Fmt> innertubeFormats(const std::string& vid, const std::string& pro
             body->set("contentCheckOk", true);
             body->set("racyCheckOk", true);
             d = cli.post("/youtubei/v1/player?prettyPrint=false", *body, 2);
-        } catch (std::exception&) {
+        } catch (std::exception& e) {
+            ytrace(std::string("innertube ") + cl.name + ": HTTP HATASI: " + e.what());
             job.log("[innertube] " + std::string(cl.name) + ": HTTP hatası");
             continue;
         }
         std::string status = S(Jp(d.get(), "playabilityStatus", "status"));
+        ytrace("innertube " + std::string(cl.name) + ": POST tamam, status=" +
+               (status.empty() ? "?" : status));
         if (playReason.empty() && !status.empty() && status != "OK")
             playReason = status + " (" + S(Jp(d.get(), "playabilityStatus", "reason")) + ")";
         const Json* sd = d->get("streamingData");
@@ -125,20 +148,41 @@ std::vector<Fmt> innertubeFormats(const std::string& vid, const std::string& pro
         }
         job.log("[innertube] " + std::string(cl.name) + ": " + std::to_string((int)all.size() - before) +
                 " biçim (durum: " + (status.empty() ? "?" : status) + ")");
+        // v1.5.0 OYNATICI erken çıkışı: ANDROID (progressive+ses) ve ANDROID_VR
+        // (adaptive merdiven) her şeyi verir — kalan 4 istemci oynatıcı için
+        // gereksiz gecikme (yavaş proxy'de dakikalar!). İndirme işleri tam listeyi ister.
+        if (earlyStop) {
+            for (auto& f : all) {
+                if (f.tip == "video_sesli") hasProg = true;
+                if (f.tip == "video") hasAdaptiveV = true;
+            }
+            if (hasProg && hasAdaptiveV) {
+                ytrace("innertube erken cikis: progressive + adaptive hazir (" +
+                       std::to_string(all.size()) + " bicim)");
+                job.log("[innertube] erken çıkış: progressive + adaptive hazır (" +
+                        std::to_string(all.size()) + " biçim)");
+                return all;
+            }
+        }
         if (status == "ERROR") {
             std::string reason = S(Jp(d.get(), "playabilityStatus", "reason"));
             job.log("[innertube] video hatası: " + (reason.empty() ? "?" : reason));
         }
     }
+    ytrace("innertubeFormats bitti: " + std::to_string(all.size()) + " bicim" +
+           (playReason.empty() ? "" : " (playReason=" + playReason + ")"));
     return all;
 }
 
 std::vector<Fmt> pipedFormats(const std::string& vid, const std::string& proxy, Job& job) {
+    ytrace("pipedFormats giris");
     for (auto base : PIPED_INSTANCES) {
         if (job.checkpoint()) return {};
         try {
+            ytrace("piped " + std::string(base + 8) + ": GET basliyor");
             HttpClient cli(base, nullptr, nullptr, CHROME_UA, 20000, proxy);
             auto [code, raw] = cli.get(std::string(base) + "/streams/" + vid, 20000);
+            ytrace("piped " + std::string(base + 8) + ": GET tamam code=" + std::to_string(code));
             if (code != 200 || raw.empty()) continue;
             auto d = Json::parse(raw);
             if (!d->get("title")) continue;
@@ -167,11 +211,13 @@ std::vector<Fmt> pipedFormats(const std::string& vid, const std::string& proxy, 
                 }
             }
             if (!fmts.empty()) {
+                ytrace("pipedFormats bitti: " + std::to_string(fmts.size()) + " bicim");
                 job.log("[piped] " + std::string(base + 8) + ": " + std::to_string(fmts.size()) + " biçim");
                 return fmts;
             }
-        } catch (...) { continue; }
+        } catch (...) { ytrace("piped " + std::string(base + 8) + ": istisna"); continue; }
     }
+    ytrace("pipedFormats bitti: 0 bicim");
     return {};
 }
 
@@ -533,7 +579,292 @@ static long long fileSizeOf(const std::string& p) {
     return stat(p.c_str(), &st) == 0 ? st.st_size : 0;
 }
 
+// ================================================================
+// v1.5.0 — GODMOD OYNATICI ALTYAPISI
+//   · videoFormatsList: videonun GERÇEK biçim listesi (itag + boyut + sesli mi)
+//   · akış kayıt defteri + streamRange: CANLI akış proxy'si (tarayıcı Range
+//     isteğini googlevideo'ya ≤384 KB'lık sınırlı parçalarla taşır, 403'te
+//     aynı itag'in TAZE URL'sini basar — downloadToFile ile aynı kurallar)
+//   · itag zorlama + gcache: İZLEDİKÇE İNDİR modu (büyüyen dosyayı oynat)
+// ================================================================
+// videonun biçim listesi (UI: kalite seçici + indirme boyutları)
+// SID (stream id): innertube → "it<itag>"; piped (itag yok) → "pq<label>".
+// SID'ler dosya adlarına da yazılır (gcache/<vid>_<sid>.<ext>) — güvenli
+// karakterler dışı temizlenir.
+static std::string sidForFmt(const Fmt& f) {
+    std::string lbl = f.kalite.empty() ? f.mime : f.kalite;
+    std::string clean;
+    for (char c : lbl)
+        if (isalnum((unsigned char)c)) clean += c;
+    if (f.itag > 0) return "it" + std::to_string(f.itag);
+    return "pq" + (clean.empty() ? "x" : clean);
+}
+static std::string sidClean(const std::string& sid) {
+    std::string out;
+    for (char c : sid)
+        if (isalnum((unsigned char)c)) out += c;
+    return out.empty() ? "x" : out;
+}
+static Fmt findFmtBySid(const std::vector<Fmt>& fmts, const std::string& sid) {
+    if (sid.empty()) return Fmt{};
+    // "it<itag>" (innertube) | "pq<label>" (piped)
+    if (sid.compare(0, 2, "it", 0, 2) == 0) {
+        int itag = atoi(sid.c_str() + 2);
+        for (auto& f : fmts) if (f.itag == itag && itag > 0) return f;
+        return Fmt{};
+    }
+    for (auto& f : fmts)
+        if (f.itag <= 0 && sidForFmt(f) == sid) return f;
+    return Fmt{};
+}
+
+// ---- akış kayıt defteri: (vid, itag) → taze URL + boyut (TTL 20 dk) ----
+struct StreamEntry {
+    Fmt fmt;
+    long long total = 0;        // contentLength (biliniyorsa)
+    double mintedAt = 0.0;
+};
+static std::mutex g_streamMx;
+static std::map<std::string, StreamEntry> g_streams;
+static std::string streamKey(const std::string& vid, const std::string& sid) { return vid + "_" + sid; }
+
+static StreamEntry streamResolve(const std::string& vid, const std::string& sid,
+                                 const std::string& proxy, std::string& err) {
+    std::string key = streamKey(vid, sid);
+    {
+        std::lock_guard<std::mutex> g(g_streamMx);
+        auto it = g_streams.find(key);
+        if (it != g_streams.end() && jt::nowSec() - it->second.mintedAt < 1200) return it->second;
+    }
+    Job logJob;
+    logJob.id = "stream";
+    std::string playReason;
+    std::vector<Fmt> fmts = innertubeFormats(vid, proxy, logJob, playReason, true);
+    if (fmts.empty()) fmts = pipedFormats(vid, proxy, logJob);
+    Fmt f = findFmtBySid(fmts, sid);
+    if (f.url.empty()) {
+        err = "biçim bulunamadı (" + sid + ") — kalite listesini yenile";
+        return StreamEntry{};
+    }
+    StreamEntry e;
+    e.fmt = f;
+    e.total = f.boyut;
+    e.mintedAt = jt::nowSec();
+    {
+        std::lock_guard<std::mutex> g(g_streamMx);
+        g_streams[key] = e;
+    }
+    return e;
+}
+
+// taze URL bas (403 tek-kullanımlık kipi) — remintUrl ile aynı, kayıt defterine yazar
+static std::string streamRemint(const std::string& vid, const Fmt& f, const std::string& proxy) {
+    Job logJob;
+    logJob.id = "stream";
+    std::string fresh = remintUrl(logJob, vid, f, proxy);
+    if (!fresh.empty()) {
+        std::lock_guard<std::mutex> g(g_streamMx);
+        auto it = g_streams.find(streamKey(vid, sidForFmt(f)));
+        if (it != g_streams.end()) {
+            it->second.fmt.url = fresh;
+            it->second.mintedAt = jt::nowSec();
+        }
+    }
+    return fresh;
+}
+
 }  // namespace
+
+// izledikçe-indir önbellek klasörü (panel_jobs/gcache) — panel_core.hpp bildirimi
+std::string gcacheDir() {
+    static std::string dir = jobsDir() + "/gcache";
+#ifdef _WIN32
+    _mkdir(dir.c_str());
+#else
+    mkdir(dir.c_str(), 0755);
+#endif
+    return dir;
+}
+
+jt::JsonPtr videoFormatsList(const std::string& vid, const std::string& proxy) {
+    ytrace("videoFormatsList GIRIS vid=" + vid + " proxy=" + (proxy.empty() ? "YOK" : "VAR"));
+    auto out = jt::Json::mkObj();
+    if (extractVideoId(vid).empty()) { out->set("ok", false); out->set("error", "geçerli video ID yok"); return out; }
+    Job logJob;   // yalnız log/ölçüm için (stopReq asla kurulmaz)
+    logJob.id = "formats";
+    std::string playReason;
+    ytrace("videoFormatsList: innertubeFormats cagriliyor");
+    // 12 sn/istemci: formats ucu UI bekleme noktasıdır — ölü/yavaş proxy'de
+    // 6 istemci × (30 sn × 3 deneme + geri çekilme) dakikalar sürerdi.
+    // Oynatıcı/indirme yolları (streamResolve, downloadToFile) 30 sn'de kalır.
+    std::vector<Fmt> fmts = innertubeFormats(vid, proxy, logJob, playReason, true, 12000);
+    ytrace("videoFormatsList: innertubeFormats dondu, " + std::to_string(fmts.size()) + " bicim");
+    std::string backend = "innertube";
+    if (fmts.empty()) {
+        ytrace("videoFormatsList: pipedFormats cagriliyor");
+        fmts = pipedFormats(vid, proxy, logJob); if (!fmts.empty()) backend = "piped";
+        ytrace("videoFormatsList: pipedFormats dondu, " + std::to_string(fmts.size()) + " bicim");
+    }
+    if (fmts.empty()) {
+        out->set("ok", false);
+        out->set("error", !playReason.empty() ? ("video oynatılamıyor: " + playReason)
+                                               : "hiçbir kaynak biçim vermedi (bot engeli; proxy deneyin)");
+        ytrace("videoFormatsList CIKIS: hata — " + S(out->get("error")));
+        return out;
+    }
+    // SID'e göre tekilleştir (birden çok istemci aynı itag'i verebilir;
+    // ilkini tut — istemci önceliği IT_CLIENTS sırası: en çalışan önde)
+    std::map<std::string, const Fmt*> bySid;
+    for (auto& f : fmts) {
+        std::string sid = sidForFmt(f);
+        if (!bySid.count(sid)) bySid[sid] = &f;
+    }
+    Fmt bestAudio = pickAudio(fmts);
+    std::string bestAudioSid = bestAudio.url.empty() ? "" : sidForFmt(bestAudio);
+    auto arr = jt::Json::mkArr();
+    auto push = [&](const Fmt* f) {
+        auto o = jt::Json::mkObj();
+        o->set("sid", sidForFmt(*f));
+        o->set("itag", (long long)f->itag);
+        o->set("label", f->kalite.empty() ? f->mime : f->kalite);
+        o->set("height", (long long)f->yukseklik);
+        o->set("mime", f->mime);
+        o->set("has_audio", f->tip == "ses" || f->tip == "video_sesli");
+        o->set("audio_only", f->tip == "ses");
+        o->set("size", f->boyut);
+        o->set("source", f->kaynak);
+        if (bestAudioSid == sidForFmt(*f)) o->set("best_audio", true);
+        arr->arr.push_back(std::move(o));
+    };
+    for (auto& [sid, f] : bySid) push(f);
+    out->set("ok", true);
+    out->set("backend", backend);
+    out->set("video_id", extractVideoId(vid));
+    out->set("best_audio_sid", bestAudioSid);
+    out->set("formats", std::move(arr));
+    ytrace("videoFormatsList CIKIS: ok, backend=" + backend + ", " +
+           std::to_string(bySid.size()) + " tekil bicim");
+    return out;
+}
+
+// canlı akış bilgisi (başlıkları yazmadan önce: mime + toplam boyut)
+jt::JsonPtr streamInfo(const std::string& vid, const std::string& sid, const std::string& proxy) {
+    auto out = jt::Json::mkObj();
+    std::string err;
+    StreamEntry e = streamResolve(vid, sid, proxy, err);
+    if (e.fmt.url.empty()) { out->set("ok", false); out->set("error", err); return out; }
+    out->set("ok", true);
+    out->set("mime", e.fmt.mime.empty() ? "video/mp4" : e.fmt.mime);
+    out->set("total", e.total);
+    return out;
+}
+
+// CANLI AKIŞ: [start, end] baytlarını (end<0 = sona dek) sink'e akıt.
+// Kurallar downloadToFile ile aynı: Range HER istekte (sınırlı ≤384 KB parça),
+// 403 → taze URL (≤3), 429 → 2 sn uyu, 3xx → izle. sink false dönerse
+// (istemci koptu) durur. Dönen: 200/206 tamam; 4xx/5xx hata; -1 ağ; -3 istemci kapandı.
+long streamRange(const std::string& vid, const std::string& sid, long long start, long long endWanted,
+                 const std::function<bool(const char*, size_t)>& sink,
+                 const std::string& proxy) {
+    std::string err;
+    StreamEntry e = streamResolve(vid, sid, proxy, err);
+    if (e.fmt.url.empty()) return 404;
+    std::string ua = e.fmt.ua.empty() ? std::string(CHROME_UA) : e.fmt.ua;
+    jt::SslCore sc;
+    long long total = e.total;
+    // toplam boyut bilinmiyorsa 1-bayt sondaj (Content-Range) ile öğren
+    if (e.total <= 0) {
+        jt::UrlParts u = jt::parseUrl(e.fmt.url);
+        if (u.scheme != "https") return 901;
+        std::vector<std::pair<std::string, std::string>> hs = {
+            {"User-Agent", ua}, {"Accept", "*/*"}, {"Range", "bytes=0-0"}};
+        if (e.fmt.browserIstemci) {
+            hs.push_back({"Origin", "https://www.youtube.com"});
+            hs.push_back({"Referer", "https://www.youtube.com/"});
+        }
+        if (!sc.connect(u.host, u.port, proxy, 30000)) return -1;
+        try {
+            auto r = sc.request("GET", u.rest, hs, "", u.host, true, proxy, 60000);
+            if (r.code >= 300 && r.code <= 399) {
+                std::string loc = r.header("location");
+                if (loc.empty()) return r.code;
+                jt::UrlParts lu = jt::parseUrl(loc);
+                if (lu.scheme != "https") return 901;
+                if (!sc.connect(lu.host, lu.port, proxy, 30000)) return -1;
+                auto r2 = sc.request("GET", lu.rest, hs, "", lu.host, true, proxy, 60000);
+                std::string cr = r2.header("content-range");
+                if (!cr.empty()) {
+                    size_t sl = cr.rfind('/');
+                    if (sl != std::string::npos) e.total = atoll(cr.c_str() + sl + 1);
+                }
+            } else {
+                std::string cr = r.header("content-range");
+                if (!cr.empty()) {
+                    size_t sl = cr.rfind('/');
+                    if (sl != std::string::npos) e.total = atoll(cr.c_str() + sl + 1);
+                }
+            }
+        } catch (std::exception&) { return -1; }
+        {
+            std::lock_guard<std::mutex> g(g_streamMx);
+            auto it = g_streams.find(streamKey(vid, sid));
+            if (it != g_streams.end()) it->second.total = e.total;
+        }
+    }
+    long long end = endWanted < 0 ? (total > 0 ? total - 1 : (1LL << 62)) : endWanted;
+    if (start > end) return 416;
+    if (total > 0 && end >= total) end = total - 1;
+
+    long long pos = start;
+    int remints = 0;
+    std::string cur = e.fmt.url;
+    while (pos <= end) {
+        long long chunkEnd = std::min(pos + 384LL * 1024 - 1, end);
+        jt::UrlParts u = jt::parseUrl(cur);
+        if (u.scheme != "https") return 901;
+        if (!sc.alive() || sc.host() != u.host || sc.port() != u.port) {
+            if (!sc.connect(u.host, u.port, proxy, 30000)) return -1;
+        }
+        std::vector<std::pair<std::string, std::string>> hs = {
+            {"User-Agent", ua}, {"Accept", "*/*"},
+            {"Range", "bytes=" + std::to_string(pos) + "-" + std::to_string(chunkEnd)}};
+        if (e.fmt.browserIstemci) {
+            hs.push_back({"Origin", "https://www.youtube.com"});
+            hs.push_back({"Referer", "https://www.youtube.com/"});
+        }
+        jt::SslCore::Resp r;
+        bool ok = false;
+        try {
+            r = sc.request("GET", u.rest, hs, "", u.host, true, proxy, 120000);
+            ok = true;
+        } catch (std::exception&) { sc.close(); }
+        if (!ok) { remints++; if (remints > 3) return -1; continue; }
+        if (r.code == 403 || r.code == 401) {
+            remints++;
+            if (remints > 3) return r.code;
+            std::string fresh = streamRemint(vid, e.fmt, proxy);
+            if (fresh.empty() || fresh == cur) return r.code;
+            cur = fresh;
+            sc.close();
+            continue;
+        }
+        if (r.code == 429) { jt::sleepSec(2.0); continue; }
+        if (r.code >= 300 && r.code <= 399) {
+            std::string loc = r.header("location");
+            if (loc.empty()) return r.code;
+            cur = loc;
+            sc.close();
+            continue;
+        }
+        if (r.code != 206 && r.code != 200 && r.code != 416) return r.code;
+        const std::string& body = r.body;
+        if (body.empty()) { remints++; if (remints > 3) return -1; continue; }
+        if (!sink(body.data(), body.size())) return -3;   // istemci kapandı
+        pos += (long long)body.size();
+        remints = 0;
+    }
+    return 206;
+}
 
 void startDownloadJob(std::shared_ptr<Job> job) {
     Job& j = *job;
@@ -548,12 +879,20 @@ void startDownloadJob(std::shared_ptr<Job> job) {
     std::string quality = PS(p, "quality", "best");
     bool audioOnly = PB(p, "audio_only", false);
     std::string proxy = PS(p, "proxy");
+    // v1.5.0 GODMOD: sid ZORLAMA (kesin kalite: "it<itag>" | "pq<label>")
+    // + gcache (izledikçe indir)
+    std::string sidParam = PS(p, "sid");
+    bool cacheMode = PB(p, "cache", false);
+    j.cacheMode = cacheMode;   // meta JSON'da görünsün (UI: önbellek işi ayırt edilir)
     j.t0 = nowSec();
     j.maxTarget = 1;
 
-    j.threads.emplace_back([job, vid, quality, audioOnly, proxy] {
+    j.threads.emplace_back([job, vid, quality, audioOnly, proxy, sidParam, cacheMode] {
         Job& jj = *job;
         std::string outBase = jobsDir() + "/" + jj.id + "_" + vid;
+        // v1.5.0 GODMOD cache modu: dosya ADI ÖNGÖRÜLEBİLİR (gcache/vid_sid)
+        // — büyüyen dosyayı /api/video/file oynatır (izledikçe indir)
+        if (cacheMode && !sidParam.empty()) outBase = gcacheDir() + "/" + vid + "_" + sidClean(sidParam);
         // kaldığı yerden devam: kaynak işin dosyasına Range ile sürdür
         const Json* resumeOut = P(jj.params.get(), "_resume_out_file");
         if (!jj.resumeFrom.empty() && resumeOut && resumeOut->isStr() && !resumeOut->s.empty()) {
@@ -585,11 +924,64 @@ void startDownloadJob(std::shared_ptr<Job> job) {
             return;
         }
         // ---- 2) aday zincirini kur ve sırayla dene (403 → sıradaki aday) ----
-        auto plans = buildPlans(fmts, quality, audioOnly);
+        // v1.5.0: itag ZORLU — seçilen itag kesin indirilir (kalite şaşmaz):
+        //   sesli biçim → tek dosya; yalnız-video → + en iyi ses (ayrı dosya)
+        std::vector<DlPlan> plans;
+        if (!sidParam.empty()) {
+            Fmt exact = findFmtBySid(fmts, sidParam);
+            if (exact.url.empty()) {
+                std::lock_guard<std::mutex> g(jj.m);
+                jj.error = "seçilen biçim (" + sidParam +
+                           ") bu video için yok — kalite listesini yenile";
+                return;
+            }
+            {
+                std::lock_guard<std::mutex> g(jj.m);
+                jj.fmtLabel = exact.kalite.empty() ? exact.mime : exact.kalite;
+                jj.fmtItag = exact.itag;
+                jj.fmtSid = sidForFmt(exact);
+                jj.bytesTotal = exact.boyut;   // UI anında tam boyut gösterir
+            }
+            if (exact.tip == "video") {
+                Fmt aud = pickAudio(fmts);
+                DlPlan sp{true, Fmt{}, exact, aud};
+                plans.push_back(sp);
+            } else {
+                plans.push_back(DlPlan{false, exact, Fmt{}, Fmt{}});
+            }
+            jj.log("biçim zorlandı: " + sidParam +
+                   " (" + (exact.kalite.empty() ? exact.mime : exact.kalite) + ")");
+        } else {
+            plans = buildPlans(fmts, quality, audioOnly);
+        }
+        // istenen kaliteye GERÇEK inen kaliteyi bildir (240p iste → 360p inerse görünür)
+        if (sidParam.empty() && !plans.empty()) {
+            std::string lbl = plans[0].split ? ("video " + plans[0].video.kalite + " + ses")
+                                             : plans[0].single.kalite;
+            std::string wantQ = quality == "best" ? "en iyi" : quality + "p";
+            if (!lbl.empty() && wantQ != "en iyi" && lbl.find(wantQ) == std::string::npos)
+                jj.log("istenen " + wantQ + " yok → en yakın " + lbl + " inecek");
+            {
+                std::lock_guard<std::mutex> g(jj.m);
+                jj.fmtLabel = lbl;
+                jj.fmtItag = plans[0].split ? plans[0].video.itag : plans[0].single.itag;
+                jj.fmtSid = sidForFmt(plans[0].split ? plans[0].video : plans[0].single);
+            }
+        }
         if (plans.empty()) {
             std::lock_guard<std::mutex> g(jj.m);
             jj.error = "uygun biçim yok";
             return;
+        }
+        // cache modu: aynı biçimin önceki ÖNBELLEĞİ varsa ÜSTÜNE DEVAM et (Range)
+        if (cacheMode && !sidParam.empty() && jj.resumeFrom.empty()) {
+            std::string ext = contains(plans[0].single.mime, "/") && !plans[0].split ?
+                plans[0].single.mime.substr(plans[0].single.mime.find('/') + 1) : "mp4";
+            long long sz = fileSizeOf(outBase + "." + ext);
+            if (sz > 0) {
+                jj.bytesDone = sz;
+                jj.log("önbellek bulundu (" + std::to_string(sz) + " bayt) — kaldığı yerden devam");
+            }
         }
         // kaldığı yerden devam: kısmi dosya varsa Range ile sürdür
         long long resumeFrom = 0;
@@ -603,26 +995,60 @@ void startDownloadJob(std::shared_ptr<Job> job) {
             if (sz > 0) { resumeFrom = sz; jj.bytesDone = sz;
                           jj.log("kısmi dosya bulundu (" + std::to_string(sz) + " bayt) — devam"); }
         }
+        if (cacheMode) {
+            std::lock_guard<std::mutex> g(jj.m);
+            jj.statusText = "izledikçe indir: " + (jj.fmtLabel.empty() ? "?" : jj.fmtLabel) +
+                            " (itag " + std::to_string(jj.fmtItag) + ")";
+        }
         for (size_t pi = 0; pi < plans.size() && !jj.stopReq.load(); pi++) {
             auto& pl = plans[pi];
             {
                 std::lock_guard<std::mutex> g(jj.m);
-                jj.statusText = "kaynak: " + backendUsed + " | aday " +
-                                std::to_string(pi + 1) + "/" + std::to_string(plans.size()) +
-                                ": " + pl.label();
+                jj.statusText = cacheMode ? ("izledikçe indir: " + (jj.fmtLabel.empty() ? "?" : jj.fmtLabel) +
+                                             " — " + std::to_string(pi + 1) + ". aday")
+                                          : ("kaynak: " + backendUsed + " | aday " +
+                                             std::to_string(pi + 1) + "/" + std::to_string(plans.size()) +
+                                             ": " + pl.label());
             }
             jj.log("biçim seçildi: " + pl.label() + " (" + pl.single.kaynak + ")");
             if (pl.split) {
+                std::string extV = contains(pl.video.mime, "/") ?
+                    pl.video.mime.substr(pl.video.mime.find('/') + 1) : "mp4";
+                std::string extA = contains(pl.audio.mime, "/") ?
+                    pl.audio.mime.substr(pl.audio.mime.find('/') + 1) : "m4a";
+                if (cacheMode) {
+                    // ÖNBELLEK + AYRIK: ses KÜÇÜK → önce onu bitir; video BÜYÜYEN
+                    // önbellek dosyasına doğrudan iner (izledikçe oynatılırabilir)
+                    std::string cacheA = gcacheDir() + "/" + vid + "_" + sidClean(sidForFmt(pl.audio)) + "." + extA;
+                    std::string ta = cacheA + ".part";
+                    long rA = downloadToFile(jj, vid, pl.audio.url, ta, proxy, 0, pl.audio);
+                    if (jj.stopReq.load()) return;
+                    if (rA != 200) {
+                        unlink(ta.c_str());
+                        jj.log("ses önbelleği başarısız (HTTP " + std::to_string(rA) + ") — aday değişiyor");
+                        continue;
+                    }
+                    rename(ta.c_str(), cacheA.c_str());
+                    std::string cacheV = outBase + "." + extV;   // gcache/vid_<videoItag>.mp4
+                    long long szV = fileSizeOf(cacheV);
+                    long rV = downloadToFile(jj, vid, pl.video.url, cacheV, proxy, szV, pl.video);
+                    if (jj.stopReq.load()) return;
+                    if (rV == 200) {
+                        std::lock_guard<std::mutex> g(jj.m);
+                        jj.outFile = cacheV;
+                        jj.outName = vid + "_" + sidClean(sidForFmt(pl.video)) + "." + extV;
+                        jj.bytesTotal = jj.bytesDone = fileSizeOf(cacheV);
+                        jj.statusText = "önbellek tamam: " + jj.fmtLabel + " + ses (" +
+                                        std::to_string(fileSizeOf(cacheV) / 1048576) + " MB video)";
+                    }
+                    return;
+                }
                 std::string tv = outBase + "_v.part", ta = outBase + "_a.part";
                 long r1 = downloadToFile(jj, vid, pl.video.url, tv, proxy, 0, pl.video);
                 if (jj.stopReq.load()) return;
                 long r2 = r1 == 200 ? downloadToFile(jj, vid, pl.audio.url, ta, proxy, 0, pl.audio) : -1;
                 if (jj.stopReq.load()) return;
                 if (r1 == 200 && r2 == 200) {
-                    std::string extV = contains(pl.video.mime, "/") ?
-                        pl.video.mime.substr(pl.video.mime.find('/') + 1) : "mp4";
-                    std::string extA = contains(pl.audio.mime, "/") ?
-                        pl.audio.mime.substr(pl.audio.mime.find('/') + 1) : "m4a";
                     std::string outV = outBase + "." + extV;
                     std::string outA = outBase + "." + extA;
                     if (rename(tv.c_str(), outV.c_str()) == 0 && rename(ta.c_str(), outA.c_str()) == 0) {
@@ -644,19 +1070,25 @@ void startDownloadJob(std::shared_ptr<Job> job) {
             std::string ext = contains(pl.single.mime, "/") ?
                 pl.single.mime.substr(pl.single.mime.find('/') + 1) : "mp4";
             std::string outPath = outBase + "." + ext;
-            long long rf = (!jj.resumeFrom.empty() && pi == 0) ? resumeFrom : 0;
+            // cache modu: önbellek dosyası ÜSTÜNE devam (tek dosya, büyüyen)
+            long long rf = cacheMode && pi == 0 ? fileSizeOf(outPath)
+                          : ((!jj.resumeFrom.empty() && pi == 0) ? resumeFrom : 0);
+            if (cacheMode && rf > 0) jj.bytesDone = rf;
             long r = downloadToFile(jj, vid, pl.single.url, outPath, proxy, rf, pl.single);
             if (jj.stopReq.load()) return;
             if (r == 200) {
-                std::string outName = vid + (audioOnly ? "_ses." : ".") + ext;
+                std::string outName = cacheMode
+                    ? (vid + "_" + sidClean(sidForFmt(pl.single)) + "." + ext)
+                    : (vid + (audioOnly ? "_ses." : ".") + ext);
                 std::lock_guard<std::mutex> g(jj.m);
                 jj.outFile = outPath;
                 jj.outName = outName;
                 jj.bytesTotal = jj.bytesDone = fileSizeOf(outPath);
-                jj.statusText = "tamamlandı: " + outName + " (" + pl.single.kaynak + ")";
+                jj.statusText = (cacheMode ? "önbellek tamam: " : "tamamlandı: ") + outName +
+                                (cacheMode ? " (" + jj.fmtLabel + ")" : (" (" + pl.single.kaynak + ")"));
                 return;   // başarılı
             }
-            unlink(outPath.c_str());
+            if (!cacheMode) unlink(outPath.c_str());
             jj.log("aday başarısız (" + pl.label() + ", HTTP " + std::to_string(r) +
                    ") — sıradaki aday deneniyor");
         }

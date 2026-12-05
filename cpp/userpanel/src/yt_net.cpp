@@ -269,4 +269,139 @@ jt::JsonPtr stealthFetch(const std::string& url, const std::string& proxy,
     }
 }
 
+// ------------------------------------------------------------- klip kesme
+// v1.5.0 GODMOD: indirilmiş/önbellek video dosyasını ffmpeg ile A→B arası
+// keser (yeniden kodlama YOK — -c copy: saniyeler sürer). ffmpeg yoksa UI
+// tarayıcı kaydına (MediaRecorder) düşer. popen her iki platformda çalışır.
+#ifdef _WIN32
+#define POPEN  _popen
+#define PCLOSE _pclose
+#else
+#define POPEN  popen
+#define PCLOSE pclose
+#endif
+
+static std::string runCapture(const std::string& cmd, int* exitCode) {
+    FILE* p = POPEN(cmd.c_str(), "r");
+    if (!p) { if (exitCode) *exitCode = -1; return ""; }
+    std::string out;
+    char buf[4096];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof buf, p)) > 0) out.append(buf, n);
+    int rc = PCLOSE(p);
+    if (exitCode) *exitCode = rc;
+    return out;
+}
+
+static bool ffmpegAvailable() {
+    int rc = -1;
+    std::string out = runCapture("ffmpeg -version 2>&1", &rc);
+    return rc == 0 && jt::contains(out, "ffmpeg");
+}
+
+jt::JsonPtr clipProbe() {
+    auto j = jt::Json::mkObj();
+    bool has = ffmpegAvailable();
+    j->set("ok", true);
+    j->set("has_ffmpeg", has);
+    if (has) {
+        int rc = -1;
+        std::string v = runCapture("ffmpeg -version 2>&1", &rc);
+        size_t nl = v.find('\n');
+        j->set("version", jt::trim(nl == std::string::npos ? v : v.substr(0, nl)));
+    }
+    return j;
+}
+
+// jobOrVidItag: "job:<id>" (bitmiş indirme) ya da "gcache:<vid>:<itag>" (önbellek)
+jt::JsonPtr clipExport(const std::string& jobOrVidItag, double aSec, double bSec,
+                       const std::string& hint) {
+    auto j = jt::Json::mkObj();
+    (void)hint;
+    if (!ffmpegAvailable()) {
+        j->set("ok", false);
+        j->set("error", "ffmpeg kurulu değil — tarayıcı kaydı (webm) kullan");
+        return j;
+    }
+    if (aSec < 0) aSec = 0;
+    if (bSec <= aSec) {
+        j->set("ok", false);
+        j->set("error", "geçersiz aralık: B, A'dan büyük olmalı");
+        return j;
+    }
+    // kaynak dosyayı bul: file:<panel_jobs altında tam yol> | gcache:<vid>:<itag>
+    std::string src;
+    if (jt::startsWith(jobOrVidItag, "file:")) {
+        std::string fp = jobOrVidItag.substr(5);
+        // GÜVENLİK: yalnız panel_jobs klasörü altındaki dosyalar kesilebilir
+        if (!jt::startsWith(fp, jobsDir() + "/") && fp != jobsDir()) {
+            j->set("ok", false);
+            j->set("error", "izin verilmeyen dosya yolu");
+            return j;
+        }
+        struct stat stv;
+        if (stat(fp.c_str(), &stv) != 0 || stv.st_size < 1024) {
+            j->set("ok", false);
+            j->set("error", "dosya bulunamadı (ya da çok küçük)");
+            return j;
+        }
+        src = fp;
+    } else if (jt::startsWith(jobOrVidItag, "gcache:")) {
+        std::string rest = jobOrVidItag.substr(7);
+        size_t c1 = rest.find(':');
+        if (c1 == std::string::npos) { j->set("ok", false); j->set("error", "gcache anahtarı bozuk"); return j; }
+        std::string vid = rest.substr(0, c1);
+        std::string sid = rest.substr(c1 + 1);
+        for (auto& f : listDirFiles(gcacheDir(), "")) {
+            // <vid>_<sid>.<ext>
+            if (jt::startsWith(f, vid + "_" + sid + ".")) { src = gcacheDir() + "/" + f; break; }
+        }
+        if (src.empty()) { j->set("ok", false); j->set("error", "önbellek dosyası bulunamadı: " + vid + " biçim " + sid); return j; }
+    } else {
+        j->set("ok", false);
+        j->set("error", "bilinmeyen kaynak (job: ya da gcache:)");
+        return j;
+    }
+    // çıkış klasörü
+    std::string clipsDir = jobsDir() + "/clips";
+#ifdef _WIN32
+    _mkdir(clipsDir.c_str());
+#else
+    mkdir(clipsDir.c_str(), 0755);
+#endif
+    std::string stamp = nowStamp();
+    std::string out = clipsDir + "/klip_" + stamp + ".mp4";
+    char aBuf[32], bBuf[32];
+    snprintf(aBuf, sizeof aBuf, "%.3f", aSec);
+    snprintf(bBuf, sizeof bBuf, "%.3f", bSec);
+    // -c copy: yeniden kodlama yok (keyframe hizalı, saniyeler sürer);
+    // tırnak kaçışı: dosya adları panel_jobs içinde (boşluksuz) ama yine de güvenli
+    std::string cmd = "ffmpeg -y -nostdin -loglevel error -ss " + std::string(aBuf) +
+                      " -to " + std::string(bBuf) + " -i \"" + src + "\" -c copy \"" + out + "\" 2>&1";
+    int rc = -1;
+    std::string cap = runCapture(cmd, &rc);
+    long long sz = 0;
+    struct stat stv;
+    if (stat(out.c_str(), &stv) == 0) sz = stv.st_size;
+    if (rc != 0 || sz < 1024) {
+        // copy modu keyframe'lere takıldıysa yeniden kodlamayla dene (-q hızlı)
+        std::string cmd2 = "ffmpeg -y -nostdin -loglevel error -ss " + std::string(aBuf) +
+                           " -i \"" + src + "\" -t " + std::string(bBuf) +
+                           " -c:v libx264 -preset veryfast -crf 20 -c:a aac \"" + out + "\" 2>&1";
+        rc = -1;
+        cap = runCapture(cmd2, &rc);
+        sz = 0;
+        if (stat(out.c_str(), &stv) == 0) sz = stv.st_size;
+        if (rc != 0 || sz < 1024) {
+            j->set("ok", false);
+            j->set("error", "ffmpeg kesemedi: " + jt::trim(cap.substr(0, 300)));
+            return j;
+        }
+    }
+    j->set("ok", true);
+    j->set("file", "klip_" + stamp + ".mp4");
+    j->set("size", sz);
+    return j;
+}
+
 }  // namespace ytp

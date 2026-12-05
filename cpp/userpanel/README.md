@@ -1,4 +1,47 @@
-# YouTube Panel v1.4.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.5.0 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.5.0 — GODMOD 4 İZLEME MODU + SSL DÜZELTMESİ
+
+**KRİTİK SSL düzeltmesi:** transkript *"Ağ hatası: SSL peer certificate or
+SSH remote key was not OK"* hatası Windows'ta giderildi — gömülü Mozilla CA
+demeti artık transkript aracının **ham libcurl katmanına da** bağlanıyor
+(`CURLOPT_CAINFO_BLOB`; eski curl'lerde %TEMP% PEM dosyası yedeği).
+
+**KRİTİK donma düzeltmesi:** Ayarlar kaydı (`POST /api/settings`) sunucuyu
+TAMAMEN donduruyordu (mutex öz-kilitlenmesi; **v1.0.0'dan beri vardı**) —
+düzeltildi.
+
+**Proxy yetkilendirmesi:** kullanıcı adı/parolalı proxy'ler
+(`http://user:pass@host:port`) artık SslCore CONNECT tüneliyle destekleniyor
+(`Proxy-Authorization: Basic`).
+
+**GODMOD 4 izleme modu:**
+
+| Mod | Davranış |
+|---|---|
+| 🔴 Canlı | sunucu akış proxy'si, kalite değişir, ses/hız tam kontrol |
+| ⏬ İzledikçe indir | YouTube gibi: izlerken dosyaya iner, ileri geri serbest |
+| 💾 Tam indir | önce tamamen iner |
+| 📂 Yerel dosya | bilgisayarındaki mp4/webm/mkv/m4a'yı tüm GODMOD özellikleriyle oynat |
+
+Kalite seçici **GERÇEK biçim listesinden** (itag/boyut etiketli) çalışır —
+YouTube iframe'inin taklidi değil. Hız **0.25×–16× gerçek + 24×/32×/50×
+TURBO** (seek-ziplama; transkript + altyazı senkron akar). Yüksek kalite
+(480p+) ayrı ses akışıyla **çift eleman senkron** oynatılır.
+
+- **"İndirilenler" listesi:** videonun önbellek/indirme dosyaları tek menüden
+  açılır.
+- **İndirme kalite şeffaflığı:** 240p istenip 360p inerse artık açıkça
+  görünüyor (kalite etiketi + itag + boyut iş durumunda).
+- **Yorum analizi:** duygu sözlükleri TR/EN/PT/ES/FR/DE/IT/RU + emoji
+  sinyalleri (Portekizce videolarda %3 olumlu görünme hatası giderildi);
+  🏆 en beğenilen N yorum + 👤 en aktif N yorumcu artık textbox ile
+  sınırlanır; yorumcuya tıklayınca yorumları açılır (video yorumu mu yanıt mı
+  ayrımıyla).
+- **Klip:** ✂ Dosyayı kes (sunucuda ffmpeg, mp4, saniyeler) + 🎥 Tarayıcıda
+  kaydet (MediaRecorder webm, her modda).
+
+---
 
 ## v1.4.0 — GODMOD: 10 lab deneyi TEK sekmede birleşti
 
