@@ -241,6 +241,7 @@
           <div class="g-dtab" data-t="clip">✂️ Klip</div>
           <div class="g-dtab" data-t="an">🧠 Analiz</div>
           <div class="g-dtab" data-t="cm">💬 Yorumlar</div>
+          <div class="g-dtab" data-t="gm">🎯 Motor</div>
         </div>
 
         <!-- ---- TRANSKRİPT ---- -->
@@ -402,6 +403,36 @@
           </div>
           <div id="g-cm-body"><div class="g-anwait">analiz bekleniyor…</div></div>
         </div>
+        <!-- ---- GODMOD ENGINE (v1.6.0) ---- -->
+        <div class="g-dpanel" id="g-dp-gm" hidden>
+          <div class="g-trhead">
+            <input id="g-gm-q" type="text" class="quickfilter" style="flex:1" placeholder="🎯 kümeler (sorgular) — virgülle: music video, gaming highlights, kids cartoon" value="music video,gaming highlights,football highlights,python tutorial">
+            <button class="btn small accent" id="g-gm-scan">📡 Tara</button>
+            <button class="btn small danger" id="g-gm-stop" hidden>⏹ Durdur</button>
+          </div>
+          <div class="g-trhead" style="border:none; padding-top:0">
+            <label class="mono" style="font-size:12px; color:var(--muted)">pencereler:</label>
+            <select class="big-select" id="g-gm-win" multiple size="1" style="padding:6px 10px; font-size:12px" title="Ctrl ile çoklu seçim">
+              <option value="hour" selected>son 1 saat</option>
+              <option value="today" selected>bugün</option>
+              <option value="week" selected>bu hafta</option>
+              <option value="month" selected>bu ay</option>
+            </select>
+            <label class="mono" style="font-size:12px; color:var(--muted)">pencere başı:</label>
+            <input id="g-gm-per" type="number" value="12" min="3" max="40" style="width:64px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="her pencereden en fazla kaç video">
+            <label class="mono" style="font-size:12px; color:var(--muted)"><input type="checkbox" id="g-gm-enrich" checked> zenginleştir (kesin izlenme+tarih)</label>
+          </div>
+          <div class="g-info" id="g-gm-state" style="margin:0 0 8px">— küme × pencere tara → eğri (Theil-Sen) + z-skor + P(top %10) + Δviews (ölçüm) + öneriler (bayraklı). Sıfır AI/ML — her formül görülebilir.</div>
+          <div class="g-trhead" style="border:none; padding-top:0">
+            <select class="big-select" id="g-gm-file" style="padding:6px 10px; font-size:12px; max-width:240px" title="snapshot seç (analyze için)"><option value="">— snapshot yok —</option></select>
+            <button class="btn small" id="g-gm-an">🧠 Analiz Et</button>
+            <select class="big-select" id="g-gm-file2" style="padding:6px 10px; font-size:12px; max-width:240px" title="ikinci snapshot (Δviews için)"><option value="">— ikinci snapshot —</option></select>
+            <button class="btn small" id="g-gm-vel">⚡ GERÇEK Hız (Δviews)</button>
+            <button class="btn small ghost" id="g-gm-rl">↻</button>
+          </div>
+          <div id="g-gm-body"><div class="g-anwait">motor bekleniyor — tara ya da analiz et</div></div>
+        </div>
+
       </div>
     </div>
   </div>

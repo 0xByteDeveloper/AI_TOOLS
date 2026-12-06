@@ -57,13 +57,14 @@ python3 tools/embed_ca.py 2>/dev/null || echo "  hazır src/ca_bundle.h kullanı
 
 echo "[3/4] Derleniyor (C++17, -O2, TÜM KÜTÜPHANELER STATİK)..."
 x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall -Wextra \
+    -isystem "/home/z/my-project/xbuild/xroot/usr/share/mingw-w64/include" \
     -Wno-unused-parameter -Wno-misleading-indentation -Wno-unknown-pragmas \
     -I"$AITOOLS" -DCURL_STATICLIB \
     -I"$PREFIX/ssl/include" -I"$PREFIX/curl/include" -I"$PREFIX/include" \
     -o youtube_panel.exe \
     src/main.cpp src/yt_search.cpp src/yt_comments.cpp src/yt_channel.cpp \
     src/yt_download.cpp src/yt_wrap_transcript.cpp src/yt_wrap_data.cpp \
-    src/yt_wrap_likes.cpp src/yt_tts.cpp src/yt_net.cpp src/yt_bench.cpp \
+    src/yt_wrap_likes.cpp src/yt_tts.cpp src/yt_net.cpp src/yt_bench.cpp src/yt_godmod.cpp \
     -L"$PREFIX/ssl/lib" -L"$PREFIX/curl/lib" -L"$PREFIX/lib" \
     -static -lpthread -lcurl -lssl -lcrypto -lz \
     -lws2_32 -lcrypt32 -lgdi32 -liphlpapi -lbcrypt

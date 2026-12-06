@@ -22,7 +22,7 @@ BIN      := bin
 
 # YouTube_Video
 YT_TOOLS := youtube_comments youtube_comments_fast youtube_search youtube_search_fast \
-            youtube_channel_videos_fast youtube_data youtube_likes_probe youtube_download
+	    youtube_channel_videos_fast youtube_data youtube_likes_probe youtube_download
 # YouTube_Transcript
 YT_TOOLS += youtube_transcript
 # Net_Stealth
@@ -37,12 +37,14 @@ VPN_TOOLS := opera_vpn hola_vpn warp_vpn vpngate proxy_test ip_check
 TTV_TOOLS := text_to_voice
 # text_translate (TEXT_TRANSLATE)
 TTR_TOOLS := text_translate
+# youtube_godmod (GODMOD ENGINE)
+GM_TOOLS := youtube_godmod
 
-ALL_TOOLS := $(YT_TOOLS) $(ST_TOOLS) $(YX_TOOLS) $(GG_TOOLS) $(VPN_TOOLS) $(TTV_TOOLS) $(TTR_TOOLS)
+ALL_TOOLS := $(YT_TOOLS) $(ST_TOOLS) $(YX_TOOLS) $(GG_TOOLS) $(VPN_TOOLS) $(TTV_TOOLS) $(TTR_TOOLS) $(GM_TOOLS)
 
 $(shell mkdir -p $(BIN))
 
-.PHONY: all youtube stealth yandex google vpn tts translate clean
+.PHONY: all youtube stealth yandex google vpn tts translate godmod clean
 all: $(addprefix $(BIN)/,$(ALL_TOOLS))
 youtube: $(addprefix $(BIN)/,$(YT_TOOLS))
 stealth: $(addprefix $(BIN)/,$(ST_TOOLS))
@@ -51,6 +53,7 @@ google: $(addprefix $(BIN)/,$(GG_TOOLS))
 vpn: $(addprefix $(BIN)/,$(VPN_TOOLS))
 tts: $(addprefix $(BIN)/,$(TTV_TOOLS))
 translate: $(addprefix $(BIN)/,$(TTR_TOOLS))
+godmod: $(addprefix $(BIN)/,$(GM_TOOLS))
 
 # --- YouTube_Video ---
 $(BIN)/youtube_comments: YouTube_Video/youtube_comments.cpp $(wildcard common/*.hpp)
@@ -109,3 +112,7 @@ clean:
 # --- text_translate (TEXT_TRANSLATE) ---
 $(BIN)/text_translate: text_translate/text_translate.cpp $(wildcard common/*.hpp)
 	$(CXX) $(CXXFLAGS) -Itext_translate/src -o $@ text_translate/text_translate.cpp $(LDFLAGS)
+
+# --- youtube_godmod (GODMOD ENGINE) ---
+$(BIN)/youtube_godmod: youtube_godmod/youtube_godmod.cpp $(wildcard common/*.hpp)
+	$(CXX) $(CXXFLAGS) -Iyoutube_godmod -o $@ $< $(LDFLAGS)

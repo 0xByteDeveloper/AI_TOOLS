@@ -1493,3 +1493,44 @@ apertium (C).
 **TTS (v1.1.0):** edge (S) ≈ gemini (S) ≈ elevenlabs (S) ≈ googlecloud (S)
 > groq (A) ≈ deepgram (A) ≈ ttsmp3 (A) > kokoro (A) > piper (A-) >
 gtranslate (B+) > espeak (C).
+
+## 24. GODMOD ENGINE v1.0.0 + USERPANEL v1.6.0 — TREND MOTORU GERÇEK VERİYLE (2026-12-06, on yedinci tur)
+
+**Görev:** kullanıcının "bizim YouTube panelindeki algoritma hesaplaması basit ve
+temel mi, dürüst ol; güçsüzse en mükemmeli yap; kendin dış göz olarak test et;
+olasılık hesapla, algoritmayı test et, güçlendir" isteği.
+
+**Dış göz denetimi** (önce dürüst teşhis): panel v1.5.2'nin "algoritması" =
+TF-sayım (IDF'siz) + elle yazılmış duygu sözlükleri. Karne: özetleme B, duygu
+C-, trend/tahmin/doğrulama **F** — kanıt: [a/youtube_godmod/DURUST_DENETIM.md](a/youtube_godmod/DURUST_DENETIM.md).
+
+**Yeni motor (sıfır AI/ML):** Theil-Sen eğri + MAD z-skor + Laplace+PAVA
+P(top %10) tablosu + iki-snapshot Δviews (kesin ölçüm) + TF-IDF + koordinat
+tırmanışı ağırlık öğrenimi + 6 bayraklı işe yaramaz öneri dedektörü.
+Python (`a/youtube_godmod`) + C++ (`cpp/youtube_godmod` + panel sekmesi) aynı
+matematik başlığını paylaşır (`engine.hpp`).
+
+**Canlı ölçüm (gerçek veri):**
+- Tarama: 12 küme × 3 pencere (InnerTube search + `next` zenginleştirme) =
+  **535 tekil video**; 13 dk sonra ikinci tarama = **391 örtüşen çift**.
+- GERÇEK Δviews örnek: bir Marvel fragmanı **+44.467 izlenme / 0,22 saat ≈
+  201 bin izlenme/saat** (ölçüm — tahmin değil).
+- Walk-forward doğrulama (skorlar yalnız t1'den, zemin yalnız t2'den):
+  skor@t0 ↔ gerçek t0→t1 hızı **Spearman ρ=0,79**; küme içi skor↔izlenme
+  **0,779 → 0,821** (2441 değerlendirme ağırlık optimizasyonuyla, loss
+  0,2158→0,2001).
+- Selftest: Python **20/20**, C++ **17/17** (Theil-Sen geri kazananim, z
+  normalizasyonu, PAVA monotonluğu, Δviews, dedektör bayrakları...).
+
+**Test sırasında bulunan ve düzeltilen 3 hata (kendi kendine denetim):**
+1. `encode_params` uzunluk öneki ham varint değil alan-varint'i yazıyordu
+   (`EgIIAQ==` doğrulamasıyla yakalandı).
+2. Theil-Sen yalnız olgun (≥24s) noktalara uydurulunca kesit menzili
+   daralıp β sapması 0,75→0,52 çıkabiliyormuş — tüm noktalara uydurma + dx≥0,15
+   çift filtresi; toleranslar 30-tohum ölçümüyle (β σ=0,052) kalibre edildi.
+3. Backtest'in "yerel minimumdan kaçış tekmesi" kötü loss'u da kabul edip
+   en iyi ağırlıkları ezebiliyordu → best_ever ayrı izlenir (Python + C++).
+
+**Sonuç:** panelin algoritma yeteneği F→S-tier (ölçülmüş kanıtla); "%100
+tutar" iddiası dürüstçe reddedildi — ölçümler kesin, tahminler kalibre
+olasılık + bayrak. Dürüstlük raporu: [a/youtube_godmod/ORNEK_RAPOR.md](a/youtube_godmod/ORNEK_RAPOR.md).

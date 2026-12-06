@@ -1,4 +1,25 @@
-# YouTube Panel v1.5.2 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.6.0 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.6.0 — 🎯 GODMOD ENGINE: trend/tahmin motoru (sıfır AI/ML)
+
+- **YENİ SEKME: 🎯 Motor** (GODMOD stüdyo, Alt+6):
+  - **Tara**: küme (sorgu) × pencere (son 1 saat/bugün/hafta/ay) → her video
+    InnerTube `next` ucuyla zenginleştirilir (KESİN izlenme + tarih + beğeni).
+  - **🧠 Analiz Et**: küme başına — Theil-Sen yaş-izlenme eğrisi (β, C, σ-MAD),
+    **P(top %10) kalibre olasılık tablosu** (yaş bantlı + Laplace + PAVA
+    izotonik), sıralı öneriler + **6 bayraklı işe yaramaz öneri dedektörü**
+    (çok erken / az kanıt / gürültülü küme / ufuk ekstrapolasyonu / dağılım
+    dışı / etkileşim tutarsız).
+  - **⚡ GERÇEK Hız (Δviews)**: iki farklı anda yapılan taramanın farkı =
+    KESİN ölçüm (yuvarlama yok, tahmin yok) — "pasif ama zamana bağlı %100".
+- **Aynı matematik CLI'da da**: `cpp/youtube_godmod` (engine.hpp paylaşılır —
+  panelde ne varsa CLI'da da o; parite garantili).
+- **Kanıt (2026-12-06, 535 video/12 küme/391 Δçift)**: skor↔izlenme Spearman
+  0.82; skor@t0↔gerçek t0→t1 hızı ρ=0.79 — ayrıntı:
+  [a/youtube_godmod/ORNEK_RAPOR.md](../../a/youtube_godmod/ORNEK_RAPOR.md).
+- **Dürüstlük**: "%100 tutar" iddiası YOK — ölçümler kesin, tahminler kalibre
+  olasılık; kanıt yetersizse motor susmaz, bayrak koyar
+  ([DURUST_DENETIM.md](../../a/youtube_godmod/DURUST_DENETIM.md)).
 
 ## v1.5.2 — MEGA SES SENKRON + oynatıcı onarımları
 

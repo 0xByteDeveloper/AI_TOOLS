@@ -5,7 +5,7 @@
 #ifndef YTPANEL_ASSETS_H
 #define YTPANEL_ASSETS_H
 
-/* index.html — 46869 bayt */
+/* index.html — 49719 bayt */
 static const char *const ASSET_INDEX_HTML =
     R"asset_index_html(<!DOCTYPE html>
 <html lang="tr">
@@ -250,6 +250,7 @@ static const char *const ASSET_INDEX_HTML =
           <div class="g-dtab" data-t="clip">✂️ Klip</div>
           <div class="g-dtab" data-t="an">🧠 Analiz</div>
           <div class="g-dtab" data-t="cm">💬 Yorumlar</div>
+          <div class="g-dtab" data-t="gm">🎯 Motor</div>
         </div>
 
         <!-- ---- TRANSKRİPT ---- -->
@@ -411,6 +412,36 @@ static const char *const ASSET_INDEX_HTML =
           </div>
           <div id="g-cm-body"><div class="g-anwait">analiz bekleniyor…</div></div>
         </div>
+        <!-- ---- GODMOD ENGINE (v1.6.0) ---- -->
+        <div class="g-dpanel" id="g-dp-gm" hidden>
+          <div class="g-trhead">
+            <input id="g-gm-q" type="text" class="quickfilter" style="flex:1" placeholder="🎯 kümeler (sorgular) — virgülle: music video, gaming highlights, kids cartoon" value="music video,gaming highlights,football highlights,python tutorial">
+            <button class="btn small accent" id="g-gm-scan">📡 Tara</button>
+            <button class="btn small danger" id="g-gm-stop" hidden>⏹ Durdur</button>
+          </div>
+          <div class="g-trhead" style="border:none; padding-top:0">
+            <label class="mono" style="font-size:12px; color:var(--muted)">pencereler:</label>
+            <select class="big-select" id="g-gm-win" multiple size="1" style="padding:6px 10px; font-size:12px" title="Ctrl ile çoklu seçim">
+              <option value="hour" selected>son 1 saat</option>
+              <option value="today" selected>bugün</option>
+              <option value="week" selected>bu hafta</option>
+              <option value="month" selected>bu ay</option>
+            </select>
+            <label class="mono" style="font-size:12px; color:var(--muted)">pencere başı:</label>
+            <input id="g-gm-per" type="number" value="12" min="3" max="40" style="width:64px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="her pencereden en fazla kaç video">
+            <label class="mono" style="font-size:12px; color:var(--muted)"><input type="checkbox" id="g-gm-enrich" checked> zenginleştir (kesin izlenme+tarih)</label>
+          </div>
+          <div class="g-info" id="g-gm-state" style="margin:0 0 8px">— küme × pencere tara → eğri (Theil-Sen) + z-skor + P(top %10) + Δviews (ölçüm) + öneriler (bayraklı). Sıfır AI/ML — her formül görülebilir.</div>
+          <div class="g-trhead" style="border:none; padding-top:0">
+            <select class="big-select" id="g-gm-file" style="padding:6px 10px; font-size:12px; max-width:240px" title="snapshot seç (analyze için)"><option value="">— snapshot yok —</option></select>
+            <button class="btn small" id="g-gm-an">🧠 Analiz Et</button>
+            <select class="big-select" id="g-gm-file2" style="padding:6px 10px; font-size:12px; max-width:240px" title="ikinci snapshot (Δviews için)"><option value="">— ikinci snapshot —</option></select>
+            <button class="btn small" id="g-gm-vel">⚡ GERÇEK Hız (Δviews)</button>
+            <button class="btn small ghost" id="g-gm-rl">↻</button>
+          </div>
+          <div id="g-gm-body"><div class="g-anwait">motor bekleniyor — tara ya da analiz et</div></div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -2460,10 +2491,10 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 .modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
 )asset_style_css";
 
-/* godmod.js — 144197 bayt */
+/* godmod.js — 154092 bayt */
 static const char *const ASSET_GODMOD_JS =
     R"asset_godmod_js(/* ============================================================
-   GODMOD Stüdyo — v1.5.2 (MEGA SES SENKRON)
+   GODMOD Stüdyo — v1.6.0 (GODMOD ENGINE + MEGA SES SENKRON)
    Ana panelin "her şey" sekmesi: 10 lab deneyi tek sekmede.
    Oynatıcı + senkron transkript + sinema modu + altyazı bindirmesi
    + çift dil + AI dublaj (5 TTS motoru) + klip/kırpma + analiz
@@ -2583,7 +2614,7 @@ const DBG = {
   },
   header() {
     return [
-      "GODMOD Debug Kayıtları — Video Merkezi v1.5.2",
+      "GODMOD Debug Kayıtları — Video Merkezi v1.6.0",
       "Zaman: " + new Date().toString(),
       "URL: " + location.href,
       "Tarayıcı: " + navigator.userAgent,
@@ -3770,9 +3801,9 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (!gPageActive()) return;
-  if (e.altKey && e.key >= "1" && e.key <= "5") {
+  if (e.altKey && e.key >= "1" && e.key <= "6") {
     e.preventDefault();
-    gShowTab(["tr", "dub", "clip", "an", "cm"][+e.key - 1]);
+    gShowTab(["tr", "dub", "clip", "an", "cm", "gm"][+e.key - 1] || "gm");
     return;
   }
   if ($("#g-palwrap").classList.contains("open")) {
@@ -5384,6 +5415,190 @@ dlog("cfg", "GODMOD v1.5.2 yüklendi — dublaj çekirdeği: MEGA SES (sabit hı
 window.addEventListener("hashchange", () => {
   if (location.hash !== "#godmod" && G.cinema) gCinema(false);
 });
+
+/* ================================================================
+   GODMOD ENGINE — v1.6.0 (🎯 Motor sekmesi)
+   YouTube trend/tahmin motoru — sıfır AI/ML, şeffaf matematik.
+   Sunucu uçları: /api/godmod/{analyze,velocity,list} + godmod_scan işi.
+   ================================================================ */
+const GM = { job: null, since: 0, timer: null, snapFiles: [], rows: {} };
+
+function gmFmtN(n) {
+  n = Number(n) || 0;
+  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(".", ",") + " Mr";
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",") + " Mn";
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(".", ",") + " B";
+  return String(n);
+}
+function gmAge(h) {
+  if (h == null) return "?";
+  if (h < 1) return Math.round(h * 60) + " dk";
+  if (h < 48) return (h < 10 ? h.toFixed(1) : Math.round(h)) + " sa";
+  return (h / 24).toFixed(h < 240 ? 1 : 0) + " gün";
+}
+const GM_FLAGS = {
+  "COK_ERKEN<2h": "çok erken (<2s)",
+  "AZ_KANIT_<8_olgun": "az kanıt",
+  "GURULTULU_KUME_sigma>1.2": "gürültülü küme",
+  "UFUK_EKSTRAPOLASYONU": "ufuk küme menzili dışı",
+  "DAGILIM_DISI_z>5": "dağılım dışı (z>5)",
+  "COK_ALTINDA_PERFORMANS": "çok altında performans",
+  "ETKILESIM_TUTARSIZ(bot_suphesi)": "etkileşim tutarsız (bot şüphesi)"
+};
+function gmFlagChip(f) {
+  return `<span class="chip" style="padding:1px 8px; font-size:11px; background:rgba(255,150,60,.13); color:#ffb35c" title="${esc(f)}">${esc(GM_FLAGS[f] || f)}</span>`;
+}
+
+async function gmRefreshFiles() {
+  try {
+    const r = await api("/api/godmod/list", {});   // sunucu POST bekler
+    if (!r.ok || !r.files) return;
+    GM.snapFiles = r.files;
+    const opts = ['<option value="">— snapshot yok —</option>']
+      .concat(r.files.map(f => `<option value="${esc(f.file)}">${esc(f.file)}</option>`));
+    for (const [sel, ph] of [[$("#g-gm-file"), null], [$("#g-gm-file2"), "— ikinci snapshot —"]]) {
+      if (!sel) continue;
+      const cur = sel.value;
+      sel.innerHTML = ph
+        ? opts.slice(0, 1).join("") + r.files.map(f => `<option value="${esc(f.file)}">${esc(f.file)}</option>`).join("")
+        : opts.join("");
+      if (cur) sel.value = cur;
+    }
+  } catch {}
+}
+
+async function gmScanStart() {
+  const q = $("#g-gm-q").value.trim();
+  if (!q) { toast("en az bir küme (sorgu) yaz", "err"); return; }
+  const wins = [...$("#g-gm-win").selectedOptions].map(o => o.value);
+  if (!wins.length) { toast("en az bir pencere seç", "err"); return; }
+  const r = await api("/api/job/start", {
+    type: "godmod_scan",
+    queries: q.split(",").map(x => x.trim()).filter(Boolean),
+    windows: wins,
+    per_window: parseInt($("#g-gm-per").value) || 12,
+    enrich: $("#g-gm-enrich").checked,
+  });
+  if (!r.ok) { toast("motor işi başlamadı: " + (r.error || "?"), "err"); return; }
+  GM.job = r.id; GM.since = 0; GM.timer && clearInterval(GM.timer);
+  $("#g-gm-stop").hidden = false;
+  $("#g-gm-state").textContent = "taranıyor… (bu sırada diğer her şeyi kullanabilirsin)";
+  GM.timer = setInterval(gmPoll, 1200);
+  gmPoll();
+}
+async function gmPoll() {
+  if (!GM.job) return;
+  let s; try { s = await api(`/api/job/status?id=${encodeURIComponent(GM.job)}&since=${GM.since}&limit=900`); } catch { return; }
+  if (!s.ok) { clearInterval(GM.timer); GM.job = null; $("#g-gm-stop").hidden = true; return; }
+  for (const line of (s.lines || "").split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const row = JSON.parse(line);
+      (GM.rows[row.cluster] = GM.rows[row.cluster] || []).push(row);
+    } catch {}
+  }
+  GM.since += (s.tail && s.tail.returned) || 0;
+  const m = s.meta || {}, c = m.counters || {};
+  $("#g-gm-state").textContent = `${({running:"taranıyor",paused:"duraklatıldı",done:"bitti ✓",stopped:"durduruldu",error:"hata"})[m.state] || m.state} · ${fmtN(c.total || 0)} video · ${GM.rows ? Object.keys(GM.rows).length : 0} küme`;
+  if (m.state !== "running" && m.state !== "paused") {
+    clearInterval(GM.timer); GM.job = null; $("#g-gm-stop").hidden = true;
+    if (Object.keys(GM.rows).length) {
+      toast(`tarama bitti: ${Object.values(GM.rows).reduce((a, b) => a + b.length, 0)} video ✓`, "ok");
+      gmRefreshFiles();
+      /* tarama bitti → otomatik analiz (canlı satırlardan değil dosyadan — kalıcı) */
+      const last = GM.snapFiles.length && GM.snapFiles[GM.snapFiles.length - 1];
+      if (last) { $("#g-gm-file").value = last.file; gmAnalyze(); }
+    }
+  }
+}
+async function gmScanStop() {
+  if (!GM.job) return;
+  await api("/api/job/control", { id: GM.job, action: "stop" });
+}
+
+async function gmAnalyze() {
+  const body = $("#g-gm-body");
+  const f = $("#g-gm-file").value;
+  if (!f) { toast("önce tara ya da snapshot seç", "err"); return; }
+  body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> motor analizi…</div>`;
+  const r = await api("/api/godmod/analyze", { file: f, limit: 8 });
+  if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "analiz hatası")}</div>`; return; }
+  let html = `<div class="g-statgrid">` +
+    `<div class="g-stat"><b>${fmtN(r.rows)}</b><span>video</span></div>` +
+    `<div class="g-stat"><b>${fmtN(r.clusters_n)}</b><span>küme</span></div></div>`;
+  for (const cl of r.clusters || []) {
+    const cu = cl.curve || {};
+    html += `<div class="panel" style="margin:12px 0 0"><div class="subtitle" style="margin-top:0">🎯 ${esc(cl.cluster)} <span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)}</span></div>`;
+    if (cu.beta != null) {
+      html += `<div class="g-statgrid">` +
+        `<div class="g-stat"><b>${cu.beta.toFixed(2)}</b><span>β (eğri)</span></div>` +
+        `<div class="g-stat"><b>${Math.pow(10, cu.logC || 0) > 1e6 ? gmFmtN(Math.pow(10, cu.logC)) : Math.round(Math.pow(10, cu.logC || 0)).toLocaleString("tr-TR")}</b><span>C (t=1s)</span></div>` +
+        `<div class="g-stat"><b>${(cu.sigma || 0).toFixed(2)}</b><span>σ (MAD)</span></div></div>`;
+    } else {
+      html += `<div class="g-anwait">eğri yok (küme çok küçük)</div>`;
+    }
+    if (cl.ptable) {
+      const bs = cl.ptable.bins.filter(b => b.n >= 3);
+      if (bs.length) {
+        const maxP = Math.max(...bs.map(b => b.p), 0.01);
+        html += `<div class="subtitle" style="font-size:11.5px">P(top %10) tablosu — olgun n=${fmtN(cl.ptable.mature_n)} <span style="text-transform:none; font-weight:400">(kalibre; garanti değil)</span></div>` +
+          bs.map(b => `<div class="g-kwbar"><span class="w mono" style="width:110px; font-size:11px">z∈[${b.z_lo}, ${b.z_hi})</span>` +
+            `<span class="bar"><div style="width:${(b.p / maxP * 100).toFixed(1)}%"></div></span>` +
+            `<span class="c">%${Math.round(b.p * 100)} <span style="color:var(--muted2)">·n=${b.n}</span></span></div>`).join("");
+      }
+    }
+    const recs = cl.recommend || [];
+    if (recs.length) {
+      html += `<div class="subtitle" style="font-size:11.5px">Öneriler — en yüksek skor</div>` + recs.map(r => {
+        const p = r.p_top10 != null ? `%${Math.round(r.p_top10 * 100)}` : "—";
+        return `<div class="g-mrow" data-u="${esc(r.url)}" style="cursor:pointer; flex-wrap:wrap; gap:4px">` +
+          `<span class="t mono" title="skor">${(r.score || 0).toFixed(2)}</span>` +
+          `<span class="x" style="flex:1; min-width:200px">${esc((r.title || "?").slice(0, 80))}</span>` +
+          `<span class="mono" style="color:var(--muted); font-size:11.5px">${gmAge(r.age_h)} · ${gmFmtN(r.views)} izlenme · z=${r.z ?? "?"} · P=${p}</span>` +
+          (r.flags || []).map(gmFlagChip).join("") + `</div>`;
+      }).join("");
+    }
+    html += `</div>`;
+  }
+  body.innerHTML = html;
+  body.querySelectorAll(".g-mrow[data-u]").forEach(el => el.onclick = () => {
+    window.open(el.dataset.u, "_blank");
+  });
+  toast("motor analizi hazır ✓", "ok");
+}
+
+async function gmVelocity() {
+  const body = $("#g-gm-body");
+  const a = $("#g-gm-file").value, b = $("#g-gm-file2").value;
+  if (!a || !b) { toast("iki snapshot seç (tara → bekle → tekrar tara)", "err"); return; }
+  if (a === b) { toast("iki FARKLI an ölçümü gerekir (aynı dosya değil)", "err"); return; }
+  body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> Δviews hesaplanıyor…</div>`;
+  const r = await api("/api/godmod/velocity", { a, b });
+  if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "hata")}</div>`; return; }
+  const rows = r.rows || [];
+  if (!rows.length) { body.innerHTML = `<div class="g-anwait">örtüşen video yok (iki tarama benzer kümelerle yapılmalı)</div>`; return; }
+  let html = `<div class="panel"><div class="subtitle" style="margin-top:0">⚡ GERÇEK HIZ — Δviews (ölçüm, tahmin değil) · ${fmtN(r.pairs)} video</div>` +
+    rows.slice(0, 40).map(x =>
+      `<div class="g-mrow" data-u="${esc(x.url)}" style="cursor:pointer">` +
+      `<span class="t mono">+${gmFmtN(x.delta)}</span>` +
+      `<span class="x" style="flex:1">${esc((x.title || x.id).slice(0, 70))}</span>` +
+      `<span class="mono" style="color:var(--muted); font-size:11.5px">${gmFmtN(x.vph)}/sa · ${x.hours.toFixed(1)} sa aralık · ${gmFmtN(x.views_0)}→${gmFmtN(x.views_1)}</span></div>`).join("") +
+    `</div>`;
+  body.innerHTML = html;
+  body.querySelectorAll(".g-mrow[data-u]").forEach(el => el.onclick = () => window.open(el.dataset.u, "_blank"));
+  toast(`Δviews hazır: ${r.pairs} video — ölçüm kesindir ✓`, "ok");
+}
+
+/* ---- düğmeler + klavye ---- */
+if ($("#g-gm-scan")) {
+  $("#g-gm-scan").onclick = gmScanStart;
+  $("#g-gm-stop").onclick = gmScanStop;
+  $("#g-gm-an").onclick = gmAnalyze;
+  $("#g-gm-vel").onclick = gmVelocity;
+  $("#g-gm-rl").onclick = async () => { await gmRefreshFiles(); toast("snapshot listesi tazelendi", "ok"); };
+  gmRefreshFiles();
+  dlog("cfg", "GODMOD ENGINE v1.6.0 motor sekmesi hazır");
+}
 )asset_godmod_js";
 
 /* godmod.css — 18076 bayt */

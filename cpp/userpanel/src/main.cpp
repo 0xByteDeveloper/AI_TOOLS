@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.5.2";
+static const char* PANEL_VERSION = "1.6.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -212,6 +212,11 @@ struct JobManager {
                    (vs.size() > 1 ? " +" + std::to_string(vs.size() - 1) : "");
         }
         if (type == "channel") return "Kanal: " + PS(p, "channel", "?");
+        if (type == "godmod_scan") {
+            std::vector<std::string> qs = PList(p, "queries");
+            return "Motor: " + (qs.empty() ? "?" : qs[0]) +
+                   (qs.size() > 1 ? " +" + std::to_string(qs.size() - 1) : "");
+        }
         if (type == "download") return "İndir: " + PS(p, "video", "?");
         if (type == "benchmark") {
             std::string wl = PS(p, "workload", "search");
@@ -264,6 +269,7 @@ struct JobManager {
         auto jp = j;   // denetçi ve işçiler paylaşımlı sahiplik taşır
         try {
             if (type == "search") startSearchJob(jp);
+            else if (type == "godmod_scan") startGodmodScanJob(jp);
             else if (type == "comments") startCommentsJob(jp);
             else if (type == "channel") startChannelJob(jp);
             else if (type == "download") startDownloadJob(jp);
@@ -1307,6 +1313,36 @@ static void handleApi(int s, const HttpRequest& req) {
         }
         std::fflush(stdout);
         apiRespond(s, std::move(r));
+        return;
+    }
+    // v1.6.0 GODMOD ENGINE: trend/tahmin motoru uçları
+    if (req.path == "/api/godmod/analyze") {
+        // file = doğrudan dosya | job = iş ID'si (fileJsonl çözülür)
+        std::string file = PS(p.get(), "file");
+        std::string jobId = PS(p.get(), "job");
+        if (file.empty() && !jobId.empty()) {
+            auto j = g_mgr.get(jobId);
+            if (j) { std::lock_guard<std::mutex> g(j->m); file = j->fileJsonl; }
+        }
+        if (file.empty()) {
+            auto e = jt::Json::mkObj();
+            e->set("ok", false);
+            e->set("error", "file ya da job verin");
+            apiRespond(s, std::move(e));
+            return;
+        }
+        std::string path = file;
+        if (path.find('/') == std::string::npos) path = jobsDir() + "/" + file;
+        apiRespond(s, godmodAnalyze(path,
+                     (int)std::max(1LL, std::min(30LL, PI(p.get(), "limit", 10)))));
+        return;
+    }
+    if (req.path == "/api/godmod/velocity") {
+        apiRespond(s, godmodVelocity(p.get(), jobsDir()));
+        return;
+    }
+    if (req.path == "/api/godmod/list") {
+        apiRespond(s, godmodList(jobsDir()));
         return;
     }
     // v1.5.1 GODMOD: gtx ÇEVİRİ vekili (YouTube timedtext 429'a karşı)
