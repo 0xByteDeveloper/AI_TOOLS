@@ -33,18 +33,21 @@ YX_TOOLS := yandex_tool get_token
 GG_TOOLS := gdrive_tool
 # Net_VPN (OpenSSL httpx ile)
 VPN_TOOLS := opera_vpn hola_vpn warp_vpn vpngate proxy_test ip_check
+# text_to_voice (TEXT_TO_VOICE)
+TTV_TOOLS := text_to_voice
 
-ALL_TOOLS := $(YT_TOOLS) $(ST_TOOLS) $(YX_TOOLS) $(GG_TOOLS) $(VPN_TOOLS)
+ALL_TOOLS := $(YT_TOOLS) $(ST_TOOLS) $(YX_TOOLS) $(GG_TOOLS) $(VPN_TOOLS) $(TTV_TOOLS)
 
 $(shell mkdir -p $(BIN))
 
-.PHONY: all youtube stealth yandex google vpn clean
+.PHONY: all youtube stealth yandex google vpn tts clean
 all: $(addprefix $(BIN)/,$(ALL_TOOLS))
 youtube: $(addprefix $(BIN)/,$(YT_TOOLS))
 stealth: $(addprefix $(BIN)/,$(ST_TOOLS))
 yandex: $(addprefix $(BIN)/,$(YX_TOOLS))
 google: $(addprefix $(BIN)/,$(GG_TOOLS))
 vpn: $(addprefix $(BIN)/,$(VPN_TOOLS))
+tts: $(addprefix $(BIN)/,$(TTV_TOOLS))
 
 # --- YouTube_Video ---
 $(BIN)/youtube_comments: YouTube_Video/youtube_comments.cpp $(wildcard common/*.hpp)
@@ -92,6 +95,10 @@ $(BIN)/proxy_test: Net_VPN/proxy_test.cpp Net_VPN/vpn_common.hpp $(wildcard comm
 	$(CXX) $(CXXFLAGS) -o $@ Net_VPN/proxy_test.cpp $(LDFLAGS)
 $(BIN)/ip_check: Net_VPN/ip_check.cpp Net_VPN/vpn_common.hpp $(wildcard common/*.hpp)
 	$(CXX) $(CXXFLAGS) -o $@ Net_VPN/ip_check.cpp $(LDFLAGS)
+
+# --- text_to_voice (TEXT_TO_VOICE) ---
+$(BIN)/text_to_voice: text_to_voice/text_to_voice.cpp $(wildcard common/*.hpp)
+	$(CXX) $(CXXFLAGS) -Itext_to_voice/src -o $@ text_to_voice/text_to_voice.cpp $(LDFLAGS)
 
 clean:
 	rm -rf $(BIN)

@@ -72,6 +72,7 @@ kaldırır: GnuTLS **kullanılmaz**, fingerprint sınıfı Python ile aynı olur
 | Net_VPN/vpngate.py | `bin/vpngate` | VPNGate list/get-config/connect |
 | Net_VPN/proxy_test.py | `bin/proxy_test` | proxy gecikme/verim testleri |
 | Net_VPN/ip_check.py | `bin/ip_check` | IP/ASN/datacenter öz-diagnostiği |
+| a/text_to_voice/text_to_voice.py (cloud motorları) | `bin/text_to_voice` | ücretsiz TTS motorları: Edge Nöral (WS + Sec-MS-GEC v2) + Gemini/Groq/ElevenLabs/OpenAI + ttsmp3/Polly + gtranslate + espeak; auto zinciri edge→gtranslate→ttsmp3→espeak; `make tts` |
 
 ## Mimari
 

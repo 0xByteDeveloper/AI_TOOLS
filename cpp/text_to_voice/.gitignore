@@ -1,0 +1,10 @@
+# derleme çıktıları ve test artıkları
+text_to_voice
+text_to_voice.exe
+ttv_dbg
+bin/
+ses_*.mp3
+ses_*.wav
+*.mp3
+*.wav
+!src/*

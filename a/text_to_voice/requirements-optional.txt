@@ -1,0 +1,5 @@
+# TEXT_TO_VOICE — opsiyonel paketler (çekirdek bulut motorları stdlib ile çalışır)
+# Yerel/çevrimdışı motorlar için:
+piper-tts>=1.9.0
+kokoro-onnx>=0.6.0
+numpy>=1.24
