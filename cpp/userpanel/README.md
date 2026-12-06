@@ -1,4 +1,56 @@
-# YouTube Panel v1.6.2 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.6.3 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.6.3 — 🔬 MOTOR SAĞLAMASI + 📕 TAHMİN DEFTERİ (1 hafta günlük doğrulama) + MOTOR v1.0.2
+
+- **Kullanıcı isteği**: "Bulduğu sonuçlar başarılı mı? sağlamasını yap,
+  başarısızsa güncelle; eklenecek matematik algoritması/formül varsa ekle;
+  1 hafta boyunca her gün doğrulamasını yapacağım — hangileri tuttu, hangileri
+  tutmadı."
+- **Sağlama sonucu (dürüst)**: motor çalışıyor AMA sağlama 2 gerçek bulgu verdi:
+  1. **Wilson alt sınır formülünde hata vardı** — kök içinde `z²/(4n)` yerine
+     `z²/(4n²)` olmalıydı (negatif alt sınır üretiyordu; ör. wilson(1,10) =
+     −0.248 → düzeltildi 0.018). Öz-test bunu yakaladı → düzeltildi.
+  2. **P tabloları keşif kümelerinde kurulamıyordu** (dün 6 kümenin 5'i
+     AZ_KANIT) → keşif işine **yıl penceresi** eklendi (derin olgun bant) →
+     bugün 6 kümenin 4'ünde P kuruldu (mature 11–20).
+- **🔬 MOTOR SAĞLAMASI (`/api/godmod/selftest` + UI düğmesi)** — 27 sentetik
+  kontrol, ağ yok, deterministik (sabit tohum; her çalıştırmada aynı sonuç):
+  Theil-Sen β/C geri kazanımı (bilinen gerçek 0.75/1.6 → β̂=0.765), çok-tohum
+  β sapması (12 küme: ort 0.051, maks 0.172), z medyan≈0 + z MAD-σ≈1,
+  **P(top%10) kalibrasyonu** (zemin: kalıcılık varsayımı + sürüklenme — maks
+  sapma 0.089 < 0.15; bin bin "motor %X vs gerçek %Y" detayı), skor↔gerçek
+  Spearman (ρ=0.995), **jackknife β güven aralığı kapsaması** (%100, 40/40),
+  Wilson LB (küçük n cezası), **dairesel ortalama** (23:00+01:00 → gece yarısı,
+  R yoğunluğu), **katlanma süresi** (β=1 → t; β=0.75 → t·(2^(4/3)−1)), rejim
+  eşikleri, BETA_BELIRSIZ bayrağı, keşif kümeleme + kategori işaretleme,
+  AZ_KANIT (P yazılmaz), encodeParams/yaş parse/PAVA. Panel + CLI (17/17)
+  aynı `engine.hpp` çekirdeğini sınar.
+- **📕 TAHMİN DEFTERİ (`/api/godmod/ledger/*`)** — "ŞUNU YAP" önerisini
+  ÖLÇÜLEBİLİR tahmine çevirir: keşif kartındaki **"Deftere Yaz"** → konu +
+  kanıt videolar + motor eğrisi (β/logC/σ + her kanıtın z'si) kaydedilir;
+  **her gün DOĞRULA** → kanıt videoların BUGÜNKÜ izlenmeleri yeniden ölçülür
+  (ağ) + konu yeniden taranır → **TUTTU/TUTMADI**:
+  - video kararı (şeffaf): `oran = gerçek/beklenen`, `beklenen =
+    10^(logC + β·log10(yaş) + z·σ)` → oran ≥ 1.0 **TUTTU↑** · oran ≥
+    10^(−σ) **TUTTU** · oran ≥ 10^(−2σ) **KISMEN** · altı **TUTMADI**
+    (<24s yaşta kararsız: ERKEN — vurulan sayılmaz);
+  - konu kararı: yeni videoların ESKİ eğriye göre ort. z'si → **SICAK**
+    (≥ +0.2) / **ILIK** / **SOĞUK** (≤ −0.2);
+  - kayıt durumu: BEKLEME → TUTTU / ÇOĞUNLUK TUTTU / KISMEN / TUTMADI +
+    7 günlük son tarih; `panel_jobs/godmod_defter.json` kalıcı.
+- **Yeni matematik (ENGINE v1.0.2)**: jackknife β standart hatası
+  (leave-one-out, β±%95 CI kartlarda), Wilson %95 alt sınır (beğeni kalitesi),
+  dairesel ortalama + R yoğunluğu (yayın saati — aritmetik ortalamanın gece
+  yarısı hatasına düşmez), katlanma süresi t·(2^(1/β)−1), rejim sınıflandırması
+  (PATLAMA/BÜYÜME/YAVAŞLAMA/DURAGAN), BETA_BELIRSIZ bayrağı (|β/se| < 2),
+  keşif: bigram önceliği (+0.5) + unigram df≥4 + **kategori kelimesi işareti**
+  (music/game/room/number... → "X HAKKINDA değil X FORMATINDA" uyarısı).
+- **Canlı kanıt (2026-12-06/07)**: 222 video / 6 konu (yıl penceresiyle):
+  satranç FIDE WCC 2026 + Game Awards 2026 + Abu Dhabi GP elemeleri (iki gün
+  üst üste aynı trendler) — defter zinciri gerçek ölçümle test edildi:
+  "music" TUTTU 3/3 (oranlar 1.0–1.004), "highlights" konu SICAK
+  (yeni videolar ort. z=+0.51/+0.36), Abu Dhabi GP kanıtı 25 dakikada
+  3.55M→3.74M izlenme.
 
 ## v1.6.2 — 🔎 KEŞİF: konu YAZMADAN trend bulma ("şunu yap" eylem planı)
 

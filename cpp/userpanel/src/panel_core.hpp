@@ -433,6 +433,14 @@ jt::JsonPtr godmodVelocity(const jt::Json* p, const std::string& jobsDirPath);
 // jobsDir'deki motor snapshot dosyalarını listele
 jt::JsonPtr godmodList(const std::string& jobsDirPath);
 jt::JsonPtr godmodDiscover(const std::string& jsonlPath);   // v1.6.2: KEŞİF eylem planı
+jt::JsonPtr godmodSelftest();   // v1.6.3: motor sağlaması (sentetik, deterministik)
+// v1.6.3: TAHMİN DEFTERİ — "şunu yap" önerisi ölçülebilir tahmine dönüşür;
+// DOĞRULA kanıt videoları yeniden ölçer → TUTTU/TUTMADI (şeffaf oran)
+jt::JsonPtr godmodLedgerSave(const jt::Json* p, const std::string& jobsDirPath);
+jt::JsonPtr godmodLedgerList(const std::string& jobsDirPath);
+jt::JsonPtr godmodLedgerDel(const jt::Json* p, const std::string& jobsDirPath);
+jt::JsonPtr godmodLedgerVerify(const jt::Json* p, const std::string& jobsDirPath,
+                               const std::string& proxy);
 
 // ------- v1.5.0 GODMOD oynatıcı altyapısı (yt_download.cpp) -------
 // videonun GERÇEK biçim listesi: sid (it<itag> | pq<label>), kalite etiketi,

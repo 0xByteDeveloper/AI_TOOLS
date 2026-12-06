@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.6.2";
+static const char* PANEL_VERSION = "1.6.3";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -1368,6 +1368,29 @@ static void handleApi(int s, const HttpRequest& req) {
         apiRespond(s, godmodDiscover(path));
         return;
     }
+    // v1.6.3: TAHMİN DEFTERİ + MOTOR SAĞLAMASI uçları
+    if (req.path == "/api/godmod/selftest") {
+        apiRespond(s, godmodSelftest());
+        return;
+    }
+    if (req.path == "/api/godmod/ledger/save") {
+        apiRespond(s, godmodLedgerSave(p.get(), jobsDir()));
+        return;
+    }
+    if (req.path == "/api/godmod/ledger/list") {
+        apiRespond(s, godmodLedgerList(jobsDir()));
+        return;
+    }
+    if (req.path == "/api/godmod/ledger/del") {
+        apiRespond(s, godmodLedgerDel(p.get(), jobsDir()));
+        return;
+    }
+    if (req.path == "/api/godmod/ledger/verify") {
+        std::string proxy = PS(p.get(), "proxy");
+        if (proxy.empty()) { std::lock_guard<std::mutex> g(g_settings.m); proxy = g_settings.proxy; }
+        apiRespond(s, godmodLedgerVerify(p.get(), jobsDir(), proxy));
+        return;
+    }
     // v1.5.1 GODMOD: gtx ÇEVİRİ vekili (YouTube timedtext 429'a karşı)
     if (req.path == "/api/translate") {
         std::string proxy = PS(p.get(), "proxy");
@@ -1568,6 +1591,12 @@ static void printBanner(int port) {
     std::printf("     tarafsiz tohum aramalari bugunun yuklemelerini tarar, konulari\n");
     std::printf("     basliklardan KENDISI cikarir (df kumeleme) → ISI sirali EYLEM plani:\n");
     std::printf("     'su konuda 1 hafta icinde video yap' + kanıt videolar + yayın saati + P.\n");
+    std::printf("   MOTOR SAĞLAMASI (v1.6.3): 🔬 dugmesi — 30 sentetik kontrol (bilinen\n");
+    std::printf("     gercek zemin): β/C geri kazanımı, P(top%%10) kalibrasyonu, jackknife\n");
+    std::printf("     β güven aralığı, Wilson LB, dairesel yayın saati, katlanma süresi.\n");
+    std::printf("   TAHMİN DEFTERİ (v1.6.3): 📕 keşif kartını DEFTERE YAZ → her gün\n");
+    std::printf("     DOĞRULA: kanıt videolar yeniden ölçülür, TUTTU/TUTMADI şeffaf\n");
+    std::printf("     oranla (beklenen=10^(logC+β·logt+zσ)); konu SICAK/ILIK/SOĞUK.\n");
     std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
     std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
     std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");

@@ -437,11 +437,17 @@
           </div>
           <!-- v1.6.2: KEŞİF — konu YAZMADAN trend bulma (eylem planı: "şu konuda video yap") -->
           <div class="g-trhead" style="border:none; padding:10px; background:rgba(255,60,90,.07); border-radius:10px">
-            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (df kümeleme), her konu hafta penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10)">🔎 KEŞİF — konu yazmadan trend bul</button>
+            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (df kümeleme), her konu hafta/ay/yıl penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10)">🔎 KEŞİF — konu yazmadan trend bul</button>
             <label class="mono" style="font-size:12px; color:var(--muted)">konu sayısı:</label>
             <input id="g-gm-dk" type="number" value="6" min="3" max="10" style="width:54px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="en fazla kaç konu çıkarılsın">
             <span class="chip" id="g-gm-disc-state" hidden style="padding:4px 11px">…</span>
             <button class="btn small danger" id="g-gm-disc-stop" hidden>⏹</button>
+          </div>
+          <!-- v1.6.3: MOTOR SAĞLAMASI (sentetik öz-test) + TAHMİN DEFTERİ (1 hafta günlük doğrulama) -->
+          <div class="g-trhead" style="border:none; padding:10px; background:rgba(80,180,255,.06); border-radius:10px">
+            <button class="btn small" id="g-gm-selftest" title="Motor matematiği BİLİNEN GERÇEK (sentetik) veriyle denetlenir: β/C geri kazanımı, P(top%10) kalibrasyonu, jackknife β güven aralığı, Wilson alt sınır, dairesel yayın saati, katlanma süresi, keşif kümeleme. Ağ YOK — deterministik, her çalıştırmada aynı sonuç">🔬 MOTOR SAĞLAMASI (öz-test)</button>
+            <button class="btn small" id="g-gm-defter" title="Deftere yazılan 'ŞUNU YAP' önerileri: her gün DOĞRULA → kanıt videoların bugünkü izlenmeleri yeniden ölçülür, beklenen eğriyle karşılaştırılır → TUTTU / TUTMADI. Konu SICAK/ILIK/SOĞUK">📕 TAHMİN DEFTERİ</button>
+            <span class="chip" id="g-gm-defter-state" hidden style="padding:4px 11px">…</span>
           </div>
           <div id="g-gm-body"><div class="g-anwait">motor bekleniyor — tara ya da analiz et</div></div>
         </div>

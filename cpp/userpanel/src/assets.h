@@ -5,7 +5,7 @@
 #ifndef YTPANEL_ASSETS_H
 #define YTPANEL_ASSETS_H
 
-/* index.html — 51457 bayt */
+/* index.html — 52507 bayt */
 static const char *const ASSET_INDEX_HTML =
     R"asset_index_html(<!DOCTYPE html>
 <html lang="tr">
@@ -446,11 +446,17 @@ static const char *const ASSET_INDEX_HTML =
           </div>
           <!-- v1.6.2: KEŞİF — konu YAZMADAN trend bulma (eylem planı: "şu konuda video yap") -->
           <div class="g-trhead" style="border:none; padding:10px; background:rgba(255,60,90,.07); border-radius:10px">
-            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (df kümeleme), her konu hafta penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10)">🔎 KEŞİF — konu yazmadan trend bul</button>
+            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (df kümeleme), her konu hafta/ay/yıl penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10)">🔎 KEŞİF — konu yazmadan trend bul</button>
             <label class="mono" style="font-size:12px; color:var(--muted)">konu sayısı:</label>
             <input id="g-gm-dk" type="number" value="6" min="3" max="10" style="width:54px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="en fazla kaç konu çıkarılsın">
             <span class="chip" id="g-gm-disc-state" hidden style="padding:4px 11px">…</span>
             <button class="btn small danger" id="g-gm-disc-stop" hidden>⏹</button>
+          </div>
+          <!-- v1.6.3: MOTOR SAĞLAMASI (sentetik öz-test) + TAHMİN DEFTERİ (1 hafta günlük doğrulama) -->
+          <div class="g-trhead" style="border:none; padding:10px; background:rgba(80,180,255,.06); border-radius:10px">
+            <button class="btn small" id="g-gm-selftest" title="Motor matematiği BİLİNEN GERÇEK (sentetik) veriyle denetlenir: β/C geri kazanımı, P(top%10) kalibrasyonu, jackknife β güven aralığı, Wilson alt sınır, dairesel yayın saati, katlanma süresi, keşif kümeleme. Ağ YOK — deterministik, her çalıştırmada aynı sonuç">🔬 MOTOR SAĞLAMASI (öz-test)</button>
+            <button class="btn small" id="g-gm-defter" title="Deftere yazılan 'ŞUNU YAP' önerileri: her gün DOĞRULA → kanıt videoların bugünkü izlenmeleri yeniden ölçülür, beklenen eğriyle karşılaştırılır → TUTTU / TUTMADI. Konu SICAK/ILIK/SOĞUK">📕 TAHMİN DEFTERİ</button>
+            <span class="chip" id="g-gm-defter-state" hidden style="padding:4px 11px">…</span>
           </div>
           <div id="g-gm-body"><div class="g-anwait">motor bekleniyor — tara ya da analiz et</div></div>
         </div>
@@ -2504,7 +2510,7 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 .modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
 )asset_style_css";
 
-/* godmod.js — 161923 bayt */
+/* godmod.js — 172733 bayt */
 static const char *const ASSET_GODMOD_JS =
     R"asset_godmod_js(/* ============================================================
    GODMOD Stüdyo — v1.6.0 (GODMOD ENGINE + MEGA SES SENKRON)
@@ -5622,7 +5628,7 @@ async function gmVelocity() {
 }
 
 /* ---- v1.6.2: KEŞİF — konu YAZMADAN trend bulma ("şunu yap" eylem planı) ---- */
-const GMD = { job: null, timer: null, since: 0 };
+const GMD = { job: null, timer: null, since: 0, last: null };
 
 async function gmDiscoverStart() {
   const r = await api("/api/job/start", {
@@ -5666,6 +5672,7 @@ async function gmDiscoverRender(jobId) {
   const r = await api("/api/godmod/discover", { job: jobId });
   if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "hata")}</div>`; return; }
   await gmRefreshFiles();
+  GMD.last = r;   // v1.6.3: deftere yazma için son keşif sonucu saklanır
   const cls = r.clusters || [];
   if (!cls.length) {
     body.innerHTML = `<div class="g-anwait">konu çıkarılamadı — bugünün yüklemelerinde ortak konu az (kanıt az → uydurma yok)</div>`;
@@ -5679,44 +5686,63 @@ async function gmDiscoverRender(jobId) {
     `<div class="g-stat"><b>${dlStr}</b><span>öneri son tarihi (7 gün)</span></div></div>`;
   cls.forEach((cl, i) => {
     const cu = cl.curve || {};
-    /* yayın saati histogramı — YEREL saat (tarayıcı kullanıcının dilimini bilir) */
-    const hrs = {};
-    for (const e of (cl.publish_epochs || [])) {
-      const h = new Date(e * 1000).getHours();
-      hrs[h] = (hrs[h] || 0) + 1;
+    /* v1.6.3: dairesel yayın saati istatistiği — YEREL saat, 24h periyot.
+       R = yoğunluk (1'e yakın = kanıt videolar aynı saatte çıkıyor) */
+    const localHours = (cl.publish_epochs || []).map(e => new Date(e * 1000).getHours());
+    let saatTxt = "kanıt yok";
+    if (localHours.length >= 4) {
+      let sx = 0, sy = 0;
+      for (const h of localHours) { const th = h * Math.PI / 12; sx += Math.cos(th); sy += Math.sin(th); }
+      const R = Math.hypot(sx, sy) / localHours.length;
+      let m = Math.atan2(sy, sx) * 12 / Math.PI; if (m < 0) m += 24;
+      if (R >= 0.25) {
+        const spread = Math.sqrt(Math.max(0, -2 * Math.log(Math.max(R, 1e-9)))) * 12 / Math.PI;
+        saatTxt = `<b class="mono">${String(Math.floor(m)).padStart(2, "0")}:00</b> ±${spread.toFixed(1)} saat ` +
+          `(daire ort. · R=${R.toFixed(2)} · N=${localHours.length})`;
+      } else {
+        saatTxt = `dağınık (R=${R.toFixed(2)}) — sabit saat önerisi YOK`;
+      }
     }
-    const hTop = Object.keys(hrs).sort((a, b) => hrs[b] - hrs[a]).slice(0, 3);
-    const saatTxt = hTop.length
-      ? hTop.map(h => `${h}:00–${(+h + 1) % 24}:00 (${hrs[h]} video)`).join(" · ") : "kanıt yok";
+    /* katlanma süresi görselleştirme */
+    let dblTxt = "";
+    if (cl.doubling_hours != null && isFinite(cl.doubling_hours)) {
+      const dh = cl.doubling_hours;
+      dblTxt = dh >= 48 ? `${(dh / 24).toFixed(1)} gün` : `${dh.toFixed(0)} saat`;
+    }
     html += `<div class="panel" style="margin:12px 0 0; border-left:3px solid ${i === 0 ? "var(--err)" : "var(--border2)"}">` +
       `<div class="subtitle" style="margin-top:0">${i === 0 ? "🔥" : "🎯"} #${i + 1} ${esc(cl.term)} ` +
-      `<span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)} (taze ${fmtN(cl.n_fresh)} + hafta ${fmtN(cl.n_week)} + ay ${fmtN(cl.n_month ?? 0)})</span></div>` +
+      `<span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)} (taze ${fmtN(cl.n_fresh)} + hafta ${fmtN(cl.n_week)} + ay ${fmtN(cl.n_month ?? 0)} + yıl ${fmtN(cl.n_year ?? 0)})</span></div>` +
+      (cl.category ? `<div class="g-info" style="margin:4px 0">⚠️ KATEGORİ kelimesi — bu bir KONU değil içerik TÜRÜ ("${esc(cl.term)} formatında video yap" diye oku, "${esc(cl.term)} hakkında" değil)</div>` : "") +
       `<div class="g-statgrid">` +
       `<div class="g-stat"><b>${(cl.heat ?? 0).toFixed(2)}</b><span>ISI skoru</span></div>` +
       `<div class="g-stat"><b>${cl.heat_mean_z ?? "?"}</b><span>ort. z (eğri üstü)</span></div>` +
       `<div class="g-stat"><b>${gmFmtN(cl.heat_vph)}</b><span>izlenme/sa (medyan)</span></div>` +
-      (cu.beta != null ? `<div class="g-stat"><b>${cu.beta.toFixed(2)}</b><span>β (eğri)</span></div>` : "") +
+      (cl.regime ? `<div class="g-stat"><b>${esc(cl.regime)}</b><span>rejim (β'dan)</span></div>` : "") +
+      (cu.beta != null ? `<div class="g-stat"><b>${cu.beta.toFixed(2)}${cu.beta_se != null ? ` ±${(1.96 * cu.beta_se).toFixed(2)}` : ""}</b><span>β (Theil-Sen ±%95 CI)</span></div>` : "") +
+      (dblTxt ? `<div class="g-stat"><b>${dblTxt}</b><span>×2 izlenme süresi (medyan yaş)</span></div>` : "") +
       `</div>` +
-      `<div style="margin:8px 0; font-size:13px; line-height:1.5"><b style="color:var(--err)">ŞUNU YAP:</b> <b>${esc(cl.term)}</b> konusunda video yap — <b>${dlStr}</b>'e kadar (7 günlük momentum penceresi). ` +
-      `Yayın saati önerisi (kanıt videoların yayın saatleri): <b class="mono">${esc(saatTxt)}</b></div>` +
+      `<div style="margin:8px 0; font-size:13px; line-height:1.5"><b style="color:var(--err)">ŞUNU YAP:</b> <b>${esc(cl.term)}</b> ${cl.category ? "formatında" : "konusunda"} video yap — <b>${dlStr}</b>'e kadar (7 günlük momentum penceresi). ` +
+      `Yayın saati önerisi (kanıt videoların yayın saatleri, dairesel ortalama): <b class="mono">${saatTxt}</b></div>` +
       (cl.flags || []).map(gmFlagChip).join("") +
+      `<div style="margin:6px 0"><button class="btn small accent" data-save="${i}" style="padding:2px 10px; font-size:11px" title="Bu öneriyi TAHMİN DEFTERİ'ne yaz: kanıt videolar + eğri kaydedilir; her gün DOĞRULA ile TUTTU/TUTMADI ölçülür (1 hafta takip)">📕 Deftere Yaz — 1 hafta takip</button></div>` +
       `<div class="subtitle" style="font-size:11.5px">KANIT VİDEOLAR — "bunlar tutmuş → içeriğini çek, taklit et"</div>` +
       (cl.evidence || []).map(v => {
         const p = v.p_top10 != null ? `%${Math.round(v.p_top10 * 100)}` : "—";
         const saat = v.publish_epoch
           ? new Date(v.publish_epoch * 1000).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
           : "?";
+        const wl = v.wilson_lb != null ? ` · ❤ Wilson %${(v.wilson_lb * 100).toFixed(2)}` : "";
         return `<div class="g-mrow" data-u="${esc(v.url)}" style="cursor:pointer; flex-wrap:wrap; gap:4px">` +
           `<span class="t mono" title="skor">${(v.score || 0).toFixed(2)}</span>` +
           `<span class="x" style="flex:1; min-width:200px">${esc((v.title || "?").slice(0, 80))}</span>` +
-          `<span class="mono" style="color:var(--muted); font-size:11.5px">${gmFmtN(v.views)} izlenme · ${gmAge(v.age_h)} · z=${v.z ?? "?"} · P=${p} · ${saat}</span>` +
+          `<span class="mono" style="color:var(--muted); font-size:11.5px">${gmFmtN(v.views)} izlenme · ${gmAge(v.age_h)} · z=${v.z ?? "?"} · P=${p} · ${saat}${wl}</span>` +
           (v.flags || []).map(gmFlagChip).join("") +
           `<button class="btn small accent" data-open="${esc(v.id)}" style="padding:2px 10px; font-size:11px">🎬 Stüdyoda aç</button>` +
           `</div>`;
       }).join("") +
       `</div>`;
   });
-  html += `<div class="g-info" style="margin-top:10px">Dürüstlük: ISI sıralaması ölçüden türer (ort. z + log izlenme/sa); P(top %10) kalibre olasılıktır — garanti değil; AZ_KANIT kümesinde P yazılmaz. Kanıt satırına tıkla → YouTube'da aç · 🎬 Stüdyoda aç → GODMOD stüdyoda transkript + künye + yorumlar otomatik çekilir (taklit malzemesi).</div>`;
+  html += `<div class="g-info" style="margin-top:10px">Dürüstlük: ISI sıralaması ölçüden türer (ort. z + log izlenme/sa); P(top %10) kalibre olasılıktır — garanti değil; AZ_KANIT kümesinde P yazılmaz. 📕 Deftere Yaz → 1 hafta boyunca her gün DOĞRULA ile TUTTU/TUTMADI ölçülür. Kanıt satırına tıkla → YouTube'da aç · 🎬 Stüdyoda aç → GODMOD stüdyoda transkript + künye + yorumlar otomatik çekilir (taklit malzemesi).</div>`;
   body.innerHTML = html;
   body.querySelectorAll(".g-mrow[data-u]").forEach(el => {
     el.onclick = (ev) => {
@@ -5731,7 +5757,120 @@ async function gmDiscoverRender(jobId) {
       window.open(el.dataset.u, "_blank");
     };
   });
+  body.querySelectorAll("button[data-save]").forEach(b => b.onclick = () => gmDefterSave(+b.dataset.save));
   toast(`keşif hazır: ${r.clusters_n} konu — eylem planı çizildi ✓`, "ok");
+}
+
+/* ---- v1.6.3: TAHMİN DEFTERİ — "1 hafta her gün doğrula" altyapısı ---- */
+function gmVerdictChip(v) {
+  const M = {
+    TUTTU_UST: ["#2ecc71", "TUTTU ↑"], TUTTU: ["#2ecc71", "TUTTU"],
+    COGUNLUK_TUTTU: ["#2ecc71", "ÇOĞUNLUK TUTTU"], KISMEN: ["#f1c40f", "KISMEN"],
+    TUTMADI: ["#e74c3c", "TUTMADI"], ERKEN: ["#3498db", "ERKEN"],
+    OLCUM_YOK: ["#888", "ÖLÇÜM YOK"], BEKLEME: ["#888", "BEKLEME"],
+    SICAK: ["#e74c3c", "SICAK 🔥"], ILIK: ["#f39c12", "ILIK"],
+    SOGUK: ["#3498db", "SOĞUK"], AZ_VERI: ["#888", "AZ VERİ"],
+  };
+  const c = M[v] || ["#888", v || "?"];
+  return `<span class="g-verdict" style="background:${c[0]}1a; color:${c[0]}; border:1px solid ${c[0]}55">${c[1]}</span>`;
+}
+async function gmDefterSave(i) {
+  if (!GMD.last || !GMD.last.clusters || !GMD.last.clusters[i]) { toast("önce KEŞİF çalıştır", "err"); return; }
+  const cl = GMD.last.clusters[i];
+  if (!cl.curve || cl.curve.beta == null) { toast("AZ_KANIT küme (β yok) — deftere yazılamaz, uydurma yok", "err"); return; }
+  const r = await api("/api/godmod/ledger/save", {
+    record: {
+      term: cl.term, category: !!cl.category,
+      heat: cl.heat, heat_mean_z: cl.heat_mean_z, heat_vph: cl.heat_vph,
+      regime: cl.regime || "",
+      curve: cl.curve, evidence: cl.evidence || [],
+    },
+    deadline_epoch: GMD.last.deadline_epoch,
+  });
+  if (!r.ok) { toast("deftere yazılamadı: " + (r.error || "?"), "err"); return; }
+  toast(`deftere yazıldı ✓ (${r.id}) — 📕 TAHMİN DEFTERİ'nden her gün DOĞRULA`, "ok");
+  gmDefterView();
+}
+async function gmDefterView() {
+  const body = $("#g-gm-body");
+  body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> defter okunuyor…</div>`;
+  const r = await api("/api/godmod/ledger/list", {});
+  if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "hata")}</div>`; return; }
+  const recs = r.records || [];
+  if (!recs.length) {
+    body.innerHTML = `<div class="g-anwait">defter boş — 🔎 KEŞİF çalıştır → karttaki "📕 Deftere Yaz" ile tahmini kaydet; sonra her gün DOĞRULA (TUTTU/TUTMADI)</div>`;
+    return;
+  }
+  let html = `<div class="panel"><div class="subtitle" style="margin-top:0">📕 TAHMİN DEFTERİ — ${recs.length} tahmin · her gün DOĞRULA → TUTTU/TUTMADI (şeffaf oran: beklenen=10^(logC+β·logt+zσ))</div></div>`;
+  recs.slice().reverse().forEach(rec => {
+    const created = rec.created ? new Date(rec.created * 1000).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : "?";
+    const dl = rec.deadline ? new Date(rec.deadline * 1000).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : "?";
+    const lastChk = rec.last_check ? new Date(rec.last_check * 1000).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "henüz doğrulanmadı";
+    const lastTopic = (rec.topic_checks || [])[rec.topic_checks ? rec.topic_checks.length - 1 : 0];
+    const cu = rec.curve || {};
+    html += `<div class="panel" style="margin:12px 0 0; border-left:3px solid var(--border2)">` +
+      `<div class="subtitle" style="margin-top:0">${esc(rec.term)} ${rec.category ? "<span style='text-transform:none;font-weight:400'>(kategori)</span>" : ""} · ${created} → <b>${dl}</b> · son denetim: ${lastChk}</div>` +
+      `<div class="g-statgrid">` +
+      (rec.status ? `<div class="g-stat">${gmVerdictChip(rec.status)}</div>` : gmVerdictChip("BEKLEME")) +
+      (cu.beta != null ? `<div class="g-stat"><b>${cu.beta.toFixed(2)}${cu.beta_se != null ? ` ±${(1.96 * cu.beta_se).toFixed(2)}` : ""}</b><span>β ±%95 CI</span></div>` : "") +
+      (rec.hit_n != null ? `<div class="g-stat"><b>${rec.hit_n}/${(rec.hit_n || 0) + (rec.partial_n || 0) + (rec.miss_n || 0)}</b><span>kanıt TUTTU${rec.early_n ? ` · ${rec.early_n} erken` : ""}</span></div>` : "") +
+      (lastTopic ? `<div class="g-stat">${gmVerdictChip(lastTopic.verdict)}<span>konu (yeni videolar ort. z=${lastTopic.mean_z_new})</span></div>` : "") +
+      `</div>` +
+      ((rec.evidence || []).map(v => {
+        const p = v.p_top10 != null ? `%${Math.round(v.p_top10 * 100)}` : "—";
+        const l = v.last;
+        const lastTxt = l
+          ? `${gmFmtN(l.views)} izlenme · beklenen ${gmFmtN(l.expected)} · oran ${(l.ratio ?? "?")}× ${gmVerdictChip(l.verdict)}`
+          : `kayıt: ${gmFmtN(v.views0)} izlenme · 7g beklenti ${gmFmtN(v.expected_7d)} [${gmFmtN(v.ci_lo)} – ${gmFmtN(v.ci_hi)}]`;
+        return `<div class="g-mrow" style="flex-wrap:wrap; gap:4px">` +
+          `<span class="x" style="flex:1; min-width:180px">${esc((v.title || v.id).slice(0, 64))}</span>` +
+          `<span class="mono" style="color:var(--muted); font-size:11.5px">P=${p} · ${lastTxt}</span></div>`;
+      }).join("")) +
+      `<div style="margin:6px 0; display:flex; gap:8px">` +
+      `<button class="btn small accent" data-verify="${esc(rec.id)}">🔍 DOĞRULA — bugünü ölç</button>` +
+      `<button class="btn small danger" data-del="${esc(rec.id)}">🗑</button></div>` +
+      `</div>`;
+  });
+  html += `<div class="g-info" style="margin-top:10px">Ölçüm kuralı (şeffaf): video kendi eğri tayfında kalıyor mu? oran ≥ 1.0 → TUTTU↑ · oran ≥ 10^(−σ) → TUTTU · oran ≥ 10^(−2σ) → KISMEN · altı → TUTMADI. Konu denetimi: aynı konu yeniden taranır, yeni videoların eski eğriye göre ort. z'si → SICAK/ILIK/SOĞUK.</div>`;
+  body.innerHTML = html;
+  body.querySelectorAll("button[data-verify]").forEach(b => b.onclick = () => gmDefterVerify(b.dataset.verify));
+  body.querySelectorAll("button[data-del]").forEach(b => b.onclick = async () => {
+    await api("/api/godmod/ledger/del", { id: b.dataset.del });
+    gmDefterView();
+  });
+}
+async function gmDefterVerify(id) {
+  const body = $("#g-gm-body");
+  const st = $("#g-gm-defter-state");
+  st.hidden = false;
+  st.textContent = "kanıt videolar yeniden ölçülüyor (ağ)…";
+  body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> DOĞRULA: kanıt videoların bugünkü izlenmeleri yeniden ölçülüyor + konu yeniden taranıyor…</div>`;
+  const r = await api("/api/godmod/ledger/verify", { id });
+  st.hidden = true;
+  if (!r.ok) { toast("doğrulama hatası: " + (r.error || "?"), "err"); gmDefterView(); return; }
+  const rec = r.record || {};
+  const hits = rec.hit_n || 0, judged = hits + (rec.partial_n || 0) + (rec.miss_n || 0);
+  toast(`DOĞRULANDI: ${rec.status} — ${hits}/${judged} kanıt tuttu`, judged && hits * 2 >= judged ? "ok" : "err");
+  gmDefterView();
+}
+
+/* ---- v1.6.3: MOTOR SAĞLAMASI — sentetik öz-test (deterministik) ---- */
+async function gmSelftestView() {
+  const body = $("#g-gm-body");
+  body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> motor sağlaması çalışıyor (sentetik zemin: bilinen gerçek)…</div>`;
+  const r = await api("/api/godmod/selftest", {});
+  if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "hata")}</div>`; return; }
+  let html = `<div class="panel"><div class="subtitle" style="margin-top:0">🔬 MOTOR SAĞLAMASI — ENGINE v${esc(r.engine_version || "?")} · <b style="color:${r.passed === r.total ? "#2ecc71" : "#e74c3c"}">${r.passed}/${r.total} GEÇTİ</b> · ağ yok, deterministik (her çalıştırmada aynı)</div></div>`;
+  (r.checks || []).forEach(c => {
+    html += `<div class="g-mrow" style="flex-wrap:wrap; gap:4px">` +
+      `<span class="t mono" style="color:${c.ok ? "#2ecc71" : "#e74c3c"}; min-width:52px">${c.ok ? "✓ PASS" : "✗ FAIL"}</span>` +
+      `<span class="x" style="flex:1; min-width:220px">${esc(c.name)}</span>` +
+      (c.detail ? `<span class="mono" style="color:var(--muted); font-size:11.5px">${esc(c.detail)}</span>` : "") +
+      `</div>`;
+  });
+  html += `<div class="g-info" style="margin-top:10px">Bu test BİLİNEN GERÇEĞİ olan sentetik veri üretir (β, C, σ, gizli kalite) ve motorun bunları geri kazanmasını denetler: eğri uydurma (Theil-Sen), olasılık kalibrasyonu (P(top%10)), jackknife güven aralığı, Wilson alt sınır, dairesel yayın saati, katlanma süresi, keşif kümeleme. Sıfır ağ — istediğin zaman tekrar çalıştır, aynı sonucu verir.</div>`;
+  body.innerHTML = html;
+  toast(`motor sağlaması: ${r.passed}/${r.total} geçti${r.passed === r.total ? " ✓" : " — HATA VAR"}`, r.passed === r.total ? "ok" : "err");
 }
 
 /* ---- düğmeler + klavye ---- */
@@ -5749,9 +5888,17 @@ if ($("#g-gm-disc")) {
   $("#g-gm-disc-stop").onclick = gmDiscoverStop;
   dlog("cfg", "GODMOD ENGINE v1.6.2 KEŞİF hazır (konu yazmadan trend bulma)");
 }
+if ($("#g-gm-selftest")) {
+  $("#g-gm-selftest").onclick = gmSelftestView;
+  dlog("cfg", "GODMOD ENGINE v1.6.3 MOTOR SAĞLAMASI hazır (sentetik öz-test)");
+}
+if ($("#g-gm-defter")) {
+  $("#g-gm-defter").onclick = gmDefterView;
+  dlog("cfg", "GODMOD ENGINE v1.6.3 TAHMİN DEFTERİ hazır (1 hafta günlük doğrulama)");
+}
 )asset_godmod_js";
 
-/* godmod.css — 18543 bayt */
+/* godmod.css — 18857 bayt */
 static const char *const ASSET_GODMOD_CSS =
     R"asset_godmod_css(/* ============================================================
    GODMOD Stüdyo — v1.4.0 (ana panelin içindeki "her şey" sekmesi)
@@ -6065,6 +6212,14 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
   line-height: 1.65; word-break: break-word;
 }
 .g-mega-stats b { color: var(--text); font-weight: 700; }
+
+/* ---------- v1.6.3 TAHMİN DEFTERİ + SAĞLAMA ---------- */
+.g-verdict {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font: 700 11px/1.6 "JetBrains Mono", Consolas, monospace;
+  letter-spacing: .4px; white-space: nowrap; vertical-align: middle;
+}
+.g-stat .g-verdict { margin-top: 3px; }
 )asset_godmod_css";
 
 /* lab/lab.css — 17969 bayt */

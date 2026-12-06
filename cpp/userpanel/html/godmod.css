@@ -310,3 +310,11 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
   line-height: 1.65; word-break: break-word;
 }
 .g-mega-stats b { color: var(--text); font-weight: 700; }
+
+/* ---------- v1.6.3 TAHMİN DEFTERİ + SAĞLAMA ---------- */
+.g-verdict {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font: 700 11px/1.6 "JetBrains Mono", Consolas, monospace;
+  letter-spacing: .4px; white-space: nowrap; vertical-align: middle;
+}
+.g-stat .g-verdict { margin-top: 3px; }

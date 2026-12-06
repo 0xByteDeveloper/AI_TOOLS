@@ -43,7 +43,7 @@ using namespace jt;   // util.hpp: split/trim/numFromText/lengthS/fVarint/fMsg/b
 
 namespace gm {
 
-static const char* VERSION = "1.0.0";
+static const char* VERSION = "1.0.2";
 static const double HORIZON_H = 168.0;   // 7 gün (saat)
 static const double TOP_FRAC = 0.10;
 
@@ -102,6 +102,84 @@ static bool theilSenFit(const std::vector<std::pair<double, double>>& pts,
     for (auto& p : lp) inter.push_back(p.second - beta * p.first);
     logC = median(inter);
     return true;
+}
+
+// ---- v1.0.2 ek formüller (klasik, tek satırda okunur) ----
+
+// Wilson %95 alt sınır: p̂=k/n oranının GÜVENİLİR alt sınırı — küçük n'de
+// yanıltan yüksek oranları cezalar (beğeni oranı kalitesi için kullanılır)
+static double wilsonLB(long long k, long long n, double z = 1.96) {
+    if (n <= 0 || k < 0) return 0.0;
+    double p = (double)k / (double)n, z2 = z * z;
+    double d = z2 / (double)n;
+    // sqrt(p(1−p)/n + z²/(4n²)) — z²/(4n) DEĞİL (öz-testin yakaladığı hata)
+    double m = p * (1.0 - p) / (double)n + z2 / (4.0 * (double)n * (double)n);
+    return (p + d / 2.0 - z * std::sqrt(m < 0 ? 0 : m)) / (1.0 + d);
+}
+
+// Dairesel ortalama (yayın saati, 24h periyot): θ=2π·h/24 — 23:00 ve 01:00
+// ortalaması 12:00 DEĞİL 00:00'dır (aritmetik ortalamanın klasik hatası).
+// döner: {ortalama_saat 0..24, yoğunluk R 0..1} — R≈1: saatler sıkı kümeleşik
+static std::pair<double, double> circularHourMean(const std::vector<double>& localHours) {
+    double sx = 0, sy = 0; long long n = 0;
+    for (double h : localHours) {
+        double th = h * 0.26179938779914943654;   // 2π/24
+        sx += std::cos(th); sy += std::sin(th);
+        n++;
+    }
+    if (!n) return {NAN, 0.0};
+    double R = std::sqrt(sx * sx + sy * sy) / (double)n;
+    double m = std::atan2(sy, sx) / 0.26179938779914943654;
+    if (m < 0) m += 24.0;
+    return {m, R};
+}
+
+// Katlanma süresi: V(t)=C·t^β eğrisinde yaşı t olan video
+// t·(2^(1/β)−1) saat sonra iki katına çıkar (β>0; değilse tanımsız)
+static double doublingHours(double beta, double ageH) {
+    if (!(beta > 0.05) || ageH <= 0) return NAN;
+    return ageH * (std::pow(2.0, 1.0 / beta) - 1.0);
+}
+
+// Rejim sınıflandırması (β'dan, donmuş şeffaf eşikler):
+//   β≥1.15 PATLAMA (üstdoğrusal) · 0.85–1.15 BÜYÜME (doğrusal)
+//   0.50–0.85 YAVAŞLAMA · <0.50 DURAGAN (doyma)
+static const char* regimeOf(double beta) {
+    if (std::isnan(beta)) return "";
+    if (beta >= 1.15) return "PATLAMA";
+    if (beta >= 0.85) return "BUYUME";
+    if (beta >= 0.50) return "YAVASLAMA";
+    return "DURAGAN";
+}
+
+// Jackknife β standart hatası: her gözlemi tek tek bırak-yeniden fit et,
+// se = √((n−1)/n · Σ(β_i−β̄)²) — klasik leave-one-out (Efron, 1979)
+// maliyet sınırı: >120 nokta → 120'ye kadar düzenli alt-örnekleme
+static double theilSenBetaSe(std::vector<std::pair<double, double>> pts) {
+    if (pts.size() < 10) return NAN;
+    if (pts.size() > 120) {
+        std::vector<std::pair<double, double>> sub;
+        size_t stride = (pts.size() + 119) / 120;
+        for (size_t i = 0; i < pts.size(); i += stride) sub.push_back(pts[i]);
+        pts = std::move(sub);
+    }
+    std::vector<double> betas;
+    for (size_t skip = 0; skip < pts.size(); skip++) {
+        std::vector<std::pair<double, double>> one;
+        one.reserve(pts.size() - 1);
+        for (size_t i = 0; i < pts.size(); i++)
+            if (i != skip) one.push_back(pts[i]);
+        double b, c;
+        if (theilSenFit(one, b, c)) betas.push_back(b);
+    }
+    if (betas.size() < 10) return NAN;
+    double mean = 0;
+    for (double b : betas) mean += b;
+    mean /= (double)betas.size();
+    double s2 = 0;
+    for (double b : betas) s2 += (b - mean) * (b - mean);
+    double n = (double)betas.size();
+    return std::sqrt(s2 * (n - 1.0) / n);
 }
 
 // Spearman (bağ sıralamalarıyla)
@@ -322,7 +400,7 @@ struct PTable {
 
 struct Engine {
     std::vector<Row*> rows;
-    double beta = NAN, logC = NAN, sigma = NAN;
+    double beta = NAN, logC = NAN, sigma = NAN, betaSe = NAN;   // betaSe: jackknife
 
     explicit Engine(std::vector<Row*>& rs) : rows(rs) {
         fitCurve();
@@ -351,6 +429,7 @@ struct Engine {
         for (auto& p : pts)
             resid.push_back(std::log10(p.second) - (logC + beta * std::log10(p.first)));
         sigma = std::max(madSigma(resid), 0.15);
+        betaSe = theilSenBetaSe(std::move(pts));   // v1.0.2: β güven aralığı
     }
 
     PTable probTable(double horizonH = HORIZON_H) const {
@@ -456,6 +535,10 @@ struct Engine {
             if (r._z > 5) f.push_back("DAGILIM_DISI_z>5");
             if (r._z < -3) f.push_back("COK_ALTINDA_PERFORMANS");
         }
+        // v1.0.2: β istatistiksel olarak sıfırdan ayırt edilemiyor → eğri güvenilmez
+        if (!std::isnan(beta) && !std::isnan(betaSe) && betaSe > 1e-9
+            && std::fabs(beta) / betaSe < 2.0)
+            f.push_back("BETA_BELIRSIZ");
         if (r.likes > 0 && r._views > 0) {
             std::vector<double> lrs;
             for (auto* x : rows)
@@ -546,8 +629,20 @@ static void groupClusters(std::vector<Row>& rows,
 struct DiscoveredCluster {
     std::string term;              // küme adı (1-2 gram)
     long long df = 0;              // kaç taze başlıkta geçiyor
+    bool category = false;         // genel kategori kelimesi mi (music/game/...)
     std::vector<std::string> ids;  // üye video ID'leri (taze)
 };
+
+// kategori kelimeleri: gerçek bir KONU değil içerik TÜRÜ/kategorisi — küme
+// çıkarılabilir ama "X hakkında video" değil "X FORMATINDA video" okunmalı
+// (dürüstlük: UI'da ayrıca işaretlenir)
+static bool gmCategoryWord(const std::string& t) {
+    static const std::set<std::string> CAT = {
+        "game", "games", "gaming", "music", "song", "songs", "room",
+        "number", "numbers", "news", "movie", "film", "episode",
+        "episodes", "season", "live", "match", "highlights"};
+    return CAT.count(t) > 0;
+}
 
 // durak kelimeler (TR+EN) — küme adı olamayacak kadar genel olanlar
 static bool gmStopword(const std::string& t) {
@@ -587,8 +682,10 @@ static std::vector<std::string> gmTokenize(const std::string& title) {
 }
 
 // KEŞİF: taze satırlardan (window fark etmez) K küme çıkarır.
-// Şeffaformül: df(term) = teremiçeren taze başlık sayısı;
-//   seçim: 3 <= df <= 0.6·N; sıralama: df (eşitlikte üye izlenme toplamı);
+// Şeffaf formül: df(term) = terimi içeren taze başlık sayısı;
+//   seçim: bigram df≥3 / unigram df≥4 ve df ≤ 0.6·N;
+//   sıralama: df + 0.5·bigram (bigram daha spesifik konu — v1.6.3:
+//   'room' gibi tesadüfi unigramların anlamlı bigram'a yenilmesi için);
 //   örtüşme temizliği: Jaccard > 0.6 olan terimden düşük olan atılır.
 static std::vector<DiscoveredCluster> discoverClusters(
         const std::vector<Row*>& fresh, int K) {
@@ -618,14 +715,17 @@ static std::vector<DiscoveredCluster> discoverClusters(
                                                           : fresh[kv.first]->views_n);
         }
     }
-    // 3) filtre + sıralama
+    // 3) filtre + sıralama (bigram önceliği: +0.5 puan — daha spesifik konu)
     std::vector<std::pair<std::string, TermInfo*>> cand;
     for (auto& kv : terms) {
-        if (kv.second.df >= 3 && kv.second.df <= (long long)(0.6 * (double)N))
+        long long minDf = kv.first.find(' ') != std::string::npos ? 3 : 4;
+        if (kv.second.df >= minDf && kv.second.df <= (long long)(0.6 * (double)N))
             cand.emplace_back(kv.first, &kv.second);
     }
     std::sort(cand.begin(), cand.end(), [](auto& a, auto& b) {
-        if (a.second->df != b.second->df) return a.second->df > b.second->df;
+        double sa = (double)a.second->df + (a.first.find(' ') != std::string::npos ? 0.5 : 0.0);
+        double sb = (double)b.second->df + (b.first.find(' ') != std::string::npos ? 0.5 : 0.0);
+        if (std::fabs(sa - sb) > 1e-9) return sa > sb;
         return a.second->views > b.second->views;
     });
     // 4) örtüşme temizliği (Jaccard) + ilk K
@@ -645,6 +745,7 @@ static std::vector<DiscoveredCluster> discoverClusters(
         DiscoveredCluster dc;
         dc.term = c.first;
         dc.df = c.second->df;
+        dc.category = gmCategoryWord(c.first);   // v1.6.3: kategori mi, konu mu?
         for (auto di : c.second->docs) dc.ids.push_back(fresh[di]->id);
         out.push_back(std::move(dc));
     }

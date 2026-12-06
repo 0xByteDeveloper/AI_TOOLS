@@ -30,6 +30,15 @@ using gm::enrichKunye;
 using gm::encodeParams;
 using gm::publishedToAgeHours;
 using gm::rowFromJson;
+using gm::median;
+using gm::quantile;
+using gm::madSigma;
+using gm::spearman;
+using gm::pavaIsotonic;
+using gm::wilsonLB;
+using gm::circularHourMean;
+using gm::doublingHours;
+using gm::regimeOf;
 
 // ---------------------------------------------------------------- tarama işi
 void startGodmodScanJob(std::shared_ptr<Job> job) {
@@ -271,12 +280,15 @@ void startGodmodDiscoverJob(std::shared_ptr<Job> job) {
                 j.addLine(std::move(line), r.id);
             }
             j.flush();
-            // ---- 3) her keşfedilen konu için hafta + ay araması ----
-            // (hafta = şu an yükselen; ay = olgun videolar → P tablosu kurulabilir)
+            // ---- 3) her keşfedilen konu için hafta + ay + yıl araması ----
+            // (hafta = şu an yükselen; ay = olgun; yıl = DERİN olgun →
+            //  v1.6.3: P(top%10) tablosunun kurulabilmesi için olgun bant doldurulur —
+            //  dünkü taramada 6 kümenin 5'i AZ_KANIT'ta kalıyordu, bu pencere onu çözer)
             for (auto& dc : disc) {
                 if (j.checkpoint()) goto done;
                 for (auto& wPair : std::vector<std::pair<std::string, std::string>>{
-                         {"kesif_hafta", "week"}, {"kesif_ay", "month"}}) {
+                         {"kesif_hafta", "week"}, {"kesif_ay", "month"},
+                         {"kesif_yil", "year"}}) {
                     if (j.checkpoint()) goto done;
                     const std::string& win = wPair.first;
                     {
@@ -501,10 +513,11 @@ jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
     for (auto& kv : clusters) {
         Engine eng(kv.second);
         PTable T = eng.probTable();
-        long long nFresh = 0, nWeek = 0, nMonth = 0;
+        long long nFresh = 0, nWeek = 0, nMonth = 0, nYear = 0;
         for (auto* r : kv.second) {
             if (r->window == "kesif_taze") nFresh++;
             else if (r->window == "kesif_ay") nMonth++;
+            else if (r->window == "kesif_yil") nYear++;
             else nWeek++;
         }
         // ISI (şeffaf iki bileşen + birleşik): kümenin kendi eğrisinin üstünde
@@ -521,6 +534,8 @@ jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
         c->set("n_fresh", nFresh);
         c->set("n_week", nWeek);
         c->set("n_month", nMonth);
+        c->set("n_year", nYear);   // v1.6.3: derin olgun pencere (P tablosu için)
+        c->set("category", gm::gmCategoryWord(kv.first));   // kategori kelimesi mi
         c->set("heat", std::round(heat * 1000.0) / 1000.0);
         c->set("heat_mean_z", std::round(meanZ * 100.0) / 100.0);
         c->set("heat_vph", std::round(vph * 10.0) / 10.0);
@@ -529,8 +544,23 @@ jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
             st->set("beta", eng.beta);
             st->set("logC", eng.logC);
             st->set("sigma", eng.sigma);
+            if (!std::isnan(eng.betaSe)) {          // v1.0.2: jackknife β güven aralığı
+                st->set("beta_se", eng.betaSe);
+                st->set("beta_ci_lo", eng.beta - 1.96 * eng.betaSe);
+                st->set("beta_ci_hi", eng.beta + 1.96 * eng.betaSe);
+            }
         } else st->set("beta", Json::mkNull());
         c->set("curve", std::move(st));
+        c->set("regime", gm::regimeOf(eng.beta));       // v1.0.2: PATLAMA/BUYUME/...
+        double medAge = 0;                                // medyan yaş (katlanma için)
+        {
+            std::vector<double> ages;
+            for (auto* r : kv.second) ages.push_back(r->_age_h);
+            medAge = ages.empty() ? 0 : gm::median(ages);
+        }
+        double dblH = gm::doublingHours(eng.beta, medAge);
+        if (!std::isnan(dblH))
+            c->set("doubling_hours", std::round(dblH * 10.0) / 10.0);   // v1.0.2
         if (T.ok) {
             JsonPtr tb = Json::mkObj();
             tb->set("mature_n", T.mature_n);
@@ -547,6 +577,12 @@ jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
                     if (T.ok) o->set("p_top10", T.pFor(r->_z));
                     o->set("publish_epoch",
                            std::round(now - r->_age_h * 3600.0));   // UI yerel saate çevirir
+                    // v1.0.2: beğeni kalitesi — Wilson %95 alt sınır
+                    if (r->likes > 0 && r->_views > 0) {
+                        double wl = gm::wilsonLB(r->likes, r->_views);
+                        o->set("wilson_lb", std::round(wl * 10000.0) / 10000.0);
+                        o->set("likes", r->likes);
+                    }
                     break;
                 }
         }
@@ -679,6 +715,661 @@ jt::JsonPtr godmodList(const std::string& jobsDirPath) {
         }
     } catch (...) {}
     out->set("files", std::move(arr));
+    return out;
+}
+
+// ------------------------------------------------------------ MOTOR SAĞLAMASI
+// v1.6.3: /api/godmod/selftest — panel İÇİNDE çalışır, ağ YOK, deterministik
+// (sabit tohum). Kullanıcı "sağlamasını yap" dediğinde butona basar: motorun
+// matematiği SENTETİK ZEMİN (bilinen gerçek) ile denetlenir. CLI (youtube_godmod
+// selftest) ile AYNI çekirdeği (engine.hpp) sınar.
+static double sfxRnd(unsigned& s) {
+    s = s * 1664525u + 1013904223u;
+    return (double)s / 4294967296.0;
+}
+static double sfxGauss(unsigned& s) {
+    double u1 = std::max(1e-9, sfxRnd(s)), u2 = sfxRnd(s);
+    return std::sqrt(-2.0 * std::log(u1)) * std::cos(6.28318530717958647692 * u2);
+}
+// bilinen eğri + gizli kalite z_i (sabit) + log-normal gürültü → satır üret
+static std::vector<gm::Row> synRows(unsigned seed, int n, double beta, double logC,
+                                    double sigma, double ageLo, double ageHi) {
+    std::vector<gm::Row> rs;
+    unsigned s = seed;
+    for (int i = 0; i < n; i++) {
+        double age = std::exp(sfxRnd(s) * std::log(ageHi / ageLo)) * ageLo;
+        double z = sfxGauss(s);                     // gizli kalite (sabit)
+        double views = std::pow(10.0, logC + beta * std::log10(age) + z * sigma);
+        gm::Row r;
+        r.cluster = "syn"; r.id = "SY" + std::to_string(seed) + "_" + std::to_string(i);
+        r.title = "sentetik " + std::to_string(i);
+        r.views_exact = (long long)std::max(10.0, views);
+        r._views = r.views_exact; r._age_h = age; r.ok = true;
+        r._true_noise = z * sigma;
+        rs.push_back(std::move(r));
+    }
+    return rs;
+}
+
+jt::JsonPtr godmodSelftest() {
+    JsonPtr out = jt::Json::mkObj();
+    JsonPtr checks = jt::Json::mkArr();
+    int passN = 0, total = 0;
+    auto add = [&](const char* name, bool ok, const std::string& det = "") {
+        total++;
+        if (ok) passN++;
+        JsonPtr c = jt::Json::mkObj();
+        c->set("name", name);
+        c->set("ok", ok);
+        if (!det.empty()) c->set("detail", det);
+        checks->push(std::move(c));
+    };
+    auto f2 = [](double x) {
+        std::ostringstream o; o << std::fixed << std::setprecision(3) << x; return o.str();
+    };
+
+    // ---- A) eğri geri kazanımı (bilinen gerçek: β=0.75, logC=1.6, σ=0.4) ----
+    auto syn = synRows(42, 150, 0.75, 1.6, 0.40, 1.0, 24.0 * 90.0);
+    std::vector<gm::Row*> ptrs;
+    for (auto& r : syn) ptrs.push_back(&r);
+    Engine eng(ptrs);
+    add("Theil-Sen β geri kazanımı (0.75 ± 0.13)",
+        !std::isnan(eng.beta) && std::fabs(eng.beta - 0.75) < 0.13,
+        "β̂=" + f2(eng.beta));
+    add("logC geri kazanımı (1.6 ± 0.24)",
+        !std::isnan(eng.logC) && std::fabs(eng.logC - 1.6) < 0.24,
+        "logĈ=" + f2(eng.logC));
+    std::vector<double> zs;
+    for (auto* r : eng.rows) zs.push_back(r->_z);
+    add("z medyanı ≈ 0", std::fabs(median(zs)) < 0.1, f2(median(zs)));
+    double zsig = madSigma(zs);
+    add("z MAD-σ ≈ 1.0", std::fabs(zsig - 1.0) < 0.1, f2(zsig));
+    add("motor σ gürültüyü yakalar (0.30..0.85)",
+        eng.sigma > 0.30 && eng.sigma < 0.85, "σ̂=" + f2(eng.sigma));
+    // çok tohum: 12 tohum × 4 β → |sapma| istatistiği
+    {
+        double sumAbs = 0, maxAbs = 0; int n = 0;
+        const double BETAS[4] = {0.45, 0.75, 1.05, 1.40};
+        for (int b = 0; b < 4; b++)
+            for (int sd = 1; sd <= 3; sd++) {
+                auto rs = synRows(100 + sd * 7 + b, 60, BETAS[b], 2.0, 0.40, 1.0, 2160.0);
+                std::vector<gm::Row*> pp;
+                for (auto& r : rs) pp.push_back(&r);
+                Engine e2(pp);
+                if (std::isnan(e2.beta)) continue;
+                double d = std::fabs(e2.beta - BETAS[b]);
+                sumAbs += d; maxAbs = std::max(maxAbs, d); n++;
+            }
+        add("ÇOK TOHUM β sapması: ort < 0.10, maks < 0.25 (12 küme)",
+            n >= 10 && sumAbs / n < 0.10 && maxAbs < 0.25,
+            "n=" + std::to_string(n) + " ort=" + f2(sumAbs / n) + " maks=" + f2(maxAbs));
+    }
+
+    // ---- B) P(top%10) kalibrasyonu — sentetik zeminde gerçek oran ----
+    // genç video (1..167h) olgunlaşınca (age+168) kendi bandında top%10'a
+    // giriyor mu → bin başına GERÇEK oran vs motor P'si
+    {
+        const double BETA = 0.75, LOGC = 1.6, SIG = 0.40;
+        const double OBS = 0.20;   // gözlem gürültüsü
+        unsigned s = 777;
+        std::vector<gm::Row> all;
+        std::vector<double> youngIdx;          // genç satırların konumu
+        for (int i = 0; i < 1500; i++) {       // genç
+            double age = 1.0 + sfxRnd(s) * 166.0;
+            double z = sfxGauss(s) + OBS * sfxGauss(s) / SIG;
+            double views = std::pow(10.0, LOGC + BETA * std::log10(age) + z * SIG);
+            gm::Row r;
+            r.cluster = "cal"; r.id = "YG" + std::to_string(i);
+            r.title = "g"; r.views_exact = (long long)std::max(10.0, views);
+            r._views = r.views_exact; r._age_h = age; r.ok = true;
+            all.push_back(std::move(r));
+            youngIdx.push_back((double)(all.size() - 1));
+        }
+        for (int i = 0; i < 1200; i++) {       // olgun (motor P tablosu bunlardan)
+            double age = std::exp(sfxRnd(s) * std::log(2000.0 / 168.0)) * 168.0;
+            double z = sfxGauss(s) + OBS * sfxGauss(s) / SIG;
+            double views = std::pow(10.0, LOGC + BETA * std::log10(age) + z * SIG);
+            gm::Row r;
+            r.cluster = "cal"; r.id = "OG" + std::to_string(i);
+            r.title = "o"; r.views_exact = (long long)std::max(10.0, views);
+            r._views = r.views_exact; r._age_h = age; r.ok = true;
+            all.push_back(std::move(r));
+        }
+        std::vector<gm::Row*> ap;
+        for (auto& r : all) ap.push_back(&r);
+        Engine ce(ap);
+        PTable T = ce.probTable();
+        add("P tablosu kurulabildi (mature≥8)", T.ok,
+            "mature=" + std::to_string(T.mature_n));
+        if (T.ok) {
+            bool monotone = true;
+            for (size_t i = 1; i < T.bins.size(); i++)
+                if (T.bins[i].p < T.bins[i - 1].p - 0.02) monotone = false;
+            add("P tablosu monoton (izotonik)", monotone);
+            // band-1 (168..336h) eşiği: motorun olgun bandındaki top%10
+            std::vector<double> band1;
+            for (auto* r : ce.rows)
+                if (r->_age_h >= 168 && r->_age_h < 336) band1.push_back((double)r->_views);
+            double thr = quantile(band1, 0.90);
+            // ZEMİN süreci — motorun KALICILIK varsayımı stres altında:
+            // bugünkü z, 7 gün sonra hafif kayar (0.95) + bağımsız sürüklenme
+            // (0.30·σ). Sıfır sürüklenme motorun tasarım varsayımıdır; burada
+            // bilinçli olarak gürültü eklenir — Laplace/PAVA/binleme hattının
+            // kalibre kalıp kalmadığı ölçülür. GERÇEK YouTube kalıcılığı bu
+            // zeminin altındaysa P iyimser kalabilir — bunu ölçmenin yolu
+            // TAHMİN DEFTERİ'dir (gerçek dünya TUTTU/TUTMADI takibi).
+            const double SIG_TOT = std::sqrt(SIG * SIG + OBS * OBS);
+            std::map<int, std::pair<int, int>> binHt;   // bin → {hit, n}
+            for (double di : youngIdx) {
+                gm::Row* r = ap[(size_t)di];
+                if (!r->has_z) continue;
+                double zFinal = 0.95 * r->_z + 0.30 * sfxGauss(s);
+                double finAge = r->_age_h + 168.0;
+                double finViews = std::pow(10.0, LOGC + BETA * std::log10(finAge)
+                                              + zFinal * SIG_TOT);
+                int b = -1;
+                for (int i = 0; i < (int)T.bins.size(); i++)
+                    if (r->_z >= T.bins[i].z_lo && r->_z < T.bins[i].z_hi) b = i;
+                if (b < 0) continue;
+                binHt[b].second++;
+                if (finViews >= thr) binHt[b].first++;
+            }
+            double maxAbs = 0; int nGood = 0;
+            std::string perBin;
+            for (auto& kv : binHt) {
+                if (kv.second.second < 60) continue;   // seyrek bin değerlendirmeye girmez
+                double pReal = (double)kv.second.first / (double)kv.second.second;
+                double zMid = (T.bins[kv.first].z_lo + T.bins[kv.first].z_hi) / 2.0;
+                double pEngine = T.pFor(zMid);
+                if (std::isnan(pEngine)) continue;
+                maxAbs = std::max(maxAbs, std::fabs(pReal - pEngine));
+                nGood++;
+                char bz[32];
+                std::snprintf(bz, sizeof bz, "%.2f", T.bins[kv.first].z_lo);
+                perBin += std::string("z") + bz + ": motor %" +
+                          std::to_string((int)std::round(pEngine * 100)) + " vs gerçek %" +
+                          std::to_string((int)std::round(pReal * 100)) + "  ";
+            }
+            add("P(top%10) KALİBRASYON — zemin: motorun kalıcılık varsayımı (z·0.95 + 0.3σ sürüklenme): |motor−gerçek| < 0.15",
+                nGood >= 4 && maxAbs < 0.15,
+                "en büyük sapma=" + f2(maxAbs) + " · " + perBin);
+        }
+    }
+
+    // ---- C) sıralama: skor ↔ gizli gerçek ----
+    {
+        std::vector<double> sc, truth;
+        for (auto* r : eng.rows) {
+            double s2;
+            if (eng.score(*r, s2)) { sc.push_back(s2); truth.push_back(r->_true_noise); }
+        }
+        double rho = 0;
+        bool spOk = spearman(sc, truth, rho);
+        add("skor ↔ gerçek kalite Spearman > 0.6",
+            spOk && rho > 0.6, "ρ=" + f2(rho));
+    }
+
+    // ---- D) v1.0.2 formülleri ----
+    add("Wilson LB sırası: (0,10)<(1,10)<(10,10)",
+        wilsonLB(0, 10) < wilsonLB(1, 10) && wilsonLB(1, 10) < wilsonLB(10, 10),
+        f2(wilsonLB(1, 10)));
+    add("Wilson LB %50 oranda küçük n'yi cezalar: (2,4)<(50,100)",
+        wilsonLB(2, 4) < wilsonLB(50, 100),
+        f2(wilsonLB(2, 4)) + " < " + f2(wilsonLB(50, 100)));
+    {
+        auto m1 = circularHourMean({23, 1});
+        add("Dairesel ortalama: 23:00+01:00 → gece yarısı (aritmetik ≠ 12:00)",
+            !std::isnan(m1.first) && std::fabs(m1.first) < 0.6 && m1.second > 0.85,
+            "m=" + f2(m1.first) + " R=" + f2(m1.second));
+        auto m2 = circularHourMean({6, 7, 8});
+        add("Dairesel ortalama: {6,7,8} → ≈7", std::fabs(m2.first - 7.0) < 0.6,
+            "m=" + f2(m2.first) + " R=" + f2(m2.second));
+        auto m3 = circularHourMean({0, 6, 12, 18});
+        add("Dairesel yoğunluk R: dağınık saatler → R<0.15", m3.second < 0.15,
+            "R=" + f2(m3.second));
+    }
+    add("Katlanma: β=1 → yaşı birebir ikiye katlar (t=100 → 100s)",
+        std::fabs(doublingHours(1.0, 100.0) - 100.0) < 0.01,
+        f2(doublingHours(1.0, 100.0)) + "s");
+    add("Katlanma: β=0.75, t=100 → 151.98s (kapalı formül)",
+        std::fabs(doublingHours(0.75, 100.0) - 151.98) < 0.01,
+        f2(doublingHours(0.75, 100.0)));
+    add("Rejim: β eşikleri 1.15/0.85/0.50",
+        !strcmp(regimeOf(1.30), "PATLAMA") && !strcmp(regimeOf(0.90), "BUYUME")
+            && !strcmp(regimeOf(0.60), "YAVASLAMA") && !strcmp(regimeOf(0.30), "DURAGAN"),
+        std::string(regimeOf(1.30)) + "/" + regimeOf(0.90) + "/"
+            + regimeOf(0.60) + "/" + regimeOf(0.30));
+    {
+        // jackknife kapsama: 40 küme, gerçek β CI içinde mi (%80+)
+        int cover = 0, n = 0;
+        for (int t = 0; t < 40; t++) {
+            auto rs = synRows(500 + t * 13, 60, 0.85, 1.8, 0.45, 1.0, 2160.0);
+            std::vector<gm::Row*> pp;
+            for (auto& r : rs) pp.push_back(&r);
+            Engine e3(pp);
+            if (std::isnan(e3.beta) || std::isnan(e3.betaSe) || e3.betaSe <= 0) continue;
+            n++;
+            if (0.85 >= e3.beta - 1.96 * e3.betaSe && 0.85 <= e3.beta + 1.96 * e3.betaSe)
+                cover++;
+        }
+        add("Jackknife β güven aralığı kapsaması ≥ %75 (nominal %95, medyan-fit)",
+            n >= 30 && (double)cover / (double)n >= 0.75,
+            "kapsama %" + std::to_string((int)std::round(100.0 * cover / std::max(1, n)))
+                + " (" + std::to_string(cover) + "/" + std::to_string(n) + ")");
+    }
+    // β BELİRSİZ bayrağı: gürültülü küçük küme
+    {
+        auto rs = synRows(313, 16, 0.10, 1.5, 2.20, 1.0, 240.0);   // düz + çok gürültülü
+        std::vector<gm::Row*> pp;
+        for (auto& r : rs) pp.push_back(&r);
+        Engine e4(pp);
+        bool hasFlag = false;
+        for (auto* r : e4.rows) {
+            if (std::isnan(e4.beta) || std::isnan(e4.betaSe)) break;
+            for (auto& f : e4.flags(*r))
+                if (f.find("BETA_BELIRSIZ") != std::string::npos) hasFlag = true;
+            break;   // küme bayrağı yeter
+        }
+        add("BETA_BELIRSIZ bayrağı (β anlamsızsa uyarı)", hasFlag,
+            "β=" + (std::isnan(e4.beta) ? "NaN" : f2(e4.beta))
+                + " se=" + (std::isnan(e4.betaSe) ? "NaN" : f2(e4.betaSe)));
+    }
+
+    // ---- E) keşif kümeleme + param/yas/pava/dedektör ----
+    {
+        std::vector<gm::Row> fresh;
+        unsigned s = 999;
+        for (int i = 0; i < 6; i++) {
+            gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+            r.id = "D" + std::to_string(i); r.title = "Abu Dhabi Grand Prix Race Highlights 2026";
+            r.views_exact = 10000 + i; r._views = r.views_exact; r._age_h = 5 + i;
+            r.ok = true; fresh.push_back(r);
+        }
+        for (int i = 0; i < 5; i++) {
+            gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+            r.id = "E" + std::to_string(i); r.title = "Abu Dhabi GP race reaction f1";
+            r.views_exact = 20000 + i; r._views = r.views_exact; r._age_h = 7 + i;
+            r.ok = true; fresh.push_back(r);
+        }
+        for (int i = 0; i < 25; i++) {
+            gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+            r.id = "X" + std::to_string(i);
+            r.title = "random vlog day " + std::to_string((int)(sfxRnd(s) * 1000));
+            r.views_exact = 100 + i; r._views = r.views_exact;
+            r._age_h = 1 + sfxRnd(s) * 40; r.ok = true; fresh.push_back(r);
+        }
+        std::vector<gm::Row*> fp;
+        for (auto& r : fresh) fp.push_back(&r);
+        auto disc = gm::discoverClusters(fp, 3);
+        bool foundAbu = false;
+        for (auto& d : disc)
+            if (d.term.find("abu") != std::string::npos) foundAbu = true;
+        add("KEŞİF: sentetik başlıklardan 'abu dhabi' kümesi çıkar (df kümeleme)",
+            foundAbu, disc.empty() ? "küme yok" : "ilk küme: \"" + disc[0].term + "\"");
+        bool catOk = false;
+        {
+            // 'music' kümesi: bigram'lar seyrek kalsın (df<3) → unigram 'music'
+            // kazansın → KATEGORİ bayrağı görünür olsun
+            const char* MT[6] = {"music video", "music mix", "music playlist",
+                                 "music 2026 hits", "music chill", "music party"};
+            std::vector<gm::Row> mf;
+            for (int i = 0; i < 6; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "M" + std::to_string(i); r.title = MT[i];
+                r.views_exact = 5000 + i; r._views = r.views_exact; r._age_h = 3 + i; r.ok = true;
+                mf.push_back(r);
+            }
+            for (int i = 0; i < 20; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "Y" + std::to_string(i);
+                r.title = "vlog " + std::to_string(i) + " day trip";
+                r.views_exact = 100 + i; r._views = r.views_exact; r._age_h = 2 + i; r.ok = true;
+                mf.push_back(r);
+            }
+            std::vector<gm::Row*> mp;
+            for (auto& r : mf) mp.push_back(&r);
+            auto d2 = gm::discoverClusters(mp, 3);
+            for (auto& d : d2) {
+                if (d.term == "music") catOk = d.category;
+                if (gm::gmCategoryWord(d.term) != d.category) catOk = false;
+            }
+        }
+        add("KEŞİF: kategori kelimesi işaretlenir (music → KATEGORİ)", catOk);
+    }
+    add("encodeParams hour/today/week/month birebir",
+        encodeParams("", "hour") == "EgIIAQ==" && encodeParams("", "today") == "EgIIAg=="
+            && encodeParams("", "week") == "EgIIAw==" && encodeParams("", "month") == "EgIIBA==");
+    add("yaş parse: '3 hours ago'→3s",
+        std::fabs(publishedToAgeHours("3 hours ago", 0) - 3.0) < 1e-9);
+    {
+        auto pv = pavaIsotonic({{0.5, 3}, {0.2, 3}, {0.7, 3}});
+        add("PAVA monotonlaştırır",
+            pv[0] <= pv[1] + 1e-12 && pv[1] <= pv[2] + 1e-12);
+    }
+    {
+        gm::Row early;
+        early.cluster = "syn"; early.id = "ER"; early._age_h = 1.0;
+        early._views = 500; early._z = 0.1; early.has_z = true; early.likes = 5;
+        early.ok = true;
+        std::vector<gm::Row*> p2;
+        for (auto& r : syn) p2.push_back(&r);
+        p2.push_back(&early);
+        Engine eng2(p2);
+        bool hasEarly = false;
+        for (auto& f : eng2.flags(early))
+            if (f.find("COK_ERKEN") != std::string::npos) hasEarly = true;
+        add("dedektör: <2h → COK_ERKEN bayrağı", hasEarly);
+        // AZ_KANIT: az olgun KÜÇÜK küme (6 satır, 4 olgun < 8) → P da üretilmez
+        std::vector<gm::Row> small;
+        for (int i = 0; i < 6; i++) {
+            double ages[6] = {200, 300, 400, 500, 10, 20};
+            double views = std::pow(10.0, 1.6 + 0.75 * std::log10(ages[i]));
+            gm::Row r;
+            r.cluster = "small"; r.id = "S" + std::to_string(i);
+            r.title = "s"; r.views_exact = (long long)views;
+            r._views = r.views_exact; r._age_h = ages[i]; r.ok = true;
+            small.push_back(std::move(r));
+        }
+        std::vector<gm::Row*> sp;
+        for (auto& r : small) sp.push_back(&r);
+        Engine eng3(sp);
+        bool hasAz = false;
+        for (auto& f : eng3.flags(small[0]))
+            if (f.find("AZ_KANIT") != std::string::npos) hasAz = true;
+        PTable T3 = eng3.probTable();
+        add("dedektör: az olgun küçük küme → AZ_KANIT bayrağı + P YAZILMAZ",
+            hasAz && !T3.ok,
+            "mature=4 < 8 · ptable ok=" + std::string(T3.ok ? "true" : "false"));
+    }
+
+    out->set("engine_version", gm::VERSION);
+    out->set("passed", (long long)passN);
+    out->set("total", (long long)total);
+    out->set("checks", std::move(checks));
+    out->set("ok", passN == total);
+    return out;
+}
+
+// ------------------------------------------------------------ TAHMİN DEFTERİ
+// v1.6.3: "ŞUNU YAP" önerisini ÖLÇÜLEBİLİR tahmine çevirir: kayıt anındaki
+// kanıt videolar + motor eğrisi (β/logC/σ/z) saklanır; DOĞRULA ile kanıt
+// videoların BUGÜNKÜ izlenmeleri yeniden ölçülür → beklenen/gerçekleşen oranı
+// → TUTTU/TUTMADI. Şeffaf kural: video kendi eğri-tayfında kalıyor mu?
+//   oran ≥ 1.0        → TUTTU_UST (beklenenin üstünde)
+//   oran ≥ 10^(−σ)    → TUTTU (−1σ bandı içinde)
+//   oran ≥ 10^(−2σ)   → KISMEN (−2σ bandı)
+//   altı              → TUTMADI
+// Konu denetimi: aynı konu yeniden taranır, YENİ videoların eski eğriye göre
+// ort. z'si → SICAK/ILIK/SOĞUK. Uydurma yok: ölçüm yoksa kayıt yok.
+
+static std::string defterPath(const std::string& jobsDirPath) {
+    return jobsDirPath + "/godmod_defter.json";
+}
+static jt::JsonPtr defterLoad(const std::string& jobsDirPath) {
+    std::ifstream f(defterPath(jobsDirPath));
+    if (!f) return jt::Json::mkArr();
+    std::string all((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    auto j = jt::Json::parse(all);
+    if (j && j->isArr()) return j;
+    return jt::Json::mkArr();
+}
+static bool defterSave(const std::string& jobsDirPath, const jt::Json& arr) {
+    std::ofstream f(defterPath(jobsDirPath), std::ios::trunc);
+    if (!f) return false;
+    f << arr.dumps();
+    return true;
+}
+
+jt::JsonPtr godmodLedgerSave(const jt::Json* p, const std::string& jobsDirPath) {
+    const jt::Json* rec = p ? p->get("record") : nullptr;
+    auto err = [](const std::string& m) {
+        jt::JsonPtr e = jt::Json::mkObj();
+        e->set("ok", false);
+        e->set("error", m);
+        return e;
+    };
+    if (!rec || !rec->isObj()) return err("record gerekli");
+    std::string term = rec->get("term") ? rec->get("term")->asStr() : "";
+    if (term.empty()) return err("term gerekli");
+    const jt::Json* cu = rec->get("curve");
+    if (!cu || !cu->get("beta") || !cu->get("logC") || !cu->get("sigma")
+        || std::isnan(cu->get("beta")->asDbl()))
+        return err("curve (beta/logC/sigma) gerekli — AZ_KANIT kümesi deftere yazılamaz");
+    const jt::Json* ev = rec->get("evidence");
+    if (!ev || !ev->isArr() || ev->arr.empty()) return err("evidence gerekli");
+
+    double now = (double)std::time(nullptr);
+    jt::JsonPtr r = jt::Json::mkObj();
+    r->set("id", "defter_" + std::to_string((long long)now));
+    r->set("created", (long long)now);
+    long long dl = p->get("deadline_epoch") && p->get("deadline_epoch")->isNum()
+        ? (long long)p->get("deadline_epoch")->asDbl()
+        : (long long)(now + gm::HORIZON_H * 3600.0);
+    r->set("deadline", dl);
+    r->set("term", term);
+    r->set("category", rec->get("category") && rec->get("category")->asBool());
+    auto cp = [&](const char* k) {
+        const jt::Json* v = rec->get(k);
+        if (v && v->isNum()) r->set(k, v->asDbl());
+        else if (v && v->isStr()) r->set(k, v->asStr());
+    };
+    cp("heat"); cp("heat_mean_z"); cp("heat_vph"); cp("regime");
+    jt::JsonPtr curve = jt::Json::mkObj();
+    curve->set("beta", cu->get("beta")->asDbl());
+    curve->set("logC", cu->get("logC")->asDbl());
+    curve->set("sigma", cu->get("sigma")->asDbl());
+    const jt::Json* bse = cu->get("beta_se");
+    if (bse && bse->isNum()) curve->set("beta_se", bse->asDbl());
+    r->set("curve", std::move(curve));
+    double beta = cu->get("beta")->asDbl(), logC = cu->get("logC")->asDbl(),
+           sigma = cu->get("sigma")->asDbl();
+    jt::JsonPtr evArr = jt::Json::mkArr();
+    int n = 0;
+    for (auto& eV : ev->arr) {
+        if (!eV || !eV->isObj()) continue;
+        const jt::Json* v = eV.get();
+        if (!v->get("id") || v->get("id")->asStr().empty()) continue;
+        if (++n > 5) break;   // doğrulama maliyeti sınırlı
+        jt::JsonPtr o = jt::Json::mkObj();
+        o->set("id", v->get("id")->asStr());
+        if (v->get("title")) o->set("title", v->get("title")->asStr());
+        o->set("views0", (long long)(v->get("views") ? v->get("views")->asInt() : 0));
+        o->set("age_h0", v->get("age_h") ? v->get("age_h")->asDbl() : 0.0);
+        if (v->get("z") && v->get("z")->isNum()) o->set("z", v->get("z")->asDbl());
+        if (v->get("p_top10") && v->get("p_top10")->isNum())
+            o->set("p_top10", v->get("p_top10")->asDbl());
+        if (v->get("score") && v->get("score")->isNum())
+            o->set("score", v->get("score")->asDbl());
+        if (v->get("likes")) o->set("likes", v->get("likes")->asInt());
+        if (v->get("wilson_lb") && v->get("wilson_lb")->isNum())
+            o->set("wilson_lb", v->get("wilson_lb")->asDbl());
+        if (v->get("flags") && v->get("flags")->isArr()) o->set("flags", v->get("flags"));
+        // 7 günlük beklenti: videonun KENDİ tayfı (eğri + z·σ) — null model
+        double age0 = o->get("age_h0")->asDbl();
+        const jt::Json* zj = o->get("z");
+        double zOff = (zj && zj->isNum()) ? zj->asDbl() * sigma : 0.0;
+        double exp7 = std::pow(10.0, logC + beta * std::log10(std::max(age0 + 168.0, 1.0))
+                                   + zOff);
+        o->set("expected_7d", (long long)exp7);
+        o->set("ci_lo", (long long)(exp7 / std::pow(10.0, sigma)));
+        o->set("ci_hi", (long long)(exp7 * std::pow(10.0, sigma)));
+        evArr->push(std::move(o));
+    }
+    if (!evArr->arr.size()) return err("geçerli evidence satırı yok");
+    r->set("evidence", std::move(evArr));
+    r->set("topic_checks", jt::Json::mkArr());
+    r->set("last_check", 0LL);
+    auto arr = defterLoad(jobsDirPath);
+    std::string newId = r->get("id")->asStr();
+    arr->push(std::move(r));
+    if (!defterSave(jobsDirPath, *arr))
+        return err("defter dosyası yazılamadı");
+    jt::JsonPtr out = jt::Json::mkObj();
+    out->set("ok", true);
+    out->set("id", newId);
+    out->set("records_n", (long long)arr->arr.size());
+    return out;
+}
+
+jt::JsonPtr godmodLedgerList(const std::string& jobsDirPath) {
+    jt::JsonPtr out = jt::Json::mkObj();
+    out->set("ok", true);
+    out->set("records", defterLoad(jobsDirPath));
+    return out;
+}
+
+jt::JsonPtr godmodLedgerDel(const jt::Json* p, const std::string& jobsDirPath) {
+    std::string id = PS(p, "id");
+    auto arr = defterLoad(jobsDirPath);
+    jt::JsonPtr na = jt::Json::mkArr();
+    bool found = false;
+    for (auto& e : arr->arr) {
+        const jt::Json* eId = e ? e->get("id") : nullptr;
+        if (eId && eId->asStr() == id) { found = true; continue; }
+        na->push(std::move(e));
+    }
+    jt::JsonPtr out = jt::Json::mkObj();
+    out->set("ok", found);
+    if (found && !defterSave(jobsDirPath, *na))
+        out->set("error", "yazılamadı");
+    else if (found)
+        out->set("records_n", (long long)na->arr.size());
+    else
+        out->set("error", "kayıt bulunamadı");
+    return out;
+}
+
+// DOĞRULA — kanıt videoları yeniden ölç + konuyu yeniden tara (ağ)
+jt::JsonPtr godmodLedgerVerify(const jt::Json* p, const std::string& jobsDirPath,
+                               const std::string& proxy) {
+    std::string id = PS(p, "id");
+    auto err = [](const std::string& m) {
+        jt::JsonPtr e = jt::Json::mkObj();
+        e->set("ok", false);
+        e->set("error", m);
+        return e;
+    };
+    auto arr = defterLoad(jobsDirPath);
+    jt::Json* rec = nullptr;
+    for (auto& e : arr->arr)
+        if (e && e->get("id") && e->get("id")->asStr() == id) { rec = e.get(); break; }
+    if (!rec) return err("kayıt bulunamadı: " + id);
+    const jt::Json* cu = rec->get("curve");
+    if (!cu || !cu->get("beta")) return err("kayıtta eğri yok");
+    double beta = cu->get("beta")->asDbl(), logC = cu->get("logC")->asDbl(),
+           sigma = cu->get("sigma")->asDbl();
+    double created = rec->get("created") ? rec->get("created")->asDbl() : 0.0;
+    double now = (double)std::time(nullptr);
+    ItClient it(proxy);
+    jt::Json* ev = rec->get("evidence");
+    int hitN = 0, partialN = 0, missN = 0, totalN = 0, noData = 0, earlyN = 0;
+    if (ev && ev->isArr()) {
+        for (auto& eV : ev->arr) {
+            jt::Json* o = eV.get();
+            if (!o || !o->get("id")) continue;
+            totalN++;
+            gm::Row r;
+            r.id = o->get("id")->asStr();
+            try { enrichKunye(it, r); } catch (const std::exception&) {}
+            long long viewsNow = r.views_exact ? r.views_exact : r.views_n;
+            double ageNow = (o->get("age_h0") ? o->get("age_h0")->asDbl() : 0.0)
+                          + (now - created) / 3600.0;
+            const jt::Json* zj = o->get("z");
+            double zOff = (zj && zj->isNum()) ? zj->asDbl() * sigma : 0.0;
+            double expected = std::pow(10.0, logC + beta * std::log10(std::max(ageNow, 1.0))
+                                          + zOff);
+            jt::JsonPtr last = jt::Json::mkObj();
+            last->set("t", (long long)now);
+            last->set("age_h", std::round(ageNow * 10.0) / 10.0);
+            if (viewsNow > 0) {
+                double ratio = (double)viewsNow / expected;
+                last->set("views", viewsNow);
+                last->set("expected", (long long)expected);
+                last->set("ratio", std::round(ratio * 1000.0) / 1000.0);
+                std::string verdict;
+                if (ageNow < 24.0) verdict = "ERKEN";
+                else if (ratio >= 1.0) verdict = "TUTTU_UST";
+                else if (ratio >= std::pow(10.0, -sigma)) { verdict = "TUTTU"; }
+                else if (ratio >= std::pow(10.0, -2.0 * sigma)) verdict = "KISMEN";
+                else verdict = "TUTMADI";
+                last->set("verdict", verdict);
+                if (verdict == "TUTTU" || verdict == "TUTTU_UST") hitN++;
+                else if (verdict == "KISMEN") partialN++;
+                else if (verdict == "TUTMADI") missN++;
+                else earlyN++;   // ERKEN henüz yargılanamaz — sayılmaz
+            } else {
+                last->set("verdict", "OLCUM_YOK");
+                noData++;
+            }
+            o->set("last", std::move(last));
+        }
+    }
+    // konu denetimi: aynı konu yeniden taranır; YENİ videoların eski eğriye z'si
+    std::string term = rec->get("term") ? rec->get("term")->asStr() : "";
+    jt::JsonPtr tc = jt::Json::mkObj();
+    tc->set("t", (long long)now);
+    double meanZnew = 0; int nNew = 0;
+    if (!term.empty()) {
+        try {
+            JsonPtr d = it.search(term, encodeParams("", "week"));
+            std::vector<const Json*> vr;
+            d->walk("videoRenderer", vr);
+            std::set<std::string> evIds;
+            if (ev && ev->isArr())
+                for (auto& eV : ev->arr)
+                    if (eV && eV->get("id")) evIds.insert(eV->get("id")->asStr());
+            for (auto* v : vr) {
+                const Json* vid = v->get("videoId");
+                if (!vid || evIds.count(vid->s)) continue;
+                gm::Row rr;
+                rr.id = vid->s;
+                rr.title = jt::runsText(v->get("title"));
+                rr.published = jt::runsText(v->get("publishedTimeText"));
+                long long vn = 0;
+                if (jt::viewsNum(jt::runsText(v->get("viewCountText")), vn))
+                    rr.views_n = vn;
+                if (rr.views_n <= 0 || rr.published.empty()) continue;
+                double age = publishedToAgeHours(rr.published, now);
+                if (age <= 0 || age > 24.0 * 400) continue;
+                double zN = (std::log10((double)rr.views_n)
+                             - (logC + beta * std::log10(std::max(age, 1.0)))) / sigma;
+                meanZnew += zN;
+                nNew++;
+                if (nNew >= 15) break;
+            }
+        } catch (const std::exception&) {}
+    }
+    tc->set("n_new", (long long)nNew);
+    tc->set("mean_z_new", std::round((nNew ? meanZnew / nNew : 0.0) * 1000.0) / 1000.0);
+    std::string topicVerdict = nNew < 4 ? "AZ_VERI"
+        : ((meanZnew / nNew) >= 0.2 ? "SICAK"
+           : (meanZnew / nNew) >= -0.2 ? "ILIK" : "SOGUK");
+    tc->set("verdict", topicVerdict);
+    jt::JsonPtr tcArr = jt::Json::mkArr();
+    tcArr->push(std::move(tc));
+    if (rec->get("topic_checks") && rec->get("topic_checks")->isArr()) {
+        jt::Json* tcs = const_cast<jt::Json*>(rec->get("topic_checks"));
+        for (auto& t : tcArr->arr) tcs->push(std::move(t));
+        while (tcs->arr.size() > 30) tcs->arr.erase(tcs->arr.begin());
+    } else rec->set("topic_checks", std::move(tcArr));
+    rec->set("last_check", (long long)now);
+    rec->set("hit_n", (long long)hitN);
+    rec->set("partial_n", (long long)partialN);
+    rec->set("miss_n", (long long)missN);
+    rec->set("early_n", (long long)earlyN);   // henüz yargılanamayan kanıtlar
+    // küme durumu (şeffaf): kanıtların çoğunluğu kendi tayfasında mı?
+    int judged = hitN + partialN + missN;   // ERKEN/OLCUM_YOK sayılmaz
+    std::string status = "BEKLEME";
+    if (!judged) status = earlyN ? "ERKEN" : "BEKLEME";
+    else if (hitN == judged) status = "TUTTU";
+    else if (hitN * 2 >= judged) status = "COGUNLUK_TUTTU";
+    else if (hitN + partialN >= 1) status = "KISMEN";
+    else status = "TUTMADI";
+    rec->set("status", status);
+    if (!defterSave(jobsDirPath, *arr)) return err("defter yazılamadı");
+    jt::JsonPtr out = jt::Json::mkObj();
+    out->set("ok", true);
+    out->set("record", rec->clone());
     return out;
 }
 
