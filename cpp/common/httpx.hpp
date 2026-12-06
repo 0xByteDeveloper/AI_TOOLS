@@ -688,6 +688,12 @@ public:
     }
     ~HttpClient() { if (curl_) curl_easy_cleanup(curl_); }
 
+    // v1.8.0 (userpanel AI ANALİZ): çağrı-öncesi ek başlıklar (ör. AI uçları
+    // için "Authorization: Bearer …"). SslCore ve libcurl yollarının İKİSİNE
+    // de uygulanır; boşsa davranış öncekiyle birebir aynı.
+    std::vector<std::pair<std::string, std::string>> extraHeaders;
+
+
     // POST (gövde hazır JSON stringi). 200 değil → HttpError throw; 429 → Http429.
     jt::JsonPtr post(const std::string& path, const std::string& body, int retries = 3) {
         std::string lastErr;
@@ -790,11 +796,14 @@ private:
                 if (stats_) stats_->reconnects++;
             }
             // Python http.client başlık sırası: Content-Type, User-Agent, Accept-Encoding
+            // (v1.8.0: extraHeaders en SON eklenir — Authorization gibi uç-özel başlıklar)
+            std::vector<std::pair<std::string, std::string>> hdrs =
+                {{"Content-Type", "application/json"},
+                 {"User-Agent", ua_},
+                 {"Accept-Encoding", "gzip"}};
+            for (auto& h : extraHeaders) hdrs.push_back(h);
             double t0 = nowSec();  // bağlantı KURULDUKTAN sonra (Python t0'ı gibi)
-            SslCore::Resp r = sslc_.request("POST", path,
-                                           {{"Content-Type", "application/json"},
-                                            {"User-Agent", ua_},
-                                            {"Accept-Encoding", "gzip"}},
+            SslCore::Resp r = sslc_.request("POST", path, hdrs,
                                            body, "", true, proxy_, timeoutMs_);
             code = r.code;
             respBody = std::move(r.body);
@@ -845,6 +854,9 @@ private:
         hdrs = curl_slist_append(hdrs, "Content-Type: application/json");
         hdrs = curl_slist_append(hdrs, ("User-Agent: " + ua_).c_str());
         hdrs = curl_slist_append(hdrs, "Expect:");
+        // v1.8.0: uç-özel ek başlıklar (Authorization vb.)
+        for (auto& h : extraHeaders)
+            hdrs = curl_slist_append(hdrs, (h.first + ": " + h.second).c_str());
         curl_easy_setopt(curl_, CURLOPT_HTTPHEADER, hdrs);
         if (!proxy_.empty()) {
             curl_easy_setopt(curl_, CURLOPT_PROXY, proxy_.c_str());

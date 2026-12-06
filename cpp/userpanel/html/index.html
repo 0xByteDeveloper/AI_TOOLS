@@ -247,6 +247,8 @@
           <div class="g-dtab" data-t="an">🧠 Analiz</div>
           <div class="g-dtab" data-t="cm">💬 Yorumlar</div>
           <div class="g-dtab" data-t="gm">🎯 Motor</div>
+          <div class="g-dtab" data-t="tag">🏷️ Etiket</div>
+          <div class="g-dtab" data-t="ai">🤖 AI</div>
         </div>
 
         <!-- ---- TRANSKRİPT ---- -->
@@ -455,6 +457,75 @@
             <span class="chip" id="g-gm-defter-state" hidden style="padding:4px 11px">…</span>
           </div>
           <div id="g-gm-body"><div class="g-anwait">motor bekleniyor — tara ya da analiz et</div></div>
+        </div>
+
+        <!-- ---- 🏷️ ETİKET MOTORU (v1.8.0 — kullanıcı isteği) ---- -->
+        <div class="g-dpanel" id="g-dp-tag" hidden>
+          <div class="g-trhead">
+            <select class="big-select" id="g-tag-mode" style="padding:6px 10px; font-size:12px" title="KONU: aradığın konu/oyun adındaki en iyi videoların etiketleri · CANLI: şu an trenddeki videoların etiketleri (bölge ayarına göre TR/Global)">
+              <option value="topic" selected>🔎 KONU — arama sonucu etiketleri</option>
+              <option value="trending">🔥 CANLI — trenddeki videoların etiketleri</option>
+            </select>
+            <input id="g-tag-q" type="text" class="quickfilter" style="flex:1" placeholder="🏷️ konu / oyun adı — ör. minecraft, gta 6, turkish rap" value="minecraft">
+          </div>
+          <div class="g-trhead" style="border:none; padding-top:0">
+            <label class="mono" style="font-size:12px; color:var(--muted)">video sayısı:</label>
+            <input id="g-tag-n" type="number" value="100" min="10" max="500" step="10" style="width:70px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="en iyi kaç videonun etiketi incelensin? (10-500; her video için ~0.3 sn + ağ süresi)">
+            <label class="mono" style="font-size:12px; color:var(--muted)">sıralama:</label>
+            <select class="big-select" id="g-tag-sort" style="padding:6px 10px; font-size:12px">
+              <option value="relevance" selected>alaka</option>
+              <option value="views">izlenme</option>
+              <option value="date">tarih</option>
+            </select>
+            <label class="mono" style="font-size:12px; color:var(--muted)">pencere:</label>
+            <select class="big-select" id="g-tag-win" style="padding:6px 10px; font-size:12px">
+              <option value="" selected>tümü</option>
+              <option value="today">bugün</option>
+              <option value="week">bu hafta</option>
+              <option value="month">bu ay</option>
+            </select>
+            <label class="mono" style="font-size:12px; color:var(--muted)">bölge:</label>
+            <select class="big-select" id="g-tag-lang" style="padding:6px 10px; font-size:12px">
+              <option value="tr" selected>🇹🇷 TR</option>
+              <option value="en">🌍 EN</option>
+            </select>
+            <button class="btn small accent" id="g-tag-start">🏷️ Etiketleri Çek</button>
+            <button class="btn small danger" id="g-tag-stop" hidden>⏹ Durdur</button>
+            <span class="chip" id="g-tag-state" hidden style="padding:4px 11px">…</span>
+          </div>
+          <div class="g-info" id="g-tag-info" style="margin:0 0 8px">— etiketler videonun GERÇEK keywords listesinden okunur (player). DEĞER = kullanım% × log10(10+medyan hız) × çeşitlilik. Dürüst not: etiketler keşfetmede küçük rol oynar (başlık/açıklama baskın) — bu motor 'bu konuda kim ne kullanıyor' sorusuna ÖLÇÜLMÜŞ cevap verir.</div>
+          <div id="g-tag-body"><div class="g-anwait">konu yaz ya da CANLI seç → 🏷️ Etiketleri Çek</div></div>
+        </div>
+
+        <!-- ---- 🤖 AI ANALİZ (v1.8.0 — kullanıcı isteği: 'algoritma ölçer, AI yorumlar') ---- -->
+        <div class="g-dpanel" id="g-dp-ai" hidden>
+          <div class="g-trhead" style="padding:10px; background:rgba(155,120,255,.07); border-radius:10px">
+            <select class="big-select" id="g-ai-preset" style="padding:6px 10px; font-size:12px" title="hazır sağlayıcı — seçince uç/model boşlukları dolar">
+              <option value="zai" selected>Z.ai GLM</option>
+              <option value="openai">OpenAI</option>
+              <option value="ollama">Ollama (yerel — anahtar gerekmez)</option>
+              <option value="custom">Özel uç</option>
+            </select>
+            <input id="g-ai-url" type="text" class="quickfilter" style="flex:1; min-width:180px" placeholder="uç adresi — https://api.z.ai/api/paas/v4/chat/completions" title="OpenAI-uyumlu chat/completions adresi">
+            <input id="g-ai-model" type="text" class="quickfilter" style="width:150px" placeholder="model — glm-4.6" title="model adı">
+            <input id="g-ai-key" type="password" class="quickfilter" style="width:170px" placeholder="API anahtarı (yerelde kalır)" title="anahtar PANELE kaydedilir, tarayıcıya asla gönderilmez — yalnız sunucudan uca gider">
+            <button class="btn small" id="g-ai-save" title="ayarları sunucuya kaydet (panel_jobs/panel_settings.json)">💾 Kaydet</button>
+            <button class="btn small" id="g-ai-test" title="uçla mini bir mesaj dene — bağlantı/anahtar/model doğrulanır">🔌 Test</button>
+            <button class="btn small ghost" id="g-ai-keyclear" title="kaydedilmiş anahtarı sil">🗑 Anahtar</button>
+          </div>
+          <div class="g-info" id="g-ai-cfginfo" style="margin:6px 0 8px">— ALGORİTMA ölçer (sıfır AI motoru), AI yorumlar. Anahtar YERELDE kalır; AI kapalıysa panelin hiçbir ölçümü bozulmaz.</div>
+          <div class="g-trhead" style="border:none; padding-top:0">
+            <select class="big-select" id="g-ai-src" style="padding:6px 10px; font-size:12px" title="neyi analiz etsin? seçim sonucu otomatik bağlam olarak soruya eklenir">
+              <option value="free" selected>💬 Serbest soru</option>
+              <option value="kesif">🔎 Son KEŞİF sonucu</option>
+              <option value="etiket">🏷️ Son ETİKET sonucu</option>
+              <option value="motor">🧠 Son MOTOR analizi</option>
+            </select>
+            <button class="btn small accent" id="g-ai-run">🤖 AI'a Sor</button>
+            <span class="chip" id="g-ai-state" hidden style="padding:4px 11px">…</span>
+          </div>
+          <textarea id="g-ai-q" rows="3" placeholder="soru — ör: hangi konuda video çekmeliyim, başlık nasıl olmalı? (bağlam seçilirse motor ölçümleri otomatik eklenir)" style="width:100%; resize:vertical; padding:9px 12px; border-radius:10px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none; font-size:13px"></textarea>
+          <div id="g-ai-out" style="margin-top:10px"><div class="g-anwait">AI kapalı ya da ayarlanmamış olabilir — önce uç/model/anahtar gir, 🔌 Test ile doğrula</div></div>
         </div>
 
       </div>

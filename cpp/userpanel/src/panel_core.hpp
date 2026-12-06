@@ -424,6 +424,7 @@ void startGodmodDiscoverJob(std::shared_ptr<Job> job);   // v1.6.2: KEŞİF (kon
 void startCommentsJob(std::shared_ptr<Job> job);
 void startChannelJob(std::shared_ptr<Job> job);
 void startDownloadJob(std::shared_ptr<Job> job);
+void startTagScanJob(std::shared_ptr<Job> job);          // v1.8.0: 🏷️ ETİKET taraması
 
 // ------- v1.6.0 GODMOD ENGINE uçları (yt_godmod.cpp) -------
 // snapshot (JSONL) → küme eğrileri + P(top %10) + öneriler + bayraklar
@@ -441,6 +442,19 @@ jt::JsonPtr godmodLedgerList(const std::string& jobsDirPath);
 jt::JsonPtr godmodLedgerDel(const jt::Json* p, const std::string& jobsDirPath);
 jt::JsonPtr godmodLedgerVerify(const jt::Json* p, const std::string& jobsDirPath,
                                const std::string& proxy);
+
+// ------- v1.8.0 🏷️ ETİKET MOTORU uçları (yt_tags.cpp) -------
+// arama/trend → en iyi N videonun GERÇEK etiketleri (player keywords)
+// + şeffaf DEĞER skoru: kullanım% × log10(10+medyan hız) × çeşitlilik
+jt::JsonPtr tagScanAnalyze(const std::string& jsonlPath);
+
+// ------- v1.8.0 🤖 AI ANALİZ (yt_ai.cpp) -------
+// OpenAI-uyumlu chat/completions vekili (Z.ai GLM / OpenAI / Ollama…).
+// ALGORİTMA ölçer, AI yorumlar — panel AI KAPALIYSA da tam çalışır.
+jt::JsonPtr aiChat(const std::string& url, const std::string& key,
+                   const std::string& model, const std::string& system,
+                   const std::string& user, const std::string& proxy,
+                   const std::string& questionHint = "");
 
 // ------- v1.5.0 GODMOD oynatıcı altyapısı (yt_download.cpp) -------
 // videonun GERÇEK biçim listesi: sid (it<itag> | pq<label>), kalite etiketi,

@@ -3047,6 +3047,7 @@ async function gmAnalyze() {
   body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> motor analizi…</div>`;
   const r = await api("/api/godmod/analyze", { file: f, limit: 8 });
   if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "analiz hatası")}</div>`; return; }
+  GM_AI_CTX.motor = r;   // v1.8.0: 🤖 AI bağlamı (son motor analizi)
   let html = `<div class="g-statgrid">` +
     `<div class="g-stat"><b>${fmtN(r.rows)}</b><span>video</span></div>` +
     `<div class="g-stat"><b>${fmtN(r.clusters_n)}</b><span>küme</span></div></div>`;
@@ -3231,7 +3232,8 @@ async function gmDiscoverRender(jobId) {
       `<div style="margin:8px 0; font-size:13px; line-height:1.5"><b style="color:var(--err)">ŞUNU YAP:</b> <b>${esc(cl.term)}</b> ${cl.category ? "formatında" : "konusunda"} video yap — <b>${dlStr}</b>'e kadar (7 günlük momentum penceresi). ` +
       `Yayın saati önerisi (kanıt videoların yayın saatleri, dairesel ortalama): <b class="mono">${saatTxt}</b></div>` +
       (cl.flags || []).map(gmFlagChip).join("") +
-      `<div style="margin:6px 0"><button class="btn small accent" data-save="${i}" style="padding:2px 10px; font-size:11px" title="Bu öneriyi TAHMİN DEFTERİ'ne yaz: kanıt videolar + eğri kaydedilir; her gün DOĞRULA ile TUTTU/TUTMADI ölçülür (1 hafta takip)">📕 Deftere Yaz — 1 hafta takip</button></div>` +
+      `<div style="margin:6px 0"><button class="btn small accent" data-save="${i}" style="padding:2px 10px; font-size:11px" title="Bu öneriyi TAHMİN DEFTERİ'ne yaz: kanıt videolar + eğri kaydedilir; her gün DOĞRULA ile TUTTU/TUTMADI ölçülür (1 hafta takip)">📕 Deftere Yaz — 1 hafta takip</button> ` +
+      `<button class="btn small" data-ai="${i}" style="padding:2px 10px; font-size:11px" title="Bu konu kartındaki tüm ölçümleri (ISI, β, P, kanıt videolar, 5-faktörlü skor) 🤖 AI sekmesine bağlam olarak yükle ve AI'a yorumlat — algoritma ölçer, AI yorumlar">🤖 AI'a sor — yorumlat</button></div>` +
       `<div class="subtitle" style="font-size:11.5px">KANIT VİDEOLAR — "bunlar tutmuş → içeriğini çek, taklit et"</div>` +
       (cl.evidence || []).map(v => {
         const p = v.p_top10 != null ? `%${Math.round(v.p_top10 * 100)}` : "—";
@@ -3265,6 +3267,7 @@ async function gmDiscoverRender(jobId) {
     };
   });
   body.querySelectorAll("button[data-save]").forEach(b => b.onclick = () => gmDefterSave(+b.dataset.save));
+  body.querySelectorAll("button[data-ai]").forEach(b => b.onclick = () => gmAiFromKesif(+b.dataset.ai));
   toast(`keşif hazır: ${r.clusters_n} konu — eylem planı çizildi ✓`, "ok");
 }
 
@@ -3403,3 +3406,279 @@ if ($("#g-gm-defter")) {
   $("#g-gm-defter").onclick = gmDefterView;
   dlog("cfg", "GODMOD ENGINE v1.6.3 TAHMİN DEFTERİ hazır (1 hafta günlük doğrulama)");
 }
+
+/* ================================================================
+   v1.8.0 🏷️ ETİKET MOTORU — kullanıcı isteği: "aramadaki en iyi
+   videoların etiketlerine bak, değerli etiketleri bul, videoda kullan"
+   + "youtubede anlık olarak hangi etiketler popüler"
+   Kipler: KONU (arama → en iyi N video) | CANLI (trend listesi)
+   DEĞER = kullanım% × log10(10+medyan hız) × çeşitlilik (şeffaf)
+   ================================================================ */
+const TAG = { job: null, timer: null, since: 0, last: null };
+const GM_AI_CTX = { motor: null };   // 🤖 AI bağlamları (son ölçümler)
+
+async function gmTagStart() {
+  const mode = $("#g-tag-mode").value;
+  const q = ($("#g-tag-q").value || "").trim();
+  if (mode === "topic" && !q) { toast("konu yaz (ör. minecraft) ya da CANLI kip seç", "err"); return; }
+  const r = await api("/api/job/start", {
+    type: "tag_scan",
+    mode,
+    query: q,
+    target: Math.max(10, Math.min(500, parseInt($("#g-tag-n").value) || 100)),
+    sort: $("#g-tag-sort").value,
+    window: $("#g-tag-win").value,
+    lang: $("#g-tag-lang").value,
+  });
+  if (!r.ok) { toast("etiket işi başlamadı: " + (r.error || "?"), "err"); return; }
+  TAG.job = r.id; TAG.since = 0; TAG.timer && clearInterval(TAG.timer);
+  $("#g-tag-stop").hidden = false;
+  $("#g-tag-state").hidden = false;
+  $("#g-tag-state").textContent = "etiketler çekiliyor…";
+  $("#g-tag-body").innerHTML = `<div class="g-anwait"><span class="pulse"></span> ${mode === "trending" ? "trend listesindeki" : "aramadaki"} videoların GERÇEK etiketleri (player) çekiliyor — arka planda, bu sırada diğer her şeyi kullanabilirsin…</div>`;
+  TAG.timer = setInterval(gmTagPoll, 1500);
+  gmTagPoll();
+}
+async function gmTagPoll() {
+  if (!TAG.job) return;
+  let s; try { s = await api(`/api/job/status?id=${encodeURIComponent(TAG.job)}&since=${TAG.since}&limit=900`); } catch { return; }
+  if (!s.ok) { clearInterval(TAG.timer); TAG.job = null; gmTagEnd(); return; }
+  TAG.since += (s.tail && s.tail.returned) || 0;
+  const m = s.meta || {}, c = m.counters || {};
+  $("#g-tag-state").textContent = `${m.statusText || "etiketler çekiliyor…"} · ${fmtN(c.total || 0)}/${fmtN(c.target || 0)}`;
+  if (m.state !== "running" && m.state !== "paused") {
+    clearInterval(TAG.timer);
+    const jid = TAG.job; TAG.job = null;
+    gmTagEnd();
+    if (m.state === "done") gmTagRender(jid);
+    else if (m.state === "error") {
+      $("#g-tag-body").innerHTML = `<div class="g-anwait">${esc(m.error || "etiket taraması hata verdi")}</div>`;
+      toast("etiket taraması hatası: " + (m.error || "?"), "err");
+    } else toast("etiket taraması durdu: " + m.state, "err");
+  }
+}
+function gmTagEnd() {
+  $("#g-tag-stop").hidden = true;
+  $("#g-tag-state").hidden = true;
+}
+async function gmTagStop() {
+  if (!TAG.job) return;
+  await api("/api/job/control", { id: TAG.job, action: "stop" });
+}
+function gmTagFlag(f) {
+  if (f === 1) return `<span class="g-verdict" style="background:#3498db1a; color:#3498db; border:1px solid #3498db55">YAYGIN</span>`;
+  if (f === 2) return `<span class="g-verdict" style="background:#2ecc711a; color:#2ecc71; border:1px solid #2ecc7155">NİŞ ↑</span>`;
+  if (f === 3) return `<span class="g-verdict" style="background:#8881a; color:#888; border:1px solid #88888855">ZAYIF</span>`;
+  return "";
+}
+async function gmTagRender(jobId) {
+  const body = $("#g-tag-body");
+  body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> etiket DEĞER analizi…</div>`;
+  const r = await api("/api/tags/analyze", { job: jobId });
+  if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "hata")}</div>`; return; }
+  TAG.last = r;   // 🤖 AI bağlamı (son etiket analizi)
+  const tags = r.tags || [];
+  if (!tags.length) { body.innerHTML = `<div class="g-anwait">etiket çıkarılamadı — videolarda etiket yok (özel/kapalı) ya da arama boş döndü</div>`; return; }
+  let html = `<div class="g-statgrid">` +
+    `<div class="g-stat"><b>${fmtN(r.n_videos)}</b><span>video tarandı</span></div>` +
+    `<div class="g-stat"><b>${fmtN(r.n_tagged)}</b><span>etiketli video</span></div>` +
+    `<div class="g-stat"><b>${fmtN(r.n_tags)}</b><span>tekil etiket</span></div>` +
+    `<div class="g-stat"><b>${gmFmtN(r.gen_median_vpd)}</b><span>genel medyan izlenme/gün</span></div></div>`;
+  if (r.n_tagged < 10) html += `<div class="g-info" style="margin:6px 0">⚠️ AZ KANIT: yalnız ${fmtN(r.n_tagged)} videoda etiket bulundu — sonuçlar kırılgan, daha çok video çek (video sayısını artır) ya da CANLI kipi dene.</div>`;
+  if (r.n_no_tags > 0) html += `<div class="g-info" style="margin:6px 0">ℹ️ ${fmtN(r.n_no_tags)} videoda etiket okunamadı (özel yaş kısıtı / player engeli) — bunlar kullanım yüzdesine KATILMAZ (uydurma yok).</div>`;
+  html += `<div style="margin:10px 0; display:flex; gap:8px; flex-wrap:wrap">` +
+    `<button class="btn small accent" id="g-tag-copy" title="DEĞER sırasına göre ilk 20 etiketi virgüllü liste olarak kopyala — video yüklerken etiket kutusuna yapıştır">📋 Tavsiye listeyi kopyala (top 20)</button>` +
+    `<button class="btn small" id="g-tag-ai" title="bu ölçümleri (kullanım%, medyan hız, çeşitlilik, DEĞER sıralaması) 🤖 AI sekmesine bağlam olarak yükle — algoritma ölçer, AI yorumlar">🤖 AI ile yorumla</button></div>`;
+  html += `<div class="subtitle" style="font-size:11.5px">DEĞER sırası — kullanım% × log10(10+medyan hız) × çeşitlilik · YAYGIN ≥%60 kullanım · NİŞ %10-60 VE hız ≥ genel medyan · ZAYIF <%5</div>`;
+  for (const t of tags) {
+    const kanit = (t.kanit || []).slice(0, 2);
+    html += `<div class="g-mrow" style="flex-wrap:wrap; gap:4px">` +
+      `<span class="t mono" title="DEĞER skoru">${(t.deger_pct ?? 0)}</span>` +
+      `<span class="x" style="min-width:150px"><b>${esc(t.tag)}</b></span>` +
+      gmTagFlag(t.flag) +
+      `<span class="mono" style="color:var(--muted); font-size:11.5px; flex:1; min-width:220px">%${t.kullan} (${fmtN(t.k)} video) · medyan ${gmFmtN(t.med_hiz)} izlenme/gün · ${fmtN(t.kanal)} kanal (çeşitlilik ${t.cesitlilik})</span>` +
+      kanit.map(k => `<span class="g-mrow" data-u="https://www.youtube.com/watch?v=${esc(k.id)}" style="border:none; padding:0; cursor:pointer; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--muted)" title="${esc(k.title)} — ${gmFmtN(k.views)} izlenme">🎬 ${esc((k.title || "?").slice(0, 34))}</span>`).join("") +
+      `</div>`;
+  }
+  html += `<div class="g-info" style="margin-top:10px">Dürüst not: YouTube'da etiketler keşfetmede KÜÇÜK rol oynar (başlık/açıklama/kapak baskın) — bu motor 'bu konunun en iyi videoları HANGİ etiketleri taşıyor' sorusunu ölçer: YAYGIN = standart (koymamak eksi puan), NİŞ ↑ = az kullanılan ama hızlı (fırsat), ZAYIF = gürültü. En iyi 3-5 YAYGIN + 5-10 NİŞ karışımı mantıklı bir başlangıçtır.</div>`;
+  body.innerHTML = html;
+  const cp = () => {
+    const list = (r.copy_list || []).join(", ");
+    navigator.clipboard.writeText(list).then(
+      () => toast(`kopyalandı ✓ (${(r.copy_list || []).length} etiket)`, "ok"),
+      () => toast("pano izni yok — elle seç kopyala", "err"));
+  };
+  if ($("#g-tag-copy")) $("#g-tag-copy").onclick = cp;
+  if ($("#g-tag-ai")) $("#g-tag-ai").onclick = () => gmAiRun("etiket", "Bu konudaki en iyi videoların etiket ölçümlerine bak: hangi etiketleri kullanmalıyım, hangileri gereksiz? YAYGIN/NİŞ/ZAYIF ayrımını yorumla ve videom için somut bir etiket listesi öner.");
+  body.querySelectorAll("span[data-u]").forEach(el => el.onclick = () => window.open(el.dataset.u, "_blank"));
+  toast(`etiket analizi hazır ✓ ${fmtN(r.n_tags)} tekil etiket`, "ok");
+}
+
+/* ================================================================
+   v1.8.0 🤖 AI ANALİZ — kullanıcı isteği: "ai ile analiz eden skill
+   yap — algoritma ölçer, ai yorumlar" (kripto bot mantığı)
+   OpenAI-uyumlu uç: Z.ai GLM / OpenAI / Ollama (yerel) / özel.
+   Anahtar YERELDE (server tarafında) kalır — tarayıcıya asla dönmez.
+   ================================================================ */
+const GM_AI_PRESETS = {
+  zai:     { url: "https://api.z.ai/api/paas/v4/chat/completions", model: "glm-4.6", key: "" },
+  openai:  { url: "https://api.openai.com/v1/chat/completions",    model: "gpt-4o-mini", key: "" },
+  ollama:  { url: "http://localhost:11434/v1/chat/completions",    model: "llama3.1", key: "" },
+  custom:  { url: "", model: "", key: "" },
+};
+const GM_AI_SYSTEM = "Sen bir YouTube strateji analistisin. Sana verilen veriler, sıfır-AI şeffaf matematik motorundan (Theil-Sen eğri, z-skor, Bayes kalibrasyonlu P(top %10), medyan hız, etiket DEĞER skoru) geliyor. KURALLAR: (1) YALNIZ verideki sayıları kullan; veride olmayan şeyi uydurma; eksikse 'veri yetersiz' de. (2) Sayıları aktarırken değiştirme; yorumunu ayrıca ekle. (3) Önerileri SOMUT ver: konu, video açısı, başlık önerisi, yayın saati, etiket listesi. (4) Belirsizlik varsa açıkça söyle, yanlış güven verme. (5) Kısa ve madde madde yaz; '-' işareti kullan; markdown başlığı/bold işareti kullanma; düz metin yaz. Türkçe cevap ver.";
+
+function gmAiCtxKesif() {
+  const r = GMD.last;
+  if (!r || !r.clusters || !r.clusters.length) return null;
+  return {
+    kaynak: "GODMOD KEŞİF v2 (sıfır-AI trend keşfi)",
+    olcum: { taze_video: r.rows, kesfedilen_konu: r.clusters_n, son_tarih_gun: 7 },
+    konular: r.clusters.slice(0, 8).map((cl, i) => ({
+      sira: i + 1, konu: cl.term, isi_skoru: cl.heat, video_sayisi: cl.n,
+      bagimsiz_kanal: (cl.disc || {}).channels ?? null,
+      egri_beta: (cl.curve || {}).beta ?? null, katlanma_saati: cl.doubling_hours ?? null,
+      keşif_skoru: (cl.disc || {}).score ?? null,
+      en_iyi_P_top10: (cl.recommend || []).filter(x => x.p_top10 != null).slice(0, 2).map(x => x.p_top10),
+      kanit_videolar: (cl.evidence || []).slice(0, 3).map(v => ({ izlenme: v.views, yas_saat: v.age_h, z: v.z ?? null, baslik: (v.title || "").slice(0, 70) })),
+    })),
+  };
+}
+function gmAiCtxTags() {
+  const r = TAG.last;
+  if (!r || !r.tags || !r.tags.length) return null;
+  return {
+    kaynak: "ETİKET MOTORU (gerçek player keywords ölçümü)",
+    olcum: { video: r.n_videos, etiketli_video: r.n_tagged, tekil_etiket: r.n_tags, genel_medyan_izlenme_gun: r.gen_median_vpd },
+    degerli_etiketler: r.tags.slice(0, 20).map(t => ({
+      etiket: t.tag, deger_skoru: t.deger, kullanım_yuzdesi: t.kullan,
+      medyan_izlenme_gun: t.med_hiz, kanal_cesitliligi: t.cesitlilik,
+      bayrak: t.flag === 1 ? "YAYGIN" : t.flag === 2 ? "NIS" : t.flag === 3 ? "ZAYIF" : "notr",
+    })),
+  };
+}
+function gmAiCtxMotor() {
+  const r = GM_AI_CTX.motor;
+  if (!r || !r.clusters) return null;
+  return {
+    kaynak: "GODMOD MOTOR ANALİZİ (küme eğrileri)",
+    olcum: { video: r.rows, kume: r.clusters_n },
+    kumeler: (r.clusters || []).slice(0, 8).map(cl => ({
+      kume: cl.cluster, video: cl.n,
+      egri: cl.curve ? { beta: cl.curve.beta, logC: cl.curve.logC, sigma: cl.curve.sigma } : null,
+      en_iyi_oneriler: (cl.recommend || []).slice(0, 3).map(x => ({ skor: x.score, baslik: (x.title || "").slice(0, 70), izlenme: x.views, z: x.z ?? null, p_top10: x.p_top10 ?? null, bayraklar: x.flags || [] })),
+    })),
+  };
+}
+function gmAiContext(src) {
+  if (src === "kesif") return { ad: "KEŞİF", ctx: gmAiCtxKesif() };
+  if (src === "etiket") return { ad: "ETİKET", ctx: gmAiCtxTags() };
+  if (src === "motor") return { ad: "MOTOR", ctx: gmAiCtxMotor() };
+  return { ad: null, ctx: null };
+}
+async function gmAiRun(srcOverride, qOverride) {
+  const src = srcOverride || $("#g-ai-src").value;
+  const q = (qOverride != null ? qOverride : ($("#g-ai-q").value || "").trim());
+  const st = $("#g-ai-state");
+  const out = $("#g-ai-out");
+  if (!q) { toast("soru yaz (ör: hangi konuda video çekmeliyim?)", "err"); return; }
+  const { ad, ctx } = gmAiContext(src);
+  let user = q;
+  if (ctx) user += `\n\n--- ÖLÇÜM VERİSİ (${ad} — sıfır-AI motor çıktısı, JSON) ---\n` + JSON.stringify(ctx);
+  st.hidden = false;
+  st.textContent = "AI düşünüyor… (uzun sürebilir)";
+  out.innerHTML = `<div class="g-anwait"><span class="pulse"></span> 🤖 AI düşünüyor… (model uzun düşünebilir — pencereyi kapatma, arka planda sürer)</div>`;
+  const r = await api("/api/ai/analyze", { user, system: GM_AI_SYSTEM });
+  st.hidden = true;
+  if (!r.ok) {
+    out.innerHTML = `<div class="g-anwait" style="color:var(--err)">❌ ${esc(r.error || "AI hatası")}</div>` +
+      `<div class="g-info">Kontrol listesi: uç adresi doğru mu? model adı geçerli mi? anahtar kayıtlı mı? (Z.ai: https://api.z.ai/api/paas/v4/chat/completions · Ollama yerelde anahtar gerekmez)</div>`;
+    toast("AI hatası — ayrıntı AI sekmesinde", "err");
+    return;
+  }
+  out.innerHTML = `<div class="g-ai-out">${esc(r.content || "")}</div>` +
+    `<div class="g-info" style="margin-top:8px">model: <b>${esc(r.model || "?")}</b> · ${((r.ms || 0) / 1000).toFixed(1)} sn${ad ? ` · bağlam: ${ad} ölçümleri eklendi` : ""} · AI YORUMDUR — sayılar motordan, karar insandan</div>`;
+  toast(`AI cevabı hazır ✓ (${((r.ms || 0) / 1000).toFixed(1)} sn)`, "ok");
+}
+async function gmAiFromKesif(i) {
+  // keşif kartındaki "🤖 AI'a sor" → AI sekmesi + bağlam + otomatik soru
+  gShowTab("ai");
+  $("#g-ai-src").value = "kesif";
+  const cl = GMD.last && GMD.last.clusters && GMD.last.clusters[i];
+  $("#g-ai-q").value = `"${cl ? cl.term : "?"}" konusu için stratejik plan: bu konuda hangi açıyla video çekmeliyim, başlık nasıl olmalı, hangi saatte yayınlamalıyım? Ölçümlere (ISI, β eğrisi, P, kanıt videolar) dayan ve eksik veriyi belirt.`;
+  toast("AI sekmesi hazır — 🤖 AI'a Sor düğmesine bas", "ok");
+}
+async function gmAiSave() {
+  const body = { ai_url: $("#g-ai-url").value.trim(), ai_model: $("#g-ai-model").value.trim() };
+  const k = $("#g-ai-key").value.trim();
+  if (k) body.ai_key = k;          // boşsa kayıtlı anahtar DOKUNULMAZ
+  const r = await api("/api/settings", body);
+  if (!r.ok) { toast("ayar kaydedilemedi", "err"); return; }
+  $("#g-ai-key").value = "";       // anahtar bir daha gösterilmez
+  gmAiCfgInfo(r.settings || {});
+  toast("AI ayarları kaydedildi ✓ (anahtar yerelde, panel_jobs/panel_settings.json)", "ok");
+}
+async function gmAiKeyClear() {
+  const r = await api("/api/settings", { ai_key: "__clear__" });
+  if (!r.ok) { toast("anahtar silinemedi", "err"); return; }
+  gmAiCfgInfo(r.settings || {});
+  toast("kaydedilmiş AI anahtarı silindi", "ok");
+}
+async function gmAiTest() {
+  const st = $("#g-ai-state");
+  // önce (yazılmışsa) kaydet — test kayıtlı ayarlarla yapılır
+  if ($("#g-ai-url").value.trim() || $("#g-ai-model").value.trim() || $("#g-ai-key").value.trim()) await gmAiSave();
+  st.hidden = false; st.textContent = "bağlantı test ediliyor…";
+  const r = await api("/api/ai/analyze", { user: "Bağlantı testi. Yalnız şu kelimeyi yaz: TAMAM" });
+  st.hidden = true;
+  if (!r.ok) { toast("AI testi BAŞARISIZ: " + (r.error || "?").slice(0, 80), "err"); return; }
+  toast(`AI bağlantısı TAMAM ✓ ${esc(r.model || "")} · ${((r.ms || 0) / 1000).toFixed(1)} sn`, "ok");
+}
+function gmAiCfgInfo(s) {
+  const info = $("#g-ai-cfginfo");
+  if (!info) return;
+  const keyTxt = s.ai_key_set ? `anahtar kayıtlı (${s.ai_key_masked})` : "anahtar YOK";
+  info.innerHTML = `— ALGORİTMA ölçer (sıfır AI motoru), AI yorumlar. Anahtar YERELDE kalır; AI kapalıysa panelin hiçbir ölçümü bozulmaz.<br>uç: <b class="mono">${esc(s.ai_url || "—")}</b> · model: <b class="mono">${esc(s.ai_model || "—")}</b> · ${esc(keyTxt)}`;
+}
+async function gmAiInit() {
+  // hazır sağlayıcı seçimi → boşlukları doldur (elle değiştirilebilir)
+  $("#g-ai-preset").onchange = () => {
+    const p = GM_AI_PRESETS[$("#g-ai-preset").value];
+    if (!p) return;
+    $("#g-ai-url").value = p.url;
+    $("#g-ai-model").value = p.model;
+  };
+  $("#g-ai-save").onclick = gmAiSave;
+  $("#g-ai-test").onclick = gmAiTest;
+  $("#g-ai-keyclear").onclick = gmAiKeyClear;
+  $("#g-ai-run").onclick = () => gmAiRun();
+  // kayıtlı ayarları yükle (anahtar maskeli gelir — tam metin ASLA)
+  try {
+    const h = await api("/api/hello");
+    if (h.ok && h.settings) {
+      if (h.settings.ai_url) $("#g-ai-url").value = h.settings.ai_url;
+      if (h.settings.ai_model) $("#g-ai-model").value = h.settings.ai_model;
+      gmAiCfgInfo(h.settings);
+    }
+  } catch {}
+  dlog("cfg", "GODMOD v1.8.0 🤖 AI ANALİZ hazır (OpenAI-uyumlu uç — algoritma ölçer, AI yorumlar)");
+}
+
+/* ---- v1.8.0 düğme bağlantıları ---- */
+if ($("#g-tag-start")) {
+  $("#g-tag-start").onclick = gmTagStart;
+  $("#g-tag-stop").onclick = gmTagStop;
+  $("#g-tag-mode").onchange = () => {
+    const trending = $("#g-tag-mode").value === "trending";
+    $("#g-tag-q").disabled = trending;
+    $("#g-tag-sort").disabled = trending;
+    $("#g-tag-win").disabled = trending;
+    $("#g-tag-q").style.opacity = trending ? 0.4 : 1;
+    $("#g-tag-body").innerHTML = trending
+      ? `<div class="g-anwait">🔥 CANLI kip: bölge ayarına göre ŞU AN trend listesindeki videoların etiketleri çekilir (arama/sıralama geçersiz) — 🏷️ Etiketleri Çek'e bas</div>`
+      : `<div class="g-anwait">konu yaz ya da CANLI seç → 🏷️ Etiketleri Çek</div>`;
+  };
+  dlog("cfg", "GODMOD v1.8.0 🏷️ ETİKET MOTORU hazır (gerçek player keywords + DEĞER skoru)");
+}
+if ($("#g-ai-run")) gmAiInit();
+

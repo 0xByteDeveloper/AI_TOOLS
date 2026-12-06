@@ -1,4 +1,62 @@
-# YouTube Panel v1.7.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.8.0 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.8.0 — 🏷️ ETİKET MOTORU + 🤖 AI ANALİZ — kullanıcı isteği: "algoritma ölçer, AI yorumlar"
+
+- **Kullanıcı istekleri**: (1) "dürüst ol — bu algoritma işe yarar mı?" →
+  dürüst cevap: motor ÖLÇÜM araçtır (erken uyarı radarı), kristal küre değil
+  — kanıt: MOTOR SAĞLAMASI 32/32 + TAHMİN DEFTERİ günlük TUTTU/TUTMADI.
+  (2) "başka bi sekmeye: (a) youtubede anlık hangi etiketler popüler,
+  (b) arama → en iyi 1000 videonun etiketlerine bak, değerli etiketleri bul,
+  videoda kullan" → 🏷️ ETİKET MOTORU. (3) "aisiz analiz yerine AI ile
+  analiz eden skill — ai ya özel kod yaz" → 🤖 AI ANALİZ (kripto bot
+  mantığı: bot algoritmaya uyar ama AI yorumlar).
+- **🏷️ ETİKET MOTORU (yeni dock sekmesi — video GEREKMEZ)**:
+  - İKİ KİP: **KONU** — oyun/konu adı ara (alaka/izlenme/tarih sıralaması ×
+    pencere) → en iyi N (10-500) videonun etiketleri; **CANLI** — bölgeye
+    (TR/EN) göre trend listesindeki videoların etiketleri.
+  - Etiket kaynağı ŞEFFAFTIR: `innertube player → videoDetails.keywords` —
+    kanalın videoya YÜKLEDİĞİ gerçek liste (tahmin/uydurma yok; player
+    engellenirse watch sayfasındaki `ytInitialPlayerResponse` YEDEK yolundan
+    okunur — veri merkezi IP'lerinde player LOGIN_REQUIRED dönebilir).
+  - **DEĞER skoru (sıfır AI, her çarpan kartta görünür)**:
+    `DEĞER = (kullanım%/100) × log10(10 + medyan izlenme/gün) × çeşitlilik`
+    — kullanım% = N etiketli videonun kaçında geçiyor; MEDYAN hız tek viral
+    şişirmez (KEŞİF v2.0 dersi); çeşitlilik = bağımsız kanal/k (tek kanal
+    spam ödüllendirilmez).
+  - Bayraklar: **YAYGIN** (≥%60 — standart, koymamak eksi puan) · **NİŞ ↑**
+    (%10-60 VE hız ≥ genel medyan — fırsat) · **ZAYIF** (<%5 — gürültü).
+  - Kanıt: her etiketin EN HIZLI 2 videosu (tıkla → YouTube'da aç) +
+    kanal dağılımı + 📋 Tavsiye listeyi kopyala (top 20, virgüllü — video
+    yüklemede etiket kutusuna yapıştır) + 🤖 AI ile yorumla düğmesi.
+  - Dürüst not (UI'da yazıyor): etiketler keşfetmede KÜÇÜK rol oynar
+    (başlık/açıklama/kapak baskın) — motor 'kim ne kullanıyor' sorusunu
+    ölçer, büyüme garantisi vermez.
+  - Doğrulama: sentetik bilinen-gerçek zemin (20 video, 4 etiket ailesi) —
+    kullanım%/medyan/çeşitlilik/DEĞER/bayraklar elle hesapla birbiriyle
+    TUTTU; NİŞ etiketin YAYGIN'ı geçmesi davranışı doğrulandı.
+- **🤖 AI ANALİZ (yeni dock sekmesi — OPİSYONEL, sıfır zorunluluk)**:
+  - **Mimar**: C++ motoru ÖLÇER (Theil-Sen, z, P(top %10), etiket DEĞER
+    skoru) → ölçüm JSON'u + soru → `POST /api/ai/analyze` → OpenAI-uyumlu
+    uç → AI'ın YORUMU panelde. AI kapalıysa/hatalıysa panelin hiçbir
+    ölçümü bozulmaz — katman tamamen opsiyonel.
+  - **Hazır sağlayıcılar**: Z.ai GLM (glm-4.6) · OpenAI (gpt-4o-mini) ·
+    Ollama YEREL (llama3.1 — anahtar GEREKMEZ) · özel uç. 🔌 Test düğmesi
+    bağlantıyı tek mesajla doğrular.
+  - **GİZLİLİK**: API anahtarı YALNIZ sunucu tarafında
+    `panel_jobs/panel_settings.json`'da saklanır; tarayıcıya asla geri
+    dönmez (yalnız `•••son4` maskesi); istek de sunucudan uca gider.
+  - **Bağlam kaynakları**: 💬 Serbest soru · 🔎 Son KEŞİF · 🏷️ Son ETİKET
+    · 🧠 Son MOTOR analizi — seçilen bağlam soruya JSON olarak eklenir;
+    keşif kartındaki **🤖 AI'a sor** düğmesi kartı bağlam yapıp sekmeyi
+    hazırlar. AI'a sabit sistem istemi: yalnız verideki sayıları kullan,
+    uydurma, eksikse 'veri yetersiz' de, önerileri somut ver (başlık,
+    açı, saat, etiket listesi).
+- **Uçlar**: `POST /api/tags/analyze` (snapshot → etiket DEĞER analizi) ·
+  `POST /api/ai/analyze` (OpenAI-uyumlu vekil) · `tag_scan` iş türü
+  (İşler sekmesinde duraklat/durdur/kaldığı yerden devam aynen geçerli).
+- **Çekirdek**: `httpx.hpp` HttpClient'a `extraHeaders` (Authorization
+  başlığı — SslCore + libcurl yollarının ikisine de uygulanır, boşsa
+  davranış öncekiyle birebir); ayarlara `ai_url/ai_key/ai_model`.
 
 ## v1.7.0 — 🔎 KEŞİF v2.0: 5-faktörlü şeffaf skor — "'2026' konusunda video yap" false positive ÖLDÜ (kullanıcı raporu)
 

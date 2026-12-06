@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.7.0";
+static const char* PANEL_VERSION = "1.8.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -218,6 +218,11 @@ struct JobManager {
                    (qs.size() > 1 ? " +" + std::to_string(qs.size() - 1) : "");
         }
         if (type == "godmod_discover") return "Keşif: trend konuları kendisi bul";
+        if (type == "tag_scan") {
+            std::string md = PS(p, "mode", "topic");
+            return md == "trending" ? "Etiket: CANLI trend"
+                                    : "Etiket: " + PS(p, "query", "?");
+        }
         if (type == "download") return "İndir: " + PS(p, "video", "?");
         if (type == "benchmark") {
             std::string wl = PS(p, "workload", "search");
@@ -272,6 +277,7 @@ struct JobManager {
             if (type == "search") startSearchJob(jp);
             else if (type == "godmod_scan") startGodmodScanJob(jp);
             else if (type == "godmod_discover") startGodmodDiscoverJob(jp);
+            else if (type == "tag_scan") startTagScanJob(jp);
             else if (type == "comments") startCommentsJob(jp);
             else if (type == "channel") startChannelJob(jp);
             else if (type == "download") startDownloadJob(jp);
@@ -632,6 +638,10 @@ struct Settings {
     std::string gl = "TR";
     std::string aiTools;              // v1.2.2: AI_TOOLS tam yolu (mod_6 VPN) — hatırlanır
     std::string vpnProvider = "auto"; // v1.2.2: mod_6 VPN kaynağı tercihi
+    // v1.8.0 🤖 AI ANALİZ (OpenAI-uyumlu uç — Z.ai GLM / OpenAI / Ollama…)
+    std::string aiUrl;
+    std::string aiKey;
+    std::string aiModel;
     std::string path() const { return jobsDir() + "/panel_settings.json"; }
     void load() {
         try {
@@ -644,6 +654,9 @@ struct Settings {
             gl = jt::S(j->get("gl"), "TR");
             aiTools = jt::S(j->get("ai_tools"));
             vpnProvider = jt::S(j->get("vpn_provider"), "auto");
+            aiUrl = jt::S(j->get("ai_url"));
+            aiKey = jt::S(j->get("ai_key"));
+            aiModel = jt::S(j->get("ai_model"));
         } catch (...) {}
     }
     void save() {
@@ -656,6 +669,9 @@ struct Settings {
         j->set("gl", gl);
         j->set("ai_tools", aiTools);
         j->set("vpn_provider", vpnProvider);
+        j->set("ai_url", aiUrl);
+        j->set("ai_key", aiKey);
+        j->set("ai_model", aiModel);
         jt::writeFile(path(), j->dumps());
     }
     jt::JsonPtr json() {
@@ -668,6 +684,12 @@ struct Settings {
         j->set("gl", gl);
         j->set("ai_tools", aiTools);
         j->set("vpn_provider", vpnProvider);
+        // v1.8.0: anahtar ASLA tam olarak istemciye verilmez — yalnız maske
+        j->set("ai_url", aiUrl);
+        j->set("ai_model", aiModel);
+        j->set("ai_key_masked", aiKey.empty() ? "" :
+            (aiKey.size() <= 4 ? "•••" : "•••" + aiKey.substr(aiKey.size() - 4)));
+        j->set("ai_key_set", !aiKey.empty());
         return j;
     }
 };
@@ -746,6 +768,14 @@ static void handleApi(int s, const HttpRequest& req) {
                 if (p->get("gl")) g_settings.gl = p->get("gl")->asStr();
                 if (p->get("ai_tools")) g_settings.aiTools = p->get("ai_tools")->asStr();
                 if (p->get("vpn_provider")) g_settings.vpnProvider = p->get("vpn_provider")->asStr();
+                // v1.8.0 AI ANALİZ ayarları — anahtar: boş=bırak, "__clear__"=sil
+                if (p->get("ai_url")) g_settings.aiUrl = p->get("ai_url")->asStr();
+                if (p->get("ai_model")) g_settings.aiModel = p->get("ai_model")->asStr();
+                if (p->get("ai_key")) {
+                    std::string k = p->get("ai_key")->asStr();
+                    if (k == "__clear__") g_settings.aiKey.clear();
+                    else if (!k.empty()) g_settings.aiKey = k;
+                }
             }
             // DÜZELTME (kilitlenme): save() kendi g_settings.m kilidini alır —
             // kilidi TUTARKEN çağrılırsa özyinelemeli olmayan mutex İKİZİ
@@ -1391,6 +1421,52 @@ static void handleApi(int s, const HttpRequest& req) {
         apiRespond(s, godmodLedgerVerify(p.get(), jobsDir(), proxy));
         return;
     }
+    // v1.8.0 🏷️ ETİKET MOTORU: tarama işinin snapshot'ı → etiket DEĞER analizi
+    // (kullanım% × medyan hız × çeşitlilik — bayraklı, kanıtlı)
+    if (req.path == "/api/tags/analyze") {
+        std::string file = PS(p.get(), "file");
+        std::string jobId = PS(p.get(), "job");
+        if (file.empty() && !jobId.empty()) {
+            auto j = g_mgr.get(jobId);
+            if (j) { std::lock_guard<std::mutex> g(j->m); file = j->fileJsonl; }
+        }
+        if (file.empty()) {
+            auto e = jt::Json::mkObj();
+            e->set("ok", false);
+            e->set("error", "file ya da job verin");
+            apiRespond(s, std::move(e));
+            return;
+        }
+        std::string path = file;
+        if (path.find('/') == std::string::npos) path = jobsDir() + "/" + file;
+        apiRespond(s, tagScanAnalyze(path));
+        return;
+    }
+    // v1.8.0 🤖 AI ANALİZ: OpenAI-uyumlu uca vekillik eder (anahtar yerelde
+    // kalır — tarayıcıya ASLA gönderilmez). Motor ölçer, AI yorumlar.
+    if (req.path == "/api/ai/analyze") {
+        std::string user = PS(p.get(), "user");
+        std::string system = PS(p.get(), "system");
+        if (user.empty()) {
+            auto e = jt::Json::mkObj();
+            e->set("ok", false);
+            e->set("error", "user (soru + veri) gerekli");
+            apiRespond(s, std::move(e));
+            return;
+        }
+        std::string aiUrl, aiKey, aiModel, proxy;
+        { std::lock_guard<std::mutex> g(g_settings.m);
+          aiUrl = g_settings.aiUrl; aiKey = g_settings.aiKey;
+          aiModel = g_settings.aiModel; proxy = g_settings.proxy; }
+        auto r = ytp::aiChat(aiUrl, aiKey, aiModel, system, user, proxy);
+        const jt::Json* okJ = r->get("ok");
+        std::printf("[ai] model=%s → %s, %lld ms\n", aiModel.c_str(),
+                    (okJ && okJ->truthy()) ? "OK" : "HATA",
+                    r->get("ms") ? r->get("ms")->asInt() : 0);
+        std::fflush(stdout);
+        apiRespond(s, std::move(r));
+        return;
+    }
     // v1.5.1 GODMOD: gtx ÇEVİRİ vekili (YouTube timedtext 429'a karşı)
     if (req.path == "/api/translate") {
         std::string proxy = PS(p.get(), "proxy");
@@ -1599,6 +1675,15 @@ static void printBanner(int port) {
     std::printf("   TAHMİN DEFTERİ (v1.6.3): 📕 keşif kartını DEFTERE YAZ → her gün\n");
     std::printf("     DOĞRULA: kanıt videolar yeniden ölçülür, TUTTU/TUTMADI şeffaf\n");
     std::printf("     oranla (beklenen=10^(logC+β·logt+zσ)); konu SICAK/ILIK/SOĞUK.\n");
+    std::printf("   ETİKET MOTORU (v1.8.0): 🏷️ yeni sekme — (1) CANLI: trenddeki\n");
+    std::printf("     videoların etiketleri, (2) KONU: 'oyun adı' ara → en iyi N\n");
+    std::printf("     videonun GERÇEK etiketleri (player keywords) → DEĞER skoru\n");
+    std::printf("     = kullanım%% × log10(10+medyan hız) × çeşitlilik; YAYGIN/\n");
+    std::printf("     NİŞ/ZAYIF bayrakları + kanıt videolar + 'kopyala' listesi.\n");
+    std::printf("   AI ANALİZ (v1.8.0): 🤖 yeni sekme — OPİSYONEL OpenAI-uyumlu uç\n");
+    std::printf("     (Z.ai GLM / OpenAI / Ollama yerel): ALGORİTMA ölçer, AI yorumlar.\n");
+    std::printf("     Anahtar YERELDE kalır (tarayıcıya asla gönderilmez); AI kapalıysa\n");
+    std::printf("     panelin tüm ölçümleri aynen çalışır.\n");
     std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
     std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
     std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");

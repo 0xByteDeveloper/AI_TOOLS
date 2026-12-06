@@ -318,3 +318,12 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
   letter-spacing: .4px; white-space: nowrap; vertical-align: middle;
 }
 .g-stat .g-verdict { margin-top: 3px; }
+
+/* ---------- v1.8.0 🏷️ ETİKET MOTORU + 🤖 AI ANALİZ ---------- */
+.g-ai-out {
+  padding: 14px 16px; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 10px;
+  font-size: 13px; line-height: 1.7; color: var(--text);
+  white-space: pre-wrap; word-break: break-word; max-height: 46vh; overflow: auto;
+}
+.g-ai-out:empty { display: none; }
