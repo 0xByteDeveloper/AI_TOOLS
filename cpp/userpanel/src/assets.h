@@ -5,7 +5,7 @@
 #ifndef YTPANEL_ASSETS_H
 #define YTPANEL_ASSETS_H
 
-/* index.html — 46621 bayt */
+/* index.html — 46869 bayt */
 static const char *const ASSET_INDEX_HTML =
     R"asset_index_html(<!DOCTYPE html>
 <html lang="tr">
@@ -309,8 +309,9 @@ static const char *const ASSET_INDEX_HTML =
           <div class="g-vrow"><span style="min-width:118px">Senkron ofset</span>
             <input type="range" id="g-doff" min="-5" max="5" step="0.25" value="0" style="flex:1">
             <b class="val" id="g-doff-v">0,00 sn</b></div>
-          <label class="g-vrow" style="cursor:pointer"><input type="checkbox" id="g-autofit" checked style="accent-color:var(--accent)">
-            hız cümleye otomatik uysun (senkron dublaj)</label>
+          <label class="g-vrow" style="cursor:pointer" title="Hız sabit kalır; uzun cümleler erken başlatılır, konuşan cümle asla ortadan kesilmez, süreler ölçülüp ax+b/medyan modeliyle planlanır"><input type="checkbox" id="g-autofit" checked style="accent-color:var(--accent)">
+            ⚡ <b>Mega Ses</b> senkron — sabit hız + akıllı erken başlatma</label>
+          <div class="g-mega-stats" id="g-mega-stats" hidden></div>
           <div class="btnrow">
             <button class="btn accent" id="g-dub-start">🎙️ Dublajı başlat</button>
             <button class="btn" id="g-dub-pause" disabled>⏸ Duraklat</button>
@@ -2459,10 +2460,10 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 .modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
 )asset_style_css";
 
-/* godmod.js — 130104 bayt */
+/* godmod.js — 144197 bayt */
 static const char *const ASSET_GODMOD_JS =
     R"asset_godmod_js(/* ============================================================
-   GODMOD Stüdyo — v1.5.1 (DUBLAJ ONARIMI)
+   GODMOD Stüdyo — v1.5.2 (MEGA SES SENKRON)
    Ana panelin "her şey" sekmesi: 10 lab deneyi tek sekmede.
    Oynatıcı + senkron transkript + sinema modu + altyazı bindirmesi
    + çift dil + AI dublaj (5 TTS motoru) + klip/kırpma + analiz
@@ -2582,7 +2583,7 @@ const DBG = {
   },
   header() {
     return [
-      "GODMOD Debug Kayıtları — Video Merkezi v1.5.1",
+      "GODMOD Debug Kayıtları — Video Merkezi v1.5.2",
       "Zaman: " + new Date().toString(),
       "URL: " + location.href,
       "Tarayıcı: " + navigator.userAgent,
@@ -2671,7 +2672,12 @@ const G = {
   A: null, B: null, loopOn: false, loops: 0,
   matches: [], matchPos: -1,
   dub: { on: false, paused: false, played: new Set(), cache: new Map(), audio: null, fetching: new Set(), lastSpoken: -1,
-         gen: 0, lastIdx: -1, needTr: false, tr: null, trP: [], trDone: 0, trAbort: true, trSrc: "auto", via: "", trFailN: 0 },
+         gen: 0, lastIdx: -1, needTr: false, tr: null, trP: [], trDone: 0, trAbort: true, trSrc: "auto", via: "", trFailN: 0,
+         /* v1.5.2 MEGA SES zamanlayıcı durumu */
+         mega: { nextIdx: 0, speakingIdx: -1, speakEndWall: 0, speakStartWall: 0,
+                 sRate: 1, sRateN: 0, lastRateAdj: 0, fit: { a: 0.075, b: 0.15, n: 0, s: [] },
+                 dur: new Map(), spoken: 0, skipped: 0, cuts: 0, driftEma: 0, errN: 0,
+                 timer: null, pendTo: null, statsAt: 0 } },
   cfg: gStore.get("cfg", {
     engine: "edge", dubLang: "tr", rate: 1, pitch: 1, dvol: 100, off: 0, autofit: true,
     browserVoice: "", edgeVoice: "", elevenKey: "", elevenVoice: "", hfToken: "", hfModel: "hexgrad/Kokoro-82M",
@@ -2819,7 +2825,7 @@ async function gpApplyMode(opts) {
     gpOnReady(v, () => {
       gpWait(false);
       if (t > 0.3) v.currentTime = t;
-      gpSetVol(G.cfg.vol);
+      gpApplyVol();
       if (wasPlaying) gpPlay();
       toast(`🔴 canlı: ${f.label}${GP.audioOn ? " + ses" : ""} — kalite/volume/hız tam kontrollü`, "ok");
     });
@@ -2827,7 +2833,10 @@ async function gpApplyMode(opts) {
   }
   // ---- PROG (izledikçe indir) / FULL (tam indir): önbellek işi + dosyadan oynat ----
   const full = GP.mode === "full";
-  gpWait(true, full ? "tamamen indiriliyor — bitince oynatılacak…" : "izledikçe indir modu başlıyor…");
+  /* v1.5.2: TAM İNDİR artık BEKLETMEZ — dosya inerken izlenir (tamamlama
+     arka planda sürer); kullanıcı: "tam indir uzun sürüyor" */
+  gpWait(true, full ? "tam indirme başladı — yeterli veri gelince otomatik oynatılacak (indirme sürerken izle)…"
+                    : "izledikçe indir modu başlıyor…");
   // eski önbellek işini durdur (aynı vid+sid için) + yeni iş başlat
   await gpStopCacheJob();
   const audioNeeded = !f.has_audio && !f.audio_only && GP.bestAudioSid && GP.bestAudioSid !== GP.sid;
@@ -2851,7 +2860,6 @@ async function gpApplyMode(opts) {
     } else gpDetachAudio();
     v.src = srcPath(GP.sid);
     v.load();
-    const minBytes = full ? 1e18 : 0;   // full: dosya bitmeden oynatma
     gpWatchCache({ full, time: t, autoplay: wasPlaying, label: f.label, audioNeeded });
   } catch (e) {
     gpWait(false);
@@ -2869,7 +2877,10 @@ function gpOnReady(v, fn) {
   };
   v.addEventListener("loadedmetadata", h, { once: true });
   v.addEventListener("error", e, { once: true });
-  const to = setTimeout(() => { if (v.readyState >= 1) { cleanup(); fn(); } else gpWait(true, "akış bekleniyor… (sunucu biçimi hazırlıyor)"); }, 30000);
+  /* v1.5.2: 30 sn'de metadata gelmediyse küçük bildirimle sür — video
+     oynayabilir, KARARTMA/BLUR yok (kullanıcı: "canlıda görüntü var ama
+     blur + akış bekleniyor") */
+  const to = setTimeout(() => { if (v.readyState >= 1) { cleanup(); fn(); } else gpWait(true, "akış bekleniyor… (sunucu biçimi hazırlıyor — video görünür)"); }, 30000);
 }
 
 /* önbellek işini izle: prog → dolan dosyayı oynat; full → bitince oynat */
@@ -2882,9 +2893,9 @@ function gpWatchCache(o) {
     gpWait(false);
     v.playbackRate = gClampRate();
     if (o.time > 0.3) { try { v.currentTime = o.time; } catch {} }
-    gpSetVol(G.cfg.vol);
+    gpApplyVol();
     if (o.autoplay) gpPlay();
-    toast(`${o.full ? "💾" : "⏬"} ${o.label}: ${o.full ? "tamamlandı" : "izledikçe indir — ileri geri serbest"}${o.audioNeeded ? " + ses" : ""}`, "ok");
+    toast(`${o.full ? "💾" : "⏬"} ${o.label}: ${o.full ? "tam indirme arka planda sürüyor — şimdiden izleniyor" : "izledikçe indir — ileri geri serbest"}${o.audioNeeded ? " + ses" : ""}`, "ok");
   };
   const poll = async () => {
     if (!GP.cacheJob) { clearInterval(GP.cacheTimer); GP.cacheTimer = null; return; }
@@ -2916,8 +2927,9 @@ function gpWatchCache(o) {
       gRefreshDlFiles();
       return;
     }
-    // prog: ilk baytlar inince oynatmaya başla (sunucu eksik aralıklarda bekler)
-    if (!o.full && !started && doneB > 262144) {
+    // v1.5.2: prog VE full — ilk baytlar inince oynatmaya başla (full'da
+    // indirme arka planda tamamlanır; kullanıcı beklemek yerine izler)
+    if (!started && doneB > 262144) {
       if (v.readyState === 0) { /* metadata bekleniyor */ }
       tryStart();
     }
@@ -2925,10 +2937,8 @@ function gpWatchCache(o) {
   };
   if (GP.cacheTimer) clearInterval(GP.cacheTimer);
   GP.cacheTimer = setInterval(poll, 1000);
-  // prog modunda metadata'ı hemen dene (sunucu dosya dolana dek bekler)
-  if (!o.full) {
-    gpOnReady(v, () => { if (!started && (m0BytesOk())) tryStart(); });
-  }
+  // prog VE full modda metadata'ı hemen dene (sunucu dosya dolana dek bekler)
+  gpOnReady(v, () => { if (!started && (m0BytesOk())) tryStart(); });
   poll();
   function m0BytesOk() { return true; }
 }
@@ -2992,7 +3002,7 @@ function gpUseFileSource(f, t, autoplay) {
   gpOnReady(v, () => {
     gpWait(false);
     if (t > 0.3) v.currentTime = t;
-    gpSetVol(G.cfg.vol);
+    gpApplyVol();
     if (autoplay) gpPlay();
     toast(`📁 ${f.label || f.name} açıldı`, "ok");
   });
@@ -3022,7 +3032,7 @@ function gpOpenLocalPicker() {
       gpOnReady(v, () => {
         gpWait(false);
         G.durMs = (v.duration || 0) * 1000;
-        gpSetVol(G.cfg.vol);
+        gpApplyVol();
         gpPlay();
         toast(`📂 ${f.name} — tüm GODMOD özellikleri bu dosyada çalışır`, "ok");
       });
@@ -3125,14 +3135,14 @@ function gpSeek(sec, keepPlaying) {
   sec = Math.max(0, sec);
   if (gpIsYt()) {
     try { GP.yt.seekTo(sec, true); } catch {}
-    if (G.dub.on) { G.dub.gen++; G.dub.played.clear(); G.dub.lastIdx = -1; gDubCancelAudio(); }
+    if (G.dub.on) { G.dub.gen++; gDubCancelAudio(); gMegaResetTo(sec * 1000); }
     return;
   }
   const v = GP.v;
   const wasPlaying = keepPlaying === undefined ? !v.paused : keepPlaying;
   try { v.currentTime = sec; } catch {}
   if (GP.audioOn) { try { GP.a.currentTime = sec; } catch {} }
-  if (G.dub.on) { G.dub.gen++; G.dub.played.clear(); G.dub.lastIdx = -1; gDubCancelAudio(); }
+  if (G.dub.on) { G.dub.gen++; gDubCancelAudio(); gMegaResetTo(sec * 1000); }
   if (wasPlaying && v.paused) gpPlay();
 }
 function gpIsPlaying() {
@@ -3199,6 +3209,12 @@ function gpSetVol(pct) {
   if (GP.v) GP.v.volume = p / 100;
   if (GP.a) GP.a.volume = p / 100;
 }
+/* v1.5.2: dublaj açıksa orijinal ses kısıklığında uygula — mod değiştirince
+   ses düzeyi dublaj durumuna göre doğru kalır (kullanıcı: "mod değiştirince
+   ses gidiyor"). Dublaj kapalıyken normal ses. */
+function gpApplyVol() {
+  gpSetVol(G.dub.on && G.preDubVol != null ? Math.min(G.cfg.vol, 15) : G.cfg.vol);
+}
 /* çift akış senkron: her 400 ms drift düzelt (ayrı ses modu) */
 GP.syncTimer = setInterval(() => {
   if (!GP.audioOn || !GP.v || !GP.a) return;
@@ -3225,7 +3241,7 @@ function gpBindPlayerEvents() {
   v.addEventListener("ended", () => { if (G.dub.on) { gDubStop(); toast("video bitti — dublaj durdu"); } gUpdPlayBtn(); });
   /* v1.5.1: yerel video kumandasıyla atlama — konuşan dublajı da sıfırla */
   v.addEventListener("seeking", () => {
-    if (G.dub.on) { G.dub.gen++; G.dub.played.clear(); G.dub.lastIdx = -1; gDubCancelAudio(); }
+    if (G.dub.on) { G.dub.gen++; gDubCancelAudio(); gMegaResetTo(); }
   });
   v.addEventListener("loadedmetadata", () => {
     G.durMs = (v.duration || 0) * 1000;
@@ -3233,6 +3249,22 @@ function gpBindPlayerEvents() {
   });
   v.addEventListener("waiting", () => { if (GP.mode !== "yt") gpWait(true, "akış bekletiliyor… (önbellek doluyor)"); });
   v.addEventListener("playing", () => gpWait(false));
+  /* v1.5.2: ayrı ses akışı hata verirse (önbellek henüz yok → 404 vb.)
+     otomatik YENİDEN DENE — kullanıcı: "izledikçe indirde bazen ses
+     gelmiyor / bozuk oluyor". Ses dosyası inene dek 2,5 sn'de bir dener. */
+  a.__retryN = 0;
+  a.addEventListener("canplay", () => { a.__retryN = 0; });
+  a.addEventListener("error", () => {
+    if (!GP.audioOn) return;
+    if (++a.__retryN > 30) { dlog("player", "ses akışı yeniden deneme tavanı aşıldı — vazgeçildi"); return; }
+    const src = a.src;
+    dlog("player", "ayrı ses akışı hatası — 2,5 sn sonra yeniden denenecek (" + a.__retryN + "/30)");
+    setTimeout(() => {
+      if (GP.audioOn && a.src === src) {
+        try { a.src = src; a.load(); } catch {}
+      }
+    }, 2500);
+  });
   v.addEventListener("error", () => {
     // canlı akış 2 kez hata verirse yedeğe düş
     GP.__errN = (GP.__errN || 0) + 1;
@@ -3509,13 +3541,12 @@ $("#g-timeline").onclick = (ev) => {
 function gCurMs() {
   return gpCurSec() * 1000;
 }
-/* v1.5.1: dublaj cümle seçici — senkron ofset (g-doff) uygulanır */
-function gDubIdxFor(tMs) {
-  const t = tMs - (G.cfg.off || 0) * 1000;
-  let idx = -1;
+/* v1.5.2: video zamanına göre cümle indeksi (MEGA imleci) */
+function gIdxForTime(tMs) {
+  let idx = 0;
   for (let i = 0; i < G.events.length; i++) {
-    const end = G.events[i].start_ms + Math.max(G.events[i].dur_ms || 0, 1200);
-    if (t >= G.events[i].start_ms - 150 && t <= end + 400) idx = i;
+    if (G.events[i].start_ms <= tMs) idx = i;
+    else break;
   }
   return idx;
 }
@@ -3536,16 +3567,21 @@ function gTick() {
     gSetActive(idx, true);
     gCcRender(idx, tMs, true);
   } else if (idx >= 0 && G.cfg.karaoke) gKaraokePaint(idx, tMs);
-  /* v1.5.1 dublaj tetiği — ofset uygulanır; yalnız video GERÇEKTEN oynarken
-     konuşur (duraklatınca hayalet konuşma olmaz — kullanıcı hatası #3) */
-  if (G.dub.on && !G.dub.paused) {
-    const dIdx = gDubIdxFor(tMs);
-    if (dIdx >= 0 && dIdx !== G.dub.lastIdx) {
-      G.dub.lastIdx = dIdx;
-      if (gpIsPlaying()) gDubSpeak(dIdx);
-      else dlog("dub", "cümle " + dIdx + " atlandı — video oynamıyor");
+  /* v1.5.2 MEGA SES: dublaj KONUŞURKEN altyazı bindirmesi dublajcıyı
+     izler (kulağının duyduğu gözünün okuduğu ile aynı olur) + karaoke
+     gerçek ses ilerlemesine göre boyanır */
+  if (G.dub.on && !G.dub.paused && G.dub.mega.speakingIdx >= 0) {
+    const si = G.dub.mega.speakingIdx, se = G.events[si];
+    if (se && G.cfg.ccOn) {
+      if (+$("#g-ccbox").dataset.i !== si) gCcRender(si, tMs, true);
+      const wd = Math.max(1, G.dub.mega.speakEndWall - G.dub.mega.speakStartWall);
+      const frac = Math.min(1, Math.max(0, 1 - (G.dub.mega.speakEndWall - performance.now()) / wd));
+      gKaraokePaint(si, tMs, frac);
     }
   }
+  /* v1.5.2: MEGA SES zamanlayıcı kendi 100 ms döngüsünde çalışır
+     (gDubStart başlatır) — burada eski cümle tetiği yok; ses asla
+     ortadan kesilmez, hız asla cümle cümle değişmez */
   /* A-B döngüsü */
   if (G.loopOn && G.A != null && G.B != null && tMs >= G.B - 60) {
     G.loops++; gUpdAB();
@@ -3571,12 +3607,12 @@ function gCcRender(idx, tMs, fresh) {
   else box.textContent = txt;
   gKaraokePaint(idx, tMs);
 }
-function gKaraokePaint(idx, tMs) {
+function gKaraokePaint(idx, tMs, fracOverride) {
   const box = $("#g-ccbox");
   const e = G.events[idx];
   if (!e || +box.dataset.i !== idx) return;
   const dur = Math.max(e.dur_ms || 0, 1200);
-  const frac = Math.min(1, Math.max(0, (tMs - e.start_ms) / dur));
+  const frac = fracOverride != null ? fracOverride : Math.min(1, Math.max(0, (tMs - e.start_ms) / dur));
   const spans = box.querySelectorAll(".w");
   const upto = Math.floor(frac * spans.length);
   spans.forEach((s, i) => s.classList.toggle("sung", i < upto));
@@ -4037,12 +4073,13 @@ function gDubUpdNow() {
 }
 
 /* ================================================================
-   v1.5.1 DUBLAJ ÇEKİRDEĞİ — ÖNCEDEN-ÇEVİRİ + HIZ EŞLEME (kullanıcı mimarisi)
-   1) Başlat anında İLK 10 CÜMLEYİ ÇEVİR (gtx vekili; 3'erli paketler)
-   2) Kalan cümleler ARKA PLANDA sırayla çevrilir (kayıt ilerler)
-   3) Her cümlenin KONUŞMACI SÜRESİ ölçülür (start/dur + sonraki cümle
-      aralığı) → TTS sesinin doğal süresi ölçülür → playbackRate ile
-      cümlenin süresine sığdırılır → ms kayması yok.
+   v1.5.2 DUBLAJ ÇEKİRDEĞİ — MEGA SES (kullanıcı mimarisi)
+   1) Başlat anında İLK 10 CÜMLEYİ ÇEVİR **VE SENTEZLE** (süreler ölçülür)
+   2) Kalan cümleler ARKA PLANDA çevrilir + önden sentezlenir (8 önde)
+   3) HIZ SABİT (oturum hızı) — cümle cümle hızlanma/yavaşlama YOK;
+      uzun cümleler ERKEN BAŞLATILIR (ax+b/medyan modeliyle hesap)
+   4) Konuşan cümle ASLA ortalan kesilmez (yalnız video 2+ cümle
+      ilerleyince yakalanır); yetişmeyen cümleler sessizce atlanır.
    Yedek zinciri: gtx → MyMemory (sunucu) → YouTube timedtext → orijinal.
    ================================================================ */
 async function gTranslateOne(text, src, dst) {
@@ -4092,12 +4129,11 @@ function gDubBgTranslate() {
     dlog("xlat", "arka plan çevirisi bitti: " + G.dub.trDone + "/" + G.events.length);
   })();
 }
-/* konuşmacı süresi: cümlenin kendi süresi + sonraki cümleye kadar boşluk */
+/* konuşmacı slotu: cümlenin kendi süresi + sonraki cümleye kadar boşluk
+   (gMegaSlotMs aynı işi MEGA zamanlayıcı için yapar — bu kopya klip SRT'si
+   ve eski çağrılar için durur) */
 function gEventDurMs(i) {
-  const e = G.events[i]; if (!e) return 1500;
-  const next = G.events[i + 1];
-  const byNext = next ? next.start_ms - e.start_ms : 0;
-  return Math.min(15000, Math.max(e.dur_ms || 0, byNext, 900));
+  return gMegaSlotMs(i);
 }
 /* blob sesinin DOĞAL süresini ölç (metadata) */
 function gBlobDur(blob) {
@@ -4172,33 +4208,27 @@ function gDubText(i) {
   return e ? e.text : "";
 }
 
-/* ---- seslendirme: tarayıcı ---- */
+/* ---- seslendirme: tarayıcı (MEGA: sabit hız — süre tahmini modele kalır) ---- */
 function gPickBrowserVoice() {
   const voices = (window.speechSynthesis || {}).getVoices ? speechSynthesis.getVoices() : [];
   return voices.find(v => v.name === G.cfg.browserVoice) ||
     voices.find(v => v.lang.startsWith(G.cfg.dubLang)) || null;
 }
-function gSpeakBrowser(i) {
+function gSpeakBrowser(i, onend) {
   const synth = window.speechSynthesis;
   if (!synth) { toast("bu tarayıcı konuşma sentezi desteklemiyor — Edge Nöral ya da Google Klasik motorunu seç", "err"); gDubStop(); return; }
-  const e = G.events[i];
   const text = gDubText(i);
-  let rate = G.cfg.rate;
-  if (G.cfg.autofit && e) {
-    const targetSec = gEventDurMs(i) / 1000;
-    const estSec = text.length / 14.5;              // tarayıcı motorunda süre ölçülemez — tahmin
-    rate = Math.min(2.6, Math.max(0.55, rate * (estSec / targetSec)));
-  }
   const u = new SpeechSynthesisUtterance(text);
   const v = gPickBrowserVoice();
   if (v) { u.voice = v; u.lang = v.lang; }
   else u.lang = ({ tr: "tr-TR", en: "en-US", de: "de-DE", es: "es-ES", fr: "fr-FR", ar: "ar-SA", ru: "ru-RU", it: "it-IT", pt: "pt-BR", ja: "ja-JP" })[G.cfg.dubLang] || "tr-TR";
-  u.rate = rate; u.pitch = G.cfg.pitch; u.volume = G.cfg.dvol / 100;
+  u.rate = G.cfg.rate; u.pitch = G.cfg.pitch; u.volume = G.cfg.dvol / 100;
+  if (onend) { u.onend = onend; u.onerror = onend; }
   G.dub.played.add(i);
   synth.cancel();
   synth.speak(u);
-  dlog("dub", `tarayıcı cümle ${i} ${rate.toFixed(2)}×  "${text.slice(0, 48)}"`);
-  gDubState("🔊 tarayıcı · konuşuyor");
+  dlog("dub", `MEGA 🎙 tarayıcı cümle ${i} · model ${(gMegaModelDur(text)).toFixed(1)} sn · "${text.slice(0, 48)}"`);
+  gDubState("🔊 tarayıcı · Mega Ses · konuşuyor");
 }
 
 /* ---- seslendirme: blob motorları (edge/google/eleven/hf) + önden getirme ----
@@ -4214,14 +4244,33 @@ async function gDubEnsureAudio(i) {
   }
   const text = gDubText(i);
   if (!text) return;
+  const M = G.dub.mega;
   const ck = gDubAudioKey(text);
-  if (G.dub.cache.has(ck)) return;
+  if (G.dub.cache.has(ck)) {
+    /* MEGA: önceden sentezlenmiş ses varsa süresi bu indeks için ölçülmemiş
+       olabilir (anahtar metin temelli) → ölç, modele örnek ver */
+    if (!M.dur.has(i)) {
+      try {
+        const b = await G.dub.cache.get(ck);
+        const d = await gBlobDur(b);
+        if (d > 0.2 && d < 180) { M.dur.set(i, d); gMegaAddSample(text.length, d); }
+      } catch {}
+    }
+    return;
+  }
   const eng = G.cfg.engine;
   const p = (async () => {
-    if (eng === "edge") return gEdgeTts(text, G.cfg.edgeVoice || gEdgeVoiceFor(G.cfg.dubLang));
-    if (eng === "google") return gGoogleTts(text, G.cfg.dubLang);
-    if (eng === "eleven") return gElevenTts(text);
-    return gHfTts(text);
+    const blob = eng === "edge" ? await gEdgeTts(text, G.cfg.edgeVoice || gEdgeVoiceFor(G.cfg.dubLang))
+      : eng === "google" ? await gGoogleTts(text, G.cfg.dubLang)
+      : eng === "eleven" ? await gElevenTts(text)
+      : await gHfTts(text);
+    /* MEGA: doğal süreyi ÖLÇ (metadata) → hem bu cümlenin planı hem
+       ax+b modelinin kalibrasyonu için */
+    try {
+      const d = await gBlobDur(blob);
+      if (d > 0.2 && d < 180) { M.dur.set(i, d); gMegaAddSample(text.length, d); }
+    } catch {}
+    return blob;
   })();
   G.dub.cache.set(ck, p);
   p.catch(() => { try { G.dub.cache.delete(ck); } catch {} });
@@ -4233,42 +4282,232 @@ function gDubCancelAudio() {
     G.dub.audio = null;
   }
 }
-async function gDubSpeak(i) {
+/* ================================================================
+   v1.5.2 — MEGA SES ZAMANLAYICI (kullanıcı mimarisi, matematik özenli)
+   • HIZ SABİT: playbackRate oturum boyunca değişmez (cümle cümü
+     hızlanma/yavaşlama YOK). Konuşmacı sürekli daha hızlıysa başta
+     BİR KEZ oturum hızı seçilir (kullanıcının hız ayarı korunur,
+     yalnızca gerekiyorsa yukarı, en çok 1,35×) ve kullanıcıya duyurulur.
+   • SÜRE MODELİ: doğal süre = a·karakter + b — Theil–Sen MEDYAN
+     regresyonu ile kalibre edilir (her ölçülen cümle modeli besler);
+     sentezlenen cümlelerde model yerine ÖLÇÜLMÜŞ gerçek süre kullanılır.
+   • ERKEN BAŞLATMA: okuma süresi cümlenin slotundan uzunsa, önceki
+     slotun boş kuyruğuna sızınır (en çok min(1,2 sn, %35 slot)) →
+     cümle konuşmacıyla BİTİŞİR, bitmez üzerine binmez.
+   • KESME YASAK: konuşan ses asla ortalan kesilmez; yalnız video
+     2+ cümle ilerlemişse yakalanma kesmesi yapılır (bu da sayılır
+     ve istatistiğe yazılır). Yetişemeyen cümleler sessizce atlanır.
+   • Kendini düzelten duvar saati: her tikte video zamanından yeniden
+     hesaplanır — seek, hız değişimi, duraklama otomatik telafi edilir.
+   ================================================================ */
+function gMegaSlotMs(i) {
+  const e = G.events[i]; if (!e) return 2500;
+  const nx = G.events[i + 1];
+  if (!nx) return Math.min(15000, Math.max(e.dur_ms || 0, 2500));
+  return Math.max(700, Math.min(nx.start_ms - e.start_ms, 15000));
+}
+/* Theil–Sen: medyan tabanlı sağlam ax+b uydurma (uç değerler sarsmaz) */
+function gMegaAddSample(chars, durSec) {
+  const F = G.dub.mega.fit;
+  F.s.push({ x: chars, y: durSec });
+  if (F.s.length > 24) F.s.shift();
+  F.n = F.s.length;
+  if (F.n < 4) return;
+  const s = F.s, slopes = [];
+  for (let i = 0; i < s.length; i++)
+    for (let j = i + 1; j < s.length; j++)
+      if (s[j].x !== s[i].x) slopes.push((s[j].y - s[i].y) / (s[j].x - s[i].x));
+  if (!slopes.length) return;
+  slopes.sort((p, q) => p - q);
+  let a = slopes[Math.floor(slopes.length / 2)];
+  if (!(a > 0.025 && a < 0.25)) return;   // makul karakter/sn aralığı dışı → örnek şüpheli
+  const ints = s.map(o => o.y - a * o.x).sort((p, q) => p - q);
+  const b = ints[Math.floor(ints.length / 2)];
+  if (b >= -0.5 && b <= 3) { F.a = a; F.b = Math.max(0.05, b); }
+}
+function gMegaModelDur(text) {
+  const F = G.dub.mega.fit;
+  return Math.max(0.3, F.a * String(text || "").length + F.b);
+}
+/* oturum hızı: ölçülmüş EN SON ≤10 cümlede talep/gereken oranına göre
+   (v1.5.2: son 10 — video ortasındaki HIZLI konuşma bölgeleri de yeniden
+   kalibrasyon tetikler; ilk 10'a takılı kalmaz) */
+function gMegaCalibrate() {
+  const M = G.dub.mega;
+  if (M.sRateN >= 2) return;
+  /* zaman koruması yalnız İKİNCİ ve sonraki düzeltmeler için — ilk
+     kalibrasyon (sRateN=0) asla engellenmez: aksi halde sayfa yeni
+     açıldığında ilk uzun cümleler 1,00×'te konuşup dublajı geriletirdi */
+  if (M.sRateN > 0 && performance.now() - M.lastRateAdj < 8000) return;
+  const idxs = [];
+  for (let i = 0; i < G.events.length; i++) if (M.dur.has(i)) idxs.push(i);
+  const use = idxs.slice(-10);
+  if (use.length < 6) return;
+  let dsum = 0, ssum = 0;
+  for (const i of use) { dsum += M.dur.get(i); ssum += gMegaSlotMs(i) / 1000; }
+  if (ssum < 1) return;
+  const demand = dsum / ssum;                    // 1.0 = tam eşit, >1 = dublaj yavaş
+  dlog("dub", `MEGA hız gözlemi: talep ${demand.toFixed(2)} (ölçülen ${use.length} cümle, hız ${M.sRate.toFixed(2)}×)`);
+  if (demand > Math.max(1.06, M.sRate * 1.06)) {
+    const newRate = Math.min(1.35, Math.max(M.sRate, demand * 0.96));
+    if (newRate > M.sRate + 0.02) {
+      M.sRateN++; M.sRate = newRate; M.lastRateAdj = performance.now();
+      toast(`⚡ Mega Ses: dublaj sesi ${newRate.toFixed(2).replace(".", ",")}× sabit hızla konuşacak (konuşmacı daha hızlı)`, "ok");
+      dlog("dub", `MEGA hız kalibrasyonu: talep ${demand.toFixed(2)} → oturum hızı ${newRate.toFixed(2)}×`);
+    }
+  }
+}
+/* MEGA istatistik şeridi */
+function gMegaStats() {
+  const el = $("#g-mega-stats"), M = G.dub.mega;
+  if (!el) return;
+  if (!G.dub.on) { el.hidden = true; return; }
+  el.hidden = false;
+  const cps = M.fit.a > 0 ? (1 / M.fit.a) : 0;
+  el.innerHTML = `⚡ Mega Ses · hız <b>${M.sRate.toFixed(2).replace(".", ",")}×</b> (sabit) · süre modeli <b>${cps ? cps.toFixed(1).replace(".", ",") : "?"} krk/sn</b>` +
+    ` · ölçülen <b>${M.fit.n}</b> cümle · konuşulan <b>${M.spoken}</b> · atlanan <b>${M.skipped}</b> · kesilen <b>${M.cuts}</b>` +
+    (M.driftEma > 250 ? ` · kayma <b>+${(M.driftEma / 1000).toFixed(1).replace(".", ",")} sn</b>` : "");
+}
+/* atlama/duraklatma sonrası imleci video zamanına taşı */
+function gMegaResetTo(tMs) {
+  const M = G.dub.mega;
+  M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0;
+  if (M.pendTo) { clearTimeout(M.pendTo); M.pendTo = null; }
+  M.nextIdx = gIdxForTime(tMs != null ? tMs : gCurMs() - (G.cfg.off || 0) * 1000);
+}
+/* ---- 100 ms'lik zamanlayıcı döngüsü ---- */
+function gMegaTick() {
+  const M = G.dub.mega;
+  if (!G.dub.on || G.dub.paused || !G.events.length) return;
+  if (M.pendTo) return;                       // hassas başlatma kurulmuş — dokunma
+  if (!gpIsPlaying()) return;                  // video oynamıyorsa konuşma
+  const gen = G.dub.gen;
+  const vRate = Math.min(4, Math.max(0.25, (GP.v && GP.v.playbackRate) || 1));
+  const t = gCurMs() - (G.cfg.off || 0) * 1000;
+
+  /* 1) KONUŞUYOR: asla kesme — yalnız umutsuz bayatlamada (video 3+
+     cümle ilerledi) yakalanma kesmesi (kullanıcı istedi: ses asla yarım
+     kalmasın — 2 cümle geride kalmak normal dublaj gerçeğidir) */
+  if (M.speakingIdx >= 0) {
+    const nxt3 = G.events[M.speakingIdx + 3];
+    if (nxt3 && t > nxt3.start_ms + 400) {
+      M.cuts++;
+      dlog("dub", `MEGA ⚠ cümle ${M.speakingIdx} yarım bırakıldı — video 3+ cümle ilerledi (yakalanıyor)`);
+      gDubCancelAudio();
+      M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0;
+    } else return;                             // normal: sesini bitirsin
+  }
+
+  /* 2) bayat bekleyen cümleleri sessizce atla (gerçek dublaj geleneği) */
+  if (G.cfg.autofit) {
+    while (M.nextIdx < G.events.length - 1) {
+      const nx = G.events[M.nextIdx + 1];
+      if (t > nx.start_ms + 900) { M.nextIdx++; M.skipped++; dlog("dub", `MEGA ↷ cümle ${M.nextIdx - 1} atlandı (video ileride)`); }
+      else break;
+    }
+  }
+  const i = M.nextIdx;
+  if (i >= G.events.length) return;
+  const e = G.events[i];
+  if (!e) return;
+
+  /* önden sentezle: [i, i+9) — sesler hazır olursa başlangıç anı ms hassas olur */
+  for (let j = i; j < Math.min(G.events.length, i + 9); j++) gDubEnsureAudio(j);
+
+  /* 3) ideal başlangıç anı: erken başlatma bütçesiyle
+     (bütçe: 2 sn / slotun %45'i / taşma — hangisi küçükse; ses yine de
+     önceki konuşma bitmeden başlamaz, bu yalnız PLANLANAN başlangıç) */
+  const slot = gMegaSlotMs(i);
+  const dWall = (M.dur.get(i) != null ? M.dur.get(i) : gMegaModelDur(gDubText(i))) * 1000 / M.sRate;
+  let startV = e.start_ms;
+  if (G.cfg.autofit) {
+    const over = dWall - slot;
+    if (over > 200) startV -= Math.min(2000, 0.45 * slot, over);
+    if (startV < 0) startV = 0;
+  }
+
+  /* 4) video zamanı → duvar zamanı (her tikte yeniden: kendi kendini düzeltir) */
+  const delayW = (startV - t) / vRate;
+  if (delayW <= 45) { gMegaSpeak(i); return; }
+  if (delayW < 330) {
+    M.pendTo = setTimeout(() => {
+      M.pendTo = null;
+      if (G.dub.gen === gen && G.dub.on && !G.dub.paused && gpIsPlaying() && M.nextIdx === i && M.speakingIdx < 0)
+        gMegaSpeak(i);
+    }, Math.max(0, delayW - 40));
+  }
+  /* 330 ms+ → sonraki tik yeniden hesaplar */
+  const now = performance.now();
+  if (now - M.statsAt > 1500) { M.statsAt = now; gMegaStats(); }
+}
+/* ---- MEGA konuşma: cümleyi başlat (asla kesmeden, sabit hızla) ---- */
+async function gMegaSpeak(i) {
+  const M = G.dub.mega;
   if (!G.dub.on || G.dub.paused || i < 0 || !G.events[i]) return;
-  if (G.cfg.engine === "browser") { if (!G.dub.played.has(i)) gSpeakBrowser(i); return; }
-  if (G.dub.played.has(i)) return;
-  G.dub.played.add(i);
-  const gen = G.dub.gen;                      // KUŞAK — dur/seek/stop sonrası hiçbir ses sızmaz
-  const targetMs = gEventDurMs(i);
+  const gen = G.dub.gen;
+  M.nextIdx = Math.max(M.nextIdx, i + 1);
+  G.dub.lastIdx = i; G.dub.lastSpoken = i; G.dub.played.add(i);
+  const slot = gMegaSlotMs(i);
+  const startV = G.events[i].start_ms;
+
+  /* tarayıcı motoru: süre ölçülemez — model + onend kancası */
+  if (G.cfg.engine === "browser") {
+    const txt = gDubText(i);
+    const est = gMegaModelDur(txt);
+    M.speakingIdx = i;
+    M.speakStartWall = performance.now();
+    M.speakEndWall = M.speakStartWall + est * 1000;
+    M.spoken++;
+    gSpeakBrowser(i, () => { if (M.speakingIdx === i) { M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0; gMegaTick(); } });
+    gMegaStats();
+    return;
+  }
+
   try {
-    await gDubEnsureAudio(i);                 // çeviri (gerekirse) + ses önbelleği
+    await gDubEnsureAudio(i);                        // çeviri (gerekirse) + ses önbelleği
+    if (G.dub.gen !== gen || !G.dub.on || G.dub.paused) return;
     const text = gDubText(i);
-    const ck = gDubAudioKey(text);
-    for (let j = i; j < Math.min(G.events.length, i + 6); j++) gDubEnsureAudio(j);   // önden getir: 6 cümle
-    const blob = await G.dub.cache.get(ck);
-    if (G.dub.gen !== gen || !G.dub.on || G.dub.paused) return;   // durduruldu / atlattı / duraklatıldı
-    gDubCancelAudio();
+    const blob = await G.dub.cache.get(gDubAudioKey(text));
+    if (G.dub.gen !== gen || !G.dub.on || G.dub.paused) return;
+    gDubCancelAudio();                               // (bu noktada konuşan ses yok — güvenlik)
     const a = new Audio(URL.createObjectURL(blob));
     a.volume = G.cfg.dvol / 100;
-    let rate = G.cfg.rate;
-    if (G.cfg.autofit) {
-      /* HIZ EŞLEME: sesin doğal süresi ölçülür → cümlenin konuşmacı
-         süresine sığacak playbackRate seçilir (0.55×–2.6× aralığında) */
-      const nat = await gBlobDur(blob).catch(() => 0);
-      if (nat > 0.25 && targetMs > 700)
-        rate = Math.min(2.6, Math.max(0.55, nat * G.cfg.rate / (targetMs / 1000)));
-    }
-    if (G.dub.gen !== gen || !G.dub.on || G.dub.paused) { try { a.pause(); } catch {} return; }
-    a.playbackRate = rate;
+    a.playbackRate = M.sRate;                        // ← SABİT oturum hızı
     G.dub.audio = a;
-    a.onended = () => { if (G.dub.audio === a) G.dub.audio = null; };
-    dlog("dub", `cümle ${i} ${rate.toFixed(2)}× hedef ${(targetMs / 1000).toFixed(1)} sn  "${text.slice(0, 48)}"`);
+    const dNat = M.dur.get(i) != null ? M.dur.get(i) : gMegaModelDur(text);
+    const nowW = performance.now();
+    M.speakingIdx = i;
+    M.speakStartWall = nowW;
+    M.speakEndWall = nowW + dNat * 1000 / M.sRate;
+    M.spoken++;
+    M.errN = 0;
+    a.onended = () => {
+      if (G.dub.audio === a) G.dub.audio = null;
+      if (M.speakingIdx === i) {
+        M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0;
+        /* kayma istatistiği: sesin slot bitimine göre taşması */
+        const endV = gCurMs() - (G.cfg.off || 0) * 1000;
+        const overMs = endV - (startV + slot);
+        if (overMs > 0) M.driftEma = M.driftEma * 0.75 + overMs * 0.25;
+        gMegaCalibrate();                            // yeni ölçüler geldikçe hız gözden geçer
+        gMegaTick();                                 // anında sıradaki plana geç
+        gMegaStats();
+      }
+    };
+    a.onerror = () => { if (M.speakingIdx === i) { M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0; } };
+    dlog("dub", `MEGA 🎙 cümle ${i} · ${(dNat).toFixed(1).replace(".", ",")} sn / slot ${(slot / 1000).toFixed(1).replace(".", ",")} sn · ${M.sRate.toFixed(2)}× · "${text.slice(0, 42)}"`);
     await a.play().catch(() => {});
-    gDubState("🎧 " + G_ENGINE_NAMES[G.cfg.engine] + " · konuşuyor");
-  } catch (e) {
-    dlog("err", "TTS cümle " + i + ": " + e.message);
-    toast("dublaj sesi alınamadı: " + e.message, "err");
-    gDubStop();
+    gDubState(`🎧 ${G_ENGINE_NAMES[G.cfg.engine]} · Mega Ses · konuşuyor`);
+    gMegaStats();
+  } catch (err) {
+    dlog("err", "TTS cümle " + i + ": " + err.message);
+    M.errN = (M.errN || 0) + 1;
+    M.speakingIdx = -1;
+    if (M.errN >= 4) {          // üst üste 4 ses alınamadı → gerçek arıza, dur
+      toast("dublaj sesi artık alınamıyor: " + err.message, "err");
+      gDubStop();
+    }
+    /* tek cümle hatalıysa dublajı DURDURMA — sıradaki cümleyle sürer */
   }
 }
 
@@ -4284,29 +4523,61 @@ async function gDubStart() {
   if (!gpReady()) { toast("oynatıcı hazır değil (internet?)", "err"); return; }
   gShowTab("dub");
   const gen = ++G.dub.gen;                   // KUŞAK belirteci — eski bekleyenler ölür
-  dlog("dub", "dublaj başlatılıyor: motor=" + G.cfg.engine + " dil=" + G.cfg.dubLang +
-    " ses=" + (G.cfg.edgeVoice || G.cfg.browserVoice || "otomatik"));
+  dlog("dub", "MEGA SES dublaj başlatılıyor: motor=" + G.cfg.engine + " dil=" + G.cfg.dubLang +
+    " ses=" + (G.cfg.edgeVoice || G.cfg.browserVoice || "otomatik") +
+    " (sabit hız + erken başlatma + ax+b/medyan süre modeli)");
   gDubState("hazırlanıyor…");
   await gDubPrepare();
   if (G.dub.gen !== gen) return;             // arada durduruldu
+  /* MEGA durum sıfırla */
+  const M = G.dub.mega;
+  M.nextIdx = 0; M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0;
+  M.sRate = Math.max(0.5, Math.min(1.8, G.cfg.rate || 1)); M.sRateN = 0;
+  M.dur.clear(); M.fit = { a: 0.075, b: 0.15, n: 0, s: [] };
+  M.spoken = 0; M.skipped = 0; M.cuts = 0; M.driftEma = 0; M.errN = 0;
+  M.lastRateAdj = 0;          // ilk kalibrasyon hazırlık aşamasında da ateşlenebilsin
+  if (M.pendTo) { clearTimeout(M.pendTo); M.pendTo = null; }
+  /* ilk 10 cümleyi ÖNCEDEN sentezle (PARALEL) + sürelerini ölç → hız
+     kalibrasyonu İLK KELİMEDEN ÖNCE yapılır (v1.5.2: önceki kod sentezin
+     bitmesini beklemediği için hız 1,00× kalıyordu → ilk uzun cümle tüm
+     dublajı geriletirdi) */
+  if (G.cfg.engine !== "browser") {
+    gDubState("🎧 ilk cümlelerin sesleri hazırlanıyor (ölçülüyor)…");
+    const n0 = Math.min(10, G.events.length);
+    await Promise.allSettled(Array.from({ length: n0 }, (_, k) =>
+      gDubEnsureAudio(k).then(async () => {
+        const txt = gDubText(k);
+        if (txt) await G.dub.cache.get(gDubAudioKey(txt));
+      })));
+    if (G.dub.gen !== gen) return;
+    dlog("dub", `MEGA hazırlık bitti: ${G.dub.mega.dur.size} cümle ölçüldü`);
+    gMegaCalibrate();
+  }
   G.dub.on = true; G.dub.paused = false; G.dub.trAbort = false;
   G.dub.played.clear(); G.dub.lastIdx = -1;
+  /* video ortasından başladıysa imleci oraya koy */
+  gMegaResetTo(gCurMs() - (G.cfg.off || 0) * 1000);
   G.preDubVol = G.cfg.vol;
   gpSetVol(Math.min(G.cfg.vol, 15));                                    // orijinal sesi kıs (ducking)
   $("#g-dub-start").disabled = true;
   $("#g-dub-pause").disabled = false;
   $("#g-dub-stop").disabled = false;
+  /* MEGA zamanlayıcı döngüsü */
+  if (M.timer) clearInterval(M.timer);
+  M.timer = setInterval(gMegaTick, 100);
   gpPlay();
-  gDubState("🎙️ " + G_ENGINE_NAMES[G.cfg.engine] + " · başlıyor…");
+  gDubState("🎙️ " + G_ENGINE_NAMES[G.cfg.engine] + " · Mega Ses · başlıyor…");
   gDubUpdNow();
-  if (G.curIdx >= 0) { G.dub.lastIdx = G.curIdx; gDubSpeak(G.curIdx); }
-  toast("🎙️ dublaj: " + G_ENGINE_NAMES[G.cfg.engine] + " · " + G.cfg.dubLang.toUpperCase() +
-    " — orijinal ses otomatik kısıldı (🔊 kaydırıcıyla ayarla)", "ok");
+  gMegaTick();
+  toast("🎙️ Mega Ses dublaj: hız sabit, uzun cümleler erken başlar, cümleler artık ortadan kesilmez", "ok");
 }
 function gDubPause(pausing) {
   if (!G.dub.on) return;
   G.dub.paused = pausing;
   G.dub.gen++;                              // bekleyen sentez/atlamalar anında ölsün
+  const M = G.dub.mega;
+  if (M.pendTo) { clearTimeout(M.pendTo); M.pendTo = null; }
+  M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0;
   const synth = window.speechSynthesis;
   if (pausing) {
     /* DUR: konuşan sesi TAMAMEN kes (Chrome'un synth.pause()'ı hatalıdır:
@@ -4315,19 +4586,23 @@ function gDubPause(pausing) {
     gDubCancelAudio();
     dlog("dub", "dublaj duraklatıldı — konuşan ses kesildi");
   } else {
-    /* DEVAM: içinde bulunulan cümleyi baştan söylet */
-    G.dub.played.delete(G.dub.lastIdx);
-    G.dub.lastIdx = -1;
-    dlog("dub", "dublaj devam ediyor");
+    /* DEVAM: imleci video zamanına taşı — içinde bulunulan cümle baştan söylenir */
+    gMegaResetTo();
+    dlog("dub", "dublaj devam ediyor — imleç cümle " + M.nextIdx);
   }
   $("#g-dub-pause").textContent = pausing ? "▶ Devam" : "⏸ Duraklat";
   gDubState(pausing ? "duraklatıldı" : "hazır — cümleyle devam edecek");
 }
 function gDubStop() {
-  if (G.dub.on) dlog("dub", "dublaj durduruldu");
+  if (G.dub.on) dlog("dub", "dublaj durduruldu — Mega Ses: " + G.dub.mega.spoken + " cümle konuşuldu, " +
+    G.dub.mega.skipped + " atlandı, " + G.dub.mega.cuts + " kesildi");
   G.dub.gen++;                              // bekleyen TTS/çeviri konuşmaları geçersiz
   G.dub.on = false; G.dub.paused = false;
   G.dub.trAbort = true;                     // arka plan çevirisi dursun
+  const M = G.dub.mega;
+  if (M.timer) { clearInterval(M.timer); M.timer = null; }
+  if (M.pendTo) { clearTimeout(M.pendTo); M.pendTo = null; }
+  M.speakingIdx = -1; M.speakEndWall = 0; M.speakStartWall = 0;
   if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch {} }
   gDubCancelAudio();
   if (G.preDubVol != null) { gpSetVol(G.preDubVol); G.cfg.vol = G.preDubVol; $("#g-vol").value = G.preDubVol; G.preDubVol = null; }
@@ -4336,6 +4611,7 @@ function gDubStop() {
   $("#g-dub-stop").disabled = true;
   $("#g-dub-pause").textContent = "⏸ Duraklat";
   gDubState("");
+  gMegaStats();
   gDubUpdNow();
 }
 $("#g-dub-start").onclick = gDubStart;
@@ -5102,7 +5378,7 @@ $("#g-dbg-mirror").onchange = e => { DBG.mirror = e.target.checked; };
     DBG.render();
   });
 })();
-dlog("cfg", "GODMOD v1.5.1 yüklendi — dublaj çekirdeği: sunucu TTS + önceden-çeviri + hız eşleme");
+dlog("cfg", "GODMOD v1.5.2 yüklendi — dublaj çekirdeği: MEGA SES (sabit hız + erken başlatma + ax+b/medyan süre modeli)");
 
 /* GODMOD'dan başka sayfaya geçilirse sinema modundan çık */
 window.addEventListener("hashchange", () => {
@@ -5110,7 +5386,7 @@ window.addEventListener("hashchange", () => {
 });
 )asset_godmod_js";
 
-/* godmod.css — 17301 bayt */
+/* godmod.css — 18076 bayt */
 static const char *const ASSET_GODMOD_CSS =
     R"asset_godmod_css(/* ============================================================
    GODMOD Stüdyo — v1.4.0 (ana panelin içindeki "her şey" sekmesi)
@@ -5348,12 +5624,18 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
   background: #000; object-fit: contain; border-radius: inherit;
 }
 .g-pwrap video#g-video::-webkit-media-controls { display: none !important; }
+/* v1.5.2 — KARARTMA/BLUR BİTTİ: bekleme kutusu artık videonun üstünü
+   örtmeyen küçük bir hap (kullanıcı: "arkaplana blur atmasa videoyu
+   izleyebilsek aynı youtubedeki gibi") — video her koşulda görünür */
 .g-offline {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(0, 0, 0, .72); z-index: 6; color: var(--text);
-  font-size: 14px; border-radius: inherit; backdrop-filter: blur(2px);
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 10, 14, .86); z-index: 6; color: var(--text);
+  font-size: 12.5px; border-radius: 999px; padding: 7px 16px;
+  max-width: calc(100% - 24px); box-shadow: 0 3px 16px rgba(0,0,0,.45);
+  border: 1px solid rgba(255,255,255,.08); white-space: nowrap; overflow: hidden;
 }
-.g-offline .pulse { margin-right: 8px; }
+.g-offline .pulse { margin-right: 8px; flex-shrink: 0; }
 /* önbellek/indirme çubuğu (izledikçe indir) */
 .g-cachelne {
   display: flex; align-items: center; gap: 10px; margin: 6px 0 2px;
@@ -5375,7 +5657,7 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
 .g-authlist .g-crow { border-radius: 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
 
 /* ================================================================
-   v1.5.1 — 🐞 DEBUG PANELİ + dublaj durum satırı
+   v1.5.2 — 🐞 DEBUG PANELİ + MEGA SES istatistik şeridi
    ================================================================ */
 .g-dub-now {
   margin-top: 10px; font-size: 12.5px; line-height: 1.5;
@@ -5402,6 +5684,14 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
   white-space: pre-wrap; word-break: break-all; tab-size: 2;
 }
 .g-dbg-foot { display: flex; align-items: center; gap: 14px; }
+
+/* ---------- v1.5.2 MEGA SES istatistik şeridi ---------- */
+.g-mega-stats {
+  font-size: 11.5px; color: var(--muted2); background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px;
+  line-height: 1.65; word-break: break-word;
+}
+.g-mega-stats b { color: var(--text); font-weight: 700; }
 )asset_godmod_css";
 
 /* lab/lab.css — 17969 bayt */

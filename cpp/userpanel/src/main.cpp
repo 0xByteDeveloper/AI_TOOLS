@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.5.1";
+static const char* PANEL_VERSION = "1.5.2";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -944,6 +944,21 @@ static void handleApi(int s, const HttpRequest& req) {
                 }
                 return nullptr;
             };
+            // v1.5.2: aynı videonun BAŞKA sid'li cache işi bu sid'i yazıyor olabilir
+            // (SPLIT mod: ses, video-sid'li iş tarafından iner) → 404 yerine bekle.
+            // Kullanıcı hatası: "izledikçe indirde bazen ses gelmiyor" — ses isteği
+            // iş daha planlanmadıysa anında 404 alıyordu ve audio elemanı ölüyordu.
+            auto anyVidCacheJob = [&]() -> bool {
+                for (auto& j : g_mgr.all()) {
+                    if (j->type != "download" || (JobState)j->state.load() != JobState::Running) continue;
+                    auto* pr = j->params.get();
+                    if (!pr) continue;
+                    if (extractVideoId(PS(pr, "video")) != vid) continue;
+                    if (!PB(pr, "cache", false)) continue;
+                    return true;
+                }
+                return false;
+            };
             double deadline = jt::nowSec() + 240;   // en çok 4 dk bekle (indirme hızına bağlı)
             while (jt::nowSec() < deadline) {
                 std::string curPath = path;
@@ -954,22 +969,25 @@ static void handleApi(int s, const HttpRequest& req) {
                 }
                 if (sz > 65536) break;   // dosya oynatmaya yetecek kadar doldu
                 auto jb = liveJob();
-                if (!jb) {              // iş kalmadı — dosya ya yok ya da o kadar inmemiş
-                    if (!curPath.empty()) {
-                        struct stat stv;
-                        if (stat(curPath.c_str(), &stv) == 0 && stv.st_size > 0) break;
+                if (!jb) {
+                    // v1.5.2: birebir sid işi yok — SPLIT modda bu vid'in
+                    // başka sid'li cache işi sesi yazıyor olabilir → 404 yerine
+                    // bekle (kullanıcı: "izledikçe indirde bazen ses gelmiyor")
+                    if (!anyVidCacheJob()) {   // gerçekten hiç iş yok — dosya yok
+                        if (!curPath.empty()) {
+                            struct stat stv;
+                            if (stat(curPath.c_str(), &stv) == 0 && stv.st_size > 0) break;
+                        }
+                        httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8",
+                                    "önbellek dosyası yok — izledikçe indir modunu başlat");
+                        return;
                     }
-                    httpRespond(s, 404, "Not Found", "text/plain; charset=utf-8",
-                                "önbellek dosyası yok — izledikçe indir modunu başlat");
-                    return;
-                }
-                // işin yazacağı dosya adıyla eşleş (split: ses önce iner)
-                {
-                    std::lock_guard<std::mutex> g(jb->m);
-                    if (!jb->outFile.empty() && jb->outFile != curPath) {
-                        // iş bitmiş ama farklı dosyaya yazdı (ör. ses) — video dosyasını bekle
+                } else {
+                    // işin yazacağı dosya adıyla eşleş (split: ses önce iner)
+                    {
+                        std::lock_guard<std::mutex> g(jb->m);
+                        if (jb->bytesTotal > 0) total = jb->bytesTotal;
                     }
-                    if (jb->bytesTotal > 0) total = jb->bytesTotal;
                 }
                 jt::sleepSec(0.25);
                 if (path.empty()) {
@@ -1187,6 +1205,31 @@ static void handleApi(int s, const HttpRequest& req) {
     if (req.path == "/api/job/start") {
         std::string type = PS(p.get(), "type");
         std::string resumeFrom = PS(p.get(), "resume_from");
+        // v1.5.2 — CACHE İŞ BİRLEŞTİRME (çift yazış → bozuk dosya önlenir):
+        // aynı vid+sid için ÇALIŞAN cache işi varsa YENİ iş açılmaz, aynı iş
+        // döndürülür. Kullanıcı mod değiştirince (prog↔full↔kalite) panel
+        // durdur+yeniden başlat yapıyordu → iki iş aynı dosyaya yazıyordu.
+        if (type == "download" && PB(p.get(), "cache", false)) {
+            std::string dvid = extractVideoId(PS(p.get(), "video"));
+            std::string dsid = PS(p.get(), "sid");
+            if (!dvid.empty() && !dsid.empty()) {
+                for (auto& j : g_mgr.all()) {
+                    if (j->type != "download" || (JobState)j->state.load() != JobState::Running) continue;
+                    if (j->stopReq.load() || j->pauseReq.load()) continue;
+                    auto* pr = j->params.get();
+                    if (!pr || extractVideoId(PS(pr, "video")) != dvid) continue;
+                    if (!PB(pr, "cache", false)) continue;
+                    if (PS(pr, "sid") != dsid) continue;
+                    j->log("panel: aynı vid+sid için yeni iş istendi — bu iş devam ediyor (çift yazış önlenir)");
+                    auto o = jt::Json::mkObj();
+                    o->set("ok", true);
+                    o->set("id", j->id);
+                    o->set("dedup", true);
+                    apiRespond(s, std::move(o));
+                    return;
+                }
+            }
+        }
         applyDefaults(p.get());
         apiRespond(s, g_mgr.start(type, std::move(p), resumeFrom));
         return;

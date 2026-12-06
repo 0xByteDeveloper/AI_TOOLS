@@ -300,8 +300,9 @@
           <div class="g-vrow"><span style="min-width:118px">Senkron ofset</span>
             <input type="range" id="g-doff" min="-5" max="5" step="0.25" value="0" style="flex:1">
             <b class="val" id="g-doff-v">0,00 sn</b></div>
-          <label class="g-vrow" style="cursor:pointer"><input type="checkbox" id="g-autofit" checked style="accent-color:var(--accent)">
-            hız cümleye otomatik uysun (senkron dublaj)</label>
+          <label class="g-vrow" style="cursor:pointer" title="Hız sabit kalır; uzun cümleler erken başlatılır, konuşan cümle asla ortadan kesilmez, süreler ölçülüp ax+b/medyan modeliyle planlanır"><input type="checkbox" id="g-autofit" checked style="accent-color:var(--accent)">
+            ⚡ <b>Mega Ses</b> senkron — sabit hız + akıllı erken başlatma</label>
+          <div class="g-mega-stats" id="g-mega-stats" hidden></div>
           <div class="btnrow">
             <button class="btn accent" id="g-dub-start">🎙️ Dublajı başlat</button>
             <button class="btn" id="g-dub-pause" disabled>⏸ Duraklat</button>

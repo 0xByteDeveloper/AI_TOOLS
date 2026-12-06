@@ -1,6 +1,32 @@
-# YouTube Panel v1.5.1 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.5.2 — C++ Çekirdek + HTML Yönetim Paneli
 
-## v1.5.1 — DUBLAJ ONARIMI (Edge sunucu vekili + önceden-çeviri + hız eşleme + debug)
+## v1.5.2 — MEGA SES SENKRON + oynatıcı onarımları
+
+- **⚡ MEGA SES ZAMANLAYICI** (kullanıcı mimarisi — "matematik sanat eseri"):
+  - **HIZ SABİT**: playbackRate oturum boyunca değişmez — cümle cümle hızlanma/
+    yavaşlama YOK. Konuşmacı sürekli daha hızlıysa başta BİR KEZ oturum hızı
+    seçilir (1,00×–1,35×, kullanıcının hız ayarı korunur) ve kullanıcıya duyurulur.
+  - **SÜRE MODELİ**: doğal süre = a·karakter + b — **Theil–Sen medyan regresyonu**
+    ile kalibre edilir (her ölçülen cümle modeli besler; uç örnekler reddedilir);
+    sentezlenen cümlelerde model yerine ÖLÇÜLMÜŞ gerçek süre kullanılır.
+  - **ERKEN BAŞLATMA**: okuma süresi cümlenin slotundan uzunsa önceki slotun boş
+    kuyruğuna sızınır (2 sn / %45 bütçe) → cümle konuşmacıyla BİTİŞİR.
+  - **KESME YASAK**: konuşan cümle asla ortalan kesilmez (yalnız video 3+ cümle
+    ilerlemişse yakalanır); yetişmeyen cümleler sessizce atlanır (gerçek dublaj
+    geleneği). İstatistik şeridi: hız · model · konuşulan/atlanan/kesilen.
+  - **İlk 10 cümle önceden sentezlenir + ölçülür** → hız kalibrasyonu İLK
+    KELİMEDEN ÖNCE yapılır. Altyazı bindirmesi dublajcıyı izler (karaoke).
+- **CANLI MOD: KARARTMA/BLUR BİTTİ** — bekleme kutusu artık videonun üstünü
+  örtmeyen küçük bir hap; video her koşulda görünür ("YouTube gibi izle").
+- **SES AYRI AKIŞ 404 + BOZUK DOSYA DÜZELTİLDİ**: split modda ses dosyası hazır
+  değilse artık 404 yerine beklenir (`/api/video/file`); aynı vid+sid için çift
+  cache işi açılamaz (iki iş aynı dosyaya yazıp bozması bitti); ayrı ses akışı
+  hata verirse 2,5 sn'de bir otomatik yeniden denenir.
+- **TAM İNDİR BEKLETMİYOR**: indirme sürerken izlenir (tamamlama arka planda).
+- **Mod değiştirince ses korunumu**: dublaj kısıklığı mod geçişlerinde doğru
+  uygulanır; her mod geçişinde ses düzeyi yeniden kurulur.
+
+## v1.5.1 — DUBLAJ ONARIMI (Edge sunucu vekili + önceden-çeviri + debug)
 
 - **Edge Nöral TTS artık SUNUCU VEKİLİYLE** (`POST /api/tts`): tarayıcı WebSocket'indeki
   Origin engeli bitti — kalite aynı, "bağlantı/Origin engeli" hatası yok. Tarayıcı-WS yedek.

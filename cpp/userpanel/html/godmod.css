@@ -234,12 +234,18 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
   background: #000; object-fit: contain; border-radius: inherit;
 }
 .g-pwrap video#g-video::-webkit-media-controls { display: none !important; }
+/* v1.5.2 — KARARTMA/BLUR BİTTİ: bekleme kutusu artık videonun üstünü
+   örtmeyen küçük bir hap (kullanıcı: "arkaplana blur atmasa videoyu
+   izleyebilsek aynı youtubedeki gibi") — video her koşulda görünür */
 .g-offline {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(0, 0, 0, .72); z-index: 6; color: var(--text);
-  font-size: 14px; border-radius: inherit; backdrop-filter: blur(2px);
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 10, 14, .86); z-index: 6; color: var(--text);
+  font-size: 12.5px; border-radius: 999px; padding: 7px 16px;
+  max-width: calc(100% - 24px); box-shadow: 0 3px 16px rgba(0,0,0,.45);
+  border: 1px solid rgba(255,255,255,.08); white-space: nowrap; overflow: hidden;
 }
-.g-offline .pulse { margin-right: 8px; }
+.g-offline .pulse { margin-right: 8px; flex-shrink: 0; }
 /* önbellek/indirme çubuğu (izledikçe indir) */
 .g-cachelne {
   display: flex; align-items: center; gap: 10px; margin: 6px 0 2px;
@@ -261,7 +267,7 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
 .g-authlist .g-crow { border-radius: 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
 
 /* ================================================================
-   v1.5.1 — 🐞 DEBUG PANELİ + dublaj durum satırı
+   v1.5.2 — 🐞 DEBUG PANELİ + MEGA SES istatistik şeridi
    ================================================================ */
 .g-dub-now {
   margin-top: 10px; font-size: 12.5px; line-height: 1.5;
@@ -288,3 +294,11 @@ body.god-cinema .g-chapters, body.god-cinema .g-cinema-exit { transition: opacit
   white-space: pre-wrap; word-break: break-all; tab-size: 2;
 }
 .g-dbg-foot { display: flex; align-items: center; gap: 14px; }
+
+/* ---------- v1.5.2 MEGA SES istatistik şeridi ---------- */
+.g-mega-stats {
+  font-size: 11.5px; color: var(--muted2); background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px;
+  line-height: 1.65; word-break: break-word;
+}
+.g-mega-stats b { color: var(--text); font-weight: 700; }
