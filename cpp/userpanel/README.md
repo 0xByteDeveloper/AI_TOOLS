@@ -1,4 +1,21 @@
-# YouTube Panel v1.6.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.6.1 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.6.1 — MOTOR ARTIK VIDEO YÜKLEMEDEN AÇILIYOR (kullanıcı raporu)
+
+- **Sorun**: v1.6.0'da 🎯 Motor sekmesi GODMOD studyo dock'unun içine
+  gömülüydü ve dock yalnızca bir video YÜKLENİNCE görünüyordu — kullanıcı
+  paneli açtığında "godmod engine sekmesi yok" gibi görünüyordu.
+- **Çözüm (3 giriş noktası)**:
+  1. **Boot ekranında 🎯 GODMOD ENGINE'i Aç düğmesi** (video gerekmez),
+  2. **Alt+6** — video yüklü değilken motoru doğrudan açar,
+  3. **Ctrl+K paletinde "GODMOD ENGINE'i aç"** komutu.
+- **engine-only yerleşim**: motor videodan bağımsız çalıştığı için sol
+  oynatıcı sütunu gizlenir, dock tüm genişliğe yayılır; video yüklenince
+  `gLoad()` sınıfı kaldırır → normal iki sütun geri döner.
+- Banner artık MOTOR'u duyurur; yardım tablosu `Alt+1…6` olarak düzeltildi.
+- **Test**: tarayıcıda boot → düğme/Alt+6 → motor paneli (engine-only,
+  pcol gizli, sekme aktif) + canlı mini tarama (4 video) + 519 satırlık
+  gerçek snapshot analizi — hepsi v1.6.1 ikilisinde doğrulandı.
 
 ## v1.6.0 — 🎯 GODMOD ENGINE: trend/tahmin motoru (sıfır AI/ML)
 

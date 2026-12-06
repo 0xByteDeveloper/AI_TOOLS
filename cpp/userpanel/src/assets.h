@@ -5,7 +5,7 @@
 #ifndef YTPANEL_ASSETS_H
 #define YTPANEL_ASSETS_H
 
-/* index.html — 49719 bayt */
+/* index.html — 50253 bayt */
 static const char *const ASSET_INDEX_HTML =
     R"asset_index_html(<!DOCTYPE html>
 <html lang="tr">
@@ -158,7 +158,12 @@ static const char *const ASSET_INDEX_HTML =
     </div>
   </div>
 
-  <div id="g-boot" class="g-boot">👆 Bir video linki veya ID gir — oynatıcı, transkript, dublaj, klip ve analiz aynı anda hazırlanır.<br>Örnek: <b>jNQXAC9IVRw</b> (Me at the zoo)</div>
+  <div id="g-boot" class="g-boot">👆 Bir video linki veya ID gir — oynatıcı, transkript, dublaj, klip ve analiz aynı anda hazırlanır.<br>Örnek: <b>jNQXAC9IVRw</b> (Me at the zoo)
+    <div style="margin-top:20px">
+      <button class="btn accent big" id="g-engine-open" title="YouTube trend/tahmin motoru — video GEREKMEZ: kümeler × zaman pencereleri tara, Theil-Sen eğri + z-skor + P(top %10) olasılık + GERÇEK Δviews hızı + bayraklı öneriler · Alt+6">🎯 GODMOD ENGINE'i Aç</button>
+      <div style="margin-top:9px; font-size:12.5px">trend/tahmin motoru — <b>video yüklemeye gerek yok</b> · sıfır AI/ML, her formül tek satırda okunur · <b>Alt+6</b></div>
+    </div>
+  </div>
 
   <div id="g-stage" hidden>
     <div class="g-grid" id="g-grid">
@@ -237,7 +242,7 @@ static const char *const ASSET_INDEX_HTML =
             <kbd>I / O</kbd><span>klip başlangıcı A / bitişi B (şu andan)</span>
             <kbd>/</kbd><span>transkript aramasına odaklan</span>
             <kbd>Ctrl+K</kbd><span>komut paleti</span>
-            <kbd>Alt+1…5</kbd><span>dock sekmeleri</span>
+            <kbd>Alt+1…6</kbd><span>dock sekmeleri (6 = 🎯 Motor)</span>
           </div>
         </div>
       </div>
@@ -2491,7 +2496,7 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 .modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
 )asset_style_css";
 
-/* godmod.js — 154092 bayt */
+/* godmod.js — 155197 bayt */
 static const char *const ASSET_GODMOD_JS =
     R"asset_godmod_js(/* ============================================================
    GODMOD Stüdyo — v1.6.0 (GODMOD ENGINE + MEGA SES SENKRON)
@@ -3346,6 +3351,7 @@ async function gLoad(raw) {
   G.vid = vid; gStore.set("vid", vid);
   $("#g-stage").hidden = false;
   $("#g-boot").hidden = true;
+  $("#g-grid").classList.remove("engine-only");   // v1.6.1: video yüklenince motor-tek yerleşimden normal yerleşime dön
   gDubStop();
   gpStopCacheWatch();
   gpTurboStop();
@@ -3792,6 +3798,21 @@ function gShowTab(name) {
   $$("#page-godmod .g-dpanel").forEach(p => p.hidden = p.id !== "g-dp-" + name);
 }
 
+/* v1.6.1: 🎯 GODMOD ENGINE — video YÜKLEMEDEN açılır. Boot ekranındaki düğme,
+   Alt+6 ya da komut paleti: sol oynatıcı sütunu gizlenir, dock tüm genişliğe
+   yayılır (engine-only yerleşim), Motor sekmesi aktifleşir. Motor videodan
+   bağımsızdır — kümeleri × zaman pencerelerini sunucudan tarar. */
+function gmOpenEngine() {
+  $("#g-boot").hidden = true;
+  $("#g-stage").hidden = false;
+  $("#g-grid").classList.add("engine-only");
+  gShowTab("gm");
+  gmRefreshFiles();
+  /* motor daha önce hiç açılmadıysa durumu güncelle */
+  if (!GM.job) $("#g-gm-state").textContent = "motor hazır — kümeleri yaz ve 📡 Tara'ya bas (video gerekmez)";
+}
+$("#g-engine-open").onclick = gmOpenEngine;
+
 /* ---------------------------------------------------------------- klavye (GODMOD sayfası aktifken) */
 function gPageActive() { return $("#page-godmod").classList.contains("active") || G.cinema; }
 document.addEventListener("keydown", (e) => {
@@ -3803,7 +3824,9 @@ document.addEventListener("keydown", (e) => {
   if (!gPageActive()) return;
   if (e.altKey && e.key >= "1" && e.key <= "6") {
     e.preventDefault();
-    gShowTab(["tr", "dub", "clip", "an", "cm", "gm"][+e.key - 1] || "gm");
+    const t = ["tr", "dub", "clip", "an", "cm", "gm"][+e.key - 1] || "gm";
+    if (t === "gm" && $("#g-stage").hidden) gmOpenEngine();   // v1.6.1: video yokken Alt+6 motoru doğrudan açar
+    else gShowTab(t);
     return;
   }
   if ($("#g-palwrap").classList.contains("open")) {
@@ -5254,6 +5277,7 @@ const G_PAL = [
   { s: "Sekme: Klip", h: "Alt+3", fn: () => gShowTab("clip") },
   { s: "Sekme: Analiz", h: "Alt+4", fn: () => gShowTab("an") },
   { s: "Sekme: Yorumlar", h: "Alt+5", fn: () => gShowTab("cm") },
+  { s: "🎯 GODMOD ENGINE'i aç (trend/tahmin motoru — video gerekmez)", h: "Alt+6", fn: () => gmOpenEngine() },
   { s: "🐞 Debug kayıtlarını göster", h: "hata ayıklama", fn: () => gDbgToggle(true) },
   { s: "🐞 Debug kayıtlarını .txt indir", fn: () => DBG.save() },
 ];
@@ -5601,7 +5625,7 @@ if ($("#g-gm-scan")) {
 }
 )asset_godmod_js";
 
-/* godmod.css — 18076 bayt */
+/* godmod.css — 18543 bayt */
 static const char *const ASSET_GODMOD_CSS =
     R"asset_godmod_css(/* ============================================================
    GODMOD Stüdyo — v1.4.0 (ana panelin içindeki "her şey" sekmesi)
@@ -5615,6 +5639,14 @@ static const char *const ASSET_GODMOD_CSS =
   gap: 18px; align-items: start; margin-top: 16px;
 }
 @media (max-width: 1080px) { .g-grid { grid-template-columns: 1fr; } }
+/* v1.6.1: ENGINE-ONLY yerleşim — 🎯 Motor video YÜKLENMEDEN açıldığında sol
+   oynatıcı sütunu gizlenir, dock tüm genişliğe yayılır (boot ekranındaki
+   "🎯 GODMOD ENGINE'i Aç" düğmesi / Alt+6 / komut paleti). Video yüklenince
+   gLoad() sınıfı geri kaldırır → normal iki sütunlu yerleşim. */
+.g-grid.engine-only { grid-template-columns: 1fr; }
+.g-grid.engine-only .g-pcol { display: none; }
+.g-boot .btn.big { font-size: 14px; }
+
 .g-boot {
   margin-top: 16px; background: var(--surface); border: 1px dashed var(--border2);
   border-radius: 14px; padding: 40px 20px; text-align: center; color: var(--muted2); font-size: 14px;

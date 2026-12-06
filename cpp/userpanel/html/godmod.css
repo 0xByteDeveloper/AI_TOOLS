@@ -10,6 +10,14 @@
   gap: 18px; align-items: start; margin-top: 16px;
 }
 @media (max-width: 1080px) { .g-grid { grid-template-columns: 1fr; } }
+/* v1.6.1: ENGINE-ONLY yerleşim — 🎯 Motor video YÜKLENMEDEN açıldığında sol
+   oynatıcı sütunu gizlenir, dock tüm genişliğe yayılır (boot ekranındaki
+   "🎯 GODMOD ENGINE'i Aç" düğmesi / Alt+6 / komut paleti). Video yüklenince
+   gLoad() sınıfı geri kaldırır → normal iki sütunlu yerleşim. */
+.g-grid.engine-only { grid-template-columns: 1fr; }
+.g-grid.engine-only .g-pcol { display: none; }
+.g-boot .btn.big { font-size: 14px; }
+
 .g-boot {
   margin-top: 16px; background: var(--surface); border: 1px dashed var(--border2);
   border-radius: 14px; padding: 40px 20px; text-align: center; color: var(--muted2); font-size: 14px;

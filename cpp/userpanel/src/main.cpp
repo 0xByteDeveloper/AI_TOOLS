@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.6.0";
+static const char* PANEL_VERSION = "1.6.1";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -1536,6 +1536,11 @@ static void printBanner(int port) {
     std::printf("     + 24x/32x/50x TURBO + cok dilli yorum analizi (8 dil + emoji)\n");
     std::printf("     + ffmpeg klip kesme + SSL duzeltmesi (gömülü CA demeti artik ham\n");
     std::printf("     libcurl katmanina da bagli) — hepsi tek ekranda\n");
+    std::printf("   MOTOR (v1.6.1): ⚡ GODMOD sayfasinda 🎯 Motor sekmesi — VIDEO YUKLEMEDEN\n");
+    std::printf("     DE ACILIR: boot ekranindaki '🎯 GODMOD ENGINE'i Ac' dugmesi, Alt+6 ya da\n");
+    std::printf("     Ctrl+K palet. Kume x pencere tara -> Theil-Sen egri + z-skor +\n");
+    std::printf("     P(top %%10) olasilik + GERCEK Δviews hiz olcumu + 6 bayrak 'ise\n");
+    std::printf("     yaramaz oneri' dedektoru. Sifir AI/ML — her formul tek satirda okunur.\n");
     std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
     std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
     std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");
