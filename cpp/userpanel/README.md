@@ -1,4 +1,32 @@
-# YouTube Panel v1.6.1 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.6.2 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.6.2 — 🔎 KEŞİF: konu YAZMADAN trend bulma ("şunu yap" eylem planı)
+
+- **Kullanıcı isteği**: "konu yazmasan bile popüler konuları/videoları bulsun;
+  'şu video aşırı tutmuş — şundan yap, 1 hafta içinde' desin."
+- **Yanıt — KEŞİF işi (`godmod_discover`)**, 3 aşama, sıfır kullanıcı girdisi:
+  1. **Tarafsız tohum aramaları** (harf/rakam/geometrik kelime — KONU DEĞİL) ile
+     `search(sort=date, date=today)` → bugünün taze yüklemeleri (~100-190 video,
+     yaş <48s). Not: YouTube `browse`/Trending ucu bu IP kümesinden 400 döndürüyor
+     (WEB/IOS/TVHTML5/ANDROID hepsi denendi) — keşif ÇALIŞAN arama ucuna kuruldu.
+  2. **Otomatik kümeleme** (`engine.hpp discoverClusters`): başlıklardan
+     unigram+bitişik bigram **belge sıklığı** (df); 3 ≤ df ≤ 0.6·N; Jaccard > 0.6
+     örtüşme temizliği; TR+EN durak kelime listesi. Konular VERİDEN çıkar.
+  3. **Derinleştirme**: her keşfedilen konu için `search(week)` + `search(month)`
+     (ay = olgun videolar → P tablosu kurulabilir) + `next` zenginleştirme.
+- **`/api/godmod/discover` EYLEM PLANI** (ısı sıralı): küme başına —
+  **ISI skoru** (şeffaf: mean z + log10 izlenme/sa), **"ŞUNU YAP: X konusunda
+  video yap — <7 gün sonra>'ya kadar"**, **yayın saati önerisi** (kanıt
+  videoların yayın saatlerinin histogramı, YEREL saat), **KANIT videolar**
+  (en yüksek skorlu 3: izlenme + z + skor + P(top %10) + bayraklar + 🎬 stüdyoda
+  aç = transkript/künye/yorumlar otomatik = taklit malzemesi), AZ_KANIT'ta P
+  yazılmaz (uydurma yok).
+- **Canlı kanıt (2026-12-06)**: sıfır girdiyle 164 video → 6 konu: `highlights`
+  (Abu Dhabi GP + LaLiga, 21.6B izl/sa medyan), `2026` (P tablosu olgun 9),
+  `song`, `one` (One Piece Netflix fragmanı), `over` (KIIRAS MV, bot şüphesi
+  bayrağı düştü), `number` (P=%57) — hepsi motorun KENDİSİ buldu, tek harf
+  yazılmadan.
+- v1.6.1 motor-tek yerleşim + Alt+6 + boot düğmesi aynen korundu.
 
 ## v1.6.1 — MOTOR ARTIK VIDEO YÜKLEMEDEN AÇILIYOR (kullanıcı raporu)
 

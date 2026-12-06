@@ -537,6 +537,120 @@ static void groupClusters(std::vector<Row>& rows,
         if (r.ok) out[r.cluster.empty() ? "?" : r.cluster].push_back(&r);
 }
 
+// =============================================================== KEŞİF (v1.0.1)
+// SIFIR KULLANICI GİRDİSİ: tarafsız tohum aramaları (harf/rakam/geometrik
+// kelimeler — konu DEĞİL) bugünün yüklemelerini tarar; konular başlıklardan
+// TF belge-sıklığı ile KENDİ ÇIKARILIR. YouTube 'browse/trending' ucu bu
+// IP kümesinden 400 döndürdüğü için keşif 'search(sort=date, date=today)'
+// üstüne kurulur — arama ucu ölçülü çalışıyor (kanıt: 535 video/12 küme).
+struct DiscoveredCluster {
+    std::string term;              // küme adı (1-2 gram)
+    long long df = 0;              // kaç taze başlıkta geçiyor
+    std::vector<std::string> ids;  // üye video ID'leri (taze)
+};
+
+// durak kelimeler (TR+EN) — küme adı olamayacak kadar genel olanlar
+static bool gmStopword(const std::string& t) {
+    static const std::set<std::string> SW = {
+        // TR
+        "ve","ile","için","ama","fakat","çünkü","bu","şu","o","ben","sen","biz",
+        "çok","daha","en","gibi","kadar","sonra","önce","yeni","video","videosu",
+        "kisa","kısa","bolum","bölüm","bolumu","bölümü","kendi","nasıl","nasil",
+        "nedir","kim","ne","hangi","mu","mi","mı","da","de","ta","te","the",
+        // EN
+        "and","for","but","because","this","that","with","from","you","your",
+        "new","video","shorts","short","official","full","part","how","what",
+        "why","who","when","best","top","all","not","are","was","has","have",
+        // rakam/tek harf zaten elenir (>=3 koşulu)
+    };
+    return SW.count(t) > 0;
+}
+
+// başlık → küçük harf token listesi (TR/EN harfleri + rakamlar; uzunluk >= 3)
+static std::vector<std::string> gmTokenize(const std::string& title) {
+    std::vector<std::string> out;
+    std::string cur;
+    auto flush = [&]() {
+        if (cur.size() >= 3 && !gmStopword(cur)) out.push_back(cur);
+        cur.clear();
+    };
+    for (char ch : title) {
+        unsigned char c = (unsigned char)ch;
+        if (isalnum(c)) {   // ASCII; UTF-8 çok baytlı harfler ayraca düşer — yeterli
+            cur += (char)tolower(c);
+        } else {
+            flush();
+        }
+    }
+    flush();
+    return out;
+}
+
+// KEŞİF: taze satırlardan (window fark etmez) K küme çıkarır.
+// Şeffaformül: df(term) = teremiçeren taze başlık sayısı;
+//   seçim: 3 <= df <= 0.6·N; sıralama: df (eşitlikte üye izlenme toplamı);
+//   örtüşme temizliği: Jaccard > 0.6 olan terimden düşük olan atılır.
+static std::vector<DiscoveredCluster> discoverClusters(
+        const std::vector<Row*>& fresh, int K) {
+    std::vector<DiscoveredCluster> out;
+    size_t N = fresh.size();
+    if (N < 12) return out;   // az kanıt — küme uydurulmaz
+    // 1) başlık başına token listesi
+    std::map<size_t, std::vector<std::string>> toks;
+    for (size_t i = 0; i < N; i++) toks[i] = gmTokenize(fresh[i]->title);
+    // 2) unigram + bitişik bigram belge sıklığı
+    struct TermInfo { long long df = 0; double views = 0;
+                      std::set<size_t> docs; std::string bigram; };
+    std::map<std::string, TermInfo> terms;
+    for (auto& kv : toks) {
+        auto& ts = kv.second;
+        std::set<std::string> seen;
+        for (size_t j = 0; j < ts.size(); j++) {
+            seen.insert(ts[j]);
+            if (j + 1 < ts.size()) seen.insert(ts[j] + " " + ts[j + 1]);
+        }
+        for (auto& t : seen) {
+            TermInfo& ti = terms[t];
+            ti.df++; ti.docs.insert(kv.first);
+            if (t.find(' ') == std::string::npos) ti.bigram.clear();
+            else ti.bigram = t;
+            ti.views += (double)(fresh[kv.first]->_views ? fresh[kv.first]->_views
+                                                          : fresh[kv.first]->views_n);
+        }
+    }
+    // 3) filtre + sıralama
+    std::vector<std::pair<std::string, TermInfo*>> cand;
+    for (auto& kv : terms) {
+        if (kv.second.df >= 3 && kv.second.df <= (long long)(0.6 * (double)N))
+            cand.emplace_back(kv.first, &kv.second);
+    }
+    std::sort(cand.begin(), cand.end(), [](auto& a, auto& b) {
+        if (a.second->df != b.second->df) return a.second->df > b.second->df;
+        return a.second->views > b.second->views;
+    });
+    // 4) örtüşme temizliği (Jaccard) + ilk K
+    for (auto& c : cand) {
+        if ((int)out.size() >= K) break;
+        bool clash = false;
+        for (auto& o : out) {
+            std::set<size_t> inter;
+            auto& od = terms[o.term].docs;
+            std::set_intersection(c.second->docs.begin(), c.second->docs.end(),
+                                  od.begin(), od.end(),
+                                  std::inserter(inter, inter.begin()));
+            size_t uni = c.second->docs.size() + od.size() - inter.size();
+            if (uni && (double)inter.size() / (double)uni > 0.6) { clash = true; break; }
+        }
+        if (clash) continue;
+        DiscoveredCluster dc;
+        dc.term = c.first;
+        dc.df = c.second->df;
+        for (auto di : c.second->docs) dc.ids.push_back(fresh[di]->id);
+        out.push_back(std::move(dc));
+    }
+    return out;
+}
+
 // =============================================================== AĞ
 // (ağ katmanı — youtube_godmod.cpp içinde ItClient)// protobuf filtre parametresi (Python encode_params birebir)
 static std::string encodeParams(const std::string& sort, const std::string& date) {

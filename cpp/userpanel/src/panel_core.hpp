@@ -420,6 +420,7 @@ void runChannelBench(BenchRun& r, Job& job, const std::string& channel, long lon
 // ------- iş başlatıcılar (yt_*.cpp tanımlar; main.cpp çağırır) -------
 void startSearchJob(std::shared_ptr<Job> job);
 void startGodmodScanJob(std::shared_ptr<Job> job);   // v1.6.0: motor taraması
+void startGodmodDiscoverJob(std::shared_ptr<Job> job);   // v1.6.2: KEŞİF (konu yazmadan)
 void startCommentsJob(std::shared_ptr<Job> job);
 void startChannelJob(std::shared_ptr<Job> job);
 void startDownloadJob(std::shared_ptr<Job> job);
@@ -431,6 +432,7 @@ jt::JsonPtr godmodAnalyze(const std::string& jsonlPath, int limit);
 jt::JsonPtr godmodVelocity(const jt::Json* p, const std::string& jobsDirPath);
 // jobsDir'deki motor snapshot dosyalarını listele
 jt::JsonPtr godmodList(const std::string& jobsDirPath);
+jt::JsonPtr godmodDiscover(const std::string& jsonlPath);   // v1.6.2: KEŞİF eylem planı
 
 // ------- v1.5.0 GODMOD oynatıcı altyapısı (yt_download.cpp) -------
 // videonun GERÇEK biçim listesi: sid (it<itag> | pq<label>), kalite etiketi,

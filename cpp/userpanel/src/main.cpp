@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.6.1";
+static const char* PANEL_VERSION = "1.6.2";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -217,6 +217,7 @@ struct JobManager {
             return "Motor: " + (qs.empty() ? "?" : qs[0]) +
                    (qs.size() > 1 ? " +" + std::to_string(qs.size() - 1) : "");
         }
+        if (type == "godmod_discover") return "Keşif: trend konuları kendisi bul";
         if (type == "download") return "İndir: " + PS(p, "video", "?");
         if (type == "benchmark") {
             std::string wl = PS(p, "workload", "search");
@@ -270,6 +271,7 @@ struct JobManager {
         try {
             if (type == "search") startSearchJob(jp);
             else if (type == "godmod_scan") startGodmodScanJob(jp);
+            else if (type == "godmod_discover") startGodmodDiscoverJob(jp);
             else if (type == "comments") startCommentsJob(jp);
             else if (type == "channel") startChannelJob(jp);
             else if (type == "download") startDownloadJob(jp);
@@ -1345,6 +1347,27 @@ static void handleApi(int s, const HttpRequest& req) {
         apiRespond(s, godmodList(jobsDir()));
         return;
     }
+    // v1.6.2 KEŞİF: keşif işinin snapshot'ı → EYLEM PLANI (ısı sıralı kümeler +
+    // kanıt videolar + P + yayın saatleri + son tarih)
+    if (req.path == "/api/godmod/discover") {
+        std::string file = PS(p.get(), "file");
+        std::string jobId = PS(p.get(), "job");
+        if (file.empty() && !jobId.empty()) {
+            auto j = g_mgr.get(jobId);
+            if (j) { std::lock_guard<std::mutex> g(j->m); file = j->fileJsonl; }
+        }
+        if (file.empty()) {
+            auto e = jt::Json::mkObj();
+            e->set("ok", false);
+            e->set("error", "file ya da job verin");
+            apiRespond(s, std::move(e));
+            return;
+        }
+        std::string path = file;
+        if (path.find('/') == std::string::npos) path = jobsDir() + "/" + file;
+        apiRespond(s, godmodDiscover(path));
+        return;
+    }
     // v1.5.1 GODMOD: gtx ÇEVİRİ vekili (YouTube timedtext 429'a karşı)
     if (req.path == "/api/translate") {
         std::string proxy = PS(p.get(), "proxy");
@@ -1536,11 +1559,15 @@ static void printBanner(int port) {
     std::printf("     + 24x/32x/50x TURBO + cok dilli yorum analizi (8 dil + emoji)\n");
     std::printf("     + ffmpeg klip kesme + SSL duzeltmesi (gömülü CA demeti artik ham\n");
     std::printf("     libcurl katmanina da bagli) — hepsi tek ekranda\n");
-    std::printf("   MOTOR (v1.6.1): ⚡ GODMOD sayfasinda 🎯 Motor sekmesi — VIDEO YUKLEMEDEN\n");
+    std::printf("   MOTOR (v1.6.2): ⚡ GODMOD sayfasinda 🎯 Motor sekmesi — VIDEO YUKLEMEDEN\n");
     std::printf("     DE ACILIR: boot ekranindaki '🎯 GODMOD ENGINE'i Ac' dugmesi, Alt+6 ya da\n");
     std::printf("     Ctrl+K palet. Kume x pencere tara -> Theil-Sen egri + z-skor +\n");
     std::printf("     P(top %%10) olasilik + GERCEK Δviews hiz olcumu + 6 bayrak 'ise\n");
     std::printf("     yaramaz oneri' dedektoru. Sifir AI/ML — her formul tek satirda okunur.\n");
+    std::printf("   KEŞİF (v1.6.2): 🎯 Motor → '🔎 KEŞİF' dugmesi — konu YAZMADAN trend bulur:\n");
+    std::printf("     tarafsiz tohum aramalari bugunun yuklemelerini tarar, konulari\n");
+    std::printf("     basliklardan KENDISI cikarir (df kumeleme) → ISI sirali EYLEM plani:\n");
+    std::printf("     'su konuda 1 hafta icinde video yap' + kanıt videolar + yayın saati + P.\n");
     std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
     std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
     std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");

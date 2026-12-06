@@ -5,7 +5,7 @@
 #ifndef YTPANEL_ASSETS_H
 #define YTPANEL_ASSETS_H
 
-/* index.html — 50253 bayt */
+/* index.html — 51457 bayt */
 static const char *const ASSET_INDEX_HTML =
     R"asset_index_html(<!DOCTYPE html>
 <html lang="tr">
@@ -443,6 +443,14 @@ static const char *const ASSET_INDEX_HTML =
             <select class="big-select" id="g-gm-file2" style="padding:6px 10px; font-size:12px; max-width:240px" title="ikinci snapshot (Δviews için)"><option value="">— ikinci snapshot —</option></select>
             <button class="btn small" id="g-gm-vel">⚡ GERÇEK Hız (Δviews)</button>
             <button class="btn small ghost" id="g-gm-rl">↻</button>
+          </div>
+          <!-- v1.6.2: KEŞİF — konu YAZMADAN trend bulma (eylem planı: "şu konuda video yap") -->
+          <div class="g-trhead" style="border:none; padding:10px; background:rgba(255,60,90,.07); border-radius:10px">
+            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (df kümeleme), her konu hafta penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10)">🔎 KEŞİF — konu yazmadan trend bul</button>
+            <label class="mono" style="font-size:12px; color:var(--muted)">konu sayısı:</label>
+            <input id="g-gm-dk" type="number" value="6" min="3" max="10" style="width:54px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="en fazla kaç konu çıkarılsın">
+            <span class="chip" id="g-gm-disc-state" hidden style="padding:4px 11px">…</span>
+            <button class="btn small danger" id="g-gm-disc-stop" hidden>⏹</button>
           </div>
           <div id="g-gm-body"><div class="g-anwait">motor bekleniyor — tara ya da analiz et</div></div>
         </div>
@@ -2496,7 +2504,7 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 .modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
 )asset_style_css";
 
-/* godmod.js — 155197 bayt */
+/* godmod.js — 161923 bayt */
 static const char *const ASSET_GODMOD_JS =
     R"asset_godmod_js(/* ============================================================
    GODMOD Stüdyo — v1.6.0 (GODMOD ENGINE + MEGA SES SENKRON)
@@ -5613,6 +5621,119 @@ async function gmVelocity() {
   toast(`Δviews hazır: ${r.pairs} video — ölçüm kesindir ✓`, "ok");
 }
 
+/* ---- v1.6.2: KEŞİF — konu YAZMADAN trend bulma ("şunu yap" eylem planı) ---- */
+const GMD = { job: null, timer: null, since: 0 };
+
+async function gmDiscoverStart() {
+  const r = await api("/api/job/start", {
+    type: "godmod_discover",
+    max_clusters: parseInt($("#g-gm-dk").value) || 6,
+  });
+  if (!r.ok) { toast("keşif işi başlamadı: " + (r.error || "?"), "err"); return; }
+  GMD.job = r.id; GMD.since = 0;
+  $("#g-gm-disc-state").hidden = false;
+  $("#g-gm-disc-stop").hidden = false;
+  $("#g-gm-disc-state").textContent = "keşif sürüyor…";
+  GMD.timer = setInterval(gmDiscoverPoll, 1500);
+  gmDiscoverPoll();
+}
+async function gmDiscoverPoll() {
+  if (!GMD.job) return;
+  let s; try { s = await api(`/api/job/status?id=${encodeURIComponent(GMD.job)}&since=${GMD.since}&limit=900`); } catch { return; }
+  if (!s.ok) { clearInterval(GMD.timer); GMD.job = null; gmDiscEnd(); return; }
+  GMD.since += (s.tail && s.tail.returned) || 0;
+  const m = s.meta || {}, c = m.counters || {};
+  $("#g-gm-disc-state").textContent = `${m.statusText || "keşif sürüyor…"} · ${fmtN(c.total || 0)} video`;
+  if (m.state !== "running" && m.state !== "paused") {
+    clearInterval(GMD.timer);
+    const jid = GMD.job; GMD.job = null;
+    gmDiscEnd();
+    if (m.state === "done") gmDiscoverRender(jid);
+    else toast("keşif durdu: " + m.state, "err");
+  }
+}
+function gmDiscEnd() {
+  $("#g-gm-disc-stop").hidden = true;
+  $("#g-gm-disc-state").hidden = true;
+}
+async function gmDiscoverStop() {
+  if (!GMD.job) return;
+  await api("/api/job/control", { id: GMD.job, action: "stop" });
+}
+async function gmDiscoverRender(jobId) {
+  const body = $("#g-gm-body");
+  body.innerHTML = `<div class="g-anwait"><span class="pulse"></span> keşif eylem planı hazırlanıyor…</div>`;
+  const r = await api("/api/godmod/discover", { job: jobId });
+  if (!r.ok) { body.innerHTML = `<div class="g-anwait">${esc(r.error || "hata")}</div>`; return; }
+  await gmRefreshFiles();
+  const cls = r.clusters || [];
+  if (!cls.length) {
+    body.innerHTML = `<div class="g-anwait">konu çıkarılamadı — bugünün yüklemelerinde ortak konu az (kanıt az → uydurma yok)</div>`;
+    return;
+  }
+  const dl = new Date((r.deadline_epoch || (Date.now() / 1000 + 604800)) * 1000);
+  const dlStr = dl.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+  let html = `<div class="g-statgrid">` +
+    `<div class="g-stat"><b>${fmtN(r.rows)}</b><span>video</span></div>` +
+    `<div class="g-stat"><b>${fmtN(r.clusters_n)}</b><span>KEŞFEDİLEN konu</span></div>` +
+    `<div class="g-stat"><b>${dlStr}</b><span>öneri son tarihi (7 gün)</span></div></div>`;
+  cls.forEach((cl, i) => {
+    const cu = cl.curve || {};
+    /* yayın saati histogramı — YEREL saat (tarayıcı kullanıcının dilimini bilir) */
+    const hrs = {};
+    for (const e of (cl.publish_epochs || [])) {
+      const h = new Date(e * 1000).getHours();
+      hrs[h] = (hrs[h] || 0) + 1;
+    }
+    const hTop = Object.keys(hrs).sort((a, b) => hrs[b] - hrs[a]).slice(0, 3);
+    const saatTxt = hTop.length
+      ? hTop.map(h => `${h}:00–${(+h + 1) % 24}:00 (${hrs[h]} video)`).join(" · ") : "kanıt yok";
+    html += `<div class="panel" style="margin:12px 0 0; border-left:3px solid ${i === 0 ? "var(--err)" : "var(--border2)"}">` +
+      `<div class="subtitle" style="margin-top:0">${i === 0 ? "🔥" : "🎯"} #${i + 1} ${esc(cl.term)} ` +
+      `<span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)} (taze ${fmtN(cl.n_fresh)} + hafta ${fmtN(cl.n_week)} + ay ${fmtN(cl.n_month ?? 0)})</span></div>` +
+      `<div class="g-statgrid">` +
+      `<div class="g-stat"><b>${(cl.heat ?? 0).toFixed(2)}</b><span>ISI skoru</span></div>` +
+      `<div class="g-stat"><b>${cl.heat_mean_z ?? "?"}</b><span>ort. z (eğri üstü)</span></div>` +
+      `<div class="g-stat"><b>${gmFmtN(cl.heat_vph)}</b><span>izlenme/sa (medyan)</span></div>` +
+      (cu.beta != null ? `<div class="g-stat"><b>${cu.beta.toFixed(2)}</b><span>β (eğri)</span></div>` : "") +
+      `</div>` +
+      `<div style="margin:8px 0; font-size:13px; line-height:1.5"><b style="color:var(--err)">ŞUNU YAP:</b> <b>${esc(cl.term)}</b> konusunda video yap — <b>${dlStr}</b>'e kadar (7 günlük momentum penceresi). ` +
+      `Yayın saati önerisi (kanıt videoların yayın saatleri): <b class="mono">${esc(saatTxt)}</b></div>` +
+      (cl.flags || []).map(gmFlagChip).join("") +
+      `<div class="subtitle" style="font-size:11.5px">KANIT VİDEOLAR — "bunlar tutmuş → içeriğini çek, taklit et"</div>` +
+      (cl.evidence || []).map(v => {
+        const p = v.p_top10 != null ? `%${Math.round(v.p_top10 * 100)}` : "—";
+        const saat = v.publish_epoch
+          ? new Date(v.publish_epoch * 1000).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+          : "?";
+        return `<div class="g-mrow" data-u="${esc(v.url)}" style="cursor:pointer; flex-wrap:wrap; gap:4px">` +
+          `<span class="t mono" title="skor">${(v.score || 0).toFixed(2)}</span>` +
+          `<span class="x" style="flex:1; min-width:200px">${esc((v.title || "?").slice(0, 80))}</span>` +
+          `<span class="mono" style="color:var(--muted); font-size:11.5px">${gmFmtN(v.views)} izlenme · ${gmAge(v.age_h)} · z=${v.z ?? "?"} · P=${p} · ${saat}</span>` +
+          (v.flags || []).map(gmFlagChip).join("") +
+          `<button class="btn small accent" data-open="${esc(v.id)}" style="padding:2px 10px; font-size:11px">🎬 Stüdyoda aç</button>` +
+          `</div>`;
+      }).join("") +
+      `</div>`;
+  });
+  html += `<div class="g-info" style="margin-top:10px">Dürüstlük: ISI sıralaması ölçüden türer (ort. z + log izlenme/sa); P(top %10) kalibre olasılıktır — garanti değil; AZ_KANIT kümesinde P yazılmaz. Kanıt satırına tıkla → YouTube'da aç · 🎬 Stüdyoda aç → GODMOD stüdyoda transkript + künye + yorumlar otomatik çekilir (taklit malzemesi).</div>`;
+  body.innerHTML = html;
+  body.querySelectorAll(".g-mrow[data-u]").forEach(el => {
+    el.onclick = (ev) => {
+      const b = ev.target.closest("button[data-open]");
+      if (b) {
+        $("#g-input").value = b.dataset.open;
+        gLoad(b.dataset.open);
+        gShowTab("tr");
+        toast("stüdyo yükleniyor — transkript + künye otomatik çekilir", "ok");
+        return;
+      }
+      window.open(el.dataset.u, "_blank");
+    };
+  });
+  toast(`keşif hazır: ${r.clusters_n} konu — eylem planı çizildi ✓`, "ok");
+}
+
 /* ---- düğmeler + klavye ---- */
 if ($("#g-gm-scan")) {
   $("#g-gm-scan").onclick = gmScanStart;
@@ -5622,6 +5743,11 @@ if ($("#g-gm-scan")) {
   $("#g-gm-rl").onclick = async () => { await gmRefreshFiles(); toast("snapshot listesi tazelendi", "ok"); };
   gmRefreshFiles();
   dlog("cfg", "GODMOD ENGINE v1.6.0 motor sekmesi hazır");
+}
+if ($("#g-gm-disc")) {
+  $("#g-gm-disc").onclick = gmDiscoverStart;
+  $("#g-gm-disc-stop").onclick = gmDiscoverStop;
+  dlog("cfg", "GODMOD ENGINE v1.6.2 KEŞİF hazır (konu yazmadan trend bulma)");
 }
 )asset_godmod_js";
 
