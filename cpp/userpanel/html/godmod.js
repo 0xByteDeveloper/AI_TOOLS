@@ -3120,6 +3120,7 @@ async function gmDiscoverStart() {
   const r = await api("/api/job/start", {
     type: "godmod_discover",
     max_clusters: parseInt($("#g-gm-dk").value) || 6,
+    lang: ($("#g-gm-dl") && $("#g-gm-dl").value) || "tr",   // v1.7.0: TR/EN bölge
   });
   if (!r.ok) { toast("keşif işi başlamadı: " + (r.error || "?"), "err"); return; }
   GMD.job = r.id; GMD.since = 0;
@@ -3195,18 +3196,38 @@ async function gmDiscoverRender(jobId) {
       const dh = cl.doubling_hours;
       dblTxt = dh >= 48 ? `${(dh / 24).toFixed(1)} gün` : `${dh.toFixed(0)} saat`;
     }
+    /* v1.7.0: NEDEN BU KONU — keşif v2.0'ın 5-faktörlü şeffaf skoru.
+       Skor kartı uydurma değil: her çarpan ölçümden türer ve burada açıkça
+       yazılır (kanıt: df, momentum: medyan izlenme/sa, çeşitlilik: kanal sayısı) */
+    const d = cl.disc || null;
+    let nedenTxt = "";
+    if (d) {
+      const nf = (x, y = 2) => (x == null ? "?" : Number(x).toFixed(y));
+      nedenTxt = `<div style="margin:7px 0 2px; padding:7px 10px; background:var(--surface2); border:1px solid var(--border2); border-radius:8px; font-size:12px; line-height:1.6">` +
+        `<b style="color:var(--ok,#2ecc71)">NEDEN BU KONU?</b> keşif skoru <b class="mono">${nf(d.score)}</b> = ` +
+        `kanıt <span class="mono">×${nf(d.f_evidence)}</span> <span style="color:var(--muted)">(df=${fmtN(d.df ?? 0)} belge, 8'de doyar)</span> · ` +
+        `momentum <span class="mono">×${nf(d.f_momentum)}</span> <span style="color:var(--muted)">(medyan ${gmFmtN(d.med_vph ?? 0)} izlenme/sa — kimse izlemiyorsa ×1)</span> · ` +
+        `özgüllük <span class="mono">×${nf(d.f_specificity)}</span> <span style="color:var(--muted)">(derlemin %${Math.round((1 - (d.f_specificity ?? 1)) * 100)}'ini kapsıyor)</span> · ` +
+        `çeşitlilik <span class="mono">×${nf(d.f_diversity)}</span> <span style="color:var(--muted)">(${fmtN(d.channels ?? 0)} bağımsız kanal — 1 kanal spam zaten reddedilir)</span>` +
+        (d.ngram ? ` · <b>özgün öbek</b> <span class="mono">×1.25</span> <span style="color:var(--muted)">(çok kelimeli = daha spesifik konu)</span>` : "") +
+        `</div>`;
+    }
     html += `<div class="panel" style="margin:12px 0 0; border-left:3px solid ${i === 0 ? "var(--err)" : "var(--border2)"}">` +
       `<div class="subtitle" style="margin-top:0">${i === 0 ? "🔥" : "🎯"} #${i + 1} ${esc(cl.term)} ` +
-      `<span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)} (taze ${fmtN(cl.n_fresh)} + hafta ${fmtN(cl.n_week)} + ay ${fmtN(cl.n_month ?? 0)} + yıl ${fmtN(cl.n_year ?? 0)})</span></div>` +
+      `<span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)} (taze ${fmtN(cl.n_fresh)} + hafta ${fmtN(cl.n_week)} + ay ${fmtN(cl.n_month ?? 0)} + yıl ${fmtN(cl.n_year ?? 0)})` +
+      (d ? ` · ${fmtN(d.channels ?? 0)} bağımsız kanal` : "") + `</span></div>` +
       (cl.category ? `<div class="g-info" style="margin:4px 0">⚠️ KATEGORİ kelimesi — bu bir KONU değil içerik TÜRÜ ("${esc(cl.term)} formatında video yap" diye oku, "${esc(cl.term)} hakkında" değil)</div>` : "") +
       `<div class="g-statgrid">` +
       `<div class="g-stat"><b>${(cl.heat ?? 0).toFixed(2)}</b><span>ISI skoru</span></div>` +
       `<div class="g-stat"><b>${cl.heat_mean_z ?? "?"}</b><span>ort. z (eğri üstü)</span></div>` +
       `<div class="g-stat"><b>${gmFmtN(cl.heat_vph)}</b><span>izlenme/sa (medyan)</span></div>` +
+      (d ? `<div class="g-stat"><b>${Number(d.score ?? 0).toFixed(2)}</b><span>keşif skoru (5 faktör)</span></div>` : "") +
+      (d ? `<div class="g-stat"><b>${fmtN(d.channels ?? 0)}</b><span>bağımsız kanal</span></div>` : "") +
       (cl.regime ? `<div class="g-stat"><b>${esc(cl.regime)}</b><span>rejim (β'dan)</span></div>` : "") +
       (cu.beta != null ? `<div class="g-stat"><b>${cu.beta.toFixed(2)}${cu.beta_se != null ? ` ±${(1.96 * cu.beta_se).toFixed(2)}` : ""}</b><span>β (Theil-Sen ±%95 CI)</span></div>` : "") +
       (dblTxt ? `<div class="g-stat"><b>${dblTxt}</b><span>×2 izlenme süresi (medyan yaş)</span></div>` : "") +
       `</div>` +
+      nedenTxt +
       `<div style="margin:8px 0; font-size:13px; line-height:1.5"><b style="color:var(--err)">ŞUNU YAP:</b> <b>${esc(cl.term)}</b> ${cl.category ? "formatında" : "konusunda"} video yap — <b>${dlStr}</b>'e kadar (7 günlük momentum penceresi). ` +
       `Yayın saati önerisi (kanıt videoların yayın saatleri, dairesel ortalama): <b class="mono">${saatTxt}</b></div>` +
       (cl.flags || []).map(gmFlagChip).join("") +

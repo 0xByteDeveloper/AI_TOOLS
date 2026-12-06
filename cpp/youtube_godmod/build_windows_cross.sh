@@ -15,11 +15,22 @@ echo "AI_TOOLS çekirdeği: $AITOOLS"
 
 PREFIX="${PREFIX:-/home/z/my-project/xbuild/prefix}"
 export PATH="/home/z/my-project/xbuild/xroot/usr/bin:$PATH"
-command -v x86_64-w64-mingw32-g++ >/dev/null || {
-    echo "HATA: x86_64-w64-mingw32-g++ yok"; exit 1; }
+# v1.1.0: sistem mingw yoksa yerel paket (xbuild/tc) — root gerekmez
+TC="/home/z/my-project/xbuild/tc"
+if ! command -v x86_64-w64-mingw32-g++ >/dev/null; then
+    if [ -x "$TC/usr/bin/x86_64-w64-mingw32-g++-posix" ]; then
+        export PATH="$TC/usr/bin:$PATH"
+        export GCC_EXEC_PREFIX="$TC/usr/lib/gcc/"
+        MGW="$TC/usr/bin/x86_64-w64-mingw32-g++-posix -B$TC/usr/x86_64-w64-mingw32/lib/"
+    else
+        echo "HATA: x86_64-w64-mingw32-g++ yok"; exit 1
+    fi
+else
+    MGW="x86_64-w64-mingw32-g++"
+fi
 
 echo "[1/2] Windows PE derleniyor (statik)..."
-x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall \
+$MGW -std=c++17 -O2 -Wall \
     -isystem "/home/z/my-project/xbuild/xroot/usr/share/mingw-w64/include" \
     -I"$AITOOLS" -DCURL_STATICLIB \
     -I"$PREFIX/ssl/include" -I"$PREFIX/curl/include" -I"$PREFIX/include" \

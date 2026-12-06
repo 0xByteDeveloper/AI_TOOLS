@@ -5,7 +5,7 @@
 #ifndef YTPANEL_ASSETS_H
 #define YTPANEL_ASSETS_H
 
-/* index.html — 52507 bayt */
+/* index.html — 53305 bayt */
 static const char *const ASSET_INDEX_HTML =
     R"asset_index_html(<!DOCTYPE html>
 <html lang="tr">
@@ -444,11 +444,16 @@ static const char *const ASSET_INDEX_HTML =
             <button class="btn small" id="g-gm-vel">⚡ GERÇEK Hız (Δviews)</button>
             <button class="btn small ghost" id="g-gm-rl">↻</button>
           </div>
-          <!-- v1.6.2: KEŞİF — konu YAZMADAN trend bulma (eylem planı: "şu konuda video yap") -->
+          <!-- v1.7.0: KEŞİF v2.0 — 5-faktörlü şeffaf skor (kanıt × momentum × özgüllük × çeşitlilik × özgünlük), saf rakam/yıl asla konu değil, tek kanal spam reddi, Türkçe tokenizer, TR/EN bölge -->
           <div class="g-trhead" style="border:none; padding:10px; background:rgba(255,60,90,.07); border-radius:10px">
-            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (df kümeleme), her konu hafta/ay/yıl penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10)">🔎 KEŞİF — konu yazmadan trend bul</button>
+            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (5-faktörlü şeffaf skor: kanıt × momentum × özgüllük × çeşitlilik × özgünlük), her konu hafta/ay/yıl penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10). v2.0: '2026' gibi saf rakam konu olamaz, tek kanal spam reddedilir, kartta NEDEN BU KONU kırılımı gösterilir">🔎 KEŞİF v2 — konu yazmadan trend bul</button>
             <label class="mono" style="font-size:12px; color:var(--muted)">konu sayısı:</label>
             <input id="g-gm-dk" type="number" value="6" min="3" max="10" style="width:54px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="en fazla kaç konu çıkarılsın">
+            <label class="mono" style="font-size:12px; color:var(--muted)">bölge:</label>
+            <select id="g-gm-dl" class="big-select" style="padding:6px 10px; font-size:12px" title="keşif hangi YouTube bölgesinde/dilinde tarama yapsın? TR = Türkiye trendleri (başlıklar Türkçe gelir), EN = küresel/İngilizce">
+              <option value="tr" selected>🇹🇷 Türkiye</option>
+              <option value="en">🌍 Global (EN)</option>
+            </select>
             <span class="chip" id="g-gm-disc-state" hidden style="padding:4px 11px">…</span>
             <button class="btn small danger" id="g-gm-disc-stop" hidden>⏹</button>
           </div>
@@ -2510,7 +2515,7 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 .modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
 )asset_style_css";
 
-/* godmod.js — 172733 bayt */
+/* godmod.js — 174751 bayt */
 static const char *const ASSET_GODMOD_JS =
     R"asset_godmod_js(/* ============================================================
    GODMOD Stüdyo — v1.6.0 (GODMOD ENGINE + MEGA SES SENKRON)
@@ -5634,6 +5639,7 @@ async function gmDiscoverStart() {
   const r = await api("/api/job/start", {
     type: "godmod_discover",
     max_clusters: parseInt($("#g-gm-dk").value) || 6,
+    lang: ($("#g-gm-dl") && $("#g-gm-dl").value) || "tr",   // v1.7.0: TR/EN bölge
   });
   if (!r.ok) { toast("keşif işi başlamadı: " + (r.error || "?"), "err"); return; }
   GMD.job = r.id; GMD.since = 0;
@@ -5709,18 +5715,38 @@ async function gmDiscoverRender(jobId) {
       const dh = cl.doubling_hours;
       dblTxt = dh >= 48 ? `${(dh / 24).toFixed(1)} gün` : `${dh.toFixed(0)} saat`;
     }
+    /* v1.7.0: NEDEN BU KONU — keşif v2.0'ın 5-faktörlü şeffaf skoru.
+       Skor kartı uydurma değil: her çarpan ölçümden türer ve burada açıkça
+       yazılır (kanıt: df, momentum: medyan izlenme/sa, çeşitlilik: kanal sayısı) */
+    const d = cl.disc || null;
+    let nedenTxt = "";
+    if (d) {
+      const nf = (x, y = 2) => (x == null ? "?" : Number(x).toFixed(y));
+      nedenTxt = `<div style="margin:7px 0 2px; padding:7px 10px; background:var(--surface2); border:1px solid var(--border2); border-radius:8px; font-size:12px; line-height:1.6">` +
+        `<b style="color:var(--ok,#2ecc71)">NEDEN BU KONU?</b> keşif skoru <b class="mono">${nf(d.score)}</b> = ` +
+        `kanıt <span class="mono">×${nf(d.f_evidence)}</span> <span style="color:var(--muted)">(df=${fmtN(d.df ?? 0)} belge, 8'de doyar)</span> · ` +
+        `momentum <span class="mono">×${nf(d.f_momentum)}</span> <span style="color:var(--muted)">(medyan ${gmFmtN(d.med_vph ?? 0)} izlenme/sa — kimse izlemiyorsa ×1)</span> · ` +
+        `özgüllük <span class="mono">×${nf(d.f_specificity)}</span> <span style="color:var(--muted)">(derlemin %${Math.round((1 - (d.f_specificity ?? 1)) * 100)}'ini kapsıyor)</span> · ` +
+        `çeşitlilik <span class="mono">×${nf(d.f_diversity)}</span> <span style="color:var(--muted)">(${fmtN(d.channels ?? 0)} bağımsız kanal — 1 kanal spam zaten reddedilir)</span>` +
+        (d.ngram ? ` · <b>özgün öbek</b> <span class="mono">×1.25</span> <span style="color:var(--muted)">(çok kelimeli = daha spesifik konu)</span>` : "") +
+        `</div>`;
+    }
     html += `<div class="panel" style="margin:12px 0 0; border-left:3px solid ${i === 0 ? "var(--err)" : "var(--border2)"}">` +
       `<div class="subtitle" style="margin-top:0">${i === 0 ? "🔥" : "🎯"} #${i + 1} ${esc(cl.term)} ` +
-      `<span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)} (taze ${fmtN(cl.n_fresh)} + hafta ${fmtN(cl.n_week)} + ay ${fmtN(cl.n_month ?? 0)} + yıl ${fmtN(cl.n_year ?? 0)})</span></div>` +
+      `<span style="text-transform:none; font-weight:400">· n=${fmtN(cl.n)} (taze ${fmtN(cl.n_fresh)} + hafta ${fmtN(cl.n_week)} + ay ${fmtN(cl.n_month ?? 0)} + yıl ${fmtN(cl.n_year ?? 0)})` +
+      (d ? ` · ${fmtN(d.channels ?? 0)} bağımsız kanal` : "") + `</span></div>` +
       (cl.category ? `<div class="g-info" style="margin:4px 0">⚠️ KATEGORİ kelimesi — bu bir KONU değil içerik TÜRÜ ("${esc(cl.term)} formatında video yap" diye oku, "${esc(cl.term)} hakkında" değil)</div>` : "") +
       `<div class="g-statgrid">` +
       `<div class="g-stat"><b>${(cl.heat ?? 0).toFixed(2)}</b><span>ISI skoru</span></div>` +
       `<div class="g-stat"><b>${cl.heat_mean_z ?? "?"}</b><span>ort. z (eğri üstü)</span></div>` +
       `<div class="g-stat"><b>${gmFmtN(cl.heat_vph)}</b><span>izlenme/sa (medyan)</span></div>` +
+      (d ? `<div class="g-stat"><b>${Number(d.score ?? 0).toFixed(2)}</b><span>keşif skoru (5 faktör)</span></div>` : "") +
+      (d ? `<div class="g-stat"><b>${fmtN(d.channels ?? 0)}</b><span>bağımsız kanal</span></div>` : "") +
       (cl.regime ? `<div class="g-stat"><b>${esc(cl.regime)}</b><span>rejim (β'dan)</span></div>` : "") +
       (cu.beta != null ? `<div class="g-stat"><b>${cu.beta.toFixed(2)}${cu.beta_se != null ? ` ±${(1.96 * cu.beta_se).toFixed(2)}` : ""}</b><span>β (Theil-Sen ±%95 CI)</span></div>` : "") +
       (dblTxt ? `<div class="g-stat"><b>${dblTxt}</b><span>×2 izlenme süresi (medyan yaş)</span></div>` : "") +
       `</div>` +
+      nedenTxt +
       `<div style="margin:8px 0; font-size:13px; line-height:1.5"><b style="color:var(--err)">ŞUNU YAP:</b> <b>${esc(cl.term)}</b> ${cl.category ? "formatında" : "konusunda"} video yap — <b>${dlStr}</b>'e kadar (7 günlük momentum penceresi). ` +
       `Yayın saati önerisi (kanıt videoların yayın saatleri, dairesel ortalama): <b class="mono">${saatTxt}</b></div>` +
       (cl.flags || []).map(gmFlagChip).join("") +

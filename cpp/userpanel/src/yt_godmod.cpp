@@ -179,17 +179,33 @@ void startGodmodDiscoverJob(std::shared_ptr<Job> job) {
     bool enrich = PB(p, "enrich", true);
     double paceMs = std::max(0.0, std::min(2000.0, PD(p, "pace", 250.0)));
     std::string proxy = PS(p, "proxy");
+    // v1.7.0: DİL/BÖLGE — varsayılan TR (Türk kullanıcı Türk trendlerini görsün;
+    // YouTube 'saat önce' gibi TR tarih metinleri döner, motor zaten çözer)
+    std::string lang = PS(p, "lang");
+    if (lang != "tr" && lang != "en") lang = "tr";
 
     // tarafsız tohumlar — konu seçmez, platformun bugün yükseltiği her şeyi örnekler
-    static const std::vector<std::string> SEEDS = {
-        "a", "e", "i", "o", "1", "2", "3", "5", "10",
-        "video", "new", "shorts", "2026"};
+    // v1.7.0 KRİTİK DERS: v1.6.3'te '2026' tohumdu → o tohumdan dönen HER başlıkta
+    // '2026' geçiyordu → df('2026') şişiyor → "'2026' konusunda video yap" gibi
+    // ANLAMSIZ false-positive kartı (kullanıcı raporu). KURAL: tohum asla konu
+    // olabilen bir kelime olmamalı — yalnız harf/rakam/geometrik boilerplate.
+    // v2.1 DİL DERSİ: tek harf tohumlar YouTube'un bugünkü GLOBAL yüklemesini
+    // getiriyordu (Hintçe dizi/klip kayası) — hl=tr bile bunu değiştirmiyor.
+    // ÇÖZÜM: DİL AYIRCI tohumlar — dilin İŞLEV kelimeleri ('ve','bir','ile' TR'de
+    // neredeyse yalnız Türkçe başlıklarda geçer) → o dilin gerçek yüklemeleri.
+    static const std::vector<std::string> SEEDS_TR = {
+        "ve", "bir", "ile", "için", "gibi", "sonra", "çok", "zaman",
+        "1", "2", "3", "5", "10", "video", "yeni", "kısa"};
+    static const std::vector<std::string> SEEDS_EN = {
+        "a", "e", "i", "o", "the", "1", "2", "3", "5", "10",
+        "video", "new", "shorts"};
+    const std::vector<std::string>& SEEDS = (lang == "tr") ? SEEDS_TR : SEEDS_EN;
     j.maxTarget = (long long)SEEDS.size() * freshPer + (long long)K * 2 * weekPer;
     j.title = "Keşif: konu yazmadan trend bulma";
 
-    j.threads.emplace_back([jp = job, K, freshPer, weekPer, enrich, paceMs, proxy] {
+    j.threads.emplace_back([jp = job, K, freshPer, weekPer, enrich, paceMs, proxy, lang, SEEDS] {
         Job& j = *jp;
-        ItClient it(proxy);
+        ItClient it(proxy, lang);
         double now = (double)std::time(nullptr);
         std::set<std::string> seen;
         // hepsi goto'dan ÖNCE tanımlanır — kapsam geçişi derleme hatası vermesin
@@ -254,6 +270,34 @@ void startGodmodDiscoverJob(std::shared_ptr<Job> job) {
             if (disc.empty()) {
                 j.log("[keşif] yeterli ortak konum çıkarılamadı (taze N=" +
                     std::to_string(fresh.size()) + ") — az kanıt, uydurma yok");
+            }
+            // v1.7.0: KEŞİF v2.0 — 5-faktörlü şeffaf skor bileşenleri meta satırı
+            // olarak snapshot'a YAZILIR (kart "NEDEN BU KONU" satırı buradan okur)
+            if (!disc.empty()) {
+                JsonPtr meta = Json::mkObj();
+                meta->set("kind", "disc_meta");
+                meta->set("engine", gm::VERSION);
+                meta->set("lang", lang);
+                meta->set("fresh_n", (long long)fresh.size());
+                JsonPtr ts = Json::mkArr();
+                for (auto& dc : disc) {
+                    JsonPtr t = Json::mkObj();
+                    t->set("term", dc.term);
+                    t->set("df", dc.df);
+                    t->set("channels", dc.channels);
+                    t->set("med_vph", std::round(dc.med_vph * 10.0) / 10.0);
+                    t->set("score", std::round(dc.score * 1000.0) / 1000.0);
+                    t->set("f_evidence", std::round(dc.f_evidence * 1000.0) / 1000.0);
+                    t->set("f_momentum", std::round(dc.f_momentum * 1000.0) / 1000.0);
+                    t->set("f_specificity", std::round(dc.f_specificity * 1000.0) / 1000.0);
+                    t->set("f_diversity", std::round(dc.f_diversity * 1000.0) / 1000.0);
+                    t->set("ngram", dc.ngram);
+                    ts->push(std::move(t));
+                }
+                meta->set("terms", std::move(ts));
+                j.addLine(std::move(meta), "");
+                j.log("[keşif v2] " + std::to_string(disc.size()) +
+                    " küme · skor = kanıt × momentum × özgüllük × çeşitlilik × özgünlük");
             }
             // id → keşfedilen küme haritası
             for (auto& dc : disc)
@@ -474,6 +518,9 @@ jt::JsonPtr godmodAnalyze(const std::string& jsonlPath, int limit) {
 // ölçülebilir veriden türer — uydurma yok: P tablosu yoksa P yazılmaz.
 jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
     std::vector<Row> rows;
+    // v1.7.0: keşif meta satırları (kind=disc_meta) — 5-faktörlü skor
+    // bileşenlerini kartta "NEDEN BU KONU" olarak göstermek için okunur
+    JsonPtr discMeta;
     {
         std::ifstream f(jsonlPath);
         if (!f) {
@@ -488,11 +535,27 @@ jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
             if (line.empty()) continue;
             JsonPtr jx = Json::parse(line);
             if (jx && jx->isObj()) {
+                const Json* kd = jx->get("kind");
+                if (kd && kd->s == "disc_meta") {
+                    discMeta = std::move(jx);
+                    continue;
+                }
                 Row r = rowFromJson(jx.get());
-                if (r.id.empty()) continue;   // meta satırları analiz dışı
+                if (r.id.empty()) continue;   // diğer meta satırları analiz dışı
                 rows.push_back(std::move(r));
             }
         }
+    }
+    // terim → skor bileşenleri haritası
+    std::map<std::string, const Json*> discByTerm;
+    if (discMeta) {
+        const Json* ts = discMeta->get("terms");
+        if (ts && ts->isArr())
+            for (auto& tV : ts->arr) {
+                const Json* t = tV ? tV.get() : nullptr;
+                if (!t || !t->get("term")) continue;
+                discByTerm[t->get("term")->s] = t;
+            }
     }
     double now = (double)std::time(nullptr);
     for (auto& r : rows) gm::prepRow(r, now);
@@ -503,6 +566,7 @@ jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
     out->set("rows", (long long)rows.size());
     out->set("generated", now);
     out->set("deadline_epoch", now + gm::HORIZON_H * 3600.0);   // öneri ufku: 7 gün (saat→sn)
+    if (discMeta) out->set("disc_meta", discMeta->clone());   // v1.7.0: keşif v2.0 kanıtı
     if (clusters.empty()) {
         out->set("clusters_n", 0LL);
         out->set("clusters", Json::mkArr());
@@ -530,6 +594,9 @@ jt::JsonPtr godmodDiscover(const std::string& jsonlPath) {
         double heat = meanZ + (vph > 0 ? std::log10(vph) : 0.0);
         JsonPtr c = Json::mkObj();
         c->set("term", kv.first);
+        // v1.7.0: 5-faktörlü keşif skoru kartta şeffaf gösterilir
+        auto dm = discByTerm.find(kv.first);
+        if (dm != discByTerm.end()) c->set("disc", dm->second->clone());
         c->set("n", (long long)kv.second.size());
         c->set("n_fresh", nFresh);
         c->set("n_week", nWeek);
@@ -975,19 +1042,21 @@ jt::JsonPtr godmodSelftest() {
                 + " se=" + (std::isnan(e4.betaSe) ? "NaN" : f2(e4.betaSe)));
     }
 
-    // ---- E) keşif kümeleme + param/yas/pava/dedektör ----
+    // ---- E) KEŞİF v2.0 kümeleme + param/yas/pava/dedektör ----
     {
         std::vector<gm::Row> fresh;
         unsigned s = 999;
         for (int i = 0; i < 6; i++) {
             gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
             r.id = "D" + std::to_string(i); r.title = "Abu Dhabi Grand Prix Race Highlights 2026";
+            r.author = "kanal" + std::to_string(i % 3);   // v2.0: ≥2 kanal şartı
             r.views_exact = 10000 + i; r._views = r.views_exact; r._age_h = 5 + i;
             r.ok = true; fresh.push_back(r);
         }
         for (int i = 0; i < 5; i++) {
             gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
             r.id = "E" + std::to_string(i); r.title = "Abu Dhabi GP race reaction f1";
+            r.author = "kanal" + std::to_string(i % 3);
             r.views_exact = 20000 + i; r._views = r.views_exact; r._age_h = 7 + i;
             r.ok = true; fresh.push_back(r);
         }
@@ -995,6 +1064,7 @@ jt::JsonPtr godmodSelftest() {
             gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
             r.id = "X" + std::to_string(i);
             r.title = "random vlog day " + std::to_string((int)(sfxRnd(s) * 1000));
+            r.author = "kanal" + std::to_string(i % 7);
             r.views_exact = 100 + i; r._views = r.views_exact;
             r._age_h = 1 + sfxRnd(s) * 40; r.ok = true; fresh.push_back(r);
         }
@@ -1004,11 +1074,13 @@ jt::JsonPtr godmodSelftest() {
         bool foundAbu = false;
         for (auto& d : disc)
             if (d.term.find("abu") != std::string::npos) foundAbu = true;
-        add("KEŞİF: sentetik başlıklardan 'abu dhabi' kümesi çıkar (df kümeleme)",
-            foundAbu, disc.empty() ? "küme yok" : "ilk küme: \"" + disc[0].term + "\"");
+        add("KEŞİF v2: sentetik başlıklardan 'abu dhabi' öbeği çıkar (3-gram + kırpma)",
+            foundAbu, disc.empty() ? "küme yok" : "ilk küme: \"" + disc[0].term +
+                "\" (df=" + std::to_string(disc[0].df) +
+                ", kanal=" + std::to_string(disc[0].channels) + ")");
         bool catOk = false;
         {
-            // 'music' kümesi: bigram'lar seyrek kalsın (df<3) → unigram 'music'
+            // 'music' kümesi: öbekler seyrek kalsın (df<3) → unigram 'music'
             // kazansın → KATEGORİ bayrağı görünür olsun
             const char* MT[6] = {"music video", "music mix", "music playlist",
                                  "music 2026 hits", "music chill", "music party"};
@@ -1016,6 +1088,7 @@ jt::JsonPtr godmodSelftest() {
             for (int i = 0; i < 6; i++) {
                 gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
                 r.id = "M" + std::to_string(i); r.title = MT[i];
+                r.author = "kanal" + std::to_string(i % 3);   // v2.0: ≥2 kanal şartı
                 r.views_exact = 5000 + i; r._views = r.views_exact; r._age_h = 3 + i; r.ok = true;
                 mf.push_back(r);
             }
@@ -1023,6 +1096,7 @@ jt::JsonPtr godmodSelftest() {
                 gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
                 r.id = "Y" + std::to_string(i);
                 r.title = "vlog " + std::to_string(i) + " day trip";
+                r.author = "kanal" + std::to_string(i % 5);
                 r.views_exact = 100 + i; r._views = r.views_exact; r._age_h = 2 + i; r.ok = true;
                 mf.push_back(r);
             }
@@ -1034,7 +1108,156 @@ jt::JsonPtr godmodSelftest() {
                 if (gm::gmCategoryWord(d.term) != d.category) catOk = false;
             }
         }
-        add("KEŞİF: kategori kelimesi işaretlenir (music → KATEGORİ)", catOk);
+        add("KEŞİF v2: kategori kelimesi işaretlenir (music → KATEGORİ)", catOk);
+        // ---- v2.0: kullanıcı raporu — "'2026' konusunda video yap" -----
+        // 8 başlığın TAMAMINDA '2026' geçiyor; v1.6.3'te bu başlı başına bir
+        // küme oluyordu (ANLAMSIZ false positive). v2.0: saf rakam/yıl asla
+        // küme adı olamaz; öbek içi de '2026 ekonomi' df=1 < 3 → küme ÇIKMAZ.
+        {
+            std::vector<gm::Row> yf;
+            const char* YT[8] = {"ekonomi tahminleri", "seçim anketi", "borsa analizi",
+                                 "altın fiyatı", "dolar kuru", "yaz modası",
+                                 "kış trendleri", "dünya kupası"};
+            for (int i = 0; i < 8; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "Y2a" + std::to_string(i);
+                r.title = std::string("2026 ") + YT[i];
+                r.author = "kanal" + std::to_string(i % 3);
+                r.views_exact = 9000 + i; r._views = r.views_exact; r._age_h = 4 + i;
+                r.ok = true; yf.push_back(r);
+            }
+            for (int i = 0; i < 20; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "Y2b" + std::to_string(i);
+                r.title = "gunluk vlog " + std::to_string(i) + " park";
+                r.author = "kanal" + std::to_string(i % 6);
+                r.views_exact = 200 + i; r._views = r.views_exact; r._age_h = 3 + i;
+                r.ok = true; yf.push_back(r);
+            }
+            std::vector<gm::Row*> yp;
+            for (auto& r : yf) yp.push_back(&r);
+            auto dy = gm::discoverClusters(yp, 3);
+            bool bad = false;
+            std::string first = dy.empty() ? "(hiç)" : dy[0].term;
+            for (auto& d : dy) {
+                if (d.term == "2026" || d.term.find("2026") != std::string::npos)
+                    bad = true;
+                if (d.term.find_first_not_of("0123456789 ") == std::string::npos)
+                    bad = true;   // saf rakam küme adı
+            }
+            add("KEŞİF v2: '2026' ASLA konu çıkmaz — SAF RAKAM false positive ÖLDÜ (kullanıcı raporu)",
+                !bad, "küme sayısı=" + std::to_string(dy.size()) + " · ilk: \"" + first + "\"");
+        }
+        // ---- v2.0: tek kanalın seri basması trend DEĞİL ----
+        {
+            std::vector<gm::Row> sf;
+            for (int i = 0; i < 6; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "S1" + std::to_string(i);
+                r.title = "kripto para analizi " + std::to_string(i);
+                r.author = "TekKanal";   // 6 video, 1 kanal → spam
+                r.views_exact = 50000 + i; r._views = r.views_exact; r._age_h = 4 + i;
+                r.ok = true; sf.push_back(r);
+            }
+            for (int i = 0; i < 20; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "S2" + std::to_string(i);
+                r.title = "yemek tarifinde " + std::string("malzeme ") + std::to_string(i);
+                r.author = "kanal" + std::to_string(i % 6);
+                r.views_exact = 300 + i; r._views = r.views_exact; r._age_h = 5 + i;
+                r.ok = true; sf.push_back(r);
+            }
+            std::vector<gm::Row*> sp2;
+            for (auto& r : sf) sp2.push_back(&r);
+            auto ds = gm::discoverClusters(sp2, 3);
+            bool kripto = false;
+            for (auto& d : ds)
+                if (d.term.find("kripto") != std::string::npos) kripto = true;
+            add("KEŞİF v2: TEK KANAL seri basması trend sayılmaz (kripto ×6, 1 kanal → RED)",
+                !kripto, ds.empty() ? "(hiç küme)" : "ilk: \"" + ds[0].term + "\"");
+        }
+        // ---- v2.0: momentum — df eşitse İZLENEN konu kazanır ----
+        {
+            std::vector<gm::Row> mf2;
+            for (int i = 0; i < 5; i++) {   // SICAK: 60K izlenme / ~6sa
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "H" + std::to_string(i);
+                r.title = "yapay zeka devrimi " + std::to_string(i);
+                r.author = "kanal" + std::to_string(i % 3);
+                r.views_exact = 60000 + i; r._views = r.views_exact; r._age_h = 6;
+                r.ok = true; mf2.push_back(r);
+            }
+            for (int i = 0; i < 5; i++) {   // ÖLÜ: 200 izlenme / ~40sa
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "L" + std::to_string(i);
+                r.title = "eski konu düzeni " + std::to_string(i);
+                r.author = "kanal" + std::to_string(i % 3);
+                r.views_exact = 200 + i; r._views = r.views_exact; r._age_h = 40;
+                r.ok = true; mf2.push_back(r);
+            }
+            for (int i = 0; i < 15; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "F" + std::to_string(i);
+                r.title = "sehir turu " + std::to_string(i);
+                r.author = "kanal" + std::to_string(i % 5);
+                r.views_exact = 150 + i; r._views = r.views_exact; r._age_h = 4 + i;
+                r.ok = true; mf2.push_back(r);
+            }
+            std::vector<gm::Row*> mf2p;
+            for (auto& r : mf2) mf2p.push_back(&r);
+            auto dm2 = gm::discoverClusters(mf2p, 3);
+            bool hotFirst = !dm2.empty() &&
+                dm2[0].term.find("yapay zeka") != std::string::npos &&
+                dm2[0].f_momentum > dm2[dm2.size() - 1].f_momentum;
+            add("KEŞİF v2: momentum — df eşitse İZLENEN konu kazanır (yapay zeka > eski konu)",
+                hotFirst, dm2.empty() ? "(hiç küme)" : "ilk: \"" + dm2[0].term +
+                    "\" skor=" + f2(dm2[0].score));
+        }
+        // ---- v2.1: kategori kelimesi spesifik konuyu YUTAMAZ ----
+        // 5 video: hepsi 'iron man' + 'official trailer' içeriyor →
+        // docs('iron man') ⊆ docs('trailer'). v2.0'da kapsama kuralı 'iron
+        // man'ı 'trailer'a yutturuyordu (canlı keşifte 'gukesh sindarov'
+        // 'game'e yutuldu — gerçek konu kayboluyordu). v2.1: farklı tür →
+        // yutamaz: KONU + FORMAT ipucu bir arada yaşar.
+        {
+            std::vector<gm::Row> tf;
+            for (int i = 0; i < 5; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "T" + std::to_string(i);
+                r.title = "iron man " + std::to_string(i) + " official trailer";
+                r.author = "kanal" + std::to_string(i % 3);
+                r.views_exact = 30000 + i; r._views = r.views_exact; r._age_h = 6;
+                r.ok = true; tf.push_back(r);
+            }
+            for (int i = 0; i < 15; i++) {
+                gm::Row r; r.cluster = "@k"; r.window = "kesif_taze";
+                r.id = "U" + std::to_string(i);
+                r.title = "gezinti gunu " + std::to_string(i) + " kafe";
+                r.author = "kanal" + std::to_string(i % 5);
+                r.views_exact = 400 + i; r._views = r.views_exact; r._age_h = 5 + i;
+                r.ok = true; tf.push_back(r);
+            }
+            std::vector<gm::Row*> tp2;
+            for (auto& r : tf) tp2.push_back(&r);
+            auto dt = gm::discoverClusters(tp2, 3);
+            bool hasIron = false;
+            for (auto& d : dt)
+                if (d.term == "iron man") hasIron = true;
+            add("KEŞİF v2.1: kategori ('trailer') spesifik konuyu ('iron man') YUTAMAZ — konu önce",
+                hasIron, dt.empty() ? "(hiç küme)" : "ilk: \"" + dt[0].term + "\"");
+        }
+        // ---- v2.0: Türkçe tokenizer — UTF-8 harfler KOPMAZ ----
+        {
+            auto tt = gm::gmTokenize("Seçim 2026 Türkiye Şampiyonu");
+            bool hasSecim = false, hasTurkiye = false, hasSampiyon = false;
+            for (auto& t : tt) {
+                if (t == "seçim") hasSecim = true;
+                if (t == "türkiye") hasTurkiye = true;
+                if (t == "şampiyonu") hasSampiyon = true;
+            }
+            add("KEŞİF v2: Türkçe tokenizer — 'seçim/türkiye/şampiyonu' KOPMAZ (UTF-8)",
+                hasSecim && hasTurkiye && hasSampiyon);
+        }
     }
     add("encodeParams hour/today/week/month birebir",
         encodeParams("", "hour") == "EgIIAQ==" && encodeParams("", "today") == "EgIIAg=="

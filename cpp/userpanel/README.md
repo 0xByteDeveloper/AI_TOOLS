@@ -1,4 +1,60 @@
-# YouTube Panel v1.6.3 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.7.0 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.7.0 — 🔎 KEŞİF v2.0: 5-faktörlü şeffaf skor — "'2026' konusunda video yap" false positive ÖLDÜ (kullanıcı raporu)
+
+- **Kullanıcı raporu**: "panel_v163_kesif_kartlari'ya baktım — '2026' konusunda
+  video yap demiş, hiçbir anlamı yok, false positive. Daha gelişmiş algoritma
+  yapamaz mıyız?"
+- **Kök neden 1 — TOHUM ZEHİRLENMESİ**: v1.6.2'de `'2026'` bir TOHUM aramasıydı
+  → o tohumdan dönen HER başlıkta '2026' geçiyordu → df('2026') şişti →
+  anlamsız küme garantisi. **Kural: tohum asla konu olabilen kelime olamaz** —
+  v1.7.0'da '2026' tohumdan çıkarıldı.
+- **Kök neden 2 — ham df sıralaması**: sayıca kalabalık GENEL kelimeler
+  (music/trailer/news/two...) gerçek konuları eziyordu (df'leri hep yüksekti).
+  → sıralama artık **6-faktörlü Şeffaf skor** ile:
+  1. **kanıt** = min(df, 8)/8 — 8 belgede doyar (kalabalık spam sayıyla EZEMEZ)
+  2. **momentum** = 1 + log10(1 + medyan izlenme/sa) — ölçülen ilgi:
+     kimse izlemiyorsa ×1, ölü konu sıralamada erir
+  3. **özgüllük** = 1 − df/N — derlemin büyük kısmını kaplayan kelime
+     'konu' değil 'zemin'dir
+  4. **çeşitlilik** = 0.5 + 0.5·min(kanal,4)/4 — 1 kanal spam ≠ trend (red),
+     4+ kanal ×1.0
+  5. **özgünlük** = ×1.25 (2-3 kelimeli öbek — 'gta 6' gibi daha spesifik)
+  6. **kategori** = ×0.6 (yalnız kategori kelimesi: music/trailer/maç... —
+     FORMAT ipucu, gerçek konuların önüne geçemez)
+
+  `skor = kanıt × momentum × özgüllük × çeşitlilik × özgünlük × kategori`
+- **Yeni adaylık kapıları**: SAF RAKAM/YIL ('2026', '17') asla küme adı
+  olamaz — canlı test: 8 başlığın TAMAMINDA '2026' varsa küme sayısı 0
+  (motor çöp üretmektense hiç üretmemeyi seçer); kod-noktası
+  uzunluk kapısı (bayet değil — 'ın' eki 3 bayt/2 harf, düşer); Türkçe İSİM
+  EKLERİ durak listesinde; **TEK KANAL seri basması RED** (kanal çeşitliliği
+  ≥2); **aynı-tür örtüşme dedup** (v2.1: 'trailer' KATEGORİSİ 'iron man'
+  KONUSUNU YUTAMAZ — canlı keşifte 'gukesh' 'game'e yutulmuştu); **kategori
+  kelimesi ×0.6 ceza** (format ipucu, konu değil).
+- **Kök neden 3 — ASCII tokenizer**: Türkçe kelimeler KOPUYORDU ('seçim' →
+  'se'+'im') → UTF-8 Türkçe-farkında tokenizer (ç ğ ı i ö ş ü â î û +
+  İ→i, Ç→ç, Ğ→ğ, Ö→ö, Ş→ş, Ü→ü eşlemi) — 'seçim/türkiye/şampiyonu' tek
+  parça; öbekler 'gta 6'/'2026 seçim' gibi kısa tokenları İÇİNDE taşır.
+- **Kök neden 4 — dil bölgesi**: tek-harf tohumlar YouTube'un GLOBAL bugünkü
+  yüklemesini getiriyordu (Hintçe dizi/klip kayası). ÇÖZÜM: **TR/EN bölge
+  seçimi** (UI'da 🇹🇷/🌍) + **dil-ayrıcı tohumlar**: TR'de 've/bir/ile/için'
+  gibi dilin İŞLEV kelimeleri neredeyse yalnız Türkçe başlıklarda geçer →
+  gerçek Türk yüklemeleri; hl=tr/gl=TR bağlamı.
+- **NEDEN BU KONU (şeffaflık)**: her kartta skor kırılımı açıkça yazar:
+  skor = kanıt (df) × momentum (medyan izlenme/sa) × özgüllük × çeşitlilik
+  (kanal sayısı) × özgünlük (×1.25 öbek) — keşif işi bunları `disc_meta`
+  satırı olarak snapshot'a yazar, kart okur.
+- **Canlı doğrulama zinciri (2026-12-06/07, 3 koşu)**: v1.6.3 → 6/6 genel
+  kelime ('trailer/news/game/song/music/number') + kullanıcı raporlu '2026';
+  v2.0 → 2 gerçek konu ('güller ve günahlar' TR dizisi, 'gukesh' satranç WCC)
+  ama 4 işlev kelimesi sızdı; v2.1 → **4-6 gerçek çok kanallı konu** (güller
+  ve günahlar skor 5.12, gukesh 5 kanal, hamari bhabhi, yapay=zeka, Süper
+  Lig maç) + 1 KATEGORİ işaretli + 0 saf rakam + 0 ek + 0 tek kanal.
+- **🔬 MOTOR SAĞLAMASI: 32 kontrol** (yeni 5: '2026' reddi, tek kanal reddi,
+  momentum sıralaması, kategori konuyu yutamaz, Türkçe tokenizer; canlı
+  koşulardan türetildiler — her biri kullanıcı raporunun veya canlı
+  keşif dersinin ta kendisi).
 
 ## v1.6.3 — 🔬 MOTOR SAĞLAMASI + 📕 TAHMİN DEFTERİ (1 hafta günlük doğrulama) + MOTOR v1.0.2
 

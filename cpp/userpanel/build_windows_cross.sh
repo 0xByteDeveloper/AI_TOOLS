@@ -46,8 +46,29 @@ echo "AI_TOOLS çekirdeği: $AITOOLS"
 PREFIX="${PREFIX:-/home/z/my-project/xbuild/prefix}"
 export PATH="/home/z/my-project/xbuild/xroot/usr/bin:$PATH"
 
-command -v x86_64-w64-mingw32-g++ >/dev/null || {
-    echo "HATA: x86_64-w64-mingw32-g++ yok (Debian: sudo apt install g++-mingw-w64-x86-64)"; exit 1; }
+# ---- v1.7.0: DERLENMİŞ YEREL ARAÇ ZİNCİRİ DESTEĞİ (süpersüz ortam) ----
+# Sandbox yenilendiğinde sistem mingw paketleri düşebilir. Root gerekmeden
+# geri getirme: apt-get download binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev
+# mingw-w64-common g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix
+# gcc-mingw-w64-x86-64-posix-runtime gcc-mingw-w64-base → dpkg -x ile
+# /home/z/my-project/xbuild/tc içine aç. GCC_EXEC_PREFIX + -B ile yeniden
+# konumlandırılır (driver /usr altına bakar, biz kendi kopyamıza yönlendiririz).
+TC="/home/z/my-project/xbuild/tc"
+MGW=""
+if ! command -v x86_64-w64-mingw32-g++ >/dev/null; then
+    if [ -x "$TC/usr/bin/x86_64-w64-mingw32-g++-posix" ]; then
+        export PATH="$TC/usr/bin:$PATH"
+        export GCC_EXEC_PREFIX="$TC/usr/lib/gcc/"
+        MGW="$TC/usr/bin/x86_64-w64-mingw32-g++-posix -B$TC/usr/x86_64-w64-mingw32/lib/"
+        echo "araç zinciri: YEREL paketten (xbuild/tc — GCC 14-posix)"
+    else
+        echo "HATA: x86_64-w64-mingw32-g++ yok (Debian: sudo apt install g++-mingw-w64-x86-64)"
+        echo "  ya da root'suz: yukarıdaki apt-get download + dpkg -x tarifi ile $TC kur"
+        exit 1
+    fi
+else
+    MGW="x86_64-w64-mingw32-g++"
+fi
 
 echo "[1/4] HTML varlıkları gömülüyor..."
 python3 tools/embed_assets.py 2>/dev/null || echo "  hazır src/assets.h kullanılıyor"
@@ -56,7 +77,7 @@ echo "[2/4] CA demeti gömülüyor (Windows sertifika doğrulaması)..."
 python3 tools/embed_ca.py 2>/dev/null || echo "  hazır src/ca_bundle.h kullanılıyor"
 
 echo "[3/4] Derleniyor (C++17, -O2, TÜM KÜTÜPHANELER STATİK)..."
-x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall -Wextra \
+$MGW -std=c++17 -O2 -Wall -Wextra \
     -isystem "/home/z/my-project/xbuild/xroot/usr/share/mingw-w64/include" \
     -Wno-unused-parameter -Wno-misleading-indentation -Wno-unknown-pragmas \
     -I"$AITOOLS" -DCURL_STATICLIB \

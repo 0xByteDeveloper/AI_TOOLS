@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.6.3";
+static const char* PANEL_VERSION = "1.7.0";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -1587,11 +1587,13 @@ static void printBanner(int port) {
     std::printf("     Ctrl+K palet. Kume x pencere tara -> Theil-Sen egri + z-skor +\n");
     std::printf("     P(top %%10) olasilik + GERCEK Δviews hiz olcumu + 6 bayrak 'ise\n");
     std::printf("     yaramaz oneri' dedektoru. Sifir AI/ML — her formul tek satirda okunur.\n");
-    std::printf("   KEŞİF (v1.6.2): 🎯 Motor → '🔎 KEŞİF' dugmesi — konu YAZMADAN trend bulur:\n");
-    std::printf("     tarafsiz tohum aramalari bugunun yuklemelerini tarar, konulari\n");
-    std::printf("     basliklardan KENDISI cikarir (df kumeleme) → ISI sirali EYLEM plani:\n");
-    std::printf("     'su konuda 1 hafta icinde video yap' + kanıt videolar + yayın saati + P.\n");
-    std::printf("   MOTOR SAĞLAMASI (v1.6.3): 🔬 dugmesi — 30 sentetik kontrol (bilinen\n");
+    std::printf("   KEŞİF (v1.7.0 — KULLANICI DERSİ: \"'2026' konusu\" false positive\"):\n");
+    std::printf("     🎯 Motor → '🔎 KEŞİF v2' — 5-FAKTÖRLÜ ŞEFFAF SKOR ile konu seçer:\n");
+    std::printf("     skor = kanıt × momentum × özgüllük × çeşitlilik × özgünlük.\n");
+    std::printf("     SAF RAKAM/YIL ('2026') asla konu değil · TEK KANAL spam reddi ·\n");
+    std::printf("     2-3 kelimeli öbekler ('gta 6') · UTF-8 Türkçe tokenizer ·\n");
+    std::printf("     TR/EN bölge seçimi · kartta NEDEN BU KONU kırılımı açıkça yazar.\n");
+    std::printf("   MOTOR SAĞLAMASI (v1.6.3+): 🔬 dugmesi — 32 sentetik kontrol (bilinen\n");
     std::printf("     gercek zemin): β/C geri kazanımı, P(top%%10) kalibrasyonu, jackknife\n");
     std::printf("     β güven aralığı, Wilson LB, dairesel yayın saati, katlanma süresi.\n");
     std::printf("   TAHMİN DEFTERİ (v1.6.3): 📕 keşif kartını DEFTERE YAZ → her gün\n");

@@ -435,11 +435,16 @@
             <button class="btn small" id="g-gm-vel">⚡ GERÇEK Hız (Δviews)</button>
             <button class="btn small ghost" id="g-gm-rl">↻</button>
           </div>
-          <!-- v1.6.2: KEŞİF — konu YAZMADAN trend bulma (eylem planı: "şu konuda video yap") -->
+          <!-- v1.7.0: KEŞİF v2.0 — 5-faktörlü şeffaf skor (kanıt × momentum × özgüllük × çeşitlilik × özgünlük), saf rakam/yıl asla konu değil, tek kanal spam reddi, Türkçe tokenizer, TR/EN bölge -->
           <div class="g-trhead" style="border:none; padding:10px; background:rgba(255,60,90,.07); border-radius:10px">
-            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (df kümeleme), her konu hafta/ay/yıl penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10)">🔎 KEŞİF — konu yazmadan trend bul</button>
+            <button class="btn small accent" id="g-gm-disc" title="SIFIR girdi: tarafsız tohum aramalarıyla bugünün yüklemeleri taranır, konular başlıklardan OTOMATİK çıkarılır (5-faktörlü şeffaf skor: kanıt × momentum × özgüllük × çeşitlilik × özgünlük), her konu hafta/ay/yıl penceresinde derinleştirilir → ISI sıralı EYLEM planı: 'şu konuda 1 hafta içinde video yap' + kanıt videolar + yayın saatleri + P(top %10). v2.0: '2026' gibi saf rakam konu olamaz, tek kanal spam reddedilir, kartta NEDEN BU KONU kırılımı gösterilir">🔎 KEŞİF v2 — konu yazmadan trend bul</button>
             <label class="mono" style="font-size:12px; color:var(--muted)">konu sayısı:</label>
             <input id="g-gm-dk" type="number" value="6" min="3" max="10" style="width:54px; padding:6px 9px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--border2); outline:none" title="en fazla kaç konu çıkarılsın">
+            <label class="mono" style="font-size:12px; color:var(--muted)">bölge:</label>
+            <select id="g-gm-dl" class="big-select" style="padding:6px 10px; font-size:12px" title="keşif hangi YouTube bölgesinde/dilinde tarama yapsın? TR = Türkiye trendleri (başlıklar Türkçe gelir), EN = küresel/İngilizce">
+              <option value="tr" selected>🇹🇷 Türkiye</option>
+              <option value="en">🌍 Global (EN)</option>
+            </select>
             <span class="chip" id="g-gm-disc-state" hidden style="padding:4px 11px">…</span>
             <button class="btn small danger" id="g-gm-disc-stop" hidden>⏹</button>
           </div>

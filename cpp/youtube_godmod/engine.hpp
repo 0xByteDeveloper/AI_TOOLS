@@ -43,7 +43,7 @@ using namespace jt;   // util.hpp: split/trim/numFromText/lengthS/fVarint/fMsg/b
 
 namespace gm {
 
-static const char* VERSION = "1.0.2";
+static const char* VERSION = "1.1.0";
 static const double HORIZON_H = 168.0;   // 7 gün (saat)
 static const double TOP_FRAC = 0.10;
 
@@ -620,15 +620,29 @@ static void groupClusters(std::vector<Row>& rows,
         if (r.ok) out[r.cluster.empty() ? "?" : r.cluster].push_back(&r);
 }
 
-// =============================================================== KEŞİF (v1.0.1)
+// =============================================================== KEŞİF (v2.0)
 // SIFIR KULLANICI GİRDİSİ: tarafsız tohum aramaları (harf/rakam/geometrik
 // kelimeler — konu DEĞİL) bugünün yüklemelerini tarar; konular başlıklardan
-// TF belge-sıklığı ile KENDİ ÇIKARILIR. YouTube 'browse/trending' ucu bu
-// IP kümesinden 400 döndürdüğü için keşif 'search(sort=date, date=today)'
-// üstüne kurulur — arama ucu ölçülü çalışıyor (kanıt: 535 video/12 küme).
+// kendiliğinden çıkarılır. YouTube 'browse/trending' ucu bu IP kümesinden 400
+// döndürdüğü için keşif 'search(sort=date, date=today)' üzerine kurulur.
+//
+// v2.0 (kullanıcı raporu: "'2026' konusunda video yap" = ANLAMSIZ false positive)
+// kök nedenler + çözümler:
+//   1) '2026' tohum aramasının KENDİSİ derlemi zehirliyordu → tohumdan çıkarıldı
+//      (panel tarafında); ayrıca SAF RAKAM/yıl terimi asla küme adı olamaz.
+//   2) ham df sıralaması genel kelimeleri ödüllendiriyordu → 5-faktörlü
+//      ŞEFFAF skor: kanıt × momentum × özgüllük × çeşitlilik × özgünlük.
+//   3) tek kanalın seri basması 'trend' sanılıyordu → ≥2 bağımsız kanal şartı.
+//   4) ASCII tokenizer Türkçeyi parçalıyordu ('seçim'→'se'+'im') → UTF-8
+//      Türkçe farkında tokenizer (ç ğ ı i ö ş ü â î û İ Ç Ğ Ö Ş Ü...).
 struct DiscoveredCluster {
-    std::string term;              // küme adı (1-2 gram)
-    long long df = 0;              // kaç taze başlıkta geçiyor
+    std::string term;              // küme adı (1-3 gram öbek)
+    long long df = 0;              // kaç taze başlıkta geçiyor (kanıt sayısı)
+    long long channels = 0;        // kaç BAĞIMSIZ kanal (çeşitlilik)
+    double med_vph = 0;            // üye videoların medyan izlenme/sa (momentum ölçüsü)
+    double score = 0;              // 5-faktörlü toplam skor (aşağıda açık)
+    double f_evidence = 0, f_momentum = 1, f_specificity = 1, f_diversity = 1;
+    bool ngram = false;            // 2+ kelimeli öbek mi (daha spesifik konu)
     bool category = false;         // genel kategori kelimesi mi (music/game/...)
     std::vector<std::string> ids;  // üye video ID'leri (taze)
 };
@@ -640,113 +654,339 @@ static bool gmCategoryWord(const std::string& t) {
     static const std::set<std::string> CAT = {
         "game", "games", "gaming", "music", "song", "songs", "room",
         "number", "numbers", "news", "movie", "film", "episode",
-        "episodes", "season", "live", "match", "highlights"};
+        "episodes", "season", "live", "match", "highlights", "vlog",
+        "podcast", "reaction", "review", "trailer", "tutorial",
+        "gameplay", "highlights", "stream", "shorts", "remix", "cover",
+        "mix", "playlist", "series", "show", "promo", "teaser",
+        // v2.1: TR 'maç' = EN 'match' — İÇERİK TÜRÜ (Süper Lig özetleri)
+        "maç"};
     return CAT.count(t) > 0;
 }
 
-// durak kelimeler (TR+EN) — küme adı olamayacak kadar genel olanlar
+// durak kelimeler (TR+EN) — küme adı taşıyamayacak kadar genel olanlar.
+// v2.0: liste ciddi biçimde büyütüldü (kullanıcı raporu: genel kelimeler
+// 'konu' gibi gösteriliyordu). KURAL: buradaki kelime BAŞLIĞIN ANLAM
+// TAŞIYICISI olamaz — tarih/sayı/bağlaç/boilerplate.
 static bool gmStopword(const std::string& t) {
     static const std::set<std::string> SW = {
-        // TR
+        // ---- TR: bağlaç/zamir/belirteç
         "ve","ile","için","ama","fakat","çünkü","bu","şu","o","ben","sen","biz",
-        "çok","daha","en","gibi","kadar","sonra","önce","yeni","video","videosu",
-        "kisa","kısa","bolum","bölüm","bolumu","bölümü","kendi","nasıl","nasil",
-        "nedir","kim","ne","hangi","mu","mi","mı","da","de","ta","te","the",
-        // EN
+        "onlar","çok","daha","en","gibi","kadar","sonra","önce","kendi","nasıl",
+        "nasil","nedir","kim","ne","hangi","mu","mi","mı","da","de","ta","te",
+        "diye","şey","şeyler","yok","var","oldu","zaman","az","bir","iki","üç",
+        "ilk","son","hem","ya","veya","değil","degil","böyle","boyle","şöyle",
+        "soyle","işte","yani","niye","niçin","her","tüm","tam","hep","bütün",
+        // v2.1 canlı keşif dersi: 'yeni' / 'tek' / 'neler' kümeleri çıktı —
+        // hepsi İŞLEV kelimesi, konu değil ("yeni bölüm", "tek hedef"...)
+        "yeni","tek","neler","olan","olanlar","olanı","herkes","göre",
+        "tarafından","bize","size","onlara","hiç","asla","gerçekten","sadece",
+        // v2.1 canlı ders 2: Türkçe İSİM EKLERİ başlı başına 'konu' oluyor —
+        // 'ın' (3 bayt, 2 harf) kümesi çıktı; ekler asla konu değildir
+        "dan","den","tan","ten","nin","nın","nun","nün","lar","ler",
+        "tır","tir","dır","dir","dur","dür","sun","sün","musun","misin",
+        // ---- TR: tarih/bağımsızlık boilerplate
+        "gün","günü","gunu","günler","hafta","haftası","ay","ayı","yıl","yılı",
+        "yil","yili","bugün","dün","yarın","şimdi","saat","dakika","saniye",
+        "zamanı","mevsim","kış","bahar","kapanış","acilis","açılış",
+        // ---- TR: video/medya boilerplate
+        "video","videosu","videoyu","kisa","kısa","bolum","bölüm","bolumu",
+        "bölümü","bölümü","fragman","fragmani","fragmanı","tanıtım","tanitim",
+        "reklam","izle","izlenme","yayın","yayında","yayin","yayinda","klibi",
+        "klip","dizi","sezon","final","özet","ozet","golleri","gol","maçı",
+        "maci","anları","anlari","kamera","çekim","cekim","kayıt","kayit",
+        "versiyon","sürüm","surum","test","inceleme","rehber","ipuçları",
+        "ipucu","listesi","sıralama","siralama","rekor","dev","büyük","buyuk",
+        "küçük","kucuk","uzun","geldi","çıktı","cikti","geliyor","çıkacak",
+        "cikacak","olacak","resmi","canlı","canli","yoruм","haber","spor",
+        "sondakika","dakikada","saniyede","kere","kez","adet","tane",
+        // ---- EN: bağlaç/zamir/belirteç
         "and","for","but","because","this","that","with","from","you","your",
         "new","video","shorts","short","official","full","part","how","what",
-        "why","who","when","best","top","all","not","are","was","has","have",
-        // rakam/tek harf zaten elenir (>=3 koşulu)
+        "why","who","when","where","best","top","all","not","are","was","has",
+        "have","has","been","being","the","yet","so","at","by","of","on","or",
+        "to","up","as","is","it","in","if","we","they","him","her","his",
+        "its","our","out","get","got","day","today","tonight","week","month",
+        "year","hour","minute","second","now","then","here","there","over",
+        "into","about","after","before","again","still","also","just","only",
+        // v2.1 canlı keşif dersi: 'two' kümesi çıktı (Hintçe film adındaki 2) —
+        // İngilizce sayı-adları da işlev kelimesi, konu değil
+        "one","two","three","four","five","six","seven","eight","nine","ten",
+        "first","last","next","official",
+        // ---- EN: video/medya boilerplate
+        "watch","stream","reaction","review","trailer","teaser","promo",
+        "update","updates","ep","hd","4k","hdr","vs","vol","feat","ft",
+        "remix","cover","lyrics","audio","visualizer","clip","clips","mix",
+        "playlist","album","song","track","scene","moments","moments",
+        "highlights","goals","compilation","edit","edits","edit",
     };
     return SW.count(t) > 0;
 }
 
-// başlık → küçük harf token listesi (TR/EN harfleri + rakamlar; uzunluk >= 3)
+// v2.0: token 'içerik kelimesi' mi? (küme adı taşıyabilir mi?)
+//   · harf içermeli (saf rakam '2026' ASLA konu değildir — kullanıcı raporu)
+//   · uzunluk ≥ 3 KOD NOKTASI (bayet DEĞİL — v2.1 canlı ders: 'ın' eki
+//     3 bayt ama 2 harf; bayet sayarsak Türkçe ekler küme adı oluyordu)
+//   · durak değil, kategori değil
+static size_t gmCpLen(const std::string& t) {   // UTF-8 kod noktası sayısı
+    size_t n = 0;
+    for (unsigned char c : t) if ((c & 0xC0) != 0x80) n++;
+    return n;
+}
+static bool gmContentWord(const std::string& t) {
+    if (gmCpLen(t) < 3 || gmStopword(t) || gmCategoryWord(t)) return false;
+    for (char ch : t)
+        if (isalpha((unsigned char)ch)) return true;   // en az 1 HARF
+    return false;                                       // '2026', '17', '100' → false
+}
+
+// v2.0: saf yıl token'ı mı? (1990..2100) — başlıkta sık geçer ama KONU değil,
+// yalnızca öbek İÇİNDE yaşayabilir ('2026 seçim' gibi) — tek başına asla.
+static bool gmYearToken(const std::string& t) {
+    if (t.size() != 4) return false;
+    for (char ch : t) if (!isdigit((unsigned char)ch)) return false;
+    long y = std::atol(t.c_str());
+    return y >= 1990 && y <= 2100;
+}
+
+// başlık → küçük harf token listesi (v2.0: UTF-8 TÜRKÇE FARKINDA).
+// Türkçe harfler (ç ğ ı i ö ş ü â î û + büyükleri) artık KOPMAZ — önceki
+// ASCII tokenizer 'seçim' → 'se' + 'im' parçalayıp Türkçe konuları öldürüyordu.
+// Küçük harf eşlemi (şeffaf): İ→i, Ç→ç, Ğ→ğ, Ö→ö, Ş→ş, Ü→ü, Â→â, Î→î, Û→û;
+// ASCII 'I' → 'i' kalır (İngilizce 'IPhone'/'IPHONE' ile eşleşsin — kümeleme
+// amacı için yeterli; 'ı' küçük harfi zaten dokunulmaz).
+// Token filtresi YOKTUR (ham token) — adaylık kuralları discoverClusters'ta:
+// 'gta 6' gibi öbekler için 1-2 harfli/1-2 haneli tokenlar da taşınır.
 static std::vector<std::string> gmTokenize(const std::string& title) {
     std::vector<std::string> out;
     std::string cur;
     auto flush = [&]() {
-        if (cur.size() >= 3 && !gmStopword(cur)) out.push_back(cur);
+        if (!cur.empty()) out.push_back(cur);
         cur.clear();
     };
-    for (char ch : title) {
-        unsigned char c = (unsigned char)ch;
-        if (isalnum(c)) {   // ASCII; UTF-8 çok baytlı harfler ayraca düşer — yeterli
-            cur += (char)tolower(c);
-        } else {
-            flush();
+    size_t i = 0, n = title.size();
+    while (i < n) {
+        unsigned char c = (unsigned char)title[i];
+        if (c < 0x80) {                              // ASCII
+            if (isalnum(c)) cur += (char)tolower(c);
+            else flush();
+            i++;
+            continue;
         }
+        // UTF-8 çok baytlı → kod noktası çöz
+        unsigned cp = 0; int extra = 0;
+        if ((c & 0xE0) == 0xC0) { cp = c & 0x1Fu; extra = 1; }
+        else if ((c & 0xF0) == 0xE0) { cp = c & 0x0Fu; extra = 2; }
+        else if ((c & 0xF8) == 0xF0) { cp = c & 0x07u; extra = 3; }
+        else { flush(); i++; continue; }             // bozuk bayt → ayraç
+        bool ok = (i + (size_t)extra < n);
+        for (int k = 1; ok && k <= extra; k++) {
+            unsigned char cc = (unsigned char)title[i + k];
+            if ((cc & 0xC0) != 0x80) ok = false;
+            else cp = (cp << 6) | (cc & 0x3Fu);
+        }
+        if (!ok) { flush(); i++; continue; }
+        i += (size_t)extra + 1;
+        // Türkçe küçük harf eşlemi — bilinen küçük harfler olduğu gibi,
+        // büyükler eşlenir, diğer her şey (emoji/Kiril/CJK...) AYRAÇ olur
+        const char* add = nullptr;
+        switch (cp) {
+            case 0xE7: add = "\xC3\xA7"; break;              // ç
+            case 0x11F: add = "\xC4\x9F"; break;             // ğ
+            case 0x131: add = "\xC4\xB1"; break;             // ı
+            case 0xF6: add = "\xC3\xB6"; break;              // ö
+            case 0x15F: add = "\xC5\x9F"; break;              // ş
+            case 0xFC: add = "\xC3\xBC"; break;              // ü
+            case 0xE2: add = "\xC3\xA2"; break;               // â
+            case 0xEE: add = "\xC3\xAE"; break;               // î
+            case 0xFB: add = "\xC3\xBB"; break;               // û
+            case 0xC7: add = "\xC3\xA7"; break;              // Ç→ç
+            case 0x11E: add = "\xC4\x9F"; break;             // Ğ→ğ
+            case 0x130: add = "i"; break;                     // İ→i
+            case 0xD6: add = "\xC3\xB6"; break;              // Ö→ö
+            case 0x15E: add = "\xC5\x9F"; break;              // Ş→ş
+            case 0xDC: add = "\xC3\xBC"; break;              // Ü→ü
+            case 0xC2: add = "\xC3\xA2"; break;              // Â→â
+            case 0xCE: add = "\xC3\xAE"; break;              // Î→î
+            case 0xDB: add = "\xC3\xBB"; break;              // Û→û
+            default: break;                                   // emoji vb. → ayraç
+        }
+        if (add) cur += add;
+        else flush();
     }
     flush();
     return out;
 }
 
-// KEŞİF: taze satırlardan (window fark etmez) K küme çıkarır.
-// Şeffaf formül: df(term) = terimi içeren taze başlık sayısı;
-//   seçim: bigram df≥3 / unigram df≥4 ve df ≤ 0.6·N;
-//   sıralama: df + 0.5·bigram (bigram daha spesifik konu — v1.6.3:
-//   'room' gibi tesadüfi unigramların anlamlı bigram'a yenilmesi için);
-//   örtüşme temizliği: Jaccard > 0.6 olan terimden düşük olan atılır.
+// KEŞİF v2.0 — taze satırlardan K küme çıkarır.
+//
+// ADAYLIK KAPILARI (hepsi '2026 konusunda video yap' dersinden):
+//   · unigram: içerik kelimesi olmalı (gmContentWord — saf rakam/yıl DÜŞER)
+//     ve df ≥ 4
+//   · öbek (2-3 bitişik gram): kenar durak/sayı tokenları KIRPILIR
+//     ('yeni gta 6 fragmanı' → 'gta 6'), ≥1 içerik kelimesi şartı, df ≥ 3
+//   · df ≤ 0.6·N (bütün derlemi kaplayan genel kelime zaten konu değil)
+//   · ≥2 BAĞIMSIZ KANAL (tek kanal seri basmak trend DEĞİL — spam)
+//
+// ŞEFFAF 5-FAKTÖRLÜ SKOR (siyah kutu yok, her çarpan UI'da gösterilir):
+//   kanıt      = min(df, 8) / 8          → 8 belgede doyar: kalabalık spam
+//                                        skoru sayıyla EZEMEZ
+//   momentum   = 1 + log10(1 + medVph)    → ölçülen ilgi (medyan izlenme/sa).
+//                                        Kimse izlemiyorsa ×1 → ölü konu
+//                                        sıralamada erir (df ne kadar olursa)
+//   özgüllük   = 1 − df/N                → derlemin büyük kısmını kaplayan
+//                                        kelime 'konu' değil 'zemin'dir
+//   çeşitlilik = 0.5 + 0.5·min(kanal,4)/4→ 1 kanal ×0.5 ... 4+ kanal ×1.0
+//   özgünlük   = ×1.25 (2+ kelimeli öbek)→ daha spesifik konu ödüllendirilir
+//   kategori   = ×0.6 (yalnız kategori kelimesi: music/trailer/news...)
+//                                        → FORMAT ipucu, KONU değil: gerçek
+//                                          konuların önüne geçemez
+//   skor = kanıt × momentum × özgüllük × çeşitlilik × özgünlük × kategori
+//
+// ÖRTÜŞME TEMİZLİĞİ: Jaccard > 0.6 EK OLARAK kapsama (containment)
+// ≥ 0.8 — ama YALNIZ AYNI TÜR TERİMLER ARASINDA (v2.1 ders: 'gukesh
+// sindarov' videolarının hepsi 'game' içeriyordu → öbek ⊆ kategori → öbek
+// yutuluyordu). KATEGORİ kelimesi spesifik konuyu yutamaz — ikisi bir arada
+// yaşar (konu + format ipucu).
 static std::vector<DiscoveredCluster> discoverClusters(
         const std::vector<Row*>& fresh, int K) {
     std::vector<DiscoveredCluster> out;
     size_t N = fresh.size();
     if (N < 12) return out;   // az kanıt — küme uydurulmaz
-    // 1) başlık başına token listesi
+    // 1) başlık başına ham token listesi (filter YOK — öbekler kısa token ister)
     std::map<size_t, std::vector<std::string>> toks;
     for (size_t i = 0; i < N; i++) toks[i] = gmTokenize(fresh[i]->title);
-    // 2) unigram + bitişik bigram belge sıklığı
-    struct TermInfo { long long df = 0; double views = 0;
-                      std::set<size_t> docs; std::string bigram; };
+    // 2) unigram + bitişik 2-gram/3-gram belge sıklığı; her belgenin kanalı
+    struct TermInfo {
+        long long df = 0; double medVph = 0;
+        std::vector<size_t> docs;
+        std::set<std::string> chans;
+        bool ngram = false;
+        // 5-faktörlü şeffaf skor bileşenleri (UI'da birebir gösterilir)
+        double f_evidence = 0, f_momentum = 1, f_specificity = 1,
+               f_diversity = 1, score = 0;
+    };
     std::map<std::string, TermInfo> terms;
+    std::vector<std::pair<std::string, size_t>> updates;   // term, doc
     for (auto& kv : toks) {
         auto& ts = kv.second;
         std::set<std::string> seen;
         for (size_t j = 0; j < ts.size(); j++) {
             seen.insert(ts[j]);
             if (j + 1 < ts.size()) seen.insert(ts[j] + " " + ts[j + 1]);
+            if (j + 2 < ts.size())
+                seen.insert(ts[j] + " " + ts[j + 1] + " " + ts[j + 2]);
         }
-        for (auto& t : seen) {
-            TermInfo& ti = terms[t];
-            ti.df++; ti.docs.insert(kv.first);
-            if (t.find(' ') == std::string::npos) ti.bigram.clear();
-            else ti.bigram = t;
-            ti.views += (double)(fresh[kv.first]->_views ? fresh[kv.first]->_views
-                                                          : fresh[kv.first]->views_n);
-        }
+        for (auto& t : seen) updates.emplace_back(t, kv.first);
     }
-    // 3) filtre + sıralama (bigram önceliği: +0.5 puan — daha spesifik konu)
+    for (auto& u : updates) {
+        TermInfo& ti = terms[u.first];
+        ti.df++; ti.docs.push_back(u.second);
+        if (u.first.find(' ') != std::string::npos) ti.ngram = true;
+    }
+    for (auto& kv : terms) {
+        std::vector<double> vphs;
+        std::set<std::string> ch;
+        for (auto di : kv.second.docs) {
+            const Row* r = fresh[di];
+            if (!r->author.empty()) ch.insert(r->author);
+            double v = (double)(r->_views ? r->_views : r->views_n);
+            if (v > 0 && r->_age_h > 0) vphs.push_back(v / r->_age_h);
+        }
+        kv.second.chans = std::move(ch);
+        kv.second.medVph = vphs.empty() ? 0 : median(vphs);
+    }
+    // 3) adaylık kapıları
     std::vector<std::pair<std::string, TermInfo*>> cand;
     for (auto& kv : terms) {
-        long long minDf = kv.first.find(' ') != std::string::npos ? 3 : 4;
-        if (kv.second.df >= minDf && kv.second.df <= (long long)(0.6 * (double)N))
-            cand.emplace_back(kv.first, &kv.second);
+        long long minDf = kv.second.ngram ? 3 : 4;
+        if (kv.second.df < minDf) continue;
+        if (kv.second.df > (long long)(0.6 * (double)N)) continue;
+        if ((long long)kv.second.chans.size() < 2) continue;   // tek kanal ≠ trend
+        if (kv.second.ngram) {
+            // öbek: kenar durak/sayı/ksa tokenları kır, içerik kelimesi şartı
+            std::vector<std::string> w;
+            std::istringstream ss(kv.first);
+            std::string x;
+            while (ss >> x) w.push_back(x);
+            size_t lo = 0, hi = w.size();
+            auto trimable = [&](const std::string& t) {
+                return gmCpLen(t) < 3 || gmStopword(t) || gmYearToken(t) ||
+                       (t.find_first_not_of("0123456789") == std::string::npos);
+            };
+            while (lo < hi && trimable(w[lo])) lo++;
+            while (hi > lo && trimable(w[hi - 1])) hi--;
+            if (hi - lo < 2) continue;   // kırpınca tek kelimeye düştü → unigram işi
+            bool hasContent = false;
+            for (size_t k = lo; k < hi; k++) hasContent |= gmContentWord(w[k]);
+            if (!hasContent) continue;
+            if (lo > 0 || hi < w.size())
+                continue;   // kırpmak gerekti → KIRPILMIŞ öbek (bitişik gram
+                            // olarak zaten sayılmış, belge kümeleri ⊇) daha
+                            // iyi adaydır → bu aday iskarta
+        } else {
+            // unigram: KONU taşıyabilen kelime olmalı — saf rakam/yıl DÜŞER
+            // ('2026' sınıfı false positive'ler). Kategori kelimeleri (music/
+            // game/...) küme OLABİLİR ama UI'da KATEGORİ bayrağıyla işaretlenir
+            // ("X hakkında video" değil "X FORMATINDA" diye okunur — dürüstlük).
+            if (!gmContentWord(kv.first) && !gmCategoryWord(kv.first)) continue;
+            if (gmYearToken(kv.first)) continue;
+        }
+        cand.emplace_back(kv.first, &kv.second);
+    }
+    // 4) 5-faktörlü şeffaf skor (formül yukarıda — her çarpan UI'a akar)
+    for (auto& c : cand) {
+        TermInfo& ti = *c.second;
+        ti.f_evidence = (double)std::min<long long>(ti.df, 8) / 8.0;
+        ti.f_momentum = 1.0 + (ti.medVph > 0 ? std::log10(1.0 + ti.medVph) : 0.0);
+        ti.f_specificity = 1.0 - (double)ti.df / (double)N;
+        ti.f_diversity = 0.5 + 0.5 * (double)std::min<long long>(
+            (long long)ti.chans.size(), 4) / 4.0;
+        bool candCat = !ti.ngram && gmCategoryWord(c.first);
+        double novelty = ti.ngram ? 1.25 : (candCat ? 0.6 : 1.0);
+        ti.score = ti.f_evidence * ti.f_momentum * ti.f_specificity *
+                   ti.f_diversity * novelty;
     }
     std::sort(cand.begin(), cand.end(), [](auto& a, auto& b) {
-        double sa = (double)a.second->df + (a.first.find(' ') != std::string::npos ? 0.5 : 0.0);
-        double sb = (double)b.second->df + (b.first.find(' ') != std::string::npos ? 0.5 : 0.0);
-        if (std::fabs(sa - sb) > 1e-9) return sa > sb;
-        return a.second->views > b.second->views;
+        if (std::fabs(a.second->score - b.second->score) > 1e-9)
+            return a.second->score > b.second->score;
+        return a.second->medVph > b.second->medVph;   // eşitlikte ölçülen momentum
     });
-    // 4) örtüşme temizliği (Jaccard) + ilk K
+    // 5) örtüşme temizliği (Jaccard 0.6 + kapsama 0.8; YALNIZ aynı tür
+    //    terimler arasında — kategori kelimesi spesifik konuyu YUTAMAZ) + ilk K
     for (auto& c : cand) {
         if ((int)out.size() >= K) break;
+        TermInfo& ti = *c.second;
+        bool candCat = !ti.ngram && gmCategoryWord(c.first);
         bool clash = false;
         for (auto& o : out) {
+            bool selCat = o.category;
+            if (selCat != candCat) continue;   // farklı tür → biri diğerini yutamaz
+            std::set<size_t> aDocs(ti.docs.begin(), ti.docs.end());
+            std::set<size_t> bDocs(terms[o.term].docs.begin(),
+                                   terms[o.term].docs.end());
             std::set<size_t> inter;
-            auto& od = terms[o.term].docs;
-            std::set_intersection(c.second->docs.begin(), c.second->docs.end(),
-                                  od.begin(), od.end(),
+            std::set_intersection(aDocs.begin(), aDocs.end(),
+                                  bDocs.begin(), bDocs.end(),
                                   std::inserter(inter, inter.begin()));
-            size_t uni = c.second->docs.size() + od.size() - inter.size();
+            size_t uni = aDocs.size() + bDocs.size() - inter.size();
             if (uni && (double)inter.size() / (double)uni > 0.6) { clash = true; break; }
+            size_t mn = std::min(aDocs.size(), bDocs.size());
+            if (mn && (double)inter.size() / (double)mn >= 0.8) { clash = true; break; }
         }
         if (clash) continue;
         DiscoveredCluster dc;
         dc.term = c.first;
-        dc.df = c.second->df;
-        dc.category = gmCategoryWord(c.first);   // v1.6.3: kategori mi, konu mu?
-        for (auto di : c.second->docs) dc.ids.push_back(fresh[di]->id);
+        dc.df = ti.df;
+        dc.channels = (long long)ti.chans.size();
+        dc.med_vph = ti.medVph;
+        dc.ngram = ti.ngram;
+        dc.f_evidence = ti.f_evidence;
+        dc.f_momentum = ti.f_momentum;
+        dc.f_specificity = ti.f_specificity;
+        dc.f_diversity = ti.f_diversity;
+        dc.score = ti.score;
+        dc.category = candCat;
+        for (auto di : ti.docs) dc.ids.push_back(fresh[di]->id);
         out.push_back(std::move(dc));
     }
     return out;
@@ -769,20 +1009,27 @@ static std::string encodeParams(const std::string& sort, const std::string& date
 }
 
 // =============================================================== AĞ (İç müşteri)
+// v1.1.0: lang parametresi — keşif için YouTube DİL/BÖLGE bağlamı.
+// "" (varsayılan) → hl=en gl=US · "tr" → hl=tr gl=TR (Türk kullanıcı
+// Türk trendleri görsün; 'saat önce' gibi TR tarihler publishedToAgeHours
+// tarafından zaten çözülüyor). Arama uçları aynı — yalnız bağlam değişir.
 struct ItClient {
     jt::HttpClient cli;
-    explicit ItClient(const std::string& proxy = "")
+    std::string hl = "en", gl = "US";
+    explicit ItClient(const std::string& proxy = "", const std::string& lang = "")
         : cli("https://www.youtube.com", nullptr, nullptr,
               "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-              "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", 25000, proxy) {}
+              "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", 25000, proxy) {
+        if (lang == "tr") { hl = "tr"; gl = "TR"; }
+    }
 
-    static JsonPtr ctx() {
+    JsonPtr ctx() const {
         JsonPtr c = Json::mkObj();
         JsonPtr cl = Json::mkObj();
         cl->set("clientName", "WEB");
         cl->set("clientVersion", "2.20241201.00.00");
-        cl->set("hl", "en");
-        cl->set("gl", "US");
+        cl->set("hl", hl);
+        cl->set("gl", gl);
         c->set("client", std::move(cl));
         return c;
     }
