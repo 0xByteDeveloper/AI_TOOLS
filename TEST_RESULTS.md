@@ -1405,3 +1405,91 @@ yorumcular (youtube_comments*.py).
 ### transkript paritesi
 Bu sandbox IP'sinde iki taraf da aynı engeli yer (exit 4, ~27-29 sn;
 backend zinciri tükenene dek denemeler). Hata YOLU ve çıkış kodu birebir.
+
+## 23. TEXT_TRANSLATE v1.0.0 — ÜCRETSİZ ÇEVİRİ API'LERİ + TTS v1.1.0 (2026-12-06, on altıncı tur)
+
+Kullanıcı isteği: (1) "Google Chrome'daki çeviri olayını browsersiz çevirme
+olarak ekle", (2) tüm ücretsiz çeviri API'lerini bul + en iyiden kötüsüne
+sırala, (3) hepsini dene/test et, başarılı olanları ekle; (4) TEXT_TO_VOICE'e
+daha fazla kaliteli API + hangi dilleri desteklediği yazılsın.
+
+### 23.1 Ücretsiz çeviri API'leri — 2026 keşif haritası (hepsi denendi)
+
+| API | Durum (canlı deneme) | Sonuç |
+|---|---|---|
+| **Google translate_a (gtx)** — Chrome'un motoru | Saf Python/curl TLS: **429** (Alibaba HK datacenter IP'de); **Chrome TLS (curl_cffi) + WARP tüketici IP: 200 ✓** | **EKLENDİ (S-tier)** — ev IP'sinde saf istekle çalışır; verimerkezi IP'de stealth + proxy reçetesi |
+| Google clients5 `dict-chrome-ex` | 302 → /sorry (aynı captcha ailesi) | atlandı (gtx yeterli) |
+| **DeepL API Free** (api-free.deepl.com) | Anahtar gerekli (`:fx`); anahtarsız istek 403 | **EKLENDİ (S-tier, 500.000 karakter/ay ücretsiz anahtar)** |
+| **MyMemory** | API çalışıyor; bu IP'de günlük kota dolu (429 + "YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY") | **EKLENDİ (A-)** — kota mesajı anlaşılır; ev IP'sinde taze kota |
+| **LibreTranslate** genel örnekleri | libretranslate.com: anahtar istiyor; libretranslate.de 301; terraprint 502; lt.vern.cc SSL; disroot 404; odysee/privacydev/flossboxin bağlanmıyor | **Genel örnekler ÖLDÜ (2026)** → EKLENDİ ama self-host (Docker) modunda |
+| **Apertium APy** (www.apertium.org/apy) | es→en, es→ca **çalışıyor**; tr→en çifti kurulu değil; `listPairs` → **133 canlı çift** | **EKLENDİ (C-tier, kural tabanlı)** |
+| Bing ttranslate (2-adım IG/IID) | IG/IID sayfadan alınabiliyor ama POST yanıt olarak ÇİNCE arama sayfası dönüyor (uç kapanmış) | atlandı |
+| DeepL web (www2.deepl.com/jsonv2) | Verimerkezi IP'ye "Not Found" HTML — uç kapatılmış | atlandı |
+| Lingva aynaları (lingva.ml, garudalinux) | Cloudflare "Just a moment..." engeli | atlandı |
+| Reverso (api.reverso.net) | Cloudflare engeli | atlandı |
+| Yandex (translate.yandex.*) | "Session is invalid" — anahtarsız oturum yok | atlandı |
+
+**Önemli bulgu (TLS parmak izi):** Google `translate_a` ucu IP × parmak izi
+ikilisine bakıyor: aynı WARP IP'sinde saf OpenSSL parmak izi **429**, Chrome
+parmak izi (curl_cffi `impersonate=chrome`) **200**. Ev IP'sinde iki parmak
+izi de geçiyor. Bu yüzden Python aracında: saf istek → olmazsa curl_cffi
+stealth (kuruluysa) → olmazsa `--proxy` (WARP) üçlüsü var.
+
+### 23.2 TEXT_TRANSLATE canlı testleri (hepsi gerçek istek)
+
+**Python (`a/text_translate`, selftest 15/15, 44-46 sn, WARP+stealth proxy ile):**
+
+1. google TR→EN: "Merhaba dünya, bugün hava çok güzel ve biz parkta yürüyüş
+   yapıyoruz." → **"Hello world, the weather is beautiful today and we are
+   taking a walk in the park."** ✓
+2. google dil algılama: これはペンです。→ **ja** ✓
+3. google sözlük+alternatif: "star"→"yıldız"; isim: star/yıldız/şans +
+   ters çeviriler (star←star,headliner; şans←chance,luck) ✓
+4. google okunuş: "Привет мир, как дела" → translit **"Privet mir, kak dela"** ✓
+5. dosya modu `--file` + `--out` ✓ 6. JSON modu ✓ 7. uzun metin çok parça
+   (216 kelime) ✓ 8. mymemory kota hata yolu (anlaşılır mesaj) ✓
+9. apertium es→en canlı ✓ 10. apertium es→ca canlı ✓ 11. deepl anahtar
+   mesajı ✓ 12. libretranslate Docker mesajı ✓ 13. auto zincir ✓
+14. **round-trip google TR→EN→TR benzerlik 0.92** ✓
+15. **round-trip apertium ES→CA→ES benzerlik 1.00** ✓
+
+**C++ (`cpp/text_translate`, selftest 10/10):** list-engines ✓, apertium
+es→en + es→ca canlı ✓, dosya+JSON+`--out` ✓, google 429 hata mesajı (DC
+IP'de; ev IP'sinde çalışır) ✓, mymemory kota ✓, deepl/libretranslate
+yönlendirme mesajları ✓, `--list-langs apertium` **133 canlı çift** ✓.
+
+**Derleme:** Linux `build_linux.sh` ✓; Windows çapraz `build_windows_cross.sh`
+→ `text_translate.exe` **tek dosya PE32+ (8,4 MB, DLL'siz, gömülü CA)** ✓;
+`make translate` Makefile hedefi eklendi.
+
+### 23.3 TEXT_TO_VOICE v1.1.0 — daha fazla kaliteli API (denendi + eklendi)
+
+| API | Canlı deneme sonucu | Karar |
+|---|---|---|
+| **Google Cloud TTS** (WaveNet/Chirp3) | Anahtar gerekiyor; free kota: 1M karakter/ay (WaveNet), TR dili dahil | **EKLENDİ** `googlecloud` (S-tier; TR: tr-TR-Wavenet-A..E) |
+| **Deepgram Aura-2** | Anahtar gerekiyor; $200 ücretsiz kredi | **EKLENDİ** `deepgram` (A-tier; EN) |
+| StreamElements (kappa/v2/speech — ünlü anahtarsız Polly kapısı) | 6 kez denendi: **401 {"message":"No API key was found"}** — anahtarsız kapı KAPANDI (2026) | BELGELENDİ (kapalı) |
+| TikTok TTS (api16-...tiktokv.com) | 404 — uç taşınmış | BELGELENDİ (kapalı) |
+| TTSMaker / Luvvoice | Sayfa JS'e bağlı (uç yok); Playwright ile datacenter IP'den Cloudflare engeli | BELGELENDİ (CLI için uygun değil) |
+| Argos Translate (yerel çevrimdışı çeviri) | Kurulum multi-GB (torch/CUDA) — sandbox diski yetmedi | belgelendi, eklenmedi |
+
+**Sonuç:** TEXT_TO_VOICE artık **12 motor**: edge, gemini, elevenlabs,
+openai (ücretli), **googlecloud (YENİ)**, groq, **deepgram (YENİ)**, ttsmp3,
+kokoro, piper, gtranslate, espeak. Python + C++ + Linux + Windows PE32+ hepsi
+yeniden derlendi; `--list-voices googlecloud/deepgram` ses listeleri eklendi.
+
+### 23.4 Dil desteği belgelendi
+
+Kullanıcı sorusu "hangi dilleri destekliyor?":
+- `a/text_to_voice/LANGUAGES.md` — motor motor tam dil listesi (yeni)
+- `a/text_to_voice/edge_table.md` — Edge'in **75 dil / 142 yerel / 315 ses**
+  tablosu (canlı listeden üretildi: K/E cinsiyetli ses adları)
+
+### 23.5 Kalite sıralaması (özet — en iyiden kötüsüne)
+
+**Çeviri:** google (S, Chrome motoru, anahtarsız) ≥ deepl (S, anahtarlı
+ücretsiz 500k/ay) > mymemory (A-) > libretranslate self-host (B) >
+apertium (C).
+**TTS (v1.1.0):** edge (S) ≈ gemini (S) ≈ elevenlabs (S) ≈ googlecloud (S)
+> groq (A) ≈ deepgram (A) ≈ ttsmp3 (A) > kokoro (A) > piper (A-) >
+gtranslate (B+) > espeak (C).

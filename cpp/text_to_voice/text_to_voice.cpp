@@ -1,4 +1,6 @@
-// text_to_voice.cpp — TEXT_TO_VOICE v1.0.0 (kendi kullanımımız için C++)
+// text_to_voice.cpp — TEXT_TO_VOICE v1.1.0 (kendi kullanımımız için C++)
+// v1.1.0: +googlecloud (WaveNet/Chirp3, 1M karakter/ay ücretsiz kota; TR WaveNet A-E)
+//         +deepgram (Aura-2, $200 ücretsiz kredi; EN)
 //
 // ÜCRETSİZ metin→ses motorları tek C++ ikiliğinde. YouTube panel v1.5.2'deki
 // seslendirme yöntemleri (yt_tts.cpp: Edge Nöral WebSocket + Google Klasik
@@ -1041,6 +1043,75 @@ static bool espeakSpeak(const std::string& text, const std::string& lang,
     return true;
 }
 
+// ================================================================== DEEPGRAM
+// Aura-2 — $200 ücretsiz kredi (console.deepgram.com); EN sesleri, düşük gecikme.
+static const char* DEEPGRAM_VOICES[] = {"aura-2-thalia-en", "aura-2-andromeda-en",
+    "aura-2-asteria-en", "aura-apollo-en", "aura-arcas-en", "aura-amalthea-en", nullptr};
+static bool deepgramSpeak(const std::string& text, const std::string& apiKey,
+                           const std::string& voice, long timeoutMs,
+                           std::string& audio, std::string& err) {
+    if (apiKey.empty()) { err = "API anahtarı gerekli (--api-key, console.deepgram.com — $200 ücretsiz kredi)"; return false; }
+    std::string v = voice.empty() ? "aura-2-thalia-en" : voice;
+    jt::SslCore sc;
+    if (!sc.connect("api.deepgram.com", 443, "", timeoutMs)) { err = "api.deepgram.com'a bağlanılamadı"; return false; }
+    std::string body = "{\"text\":" + jsonStr(text.substr(0, 2000)) + "}";
+    std::vector<std::pair<std::string, std::string>> hs = {
+        {"Authorization", "Token " + apiKey},
+        {"Content-Type", "application/json"}, {"Accept", "audio/*"}};
+    try {
+        auto r = sc.request("POST", "/v1/speak?model=" + v + "&encoding=mp3", hs, body,
+                            "api.deepgram.com", true, "", timeoutMs);
+        if (r.code != 200 || r.body.size() < 200) {
+            err = "Deepgram HTTP " + std::to_string(r.code) + " (" + std::to_string(r.body.size()) + " bayt)";
+            return false;
+        }
+        audio = r.body;
+        return true;
+    } catch (std::exception& e) { err = std::string("ağ: ") + e.what(); return false; }
+}
+
+// ============================================================== GOOGLECLOUD
+// Google Cloud TTS — 1M karakter/ay ücretsiz kota (WaveNet); TR: tr-TR-Wavenet-A..E.
+struct GcVoice { const char* name; const char* lc; const char* full; };
+static const GcVoice GC_VOICES[] = {
+    {"tr-wavenet-a", "tr-TR", "tr-TR-Wavenet-A"}, {"tr-wavenet-b", "tr-TR", "tr-TR-Wavenet-B"},
+    {"tr-wavenet-c", "tr-TR", "tr-TR-Wavenet-C"}, {"tr-wavenet-d", "tr-TR", "tr-TR-Wavenet-D"},
+    {"tr-wavenet-e", "tr-TR", "tr-TR-Wavenet-E"}, {"tr-standard", "tr-TR", "tr-TR-Standard-A"},
+    {"en-neural-journey", "en-US", "en-US-Neural2-J"}, {"en-chirp3-hd", "en-US", "en-US-Chirp3-HD-Achird"},
+    {nullptr, nullptr, nullptr}};
+static bool googlecloudSpeak(const std::string& text, const std::string& apiKey,
+                             const std::string& voice, double speed, long timeoutMs,
+                             std::string& audio, std::string& err) {
+    if (apiKey.empty()) { err = "API anahtarı gerekli (--api-key, console.cloud.google.com — 1M karakter/ay ücretsiz)"; return false; }
+    std::string lc = "tr-TR", nm = "tr-TR-Wavenet-A";
+    if (!voice.empty()) {
+        nm = voice;
+        for (auto* v = GC_VOICES; v->name; v++)
+            if (voice == v->name) { nm = v->full; lc = v->lc; break; }
+        if (nm == voice) lc = voice.size() >= 5 ? voice.substr(0, 5) : "en-US";
+    }
+    char sp[16]; snprintf(sp, sizeof(sp), "%.2f", speed < 0.25 ? 0.25 : (speed > 4.0 ? 4.0 : speed));
+    std::string body = "{\"input\":{\"text\":" + jsonStr(text.substr(0, 4900)) +
+                       "},\"voice\":{\"languageCode\":\"" + lc + "\",\"name\":\"" + nm +
+                       "\"},\"audioConfig\":{\"audioEncoding\":\"MP3\",\"speakingRate\":" + sp + "}}";
+    jt::SslCore sc;
+    if (!sc.connect("texttospeech.googleapis.com", 443, "", timeoutMs)) { err = "texttospeech.googleapis.com'a bağlanılamadı"; return false; }
+    std::vector<std::pair<std::string, std::string>> hs = {{"Content-Type", "application/json"}};
+    try {
+        auto r = sc.request("POST", "/v1/text:synthesize?key=" + apiKey, hs, body,
+                            "texttospeech.googleapis.com", true, "", timeoutMs);
+        if (r.code != 200) { err = "Google Cloud TTS HTTP " + std::to_string(r.code) + ": " + r.body.substr(0, 160); return false; }
+        auto j = jt::Json::parse(r.body);
+        const jt::Json* jc = j->get("audioContent");
+        std::string raw;
+        if (!jc || !jc->isStr() || !b64decode(jc->asStr(), raw) || raw.size() < 200) {
+            err = "Google Cloud TTS boş/bozuk yanıt"; return false;
+        }
+        audio = raw;
+        return true;
+    } catch (std::exception& e) { err = std::string("ağ: ") + e.what(); return false; }
+}
+
 // ================================================================== motor kaydı
 struct EngineInfo { const char* name; const char* tier; bool key; bool tr; const char* desc; };
 static const EngineInfo ENGINES[] = {
@@ -1048,6 +1119,8 @@ static const EngineInfo ENGINES[] = {
     {"gemini",     "S",  true,  true,  "Google Gemini TTS — AI Studio ücretsiz kotası, 130+ dil, 30 stüdyo sesi"},
     {"elevenlabs", "S",  true,  true,  "ElevenLabs multilingual v2 — 10.000 kredi/ay ücretsiz"},
     {"openai",     "S",  true,  true,  "OpenAI TTS — ÜCRETLİ (~$15/1M karakter); ücretsiz kota yok"},
+    {"googlecloud","S",  true,  true,  "Google Cloud TTS (WaveNet/Chirp3) — 1M karakter/ay ücretsiz kota; TR WaveNet A-E"},
+    {"deepgram",   "A",  true,  false, "Deepgram Aura-2 — $200 ücretsiz kredi; EN sesleri, düşük gecikme"},
     {"groq",       "A",  true,  false, "Groq x CanopyLabs Orpheus — ücretsiz kota, EN/AR"},
     {"ttsmp3",     "A",  false, true,  "ttsmp3.com (AWS Polly; TR: Filiz) — anahtarsız, günlük kotalı"},
     {"gtranslate", "B+", false, true,  "Google Klasik TTS — anahtarsız, 40+ dil, robotik ton"},
@@ -1097,6 +1170,16 @@ static bool runEngine(const std::string& eng, const std::string& text,
     if (eng == "openai") {
         std::string v = !voiceIn.empty() ? voiceIn : "alloy";
         if (openaiSpeak(text, apiKey, v, model, 120000, audio, err)) { ext = "mp3"; usedVoice = v; return true; }
+        return false;
+    }
+    if (eng == "deepgram") {
+        std::string v = !voiceIn.empty() ? voiceIn : "aura-2-thalia-en";
+        if (deepgramSpeak(text, apiKey, v, 120000, audio, err)) { ext = "mp3"; usedVoice = v; return true; }
+        return false;
+    }
+    if (eng == "googlecloud") {
+        std::string v = !voiceIn.empty() ? voiceIn : (tr ? "tr-wavenet-a" : "en-neural-journey");
+        if (googlecloudSpeak(text, apiKey, v, speed, 120000, audio, err)) { ext = "mp3"; usedVoice = v; return true; }
         return false;
     }
     if (eng == "espeak") {
@@ -1171,6 +1254,8 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (eng == "openai") { printf("alloy ash ballad coral echo fable nova onyx sage shimmer verse\n"); return 0; }
+        if (eng == "deepgram") { for (auto* v = DEEPGRAM_VOICES; *v; v++) printf("%s\n", *v); return 0; }
+        if (eng == "googlecloud") { for (auto* v = GC_VOICES; v->name; v++) printf("%-16s %s\n", v->name, v->full); return 0; }
         printf("bu motor için sabit ses listesi yok — --voice ile dene\n");
         return 0;
     }

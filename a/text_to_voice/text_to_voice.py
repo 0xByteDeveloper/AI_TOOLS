@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TEXT_TO_VOICE v1.0.0 — ücretsiz metin→ses motorları TEK araçta (AI/Python sürümü)
+TEXT_TO_VOICE v1.1.0 — ücretsiz metin→ses motorları TEK araçta (AI/Python sürümü)
 
 YouTube panel v1.5.2'deki seslendirme yöntemleri (Edge Nöral + Google Klasik TTS)
 buraya taşındı ve yeni motorlarla genişletildi:
@@ -19,6 +19,12 @@ buraya taşındı ve yeni motorlarla genişletildi:
   piper       A-  Piper (yerel, çevrimdışı) — hızlı CPU; TR: tr_TR-dfki-medium
   gtranslate  B+  Google Klasik TTS (translate_tts) — anahtarsız, 40+ dil, robotik ton
   espeak      C   eSpeak-NG (yerel, çevrimdışı) — her dil ama robotik (TR zayıf)
+
+v1.1.0 YENİ motorlar (anahtarlı ücretsiz kota):
+  deepgram    A   Deepgram Aura-2 — $200 ücretsiz kredi (console.deepgram.com);
+                  EN sesleri, düşük gecikme, 200+ dilde STT ile aynı konsol
+  googlecloud S   Google Cloud TTS (WaveNet/Chirp3) — 1M karakter/ay ücretsiz kota;
+                  TR: WaveNet A-E + Standard (tr-TR); --list-voices googlecloud
 
 Kullanım:
   python3 text_to_voice.py "Merhaba dünya"                        # edge/Ahmet (TR)
@@ -52,7 +58,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 # ======================================================================
 # Ortak: yeniden denemeli HTTP (429/5xx → üstel geri çekilme)
@@ -843,20 +849,86 @@ def openai_speak(text, api_key, voice="alloy", model="gpt-4o-mini-tts", timeout=
 
 
 # ======================================================================
+# Motor 11: DEEPGRAM AURA-2 — ANAHTARLI ÜCRETSİZ KOTA ($200 kredi)
+# ======================================================================
+
+DEEPGRAM_VOICES = ["aura-2-thalia-en", "aura-2-andromeda-en", "aura-2-asteria-en",
+                   "aura-apollo-en", "aura-arcas-en", "aura-amalthea-en"]
+
+
+def deepgram_speak(text, api_key, voice="aura-2-thalia-en", timeout=120):
+    """Deepgram Aura-2 → (mp3, 'mp3'). Ücretsiz $200 kredi (console.deepgram.com).
+    EN ağırlıklı (aura-2 sesleri İngilizce)."""
+    if not text:
+        raise RuntimeError("metin boş")
+    url = "https://api.deepgram.com/v1/speak?model=%s&encoding=mp3" % voice
+    body = json.dumps({"text": text[:2000]}).encode()
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Authorization": "Token " + api_key,
+        "Content-Type": "application/json"})
+    with _retry_urlopen(req, timeout=timeout) as r:
+        audio = r.read()
+    if len(audio) < 200:
+        raise RuntimeError("Deepgram boş yanıt")
+    return audio, "mp3"
+
+
+# ======================================================================
+# Motor 12: GOOGLE CLOUD TTS — ANAHTARLI ÜCRETSİZ KOTA (1M karakter/ay)
+# ======================================================================
+
+GOOGLECLOUD_VOICES = {
+    "tr-wavenet-a": ("tr-TR", "tr-TR-Wavenet-A"),   # TR: WaveNet A (kadın)
+    "tr-wavenet-b": ("tr-TR", "tr-TR-Wavenet-B"),   # TR: WaveNet B (erkek)
+    "tr-wavenet-c": ("tr-TR", "tr-TR-Wavenet-C"),
+    "tr-wavenet-d": ("tr-TR", "tr-TR-Wavenet-D"),
+    "tr-wavenet-e": ("tr-TR", "tr-TR-Wavenet-E"),
+    "tr-standard": ("tr-TR", "tr-TR-Standard-A"),
+    "en-neural-journey": ("en-US", "en-US-Neural2-J"),
+    "en-chirp3-hd": ("en-US", "en-US-Chirp3-HD-Achird"),
+}
+
+
+def googlecloud_speak(text, api_key, voice="tr-wavenet-a", speed=1.0, timeout=120):
+    """Google Cloud TTS → (mp3, 'mp3'). Ücretsiz kota: 1M karakter/ay
+    (WaveNet) + 4M (Standard). Anahtar: console.cloud.google.com →
+    Text-to-Speech API → kimlik bilgisi."""
+    if not text:
+        raise RuntimeError("metin boş")
+    lc, name = GOOGLECLOUD_VOICES.get(voice, (voice[:5], voice))
+    url = "https://texttospeech.googleapis.com/v1/text:synthesize?key=%s" % api_key
+    body = json.dumps({
+        "input": {"text": text[:4900]},
+        "voice": {"languageCode": lc, "name": name},
+        "audioConfig": {"audioEncoding": "MP3",
+                        "speakingRate": max(0.25, min(4.0, speed))}}).encode()
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Content-Type": "application/json"})
+    with _retry_urlopen(req, timeout=timeout) as r:
+        data = json.loads(r.read().decode("utf-8", "replace"))
+    audio = base64.b64decode(data.get("audioContent", "") or "")
+    if len(audio) < 200:
+        raise RuntimeError("Google Cloud TTS boş yanıt")
+    return audio, "mp3"
+
+
+# ======================================================================
 # Motor kaydı + otomatik seçim (auto: edge → gtranslate → ttsmp3 → espeak)
 # ======================================================================
 
 ENGINES = {
-    "edge":       dict(tier="S",  key=False, tr=True,  desc="Microsoft Edge Nöral — anahtarsız, 315 ses/75 dil (TR: Ahmet, Emel)"),
-    "gemini":     dict(tier="S",  key=True,  tr=True,  desc="Google Gemini TTS — AI Studio ücretsiz kotası, 130+ dil, 30 stüdyo sesi"),
-    "elevenlabs": dict(tier="S",  key=True,  tr=True,  desc="ElevenLabs multilingual v2 — 10.000 kredi/ay ücretsiz"),
-    "openai":     dict(tier="S",  key=True,  tr=True,  desc="OpenAI TTS — ÜCRETLİ (~$15/1M karakter); ücretsiz kota yok"),
-    "groq":       dict(tier="A",  key=True,  tr=False, desc="Groq x CanopyLabs Orpheus — ücretsiz kota, EN/AR"),
-    "ttsmp3":     dict(tier="A",  key=False, tr=True,  desc="ttsmp3.com (AWS Polly; TR: Filiz) — anahtarsız, günlük kotalı"),
-    "kokoro":     dict(tier="A",  key=False, tr=False, desc="Kokoro-82M — yerel/çevrimdışı, Apache-2.0, EN+8 dil (TR yok)"),
-    "piper":      dict(tier="A-", key=False, tr=True,  desc="Piper — yerel/çevrimdışı, hızlı CPU, TR: tr_TR-dfki-medium"),
-    "gtranslate": dict(tier="B+", key=False, tr=True,  desc="Google Klasik TTS — anahtarsız, 40+ dil, robotik ton"),
-    "espeak":     dict(tier="C",  key=False, tr=True,  desc="eSpeak-NG — yerel/çevrimdışı, her dil, robotik"),
+    "edge":        dict(tier="S",  key=False, tr=True,  desc="Microsoft Edge Nöral — anahtarsız, 315 ses/75 dil (TR: Ahmet, Emel)"),
+    "gemini":      dict(tier="S",  key=True,  tr=True,  desc="Google Gemini TTS — AI Studio ücretsiz kotası, 130+ dil, 30 stüdyo sesi"),
+    "elevenlabs":  dict(tier="S",  key=True,  tr=True,  desc="ElevenLabs multilingual v2 — 10.000 kredi/ay ücretsiz"),
+    "openai":      dict(tier="S",  key=True,  tr=True,  desc="OpenAI TTS — ÜCRETLİ (~$15/1M karakter); ücretsiz kota yok"),
+    "googlecloud": dict(tier="S", key=True,  tr=True,  desc="Google Cloud TTS (WaveNet/Chirp3) — 1M karakter/ay ücretsiz kota; TR WaveNet A-E"),
+    "groq":        dict(tier="A",  key=True,  tr=False, desc="Groq x CanopyLabs Orpheus — ücretsiz kota, EN/AR"),
+    "ttsmp3":      dict(tier="A",  key=False, tr=True,  desc="ttsmp3.com (AWS Polly; TR: Filiz) — anahtarsız, günlük kotalı"),
+    "deepgram":    dict(tier="A",  key=True,  tr=False, desc="Deepgram Aura-2 — $200 ücretsiz kredi; EN sesleri, düşük gecikme"),
+    "kokoro":      dict(tier="A",  key=False, tr=False, desc="Kokoro-82M — yerel/çevrimdışı, Apache-2.0, EN+8 dil (TR yok)"),
+    "piper":       dict(tier="A-", key=False, tr=True,  desc="Piper — yerel/çevrimdışı, hızlı CPU, TR: tr_TR-dfki-medium"),
+    "gtranslate":  dict(tier="B+", key=False, tr=True,  desc="Google Klasik TTS — anahtarsız, 40+ dil, robotik ton"),
+    "espeak":      dict(tier="C",  key=False, tr=True,  desc="eSpeak-NG — yerel/çevrimdışı, her dil, robotik"),
 }
 
 AUTO_CHAIN = ["edge", "gtranslate", "ttsmp3", "espeak"]
@@ -972,6 +1044,20 @@ def _run_engine(eng, text, voice, lang, api_key, model, style, rate, pitch, spee
         v = voice or "alloy"
         a, e = openai_speak(text, api_key, v, model=model, timeout=timeout)
         return a, e, v
+    if eng == "deepgram":
+        if not api_key:
+            raise RuntimeError("API anahtarı gerekli: --api-key veya DEEPGRAM_API_KEY "
+                               "($200 ücretsiz kredi: console.deepgram.com)")
+        v = voice or "aura-2-thalia-en"
+        a, e = deepgram_speak(text, api_key, v, timeout=timeout)
+        return a, e, v
+    if eng == "googlecloud":
+        if not api_key:
+            raise RuntimeError("API anahtarı gerekli: --api-key veya "
+                               "GOOGLECLOUD_API_KEY (1M karakter/ay ücretsiz)")
+        v = voice or ("tr-wavenet-a" if tr else "en-neural-journey")
+        a, e = googlecloud_speak(text, api_key, v, speed=speed, timeout=timeout)
+        return a, e, v
     raise RuntimeError("bilinmeyen motor: %s" % eng)
 
 
@@ -1081,7 +1167,8 @@ def main(argv=None):
         api_key = os.environ.get(args.api_key_env)
     if not api_key:
         for env in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY",
-                    "ELEVENLABS_API_KEY", "OPENAI_API_KEY"):
+                     "ELEVENLABS_API_KEY", "OPENAI_API_KEY",
+                     "DEEPGRAM_API_KEY", "GOOGLECLOUD_API_KEY"):
             if os.environ.get(env):
                 api_key = os.environ[env]
                 break

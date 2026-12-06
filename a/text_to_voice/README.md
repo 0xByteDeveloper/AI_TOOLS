@@ -1,4 +1,10 @@
-# TEXT_TO_VOICE v1.0.0 (a/ — AI için Python)
+# TEXT_TO_VOICE v1.1.0 (a/ — AI için Python)
+
+**v1.1.0:** 2 yeni motor (anahtarlı ücretsiz kota): `googlecloud` (Google
+Cloud TTS, WaveNet/Chirp3; 1M karakter/ay ücretsiz; TR WaveNet A-E) +
+`deepgram` (Aura-2, $200 ücretsiz kredi; EN). Toplam 12 motor. Ayrıca
+**desteklenen dillerin tam listesi**: [LANGUAGES.md](LANGUAGES.md) —
+Edge 75 dil/315 ses tablosu: [edge_table.md](edge_table.md).
 
 Metni sese çeviren **mega araç**: internetin ücretsiz TTS (text-to-speech) motorları
 tek Python dosyasında. YouTube panel v1.5.2'deki seslendirme yöntemleri
@@ -14,6 +20,8 @@ python3 text_to_voice.py "Metin" -e piper                 # yerel/çevrimdışı
 python3 text_to_voice.py "Hello" -e kokoro                # yerel/çevrimdışı (EN)
 python3 text_to_voice.py "Merhaba" -e gemini --api-key AIza... -v Kore
 python3 text_to_voice.py "Merhaba" -e elevenlabs --api-key ...
+python3 text_to_voice.py "Metin" -e googlecloud -v tr-wavenet-a --api-key ...
+python3 text_to_voice.py "Hello" -e deepgram --api-key ...   # $200 ücretsiz kredi
 python3 text_to_voice.py "Hello" -e groq --api-key ...    # şimşek hızlı (EN/AR)
 python3 text_to_voice.py --file kitap.txt -o kitap.mp3    # uzun metin → tek dosya
 python3 text_to_voice.py "..." --json                     # makine çıktısı (AI kullanımı)

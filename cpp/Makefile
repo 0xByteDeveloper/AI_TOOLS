@@ -35,12 +35,14 @@ GG_TOOLS := gdrive_tool
 VPN_TOOLS := opera_vpn hola_vpn warp_vpn vpngate proxy_test ip_check
 # text_to_voice (TEXT_TO_VOICE)
 TTV_TOOLS := text_to_voice
+# text_translate (TEXT_TRANSLATE)
+TTR_TOOLS := text_translate
 
-ALL_TOOLS := $(YT_TOOLS) $(ST_TOOLS) $(YX_TOOLS) $(GG_TOOLS) $(VPN_TOOLS) $(TTV_TOOLS)
+ALL_TOOLS := $(YT_TOOLS) $(ST_TOOLS) $(YX_TOOLS) $(GG_TOOLS) $(VPN_TOOLS) $(TTV_TOOLS) $(TTR_TOOLS)
 
 $(shell mkdir -p $(BIN))
 
-.PHONY: all youtube stealth yandex google vpn tts clean
+.PHONY: all youtube stealth yandex google vpn tts translate clean
 all: $(addprefix $(BIN)/,$(ALL_TOOLS))
 youtube: $(addprefix $(BIN)/,$(YT_TOOLS))
 stealth: $(addprefix $(BIN)/,$(ST_TOOLS))
@@ -48,6 +50,7 @@ yandex: $(addprefix $(BIN)/,$(YX_TOOLS))
 google: $(addprefix $(BIN)/,$(GG_TOOLS))
 vpn: $(addprefix $(BIN)/,$(VPN_TOOLS))
 tts: $(addprefix $(BIN)/,$(TTV_TOOLS))
+translate: $(addprefix $(BIN)/,$(TTR_TOOLS))
 
 # --- YouTube_Video ---
 $(BIN)/youtube_comments: YouTube_Video/youtube_comments.cpp $(wildcard common/*.hpp)
@@ -102,3 +105,7 @@ $(BIN)/text_to_voice: text_to_voice/text_to_voice.cpp $(wildcard common/*.hpp)
 
 clean:
 	rm -rf $(BIN)
+
+# --- text_translate (TEXT_TRANSLATE) ---
+$(BIN)/text_translate: text_translate/text_translate.cpp $(wildcard common/*.hpp)
+	$(CXX) $(CXXFLAGS) -Itext_translate/src -o $@ text_translate/text_translate.cpp $(LDFLAGS)

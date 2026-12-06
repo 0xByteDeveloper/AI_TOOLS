@@ -23,7 +23,7 @@ denendi — sonuçlar ve "test etme yöntemi dersleri" için [TEST_RESULTS.md](T
 | # | Klasör önerisi | Ne yapar | Başvuru |
 |---|---|---|---|
 | 6 | `Mail_Temp` | Geçici e-posta adresi + gelen kutusu okuma (kayıt akışları için) | mail.tm bedava API — zero-dep |
-| 7 | `Translate_Free` | Anahtarsız çeviri: LibreTranslate public instance'ları + MyMemory | [LibreTranslate](https://github.com/LibreTranslate/LibreTranslate) (~17.9k) |
+| 7 | ~~`Translate_Free`~~ **TAMAMLANDI** → [a/text_translate](a/text_translate/) + [cpp/text_translate](cpp/text_translate/) (v1.0.0) | Çeviri: Chrome motoru (gtx) anahtarsız + DeepL Free + MyMemory + LibreTranslate (self-host; genel örnekler 2026'da öldü) + Apertium — 15/15 + 10/10 canlı test | [TEST_RESULTS §23](TEST_RESULTS.md) |
 | 8 | `Wiki_KB` | Wikipedia/MediaWiki arama + özet + madde getir | resmî API, anahtar yok |
 | 9 | `Rates_Exchange` | Döviz + kripto fiyatları (exchangerate.host, CoinGecko bedava katman) | zero-dep, anahtar yok |
 | 10 | `Code_GitHub` | PAT ile repo işlemleri: upload/commit/push/gist — bu repoya araç eklemeyi de otomatikleştirir | GitHub Contents API — zero-dep |

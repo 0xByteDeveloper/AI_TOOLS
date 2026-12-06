@@ -1,5 +1,9 @@
 # TEXT_TO_VOICE v1.0.0 — C++ (kendi kullanımımız için)
 
+**v1.1.0:** +`googlecloud` (WaveNet/Chirp3, 1M karakter/ay ücretsiz kota;
+TR WaveNet A-E) + `deepgram` (Aura-2, $200 ücretsiz kredi; EN sesleri).
+Dillerin tam listesi: [../a/text_to_voice/LANGUAGES.md](../a/text_to_voice/LANGUAGES.md)
+
 Ücretsiz metin→ses (TTS) motorları tek C++ ikiliğinde. YouTube panel v1.5.2'deki
 seslendirme çekirdeği (Edge Nöral WebSocket + Sec-MS-GEC v2 + Google Klasik TTS,
 `cpp/userpanel/src/yt_tts.cpp`) buraya taşındı ve yeni motorlarla genişletildi.

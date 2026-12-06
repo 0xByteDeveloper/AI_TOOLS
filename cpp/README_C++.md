@@ -160,3 +160,5 @@ cpp/
    (`queries eries`) düzeltildi; metavar argparse tarzı BÜYÜK harf oldu.
 4. (Python tarafı) `youtube_download.py`: `--quality 240p` artık çökmek
    yerine kabul edilir/temiz hata (C++ portu ile hizalı).
+
+- **text_translate/** — ÇEVİRİ (Chrome motoru gtx anahtarsız + DeepL Free + MyMemory + LibreTranslate + Apertium; Python a/text_translate ile aynı CLI; `make translate`)
