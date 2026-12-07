@@ -535,3 +535,196 @@ kodla eklenti tool dll". Üç form da kodlandı VE ölçüldü
 4. Rootless Vulkan ICD takası: Chrome'un her kurulumunda ayrı json var
    (10 adet) — lvp_persona icd --swap hepsini döndürür; --restore
    orijinale döner.
+
+
+---
+
+# TUR-6 — GOD MODE: iphey'in kaynağına iniş + Vulkan katman devrimi
+
+Emir (kullanıcı, tur-6): "GOD MOD güncelleme yapacaksın: güçlendir, engel
+olan yapılar için tool/dll/eklenti kodla, yöntemlerin hepsini METHODS'a
+yaz, çalışan başarılıları kaydet, ne sızdırıyorsa parçala sızdırmasını
+engelle. Elimizdeki yöntemler çoğalsın, engelleri thanos eldiveniyle
+yok edelim."
+
+## 17. iphey'in MOTORU TERSİNE MÜHENDİSLİĞİ (mv.js deobfuscate)
+
+Kaynak: `https://ef.iphey.com/mv.js` (MixVisit motoru, 86 KB obfuscate).
+**Yöntem (tekrarlanabilir):** `scripts/dump_mv_table.js` — mv.js'in
+string tablosu fonksiyonu `a()` + decoder `b(i)` + shuffle IIFE'sini
+Node'da kesip `b(0x74..)` tablosunu döktük, sonra tüm `b(0x…)` çağrılarını
+çözülmüş string literalleriyle değiştirdik → `mv_deob.js` okunur hale geldi.
+
+**Çıkan istihbarat (her biri ölçülü):**
+- **gpuBench = WebGPU'da çalışıyor** (WebGL DEĞİL!): `navigator.gpu.
+  requestAdapter({powerPreference:"high-performance"})` → `requestDevice`
+  → WGSL fma compute shader (8192 iter, workgroup 256) → groups 256→65535
+  ölçeklenir, ms>25'te durur → `{vendor, architecture, groups, ms, tflops}`
+  gönderilir. Adapter bilgisi `adapter.info{vendor, architecture,
+  description, device}` — dawn bunu **Vulkan Properties'ten** üretir
+  (JS erişemez).
+- **gpuGate (adapter filtresi)**: `!adapter || adapter.isFallbackAdapter ||
+  /swiftshader|llvmpipe|lavapipe|softpipe|basic render|software/i.test(
+  [vendor,architecture,description].join(' '))` → "no_gpu" → gpuBench
+  SKIPPED. **P regex'i = yazılım-rasterizer kara listesi.**
+- **Bot dedektörleri (istemci tarafı):** a5 = window anahtar taraması
+  `(cdc_|\$cdc_|\$wdc_|__webdriver|__selenium|__fxdriver|__driver_|
+  _Selenium|callPhantom|_phantom|__nightmare|domAutomation|__playwright|
+  __pw|__puppeteer)` + tüm window fonksiyonlarının toString'inde
+  `callPuppeteer` / `callBinding(bindingName` (playwright binding sızıntısı!)
+  + puppeteer_X/X fonksiyon çifti karşılaştırması; a6 = console.context
+  Error-getter yığını sondası.
+- **Toplama görevleri:** task (worker hız eğrisi), cores (paralel
+  hızlanma ölçümü → gerçek çekirdek taraması), fontCount, eme, drm,
+  gpuCache (worker'dan ikinci GPU bilgisi), visible/whenVisible (sekme
+  görünürlüğü), + ham `fast()` parmak izi (canvas/audio/webgl/screen/
+  tz/locale/fonts/touch/brands...).
+- whale/butterfly kararları **sunucuda** — istemci yalnız veri taşır.
+
+## 18. gpuBench SKIPPED gizemi ÇÖZÜLDÜ (5 kapılı zincir)
+
+1. `navigator.gpu` YOK: chrome://gpu → "WebGPU has been disabled via
+   blocklist" (GPU süreci "Software only" + blocklist).
+2. `--ignore-gpu-blocklist` YETMEZ: **dawn'ın KENDİ adapter blocklist'i
+   ayrı** — çözüm: `--enable-dawn-features=allow_unsafe_apis,
+   disable_adapter_blocklist --disable-dawn-features=disallow_unsafe_apis
+   --enable-unsafe-webgpu --enable-features=Vulkan --use-angle=vulkan
+   --disable-vulkan-surface --disable-gpu-sandbox` (kaynak: tigerabrodi.
+   blog 2025 ölçümü + bizim webgpu_probe.py A/B testleri).
+3. Bayraklarla navigator.gpu CANLANDI (hasGPU=true) — adapter
+   google/swiftshader raporladı → P regex'iyle reddedildi → SKIPPED.
+4. **KRİTİK ÖLÇÜM:** gpuBench SKIPPED bir FELAKET DEĞİL — camoufox
+   (Firefox, navigator.gpu yok) 7/7'yi SKIPPED ile alıyor. AMA Chrome-158-
+   Windows UA ile SKIPPED tutarsızlık sinyali olabilir (gerçek Windows
+   Chrome'da WebGPU açıktır) → butterfly beslenmesi plausible.
+5. **SON KAPI (bisect, 2026-12-08):** adapter'ın var olması için
+   vendorID=0x1AE0 VE deviceID=0xC0DE (SwiftShader) OLMALI — Intel
+   (0x8086/0x5A84) VEYA NVIDIA (0x10de/0x2484) kimliği adapter'ı NULL
+   eder. deviceName/apiVersion/maxTex/deviceType yamaları zararsız.
+   → **Chrome yazılım modunda WebGPU adapterını birebir SwiftShader'a
+   kilitler; gpuBench'i Chrome-UA ile TAKEN+Intel almak C++-persona
+   forku olmadan İMKANSIZ (tur-5 §16 tespiti adapter düzeyinde kanıt).**
+
+## 19. VULKAN ABI ARKEOLOJİSİ (v2'nin üç sessiz hatası — kanıtlı)
+
+İzole C testi (`scripts/test_icd_direct.c` hex dökümü) + VK_LOADER_DEBUG:
+1. **VkPhysicalDeviceProperties gerçekte:** `deviceType@16, deviceName@20`
+   (v2 ismi +16'ya yazıyordu → deviceType'ın üstüne "Inte" yazıp kalan
+   string "l(R) HD Graphics 400" sızıyordu — loader günlüğünde görüldü).
+2. **vkGetPhysicalDeviceProperties VOID döner** — v2 onu VkResult
+   sandı, dönüş kaydedicisindeki çöpü `r==VK_SUCCESS` diye kontrol etti
+   → Properties2 yaması KOŞMADAN geçiyordu (iz: r=37002240).
+3. **lavapipe yalnız "vkGetPhysicalDeviceProperties2KHR" bilir** — KHR'sız
+   core ada gipa NULL döner → loader Properties2'yi v1'den taklit eder →
+   pNext driverProperties HİÇ dolmaz → çözüm: NULL'da KHR takma adını
+   denemek (v3/v4 + katmanda `alias_of()`).
+4. **Loader 1.4.309 (LDP_DRIVER_7):** api_version 1.4 manifesti ICD
+   interface ≥5 ister — v2'nin negotiate tavanı 3 loader uyarısıyla
+   reddediliyordu → v3/v4 tavanı 5 (pdpa sarmalı da export edildi).
+5. **VkPhysicalDeviceDriverProperties ofsetleri:** driverName@16,
+   driverInfo@272 (v2: 24/280 → 8 bayt kaymış yazma → boş string).
+   (ANGLE-Chrome158 sürücü adını +20'den okur gibi davranıyor —
+   "l Corporation" izi; iphey driverName okumadığından kozmetik.)
+
+## 20. fakegpu_layer.c — ÖRTÜK VULKAN KATMANI (yeni mimari)
+
+ICD yerine **loader'ın birinci sınıf mekanizması**: `implicit layer`.
+Kurulum: `lvp_persona.py layer --install` → XDG yolunda
+implicit_layer.d/fakegpu.json (FAKEGPU_LAYER=1 env kapısı — yalnız bizim
+lansmanlar etkilenir). Katman zincirde ZORUNLU durur: Properties,
+Properties2 (KHR dahil), MemoryProperties2 + vkQueueWaitIdle readback —
+hepsi sarmalanır; loader emülasyonuna takılmaz.
+
+**Kanıt (izole + Chrome):** `test_icd_direct` v2 sorgusu → api=1.3.1
+vid=0x8086 did=0x5A84 type=1(INTEGRATED) name='Intel(R) HD Graphics 400'
+driverName='Intel Corporation' driverInfo='Intel build 31.0.101.2115' ✓;
+Chrome'ta UNMASKED_RENDERER = "ANGLE (Intel, Vulkan 1.3.1 (Intel(R) HD
+Graphics 400 (0x00005A84)), l Corporation)" — llvmpipe/Mesa izi YOK.
+
+## 21. fakegpu_vk.c v4 — ÇİFT ARAYÜZLÜ SwiftShader SHIMİ
+
+Keşif (nm -D kanıtı): Chrome'un gerçek libvk_swiftshader.so'su HEM
+`vkGetInstanceProcAddr` (kütüphane arayüzü — Chrome yazılım modunda
+kütüphaneyi DOĞRUDAN böyle kullanıyor) HEM `vk_icd*` (loader arayüzü)
+ihraç eder. v3 yalnız icd ihraç ediyordu → doğrudan yol KHR_surface'sız
+öldü. v4 ikisini de ihraç eder + `dladdr` ile kendi dizinindeki
+`libvk_swiftshader_real.so`'yu bulur (her Chromium kurulumuna kopyalanır).
+Kurulum: `lvp_persona.py shim --install` (geri almak: --restore).
+
+Persona yamaları: deviceType=1, deviceName=Intel HD 400, vendor/deviceID
+SwiftShader kalır (§18-5 kapısı), **apiVersion=1.3.1, maxTex 8192→16384
+(HD 400 caps sınıfı — iphey hash=f(CAPS) tur-5 §12)**, tohumlu readback
+pertürbasyonu aynen.
+
+## 22. patchright-god motoru + ölçülen sonuçlar
+
+Yığın: ICD→lavapipe + fakegpu KATMANI (XDG env) + SwiftShader SHIMİ v4 +
+GOD_DAWN_FLAGS + v5 zayıf persona JS + cdp_sidecar. Kayıt:
+`lvp_persona.py` (`launch_patchright_god`, `--engine patchright-god`).
+
+Ölçüm (opera EU çıkışı, Amsterdam):
+- **sannysoft: TAM GEÇİŞ** — WebDriver missing ✓, Chrome present ✓,
+  Permissions prompt ✓, PluginArray ✓, WebGL Intel D3D11 ✓, languages
+  nl-NL ✓ (IP tutarlı), PHANTOM/HEADCHR çiftleri ok ✓.
+- **iphey: MX 70, whale+butterfly devam** — GPU ham zincir artık saf
+  Intel olmasına rağmen ikizler sunucu tarafında direniyor (§24).
+- api `/v1/more`: taken=[webrtc, eme, cores], skipped=[gpuBench] ✓.
+
+## 23. godmode_audit.py — SIZINTI PİLİ ("parçala" emrinin aracı)
+
+Tek komutla 8 site koşusu + ayrıştırma + ekran görüntüsü + JSON rapor:
+sannysoft, iphey, pixelscan, creepjs, browserleaks/js, browserleaks/webgl,
+fingerprint.com, EFF CoverYourTracks. İlk koşu raporu:
+`godmode_audit/godmode_audit_patchright-god_opera.json` (+ PNG'ler).
+Bulgular: browserleaks maxTex=16384 ✓ (persona caps), UA Chrome 158 ✓.
+
+## 24. whale izleme — istemci tarafı TEMİZ, duvar sunucuda
+
+`whale_probe.py` (mv.js'ten kopyalanmış dedektörlerle) patchright-lvp'de:
+marker_keys=[] ✓, ts_callBinding=null ✓, puppeteer_pairs=[] ✓,
+toString zinciri native ✓, webdriver descriptor şekli doğal ✓, iframe
+değeri tutarlı ✓ (window[0] farkı gerçek tarayıcıda da olur).
+→ whale, JS maskinglemeyi istemcide YAKALAMIYOR; sunucu veri çapraz
+kontrolü (olası kaynaklar: Canvas hash + readback tohumu + audio hash
+f31a375ca2588a50 + Stack Overflow Counter 9070 kombinasyonlarının
+MixVisit DB'sindeki gerçek kullanıcı kümeleriyle uyumu).
+Chrome motorlarında 7/7 = C++-persona forku (§18-5 kanıt zinciriyle).
+
+## 25. Tur-6 dersleri
+
+1. iphey'i anlamak istiyorsan MOTORUNU deobfuscate et — 1 saatlik
+   string-tablosu dökümü, 5 tura mal olan soruları 15 dakikada çözdü.
+2. ICD oyunu loader emülasyonuna yenilir; KATMAN (implicit layer)
+   her çağrıyı zorunlu yakalar — persona için doğru mimari.
+3. Chrome yazılım-GPU'da WebGPU adapterını SwiftShader kimliğine
+   kilitler — bu, Chrome-UA ile gpuBench TAKEN alınamayacağının
+   adapter düzeyinde kanıtıdır (bisect: Intel/NVIDIA → null).
+4. gpuBench SKIPPED tek başına ölümcül değil (camoufox kanıtı) ama
+   Chrome-Windows UA ile tutarsızlık sinyali olabilir.
+5. ABI ofsetleri HEX İLE DOĞRULA: v2'nin üç sessiz hatası da
+   "çalışıyor" görünen kodun içine gömülüydü.
+6. Klasik bot dedektörleri (sannysoft) TAM geçiliyor — kalan duvar
+   tamamen sunucu tarafı veri tutarlılığı (whale/butterfly).
+
+
+## 26. Branded Chrome eklenti kapısı AÇILDI (profil-seeding, ölçülü)
+
+Tur-5 §15'te kalan son eklenti engeli kapandı: `webrtc_shield_ext/
+seed_profile.py --seed` (Chromium build + --load-extension ile kalıcı
+profil bir kez açılır → eklenti profilin Preferences'ına gömülür) sonra
+**branded Google Chrome aynı --user-data-dir ile açılır → eklenti MEVCUT
+ve etkin kalır** (ölçüm: "Default/Preferences: eklenti MEVCUT (etkin
+görünüyor)"). `--check` ile doğrulanır. Branded Chrome'un
+`--load-extension` reddi böyle bypass edilir.
+
+## 27. Tur-6 çıktı envanteri (çalışan başarılılar kaydı)
+
+| varlık | tür | kanıt |
+|---|---|---|
+| fakegpu_layer.so | DLL/so (implicit layer) | Chrome UNMASKED_RENDERER saf Intel |
+| fakegpu_vk.so (v4) | DLL/so (çift arayüz shim) | yüklenme logu + persona alanları |
+| patchright-god | motor | sannysoft TAM geçiş; iphey MX 70 |
+| godmode_audit.py | tool | 8 site JSON raporu + PNG |
+| webgpu_probe/god_probe/whale_probe | tool | WebGPU/adapter/whale ölçümleri |
+| seed_profile.py | tool | branded Chrome eklenti taşındı |
+| mv_deob bilgisi | istihbarat | P regex + gpuBench WGSL + a5/a6 |

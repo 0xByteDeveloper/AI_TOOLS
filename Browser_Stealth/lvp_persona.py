@@ -41,6 +41,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,12 +79,14 @@ def _icd_dirs():
 
 
 def lvp_icd_json():
-    """ICD json metni: vekil varsa fakegpu_vk.so (dll: Intel kimliği +
-    tohumlu readback pertürbasyonu), yoksa doğrudan lavapipe."""
-    lib = FAKEVK_SO if os.path.exists(FAKEVK_SO) else LVP_SO
+    """ICD json metni: TUR-6'dan itibaren DOĞRUDAN lavapipe (Intel
+    personasını üstteki fakegpu KATMANI verir — layer --install).
+    fakegpu_vk.so v2'nin ABI hataları (deviceName@+16, Properties2
+    void dönüş kodu, interface-3 tavanı) hem ANGLE hem dawn zincirini
+    çökertiyordu — KANIT: 2026-12-08 loader izi (LDP_DRIVER_7 + hex)."""
     return ('{\n    "file_format_version" : "1.0.0",\n'
             f'    "ICD": {{\n'
-            f'        "library_path" : "{lib}",\n'
+            f'        "library_path" : "{LVP_SO}",\n'
             f'        "api_version" : "{LVP_API}"\n'
             f'    }}\n}}\n')
 
@@ -462,11 +465,172 @@ def launch_patchright_lvp(proxy, fp_mode="windows", headed=True,
         raise
 
 
+sc.ALL_ENGINES["patchright-lvp"] = launch_patchright_lvp
+sc.COMBO_ENGINES["patchright-lvp"] = launch_patchright_lvp
+
 # --------------------------------------------------------------------------
 # 6) Kayıt + CLI
 # --------------------------------------------------------------------------
-sc.ALL_ENGINES["patchright-lvp"] = launch_patchright_lvp
-sc.COMBO_ENGINES["patchright-lvp"] = launch_patchright_lvp
+# --------------------------------------------------------------------------
+# 5b) Motor: patchright-god (TUR-6 — GOD MODE yığını)
+#     ICD→lavapipe + fakegpu KATMANI (Intel personası) + SwiftShader SHIMİ
+#     + WebGPU dawn bayrakları + v5 zayıf persona JS.
+# --------------------------------------------------------------------------
+
+# Dawn bayrakları: WebGPU yüzeyini canlandır (gpuBench SKIPPED iken bile
+# navigator.gpu EXPOSED olur; iphey'in P regex'i swiftshader'ı görürse
+# no_gpu der — camoufox da SKIPPED'la 7/7 aldığı için bu katman kozmetik+
+# tutarlılık). Asıl iş katmanda: ANGLE/WebGL zinciri artık SADE Intel.
+GOD_DAWN_FLAGS = [
+    "--ignore-gpu-blocklist",           # chrome://gpu: "WebGPU disabled via
+                                        # blocklist" (software only) ÖLDÜRÜR
+    "--enable-unsafe-webgpu",
+    "--enable-features=Vulkan",
+    "--use-angle=vulkan",
+    "--disable-vulkan-surface",
+    "--disable-gpu-sandbox",
+    # dawn'ın KENDİ adapter blocklist'i --ignore-gpu-blocklist'i TANIMAZ
+    # (kanıt: tigerabrodi.blog 2025 ölçümü):
+    "--enable-dawn-features=allow_unsafe_apis,disable_adapter_blocklist",
+    "--disable-dawn-features=disallow_unsafe_apis",
+]
+
+# XDG keşif yolu: fakegpu implicit layer json'u burada aranır
+LAYER_XDG = os.path.join(LVP_DIR, "..", "vulkan", "xdg")
+LAYER_SO = os.path.join(HERE, "fakegpu_layer.so")
+SHIM_SO = os.path.join(HERE, "fakegpu_vk.so")     # v4 (çift arayüz)
+CHROME_LIB_DIR = None  # kuruluşta doldurulur
+
+
+def layer_install():
+    """fakegpu implicit layer json'unu XDG yoluna kur (FAKEGPU_LAYER=1 kapılı)."""
+    os.makedirs(os.path.join(LAYER_XDG, "vulkan", "implicit_layer.d"),
+                exist_ok=True)
+    p = os.path.join(LAYER_XDG, "vulkan", "implicit_layer.d", "fakegpu.json")
+    with open(p, "w") as f:
+        f.write(json.dumps({
+            "file_format_version": "1.2.0",
+            "layer": {
+                "name": "VK_LAYER_fakegpu",
+                "type": "GLOBAL",
+                "library_path": LAYER_SO,
+                "api_version": "1.3.0",
+                "implementation_version": "3",
+                "description": "Intel HD 400 persona layer (GOD MODE)",
+                "enable_environment": {"FAKEGPU_LAYER": "1"},
+                "disable_environment": {"FAKEGPU_LAYER_DISABLE": "1"},
+            }}, indent=4))
+    return p
+
+
+def shim_install():
+    """Chrome dizininde libvk_swiftshader.so → v4 shim (gerçek → _real).
+    Chrome GPU süreci bu kütüphaneyi DOĞRUDAN 'Vulkan kütüphanesi' gibi
+    kullanır (vkGetInstanceProcAddr arayüzü!) — shim her iki arayüzü de
+    sunar (v4). vendorID/deviceID SwiftShader kalır (Chrome bunları birebir
+    doğrular — bisect kanıtı), deviceName/apiVersion/maxTex/deviceType
+    Intel'e döner; readback pertürbasyonu shim'de devrede."""
+    if not os.path.exists(SHIM_SO):
+        return 0
+    n = 0
+    for d in _icd_dirs():
+        real = os.path.join(d, "libvk_swiftshader_real.so")
+        cur = os.path.join(d, "libvk_swiftshader.so")
+        if not os.path.exists(cur):
+            continue
+        # gerçek kütüphaneyi bir kez yedekle (shim değilse)
+        if not os.path.exists(real):
+            with open(cur, "rb") as f:
+                head = f.read(64)
+            if b"vk_icdGetInstanceProcAddr" in head and \
+               os.path.getsize(cur) > 1000000:
+                # gerçek (shim ~22KB, gerçek ~4MB)
+                shutil.copy2(cur, real)
+            elif os.path.getsize(cur) > 1000000:
+                shutil.copy2(cur, real)
+        if os.path.exists(real):
+            shutil.copy2(SHIM_SO, cur)
+            n += 1
+    return n
+
+
+def shim_restore():
+    """libvk_swiftshader.so'yu gerçek kütüphaneye geri koy."""
+    n = 0
+    for d in _icd_dirs():
+        real = os.path.join(d, "libvk_swiftshader_real.so")
+        cur = os.path.join(d, "libvk_swiftshader.so")
+        if os.path.exists(real):
+            shutil.copy2(real, cur)
+            os.remove(real)
+            n += 1
+    return n
+
+
+def launch_patchright_god(proxy, fp_mode="windows", headed=True,
+                         locale=None, tz=None):
+    from patchright.sync_api import sync_playwright
+    from cdp_sidecar import Sidecar, free_debug_port
+    icd_swap(on=True)                    # json → lavapipe (katman üstte)
+    layer_install()                      # XDG implicit layer json
+    shim_install()                       # libvk_swiftshader.so → v4 shim
+    chrome_bin, major = sb._chrome_binary()
+    if not chrome_bin:
+        sb.die("Chrome binary yok → stealth_browser.py setup")
+    fp = weak_fp(major)
+    ip_loc, ip_cc = sc.locale_for_ip(proxy) if proxy else (None, None)
+    loc = locale or ip_loc or fp["locale"]
+    if tz is None:
+        tz = tz_for_proxy(proxy) or fp["timezone"]
+    w, h = fp["screen_w"], fp["screen_h"]
+    xvfb = Xvfb(w, h)
+    if sb._pick_headed(headed):
+        xvfb.start()
+    pw = sync_playwright().start()
+    port = free_debug_port()
+    args = ["--enable-unsafe-swiftshader",
+            f"--remote-debugging-port={port}"] + GOD_DAWN_FLAGS \
+        + sc.chrome_guard_args()
+    env = {**os.environ, **sc.chrome_guard_env(),
+           "FAKEVK_SEED": f"{fp.get('noise_seed', 0x4C565032):08x}",
+           # katman: loader-arayüzü (ANGLE/WebGL json yolu) Intel personası
+           "FAKEGPU_LAYER": "1",
+           "XDG_DATA_HOME": os.path.abspath(LAYER_XDG)}
+    lk = {"headless": not headed, "executable_path": chrome_bin, "args": args,
+          "env": env}
+    if proxy:
+        lk["proxy"] = {"server": proxy}
+    browser = pw.chromium.launch(**lk)
+
+    def close():
+        try:
+            browser.close()
+        except Exception:
+            pass
+        pw.stop()
+        xvfb.stop()
+
+    try:
+        ctx = browser.new_context(locale=loc, timezone_id=tz,
+                                  viewport={"width": w, "height": h})
+        page = ctx.new_page()
+        page.goto("about:blank#SCGOD", timeout=30000)
+        sidecar = Sidecar.attach_by_url(port, "#SCGOD", timeout=25)
+        md = sc.ua_metadata(major)
+        sidecar.arm(script=stealth_js_v5(fp),
+                    user_agent=fp["user_agent"], platform="Win32",
+                    accept_language=sc.accept_language_for(loc), timezone=tz,
+                    user_agent_metadata=md)
+        return sc.UltraSession(page=page, sidecar=sidecar, xvfb=xvfb,
+                               closer=close,
+                               engine=f"patchright-god/chrome{major}")
+    except Exception:
+        close()
+        raise
+
+
+sc.ALL_ENGINES["patchright-god"] = launch_patchright_god
+sc.COMBO_ENGINES["patchright-god"] = launch_patchright_god
 
 
 def main():
@@ -484,6 +648,20 @@ def main():
                 print(f"  [{mode:11s}] {d}")
             print(f"lavapipe: {LVP_SO} "
                   f"({'VAR' if os.path.exists(LVP_SO) else 'YOK'})")
+    elif cmd == "layer":
+        if "--uninstall" in sys.argv:
+            import os
+            p = os.path.join(LAYER_XDG, "vulkan", "implicit_layer.d",
+                             "fakegpu.json")
+            os.path.exists(p) and os.remove(p)
+            print("katman json kaldırıldı")
+        else:
+            print("katman json →", layer_install())
+    elif cmd == "shim":
+        if "--restore" in sys.argv:
+            print(f"{shim_restore()} kurulumda gerçek SwiftShader geri kondu")
+        else:
+            print(f"{shim_install()} kurulumda v4 shim takıldı")
     elif cmd == "check":
         proxy = None
         if "--proxy" in sys.argv:

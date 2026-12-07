@@ -595,3 +595,45 @@ hâlâ camoufox; kullanıcı okuması doğru.
 - **Sonuç**: Chrome motorlarında 7/7 için kalan mesafe JS/DLL seviyesinin
   dışında: JS maskinglemeyi C++'a indirmek + gpuBench skip nedeni
   (bizim Chrome'da SKIPPED, apostate'te TAKEN). Kanıt zinciri METHODS.md §10-16.
+
+## 9. Tur-6 (2026-12-08): GOD MODE — mv.js deobfuscate + Vulkan KATMANI
+
+Kullanıcı emri: güçlendir, tool/dll/eklenti kodla, yöntemleri yaz, ne
+sızdırıyorsa parçala. Çıkanlar (tam teknik detay METHODS.md §17–25):
+
+### 9.1 Yeni araçlar (hepsi ölçüldü)
+- **fakegpu_layer.c/.so — ÖRTÜK VULKAN KATMANI**: loader'ın implicit-layer
+  mekanizmasıyla Properties/Properties2/MemoryProps2 + QueueWaitIdle
+  readback'i ZORUNLU sarmalar. ANGLE'ın ham renderer'ı artık
+  "ANGLE (Intel, Vulkan 1.3.1 (Intel(R) HD Graphics 400 (0x5A84))…)" —
+  llvmpipe izi YOK. Kurulum: `lvp_persona.py layer --install`
+  (FAKEGPU_LAYER=1 env kapısı; XDG keşif yolu).
+- **fakegpu_vk.c v4 — ÇİFT ARAYÜZLÜ SHIM**: Chrome'un
+  libvk_swiftshader.so'sunun yerine geçer (gerçeği _real.so'ya yedekler);
+  hem `vkGetInstanceProcAddr` (Chrome doğrudan kütüphane kullanımı!)
+  hem `vk_icd*` ihraç eder; deviceName/apiVersion/maxTex(16384)/
+  deviceType Intel'e döner, readback tohumu devrede.
+  `lvp_persona.py shim --install / --restore`.
+- **patchright-god motoru**: lavapipe ICD + katman + shim + WebGPU dawn
+  bayrakları + v5 persona. `--engine patchright-god`.
+- **godmode_audit.py**: 8 sitelik sızıntı pili (sannysoft/iphey/
+  pixelscan/creepjs/browserleaks×2/fingerprint/EFF) + JSON rapor +
+  ekran görüntüleri — "ne sızdırıyoruz" sorusunun tek komutluk cevabı.
+- **webgpu_probe.py / god_probe.py / whale_probe.py**: WebGPU adapter
+  + gpuBench çekirdeği + mv.js birebir whale dedektörleri (ölçüm
+  sondaları); scripts/dump_mv_table.js + test_icd_direct.c (keşif aracı).
+
+### 9.2 Ölçüm tur-6 (opera EU)
+- sannysoft: **TAM GEÇİŞ** (WebDriver yok, Chrome var, Intel D3D11,
+  nl-NL=Amsterdam tutarlı, PHANTOM/HEADCHR ok).
+- iphey: MX 70 (değişmedi), whale+butterfly sunucu tarafında dirençli.
+- Kanıtlanan sınır: Chrome yazılım modunda WebGPU adapterını birebir
+  SwiftShader (vid 0x1AE0/did 0xC0DE) ister — Intel/NVIDIA kimliği
+  adapter'ı NULL eder (bisect). gpuBench TAKEN+Intel yalnız C++-persona
+  forkunda mümkün. gpuBench SKIPPED Firefox için normal (camoufox 7/7).
+
+### 9.3 Yöntem listesi büyüdü (thanos envanteri)
+mevcut 12 katman + yeni: implicit Vulkan layer, dual-interface SwiftShader
+shim, loader-ABI arkeolojisi (deviceType@16/name@20, void dönüş, KHR
+takma adı, LDP_DRIVER_7 interface-5), dawn bayrak zinciri, mv.js
+string-tablosu deobfuscate yöntemi, 8-sitelik sızıntı pili.
