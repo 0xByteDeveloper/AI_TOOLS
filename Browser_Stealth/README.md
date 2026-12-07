@@ -3,6 +3,22 @@
 AI ajanının sanal PC'sinde **bot sanılmadan** site gezebilmesi — anti-detect
 browser + gerçekçi parmak izi + bedava VPN zinciri, tek dosyalık araç.
 
+> **TUR-4 GÜNCELLEMESİ (2026-12-08)** — 3 yeni kapı:
+> 1. **`stealth_agent.py`** — AI için TEK KAPI aracı (session/get/solve/
+>    check/engines, JSON çıktı). Şampiyon zinciri tek komuta indirir.
+> 2. **`browser_zoo.py`** — bilindik (Brave 158 / Opera 142 / gerçek Firefox
+>    161+geckodriver) + bilinmedik (**apostate** Chromium-155 C++ persona,
+>    **fingerprint-chromium** = ungoogled+C++ fp) tarayıcıları ROOTSUZ kurar
+>    ve 7-sitelik süitten geçirir. Sonuçlar: zoo_results/_summary.json.
+> 3. **`tls_shield.py` + `challenge_port.py` + `fakegpu.c`** — TLS katmanı
+>    kalkanı (ja4=t13d1517h2 Chrome kanonu), CF challenge portlama
+>    (request→camoufox→çerez→request + içerik güvencesi), LD_PRELOAD GL
+>    kimlik katmanı.
+>
+> Şampiyon teyidi: **camoufox + WARP = 7/7 (MX 100)** hâlâ TEK 7/7 formülü
+> (regresyon: matrix_results/champion_regression_tur4.json). Yöntemlerin
+> tam kanıt zinciri: **METHODS.md** (tur-1..4).
+
 **Problem:** AI ajanı Playwright'la site açtığında üç katmandan anında
 yakalanır: (1) datacenter IP (Alibaba/AWS) → ASN engeli; (2) headless Chrome
 sızıntıları (UA'da "HeadlessChrome", `navigator.webdriver=true`,

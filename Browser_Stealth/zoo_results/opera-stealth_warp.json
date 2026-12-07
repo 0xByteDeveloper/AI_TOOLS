@@ -1,0 +1,50 @@
+{
+ "engine": "opera-stealth",
+ "vpn": "warp",
+ "fingerprint": "windows",
+ "ts": "2026-12-07T19:53:17.653778",
+ "results": {
+  "sannysoft": {
+   "detail": "57 satır, 0 hata: ",
+   "ok": true,
+   "score": "57/57",
+   "elapsed": 17.0
+  },
+  "botd": {
+   "detail": "bot=false",
+   "ok": true,
+   "score": "bot=false",
+   "elapsed": 16.9
+  },
+  "browserscan": {
+   "detail": "WebDriver=Normal navigator.webdriver=false",
+   "ok": true,
+   "score": "Normal",
+   "elapsed": 17.8
+  },
+  "tlspeet": {
+   "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
+   "ok": true,
+   "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
+   "elapsed": 13.0
+  },
+  "ipwho": {
+   "detail": "2a09:bac5:3984:2646::3d0:56 | AS13335 Cloudflare London, LLC | Hong Kong (tüketici/WARP çıkışı)",
+   "ok": true,
+   "score": "temiz",
+   "elapsed": 12.4
+  },
+  "iphey": {
+   "detail": "Unreliable/Suspicious",
+   "ok": false,
+   "score": "Unreliable/Suspicious",
+   "elapsed": 26.9
+  },
+  "pixelscan": {
+   "ok": false,
+   "score": "ERROR",
+   "detail": "TargetClosedError: Page.evaluate: Target page, context or browser has been closed",
+   "elapsed": 42.3
+  }
+ }
+}

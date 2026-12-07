@@ -15,6 +15,35 @@ pip install patchright browserforge nodriver
 pip install 'camoufox[geoip]' && python3 -m camoufox fetch
 ```
 
+## EN HIZLI YOL (tur-4): stealth_agent.py — tek kapı
+
+```bash
+python3 stealth_agent.py session <url> --vpn warp        # ŞAMPİYON ZİNCİR: camoufox+WARP
+#   → JSON: title + metin + içerik dosyası + çerezler (cf_clearance dahil)
+python3 stealth_agent.py get <url> --vpn warp            # hızlı yol: Chrome-TLS istek
+#   → challenge görürse çözümü söyler: solve
+python3 stealth_agent.py solve <url> --vpn warp          # CF challenge portlama
+#   → request→tarayıcı(camoufox)→çöz→içerik; çerez taşınırsa request'ten
+python3 stealth_agent.py check --engine camoufox        # 7-sitelik tespit süiti
+python3 stealth_agent.py engines                        # motor karar notları (JSON)
+```
+
+`session` çıktısı makine okunur JSON'dur — ajan bunu doğrudan işler.
+`--humanize` (katman 7 bezier fare), `--shot` (ekran görüntüsü), `--save`.
+
+## Tur-4 ek araçları (özel görevler)
+
+| Araç | Ne için |
+|---|---|
+| `browser_zoo.py` | bilindik (Brave/Opera/Firefox gerçek binary) + bilinmedik (apostate, fingerprint-chromium=ungoogled+fp) tarayıcıları kurar ve süitten geçirir |
+| `tls_shield.py` | TLS katmanı: JA3/JA4/H2 ölçümü (`check`) + Chrome-TLS'li istek (`get`) + çerez-TLS uyum testi (`port-test`) |
+| `challenge_port.py` | JS challenge portlama: request→tarayıcı→çerez→request + içerik güvencesi |
+| `fakegpu.c/.so` | LD_PRELOAD GL katmanı: sistem GL'ine NVIDIA kimliği + tohumlu readback (Chrome dahili Vulkan-SwiftShader'a GİREMEZ — METHODS.md tur-4 §5) |
+| `cf_challenge.py` | CF hedefleri (nowsecure/scrapingcourse/Turnstile/2captcha) |
+| `human_behavior.py` | katman 7: bezier fare + klavye ritmi |
+| `stealth_ext.py` | MV3 document_start uzantısı (patchright'a JS enjekte etmenin yolu) |
+| `cdp_sidecar.py` | patchright-ultra'nın sidecar'ı (Page.enable + init script) |
+
 ## 60 saniyede karar ağacı
 
 ```

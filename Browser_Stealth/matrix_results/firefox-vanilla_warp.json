@@ -1,0 +1,50 @@
+{
+ "engine": "firefox-vanilla",
+ "vpn": "warp",
+ "fingerprint": "windows",
+ "ts": "2026-12-07T19:56:03.289466",
+ "results": {
+  "sannysoft": {
+   "detail": "57 satır, 1 hata: WebDriver\n(New): present (failed)",
+   "ok": false,
+   "score": "56/57",
+   "elapsed": 39.7
+  },
+  "botd": {
+   "detail": "botKind\": \"headless_chrome\" } Detectors:",
+   "ok": false,
+   "score": "botKind\": \"headless_chrome\" } Detect",
+   "elapsed": 21.9
+  },
+  "browserscan": {
+   "detail": "WebDriver=Robot navigator.webdriver=true",
+   "ok": false,
+   "score": "Robot",
+   "elapsed": 16.2
+  },
+  "tlspeet": {
+   "detail": "JSON parse edilemedi",
+   "ok": false,
+   "score": "-",
+   "elapsed": 11.8
+  },
+  "ipwho": {
+   "detail": "parse hatası",
+   "ok": false,
+   "score": "-",
+   "elapsed": 10.8
+  },
+  "iphey": {
+   "detail": "MX skor=100",
+   "ok": true,
+   "score": "MX skor=100",
+   "elapsed": 43.8
+  },
+  "pixelscan": {
+   "detail": "?",
+   "ok": null,
+   "score": "?",
+   "elapsed": 21.5
+  }
+ }
+}

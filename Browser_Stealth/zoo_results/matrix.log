@@ -1,0 +1,74 @@
+[19:44:16] KOŞ brave-vanilla_warp ...
+[19:44:30]   sannysoft    TAMAM 57/57                             (13.9s)
+[19:44:44]   botd         TAMAM bot=false                         (14.0s)
+[19:44:58]   browserscan  TAMAM Normal                            (14.4s)
+[19:45:08]   tlspeet      TAMAM t13d1516h2_8daaf6152771_806a8c22fd(9.9s)
+[19:45:18]   ipwho        TAMAM temiz                             (9.3s)
+[19:45:41]   iphey        FAIL  MX skor=0                         (23.5s)
+[19:46:22]   pixelscan    TAMAM otomasyon yok [uyarı: masking dete(41.4s)
+[19:46:22] BİTTİ brave-vanilla_warp: 6/7 FAIL: iphey
+[19:46:22] KOŞ brave-stealth_warp ...
+[19:46:36]   sannysoft    TAMAM 57/57                             (13.9s)
+[19:46:50]   botd         TAMAM bot=false                         (13.8s)
+[19:47:05]   browserscan  TAMAM Normal                            (14.7s)
+[19:47:15]   tlspeet      TAMAM t13d1516h2_8daaf6152771_806a8c22fd(9.8s)
+[19:47:24]   ipwho        TAMAM temiz                             (9.4s)
+[19:47:48]   iphey        FAIL  Unreliable/Suspicious             (24.3s)
+[19:48:28]   pixelscan    TAMAM otomasyon yok [uyarı: inconsistent(39.4s)
+[19:48:28] BİTTİ brave-stealth_warp: 6/7 FAIL: iphey
+[19:48:28] KOŞ opera-vanilla_warp ...
+[19:48:45]   sannysoft    TAMAM 57/57                             (17.2s)
+[19:49:02]   botd         TAMAM bot=false                         (16.9s)
+[19:49:19]   browserscan  TAMAM Normal                            (17.6s)
+[19:49:32]   tlspeet      TAMAM t13d1517h2_8daaf6152771_cb7bf5808d(13.0s)
+[19:49:42]   ipwho        TAMAM temiz                             (9.4s)
+[19:50:08]   iphey        FAIL  MX skor=0                         (26.5s)
+[19:50:51]   pixelscan    TAMAM otomasyon yok [uyarı: masking dete(42.5s)
+[19:50:51] BİTTİ opera-vanilla_warp: 6/7 FAIL: iphey
+[19:50:51] KOŞ opera-stealth_warp ...
+[19:51:08]   sannysoft    TAMAM 57/57                             (17.0s)
+[19:51:25]   botd         TAMAM bot=false                         (16.9s)
+[19:51:43]   browserscan  TAMAM Normal                            (17.8s)
+[19:51:56]   tlspeet      TAMAM t13d1517h2_8daaf6152771_cb7bf5808d(13.0s)
+[19:52:08]   ipwho        TAMAM temiz                             (12.4s)
+[19:52:35]   iphey        FAIL  Unreliable/Suspicious             (26.9s)
+[19:53:17]   pixelscan    ERROR TargetClosedError: Page.evaluate: Target page, context or browser has been closed
+[19:53:17] BİTTİ opera-stealth_warp: 5/7 FAIL: iphey,pixelscan
+[19:53:17] KOŞ firefox-vanilla_warp ...
+[19:53:57]   sannysoft    FAIL  56/57                             (39.7s)
+[19:54:19]   botd         FAIL  botKind": "headless_chrome" } Dete(21.9s)
+[19:54:35]   browserscan  FAIL  Robot                             (16.2s)
+[19:54:47]   tlspeet      FAIL  -                                 (11.8s)
+[19:54:58]   ipwho        FAIL  -                                 (10.8s)
+[19:55:41]   iphey        TAMAM MX skor=100                       (43.8s)
+[19:56:03]   pixelscan    BİLİN ?                                 (21.5s)
+[19:56:03] BİTTİ firefox-vanilla_warp: 1/7 FAIL: sannysoft,botd,browserscan,tlspeet,ipwho
+[19:56:03] KOŞ fpchromium_warp ...
+[19:56:18]   sannysoft    TAMAM 57/57                             (14.7s)
+[19:56:32]   botd         TAMAM bot=false                         (14.1s)
+[19:56:46]   browserscan  TAMAM Normal                            (14.5s)
+[19:56:56]   tlspeet      TAMAM t13d1516h2_8daaf6152771_806a8c22fd(10.3s)
+[19:57:06]   ipwho        TAMAM temiz                             (9.3s)
+[19:57:29]   iphey        FAIL  MX skor=0                         (23.4s)
+[19:58:09]   pixelscan    ERROR Error: Page.evaluate: Target crashed 
+[19:58:09] BİTTİ fpchromium_warp: 5/7 FAIL: iphey,pixelscan
+[19:58:09] KOŞ apostate_warp ...
+[19:58:24]   sannysoft    TAMAM 57/57                             (15.1s)
+[19:58:38]   botd         TAMAM bot=false                         (14.3s)
+[19:58:53]   browserscan  TAMAM Normal                            (15.2s)
+[19:59:03]   tlspeet      TAMAM t13d1517h2_8daaf6152771_cb7bf5808d(10.3s)
+[19:59:14]   ipwho        TAMAM temiz                             (10.2s)
+[19:59:38]   iphey        FAIL  Unreliable/Suspicious             (24.7s)
+[20:00:19]   pixelscan    TAMAM otomasyon yok [uyarı: inconsistent(40.4s)
+[20:00:19] BİTTİ apostate_warp: 6/7 FAIL: iphey
+
+==================================================================
+   brave-vanilla_warp           6/7  iphey
+   brave-stealth_warp           6/7  iphey
+   opera-vanilla_warp           6/7  iphey
+   opera-stealth_warp           5/7  iphey,pixelscan
+   firefox-vanilla_warp         1/7  sannysoft,botd,browserscan,tlspeet,ipwho
+   fpchromium_warp              5/7  iphey,pixelscan
+   apostate_warp                6/7  iphey
+
+0 tam puan kombinasyon — detay: zoo_results/_summary.json

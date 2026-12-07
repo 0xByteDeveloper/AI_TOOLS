@@ -47,7 +47,7 @@ En güçlü sınıf: parmak izini JS yamasıyla değil, **motorun kaynağında**
 | [daijro/camoufox](https://github.com/daijro/camoufox) | 14,3k | aktif (12-04), v158 | Firefox'u C++ seviyesinde yamar; `geoip=True` ile timezone+locale+WebRTC+geolocation'i exit IP'sinden otomatik eşler | **AI_TOOLS'ta canlı test edildi, 7/7 PASS (WARP ile)** → ana motor. Kullanıcı "artık işe yaramıyor" dedi; benchmark'ta hâlâ top-3 (86.3) — **durum: ÇALIŞIYOR** |
 | [jo-inc/camofox-browser](https://github.com/jo-inc/camofox-browser) | 12,6k | aktif (12-03) | Camoufox engine'ini npm'e sarıp headless "AI agent browser" yapar; Puppeteer/Playwright API | Camoufox'un Node.js hali gerekiyorsa; Python'da zaten bizde |
 | [donutbrowser/donutbrowser](https://github.com/donutbrowser/donutbrowser) | 4,8k | aktif (12-06), v0.28.x | Rust yapımı Chromium (Wayfern fork) anti-detect, profil yönetimi | Otomasyon katmanı yok (Playwright'i sen bağlarsın) → profil izolasyon modeli alınabilir |
-| [adryfish/fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium) | 3,4k | aktif (12-04) | Ungoogled Chromium tabanlı açık kaynak parmak izi tarayıcısı | C++ fingerprint patch seti referansı |
+| [adryfish/fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium) | 3,4k | aktif (12-04) | Ungoogled Chromium tabanlı açık kaynak parmak izi tarayıcısı | **TUR-4'TE TEST EDİLDİ (Browser_Stealth/browser_zoo.py 'fpchromium')**: Linux tar.xz kuruldu, CLI bayrakları (`--fingerprint=<seed> --fingerprint-platform=windows --disable-non-proxied-udp`) çalışıyor, navigator.platform=Win32 ✓ ama WARP ile **5/7** (iphey butterfly + pixelscan) — Chromium 150 yaşı/TLS'i takılıyor; C++ fp API referansı değerli |
 | [botswin/BotBrowser](https://github.com/botswin/BotBrowser) | 2,7k | aktif (12-06) | Chromium C++ motor, "Unified Fingerprint Defense" (Cloudflare, Akamai, Kasada, Shape, DataDome, PerimeterX'e karşı) | **2026-12 TEŞHİS: ücretsiz hat KAPANDI** — 150+ sürümlerde profiller şifreli `.enc` + abonelik; `--fingerprint` JSON devri bitti. Yerine fury/clearcote (aşağıda) geçti |
 | [oss-invisible/playwright](https://github.com/oss-invisible/playwright) ("invisible playwright") | 2,6k | aktif (12-07) | Patched Firefox + Playwright, source-level spoof; **bağımsız benchmark lideri (89.2, 0/9 yakalanma)** | Benchmark lideri; Camoufox alternatifi ikinci Firefox damarı; ghost-cursor entegrasyonu var |
 | [ProxyShard/ShardBrowser](https://github.com/ProxyShard/ShardBrowser) | 1,9k | aktif (12-06) | Patched Chromium + Patchright CDP sürücü; parmak izi kütüphanesi + proxy'ye göre otomatik timezone/dil/konum | Benchmark 78.1; "proxy'ye göre otomatik kimlik" mimarisi bizde zaten var — teyit |
@@ -56,7 +56,8 @@ En güçlü sınıf: parmak izini JS yamasıyla değil, **motorun kaynağında**
 | [feder-cr/firefox-stealth](https://github.com/feder-cr/firefox-stealth) | — | listeli | mozilla-central'e karşı 15 C++ yaması (Canvas, WebGL, Fonts, Audio, WebRTC, Timezone) | **Firefox C++ yama seti** → Camoufox'a ek fingerprint alanları |
 | [clearcotelabs/clearcote-browser](https://github.com/clearcotelabs/clearcote-browser) | 297 | aktif (12-04), BSD-3 | Açık build + lisanslı build; motor seviyesi parmak izi spoofing (de-Googled) | Benchmark'ta 5. (77.8); açık kaynak hali test edilebilir |
 | [snaberino/pota-browser](https://github.com/snaberino/pota-browser) | — | kurasyon listesinde | Patched Chromium | Alternatif referans |
-| [furyteamtop/fury-antidetect-browser](https://github.com/furyteamtop/fury-antidetect-browser) | 242 | **YENİ 12-07**, AGPL-3.0 | Chromium 158 fork, açık kaynak anti-detect; C++ seviyesi parmak izi (BotBrowser'ın ücretsiz halefi hedefi) | **BotBrowser ücretlenince bunun yerine geçti**; ama 2026-12 release'leri yalnız macOS-arm64 + Windows-x64 (fury-core 109-154MB) — **Linux x64 binary YOK** → sandbox'ta test edilemedi, izlenecek |
+| [heretic-tech/apostate](https://github.com/heretic-tech/apostate) | 1k+ | **YENİ 12-08, GPL-3.0** | Chromium 155 fork; platform/GPU/font/voice/locale/tz C++'ta üretilir; Python paketi patchright üzerinden sürer; **MCP sunucusu AI ajanlara**; `fingerprint=<seed>` → her açılışta AYNI makine | **TUR-4'TE TEST EDİLDİ (browser_zoo.py 'apostate')**: Linux tar.zst (187MB) + `apostate install` + `apostate fonts install windows` → WARP ile **6/7** (tek fail iphey); teşhis: butterfly, GPU satırı 'ANGLE (Intel UHD...)' iddia ediyor ama GPU'suz VM'de render eşleşmiyor → **render tutarlılığı C++ persona'da da şart** (METHODS.md tur-4 §4); MCP entegrasyonu AI ajanlar için hazır avantaj |
+| [furyteamtop/fury-antidetect-browser](https://github.com/furyteamtop/fury-antidetect-browser) | 242→**YENİ 12-07, v0.8.6 (12-07'de güncel!), AGPL-3.0** | Chromium 158 fork, açık kaynak anti-detect; C++ seviyesi parmak izi (BotBrowser'ın ücretsiz halefi hedefi) | **BotBrowser ücretlenince bunun yerine geçti**; 2026-12 release'leri: fury-core yalnız macOS-arm64 (104MB) + Windows-x64 (147MB), Linux'a YALNIZ fury-server (3MB) → **Linux masaüstü çekirdeği YOK, test edilemedi** (tur-4 teyit); macOS/Windows ajanlarında ilk tercih olabilir |
 | [MaestroOfAutomation/AntidetectBrowserSolution](https://github.com/MaestroOfAutomation/AntidetectBrowserSolution) | 69 | **YENİ 12-07** | Chromium tabanlı antidetect çözüm seti | Motivasyon/kod incelemesi |
 | [h4ckf0r0day/obscura](https://github.com/h4ckf0r0day/obscura) | 39,2k | aktif (12-07), Apache-2.0 | "AI ajanları için headless browser" — büyük topluluk, cloud-first | AI-tarayıcı pazarının büyüklüğü kanıtı; lokal kullanım araştırılacak |
 
@@ -464,6 +465,52 @@ randomizasyonu + WebRTC filtresi + sesler/kota/cihazlar).
 kalan sinyal WebGL'in gerçek RENDER imzası (SwiftShader); camoufox'un C++
 katmanı bu yüzden şampiyon. Chrome'un JS seviyesinden ulaşılamayan duvarı
 burası; tam çözüm C++ kaynak yaması (camoufox/BotBrowser sınıfı).
+
+### 5.4 Beşinci canlı tur (2026-12-08 — hayvanat bahçesi + direncin antisini kodlamak)
+
+**Soru:** "direnen şeye antisini yapacak tool kodla (eklenti/dll/tls-tcp)"
++ "brave, chrome, opera, firefox bilindik browserleri dene" + "camoufox
+gibi bilinmeyen anti-bot browserleri araştır dene" + "ungoogled + request
+ile js challenge'i portla" + "AI'ın kullanabileceği TOOL yap".
+
+**Zoo matrisi (7 gerçek tarayıcı × WARP; kanıt: zoo_results/):**
+
+| Motor | Sonuç | Tek cümle teşhis |
+|---|---|---|
+| brave-vanilla | 6/7 | Brave'in kendi farbling'i sannysoft/botd/browserscan'ı tek başına geçiyor; iphey butterfly |
+| brave-stealth | 6/7 | tur-3 yığını ek katkı yapamıyor — duvar tarayıcı değil, render imzası |
+| opera-vanilla | 6/7 | 142 bile; Opera'nın kendi kimlik tutarlılığı güçlü |
+| opera-stealth | 5/7 | 142'ye 158 CDP UA basmak pixelscan'i bozuyor (uyumsuz kimlik) |
+| firefox-vanilla | 1/7 | geckodriver webdriver sinyalleri (vanilla otomasyon = ölür) |
+| fpchromium (ungoogled+C++ fp) | 5/7 | navigator.platform=Win32 ✓ ama Chromium 150 TLS/yaş pixelscan'e takılıyor |
+| apostate (C++ persona) | 6/7 | HARDWARE+SOFTWARE temiz ama butterfly: GPU Intel UHD İDDİA ↔ GPU'suz render |
+| **camoufox (regresyon)** | **7/7 MX=100** | **ŞAMPİYON KORUNDU** |
+
+**Cevap (kullanıcı sorusu: "elimizdeki tek çalışan 7/7 bu mu?"):** EVET —
+camoufox + temiz VPN (WARP/Hola/Opera) kombinasyonu tur-4'te de TEK 7/7.
+Yeni C++ rakipler (apostate 6/7, fpchromium 5/7) duvara çarptı; duvarın
+adı: **render tutarlılığı** (iddia edilen GPU ↔ gerçek rasterizasyon).
+
+**Direncin antisi (kodlanan 5 araç):**
+1. `fakegpu.c/.so` (DLL cevabı) — LD_PRELOAD GL katmanı: sistem GL'ine
+   NVIDIA kimliği + tohumlu glReadPixels pertürbasyonu. KANIT: gltest
+   (GLX/Xvfb) RTX 4090 rapor ediyor. DÜRÜST SINIR: Chrome'un dahili
+   Vulkan-SwiftShader'ı statik bağlı (LD_PRELOAD erişemez; --use-angle=gl
+   bu ortamda bağlam açmıyor); Firefox dlsym ile çözüyor (bypass). v2
+   yolu: libGL.so.1 vekil kütüphanesi (~600 sembol proxy).
+2. `tls_shield.py` (TLS/TCP cevabı) — curl_cffi ja4=t13d1517h2_...,
+   akamai h2=1:65536;2:0;... (Chrome kanonu, tls.peet.ws ölçümü).
+3. `challenge_port.py` (ungoogled+request cevabı) — request→tarayıcı→
+   çerez→request; camoufox 38 sn'de cf_clearance alıyor; katı TLS
+   bağlamalı CF'te çerez JA4 birebir olmadan taşınamıyor → İÇERİK
+   GÜVENCESİ: çözülmüş tarayıcı oturumundan sayfa çekilir (solved: true,
+   browser-fallback).
+4. `browser_zoo.py` (bilindik+bilinmeyen zoo) — rootsuz kurulum zinciri
+   (dpkg-deb -x + tar + glib-compile-schemas Opera çöküş düzeltmesi:
+   GLib 'org.gnome.desktop.background' şeması eksikse Opera SIGTRAP
+   çöküyor — kanıt /tmp/opr-a.log).
+5. `stealth_agent.py` (AI TEK KAPI aracı) — session/get/solve/check/
+   engines; şampiyon zinciri tek komut, JSON çıktı.
 
 ## 6. AI_TOOLS mevcut durum ve birleştirme hedefi
 

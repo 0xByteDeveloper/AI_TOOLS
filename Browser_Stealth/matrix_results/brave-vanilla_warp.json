@@ -1,0 +1,50 @@
+{
+ "engine": "brave-vanilla",
+ "vpn": "warp",
+ "fingerprint": "windows",
+ "ts": "2026-12-07T19:46:22.912827",
+ "results": {
+  "sannysoft": {
+   "detail": "57 satır, 0 hata: ",
+   "ok": true,
+   "score": "57/57",
+   "elapsed": 13.9
+  },
+  "botd": {
+   "detail": "bot=false",
+   "ok": true,
+   "score": "bot=false",
+   "elapsed": 14.0
+  },
+  "browserscan": {
+   "detail": "WebDriver=Normal navigator.webdriver=false",
+   "ok": true,
+   "score": "Normal",
+   "elapsed": 14.4
+  },
+  "tlspeet": {
+   "detail": "JA4=t13d1516h2_8daaf6152771_806a8c22fdea HTTP/h2",
+   "ok": true,
+   "score": "t13d1516h2_8daaf6152771_806a8c22fd",
+   "elapsed": 9.9
+  },
+  "ipwho": {
+   "detail": "2a09:bac5:3984:2646::3d0:56 | AS13335 Cloudflare London, LLC | Hong Kong (tüketici/WARP çıkışı)",
+   "ok": true,
+   "score": "temiz",
+   "elapsed": 9.3
+  },
+  "iphey": {
+   "detail": "MX skor=0",
+   "ok": false,
+   "score": "MX skor=0",
+   "elapsed": 23.5
+  },
+  "pixelscan": {
+   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, timezone spoofed] | uyarılar: masking detected; inconsistent; timezone spoofed; proxy detected",
+   "ok": true,
+   "score": "otomasyon yok [uyarı: masking detected, inconsistent, timezo",
+   "elapsed": 41.4
+  }
+ }
+}

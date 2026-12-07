@@ -1,0 +1,78 @@
+[
+ {
+  "label": "brave-vanilla_warp",
+  "engine": "brave-vanilla",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "brave-stealth_warp",
+  "engine": "brave-stealth",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "opera-vanilla_warp",
+  "engine": "opera-vanilla",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "opera-stealth_warp",
+  "engine": "opera-stealth",
+  "vpn": "warp",
+  "ok": 5,
+  "total": 7,
+  "fails": [
+   "iphey",
+   "pixelscan"
+  ]
+ },
+ {
+  "label": "firefox-vanilla_warp",
+  "engine": "firefox-vanilla",
+  "vpn": "warp",
+  "ok": 1,
+  "total": 7,
+  "fails": [
+   "sannysoft",
+   "botd",
+   "browserscan",
+   "tlspeet",
+   "ipwho"
+  ]
+ },
+ {
+  "label": "fpchromium_warp",
+  "engine": "fpchromium",
+  "vpn": "warp",
+  "ok": 5,
+  "total": 7,
+  "fails": [
+   "iphey",
+   "pixelscan"
+  ]
+ },
+ {
+  "label": "apostate_warp",
+  "engine": "apostate",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ }
+]

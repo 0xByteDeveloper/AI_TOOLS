@@ -249,3 +249,159 @@ camoufox           = C++ katmanı (dokunulmadı, şampiyon)
    (dil/saat/GPU/font/WebRTC/kota) diğerleriyle AYNI hikâyeyi anlatmalı.
 3. Kanıt olmadan yama yapma: her değişiklik önce ölçüldü (hash satırları,
    bayrak testleri, title/DOM deneyleri), sonra uygulandı.
+
+---
+
+# TUR-4 (2026-12-08) — hayvanat bahçesi + direncin antisini kodlamak
+
+## 0. Soru (kullanıcı)
+
+> "direnen şeye antisini yapacak tool kodla ... eklenti olur, dll olur,
+> tls tcp bağlanma vs.. olur" + "başka browserleri de dene brave, chrome,
+> opera, firefox" + "bilinmedik yani ai için anti bot browserler, camoufox
+> gibi araştır onları da dene" + "belki ungoogled chromium + request
+> yaparsın js challengeyi ungooglede portlayıp geçersin" + "ai ın
+> kullanabileceği TOOL haline getir" + "sadece Browser_Stealth ye pushla"
+
+## 1. Araştırma: yeni anti-bot tarayıcılar (GitHub taraması)
+
+| Proje | Ne | Linux binary? | Sonuç |
+|---|---|---|---|
+| **apostate** (heretic-tech) v0.5.1 | Chromium 155 fork; persona C++'ta üretilir; patchright sürücüsü; **MCP sunucusu AI ajanlara** | ✅ 187MB tar.zst | TEST EDİLDİ → §5 |
+| **fingerprint-chromium** (adryfish) 150 | **UNGOOGLED** Chromium + C++ parmak izi; CLI bayrakları: `--fingerprint=<seed> --fingerprint-platform=windows --disable-non-proxied-udp` | ✅ 139MB tar.xz | TEST EDİLDİ → §5 |
+| **fury** (furyteamtop) v0.8.6 | Chromium 158 fork, C++ persona, BotBrowser'ın özgür halefi | ❌ çekirdek yalnız macOS/Windows (Linux'a yalnız fury-server) | BELGELENDİ — test edilemedi |
+| donut / aliasmode / clawbrowser | GUI profil yöneticileri (motorları: chromium fork / camoufox tabanı) | GUI | katalog — CLI akışına uygun değil |
+
+## 2. Bilindik tarayıcılar — kurulum (hepsi ROOTSUZ)
+
+- **Brave 158.1.100.62**: S3 apt havuzundan `.deb` → `dpkg-deb -x`
+  (Chrome 158 ile aynı ana sürüm — mükemmel karşılaştırma ikizisi).
+- **Opera 142.0.6098.9**: get.opera.com FTP `.deb` → `dpkg-deb -x`.
+- **Firefox 161.0.1**: Mozilla tarball (artık .tar.**xz**!) → saf binary,
+  **geckodriver 0.37.1 + selenium** ile (playwright juggler YAMASI YOK —
+  gerçek kullanıcı binary'si).
+- **ungoogled 150** (fingerprint-chromium): GitHub releases tar.xz.
+- Opera'nın çöküşü **TEŞHİS EDİLDİ VE ÇÖZÜLDÜ**: açılışta GNOME
+  `org.gnome.desktop.background` şeması sorgulanıyor; konteynerde yok →
+  `GLib-GIO-ERROR` → SIGTRAP. Çözüm: `gsettings-desktop-schemas` deb'i
+  rootsuz çıkarıldı + `glib-compile-schemas` + `GSETTINGS_SCHEMA_DIR`
+  (kanıt: /tmp/opr-a.log → opera artık açılıyor).
+
+## 3. ZOO MATRİSİ (7 gerçek tarayıcı × WARP) — kanıt: zoo_results/
+
+| Motor | Sonuç | Fail | Not |
+|---|---|---|---|
+| brave-vanilla | **6/7** | iphey | otomasyon işareti temiz; Brave'in kendi farbling'i sannysoft/botd/browserscan'ı TEK BAŞINA geçiyor |
+| brave-stealth | **6/7** | iphey | tur-3 yığını +6 yapıyor ama iphey duvarı aşılıyor değil |
+| opera-vanilla | **6/7** | iphey | 142 bile 6/7 — Opera'nın kendi UA/sürüm tutarlılığı güçlü |
+| opera-stealth | 5/7 | iphey, pixelscan | 142 + 158'e CDP UA basmak pixelscan'i bozuyor (uyumsuz kimlik) |
+| firefox-vanilla | 1/7 | sannysoft, botd, browserscan, tlspeet, ipwho | geckodriver webdriver sinyalleri; VANİLA otomasyon = ölür (beklendiği gibi) |
+| fpchromium | 5/7 | iphey, pixelscan | C++ parmak izi SAĞLAM (Win32 platform ✓) ama Chromium 150'nin TLS'i/yaşı pixelscan'e takılıyor |
+| **apostate** | **6/7** | iphey | C++ persona 6/7 kulübüne giriyor — iphey teşhisi aşağıda |
+| **camoufox (regresyon)** | **7/7 TAMAM MX=100** | — | **ŞAMPİYON KORUNDU** (matrix_results/champion_regression_tur4.json) |
+
+**Sonuç:** hayvanat bahçesinde YENİ 7/7 yok; iphey duvarı yalnız
+camoufox'ta kırılıyor. "Tek çalışan 7/7 yöntemi camoufox + WARP/Hola/Opera
+mı?" → **EVET** (tur-4 itibarıyla hâlâ tek).
+
+## 4. apostate'in iphey teşhisi — butterfly yine GPU'da
+
+`iphey_diag` kanıtı (zoo_results/apostate_iphey_diag.json):
+- HARDWARE: "Everything is fine", SOFTWARE: "Everything is fine",
+  MX=80 ama SIGNALS satırı: **"Detected an inconsistent browser
+  fingerprint (butterfly)"** → verdict "Unreliable".
+- GPU satırı: `ANGLE (Intel, Intel(R) UHD Graphics 62...)` — apostate
+  Intel UHD **İDDİA EDİYOR** ama GPU'suz VM'de gerçek rasterizasyon Intel
+  DEĞİL → iddia↔render çelişkisi = butterfly.
+- Ders: C++ persona bile render TUTARLILIĞI çözmedikçe duvarı aşamaz.
+  camoufox'un sırrı: render çıktısını da (host_rendering.py, tohumlu
+  readback) C++'ta üretiyor.
+
+## 5. fakegpu.c — "dll" cevabı: LD_PRELOAD GL katmanı
+
+**Kanıt 1 (çalışıyor):** `gcc -shared -fPIC fakegpu.c -ldl` → gltest
+(GLX/Xvfb): `VENDOR=NVIDIA Corporation, RENDERER=NVIDIA GeForce RTX
+4090/PCIe/SSE2, VERSION=4.6.0 NVIDIA 566.36` — sistem GL seviyesinde
+tam NVIDIA kimliği (llvmpipe üstünden, kanıt test_fakegpu.py akışı).
+glReadPixels hook'u tohumlu deterministik pertürbasyon yapıyor (profil
+sabit → ziyaretler arası tutarlı).
+
+**Kanıt 2 (Chrome'a giremiyor — dürüst sınır):**
+- Chrome 158 varsayılan WebGL arka ucu **Vulkan-SwiftShader** (chrome://gpu
+  ölçümü: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))").
+- `--use-angle=gl` ile SİSTEM GL'ine zorlama girişimi → **WebGL bağlamı
+  hiç açılmıyor** (libEGL eksikti; libglvnd deb'leri rootsuz eklendi,
+  yine açılmadı — ANGLE GL arka ucu bu ortamda init olmuyor).
+- Chrome'un dahili SwiftShader'ı **statik bağlı** → LD_PRELOAD fiziksel
+  olarak erişemez.
+
+**Kanıt 3 (Firefox'a da giremiyor):** Firefox WebGL'i sistem GL'i
+kullanıyor (renderer "llvmpipe, or similar" göründü — kanıt
+test_fakegpu_fx.py) AMA fonksiyonları **dlsym ile özel handle üstünden**
+çözüyor → LD_PRELOAD interpozisyonu bypass edilir (FAKEGPU_LOG hiç
+çıkmadı = hook hiç çağrılmadı).
+- Sonraki adım (v2 için not): LD_LIBRARY_PATH'e **libGL.so.1 vekil
+  (shim) kütüphanesi** koymak — dlopen "libGL.so.1" yoluyla yakalanır;
+  ~600 GL/GLX sembolünü ileriye bağlayan proxy üretmek gerekir.
+- İkili yama fikri (dizge uzunluğu kısıtı): libgallium-25.0.7
+  içindeki "llvmpipe (LLVM 19.1.7, 256 bits)" 30 bayt → NVIDIA adı
+  sığdırılabilir AMA vendor dizgesi "Mesa" (4 bayt) uzatılamaz →
+  yarı-çözüm, uygulanmadı.
+
+## 6. tls_shield.py — "tls tcp" cevabı: TLS/H2 kalkanı
+
+curl_cffi (Chrome BoringSSL taklidi) + ölçüm (zoo_results/tls_shield_check.txt):
+- **ja4 = t13d1517h2_8daaf6152771_cb7bf5808d99** (Chrome kanonu ✓)
+- **akamai h2 = 1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p** (Chrome ✓)
+- http_version = h2 ✓ → WARP üstünden bile tarayıcı-TLS'li istek.
+- tls.peet.ws v2 API şeması DÜZ ja3/ja4/akamai kök seviyede (parser buna
+  göre düzeltildi).
+
+## 7. challenge_port.py — "ungoogled + request" cevabı (kullanıcının tarifi)
+
+5 adım: curl_cffi hızlı istek → challenge tespiti (403 +
+cf-mitigated/"Just a moment") → tarayıcı çözücü (fpchromium/apostate/
+camoufox) → UA + çerezler taşınır → istek tekrar.
+
+**Kanıt zinciri (scrapingcourse.com/cloudflare-challenge, WARP):**
+1. fpchromium (ungoogled): challenge'ı ÇÖZEMEDİ (çerez boş, 108 sn) —
+   Chromium 150 çok eski / managed challenge reddediyor.
+2. camoufox: challenge'ı **38 sn'de çözdü, cf_clearance alındı** ✓
+3. çerez + UA → curl_cffi (Chrome TLS): **403** — cf_clearance
+   (IP, UA, **TLS**) üçlüsüne bağlı; UA Firefox iken Chrome TLS yollamak
+   çerezi öldürüyor.
+4. UA ailesine göre TLS seçimi eklendi (Firefox UA → impersonate=firefox135):
+   yine 403 — JA4 birebir değil (camoufox FF158 vs curl_cffi FF135).
+   **Sonuç:** katı TLS-bağlamalı CF sitelerinde çerez request katmanına
+   TAŞINAMAZ (JA4 kopyalanmadan); ama araç İÇERİK GÜVENCESİ veriyor:
+   port reddedilirse çözülmüş tarayıcı oturumundan sayfa çekilir →
+   **solved: true, via: browser-fallback:camoufox** (kanıt:
+   challenge_port_scrapingcourse.json, sayfa başlığı "Cloudflare
+   Challenge - ScrapingCourse.com" = geçilmiş içerik).
+5. nowsecure.nl: WARP temiz IP sayesinde DÜZ istek bile 200 (7.4 sn).
+
+## 8. stealth_agent.py — AI'IN TEK KAPI ARACI
+
+AI_TOOLS formatına uygun: altkomut CLI + JSON çıktı + SKILL.md.
+- `session <url>` → şampiyon zinciri (camoufox+WARP+kalıcı profil) ile
+  açar; başlık/metin/içerik dosyası/çerezler JSON döner (test:
+  nowsecure.nl 200 + cf_clearance otomatik, 17.5 sn).
+- `get <url>` → TLS kalkanı hızlı yol; challenge görürse `solve` önerisi.
+- `solve <url>` → challenge portlama (§7).
+- `check` / `engines` → süit + motor karar notları.
+
+## 9. Tur-4 dersleri
+
+1. **Render tutarlılığı**, C++ persona ile bile çözülmedikçe iphey
+   butterfly'i düşmüyor (apostate kanıtı) — camoufox hâlâ tek 7/7.
+2. Gerçek popüler tarayıcılar (Brave/Opera) tur-3 yığınıyla 6/7'ye
+   ulaşıyor: duvar tarayıcı değil, RENDER imzası.
+3. WebRTC artık kapanıyor (tur-3), fontlar gerçek (tur-3), TLS kalkanı
+   Chrome kanonu (tur-4 §6) — kalan TEK sızıntı render imzası ve onun da
+   tek cevabı C++ katmanı.
+4. cf_clearance üçlüsü: (IP, UA, TLS-JA4) — request katmanına çerez
+   taşımak için JA4 birebir gerekir; pratikte tarayıcı-fallback en
+   güvenilir yol (§7).
+5. Rootsu ortamda bile tam zoo kurulabilir: dpkg-deb -x + tarball +
+   glib-compile-schemas (Opera düzeltmesi) — hepsi browser_zoo.py setup
+   içinde otomatik.

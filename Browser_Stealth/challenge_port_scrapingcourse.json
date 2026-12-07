@@ -1,0 +1,13 @@
+{
+ "url": "https://scrapingcourse.com/cloudflare-challenge",
+ "solved": true,
+ "via": "browser-fallback:camoufox",
+ "status": 403,
+ "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+ "impersonate": "firefox135",
+ "cookies": [
+  "cf_clearance"
+ ],
+ "elapsed": 42.2,
+ "ts": "2026-12-07T20:04:31.794428"
+}
