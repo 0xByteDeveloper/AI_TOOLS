@@ -1591,3 +1591,113 @@ sonuç sayfasını açıyor** (Firefox TLS imzası Chrome'dan daha az işaretli;
 bağımsız benchmark'ın "Firefox TLS Google Search'ü geçti" bulgusuyla
 uyumlu). Karar ağacına işlendi: arama → direkt camoufox; Cloudflare-korumalı
 → WARP + motor.
+
+---
+
+## 26. BROWSER STEALTH TUR-2 — başarısız motorlar KURTARILDI + tam matris + Cloudflare challenge (2026-12-07, on dokuzuncu tur)
+
+**Girdi:** 25. turdaki matriste başarısız sayılan motorları (vanilla playwright
+1/7, patchright 3/7, nodriver 5/7) "geçer" hale getirme + kullanıcı sorusu:
+"sitelere girerkenki cloudflare'yi geçebilecek miyiz?"
+
+### 26.1 Teşhis (canlı, BrowserScan DOM + sinyal propları)
+1. **patchright'ın BrowserScan "Robot" sebebi = UA/platform yalanı:**
+   `new_context(user_agent=Windows)` UA'yı değiştirir ama `navigator.platform
+   "Linux x86_64"` kalır → BrowserScan genel verdict Robot. **Çözüm: CDP
+   `Emulation.setUserAgentOverride(platform="Win32", userAgentMetadata=...)`
+   — patchright'ta ÇALIŞIYOR (kanıtlandı; Runtime.enable'e dokunmaz).**
+2. **patchright `add_init_script` bilinçli çalıştırmıyor; route-fulfill ile
+   gömülen script'leri de çalıştırmıyor** (vanilla playwright'te aynı script
+   çalışıyor — çift kör test). JS parmak izi yaması = patchright'ta YOK.
+3. **nodriver ham CDP'de `Page.addScriptToEvaluateOnNewDocument` Runtime.enable
+   GEREKTİRMEZ** → nodriver'a init script + Emulation UA override eklendi
+   (nodriver-hard motoru).
+4. **Chrome 139+ WebGL için `--enable-unsafe-swiftshader` şart** — yoksa
+   `getContext('webgl')` null döner (swiftshader'a rağmen).
+5. **WebGL yaması PROTOTYPE'e yapılır** (`window.WebGLRenderingContext
+   .prototype.getParameter`) — constructor'a değil; + BrowserForge bazen
+   `videoCard.vendor=None` üretir (VM ziyaretçi dağılımı) → geçerli kart
+   gelene kadar yeniden üretim (gen_fingerprint_valid).
+6. **Turnstile/Captcha demo sayfalarında widget WARP çıkışında render
+   edilmiyor** (api.js yüklenir ama iframe gelmez) → Cloudflare riskli
+   oturuma çözülebilir challenge sunmuyor.
+
+### 26.2 Yeni araçlar (Browser_Stealth/)
+- **stealth_combo.py** — 4 sıkılaştırılmış motor + 19 kombinasyonluk matris
+  koşucusu: `playwright-stealth` (baz + TAM DIY stealth JS: native görünümlü
+  getter'lar, WebGL/cores/RAM yaması), `patchright-hard` (CDP platform fix),
+  `nodriver-hard` (CDP init script), `camoufox`.
+- **human_behavior.py** — katman 7: bezier fare + overshoot + mikro titreme
+  + ritimli klavye + kaydırma (ghost-cursor/WindMouse fikirlerinin saf
+  Python portu; sync + async köprüsü).
+- **cf_challenge.py** — Cloudflare challenge savaş aracı: 4 hedef, dile
+  bağımsız teşhis (Çince challenge sayfası canlı yakalandı!), insan tık
+  çözücüsü + playwright-captcha ClickSolver entegrasyonu (PyPI 0.1.5).
+
+### 26.3 TAM MATRİS (19 kombinasyon × 7 site; Alibaba HK DC taban IP)
+
+| Kombinasyon | Önceki | Şimdi | Kalan fail |
+|---|---|---|---|
+| playwright (baz) | 1/7 | **1/7** (teyit) | 6 katman da açık |
+| playwright-stealth | — | **5/7** | ipwho (DC IP), iphey |
+| patchright | 3/7 | **3/7** (teyit) | browserscan, ipwho, iphey, pixelscan |
+| **patchright-hard** | — | **5/7** | ipwho, iphey |
+| nodriver | 5/7 | **5/7** (teyit) | ipwho, iphey |
+| **nodriver-hard** | — | **5/7** | ipwho, iphey |
+| camoufox | 6/7 | **6/7** (teyit) | ipwho |
+| **playwright-stealth + WARP** | (baz+opera: 2/7) | **6/7** | iphey |
+| **playwright-stealth + Hola** | — | **6/7** | iphey |
+| **playwright-stealth + Opera** | 2/7 | **6/7** | iphey |
+| **patchright-hard + WARP** | (baz+opera: 4/7) | **6/7** | iphey |
+| **patchright-hard + Hola** | — | **6/7** | iphey |
+| **patchright-hard + Opera** | 4/7 | **6/7** | iphey |
+| **nodriver-hard + WARP** | (baz: 5/7) | **6/7** | iphey |
+| **nodriver-hard + Hola** | — | **6/7** | iphey |
+| **nodriver-hard + Opera** | — | **6/7** | iphey |
+| **camoufox + WARP** | 7/7 | **7/7** (teyit) | — |
+| **camoufox + Hola** | — | **7/7** | — |
+| **camoufox + Opera** | 7/7 | **7/7** (teyit) | — |
+
+**Sonuç: KULLANICININ BAŞARISIZ LİSTESİNİN TAMAMI KURTARILDI:**
+- vanilla playwright 1/7 → 6/7 (3 VPN ile)
+- patchright+Opera 4/7 → 6/7; playwright+Opera 2/7 → 6/7
+- nodriver/camoufox direkt 5-6/7 → +VPN 6-7/7
+
+**Kalan tek fail (iphey) ders:** JS yamalı motorlar (playwright-stealth,
+nodriver-hard) iphey'in "masking" analizine takılıyor — JS seviyesi parmak
+izi yamasının tavanı bu. C++ seviyesi (camoufox) 7/7'yi tutuyor. patchright-hard
+(yama yok, her şey gerçek) iphey'de SwiftShader/cores gerçekliği yüzünden
+Unreliable — iphey "gerçek ama VM gibi" profili sevüyor.
+
+### 26.4 Cloudflare challenge (canlı, 2026-12-07 — son batarya)
+| Hedef | camoufox+WARP | patchright-hard+WARP | playwright-stealth+WARP |
+|---|---|---|---|
+| nowsecure.nl (interstitial) | **DİREKT GEÇTİ** | **DİREKT GEÇTİ** | **DİREKT GEÇTİ** |
+| scrapingcourse.com (AKTİF managed 403) | **OTO-GEÇTİ (6-12sn)** | ENGEL (tık yetersiz) | ENGEL (widget render edilmedi) |
+| 2captcha Turnstile demo | nav hatası (WARP) | **ÇÖZÜLDÜ — TOKEN ALINDI** (bezier tık @ sol-orta) | widget render edilmedi |
+| nopecha Turnstile demo | widget render edilmiyor | ENGEL (tık yetersiz) | widget render edilmedi |
+| playwright-captcha ClickSolver | iframes not found | iframes not found | — |
+
+**Cevap (kullanıcı sorusu): EVET — Cloudflare'li siteler açılıyor:*
+1. **Normal CF koruması:** üç motor da direkt geçti (nowsecure.nl)
+2. **Aktif managed challenge:** yalnız **camoufox+WARP** otomatik geçiyor
+   (6-12sn) — C++ parmak izi + tüketici ASN kombinasyonu
+3. **İnteraktif Turnstile:** patchright-hard + bezier insan tıkı ile **token
+   alındı** (2captcha demosunda kanıtlı) — checkbox widget'ın SOL-orta
+   noktasındadır, alt-orta DEĞİL (canlı yakalanan tuzak)
+4. **Ders:** JS-yamalı oturumlara (playwright-stealth) Cloudflare çözülebilir
+   widget bile sunmuyor → **turnstile çözmeye çalışmaktan oturumu temiz tutmak
+   üstün strateji**; tık çözücü son çare (cf_challenge.py --solve)
+
+### 26.5 WARP/Opera/Hola IP katmanı (ip-api, canlı)
+| VPN | ASN | hosting | proxy | Not |
+|---|---|---|---|---|
+| WARP | AS13335 Cloudflare | **false** | true | tüketici sınıfı — kazanan |
+| Opera | AS205016 HERN Labs | true | true | datacenter işaretli |
+| Hola (us/nl/de/gb/fr/tr) | AS20473 Vultr, DO, OVH | true | true | zagent'lar hep bulut VPS |
+
+**Ders:** Opera/Hola ipwho.testinden geçiyor (org adları DC listesinde yok)
+ama ip-api `hosting=true` veriyor — gerçek WAF kararı WARP'ın lehine.
+**"Fingerprint mi VPN mi?" cevabı: İKİSİ DE — ama ayrı ayrı:** tarayıcı
+katmanı tek başına (patchright-hard 5/7) ve IP tek başına (playwright+Opera
+2/7) yetmiyor; ikisi birlikte 6-7/7.

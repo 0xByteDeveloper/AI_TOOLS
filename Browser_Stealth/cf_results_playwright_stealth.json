@@ -1,0 +1,31 @@
+{
+ "ts": "2026-12-07T13:07:52.324375",
+ "results": {
+  "playwright-stealth": [
+   {
+    "site": "nowsecure",
+    "status": "PASS",
+    "detail": "direkt içerik (içerik)",
+    "sec": 16.9
+   },
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 69.6
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 69.9
+   },
+   {
+    "site": "2captcha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 73.5
+   }
+  ]
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "engine": "patchright",
+ "vpn": "none",
+ "fingerprint": "windows",
+ "humanize": false,
+ "ts": "2026-12-07T11:51:54.927849",
+ "results": {
+  "sannysoft": {
+   "detail": "57 satır, 0 hata: ",
+   "ok": true,
+   "score": "57/57",
+   "elapsed": 8.4
+  },
+  "botd": {
+   "detail": "bot=false",
+   "ok": true,
+   "score": "bot=false",
+   "elapsed": 7.8
+  },
+  "browserscan": {
+   "detail": "WebDriver=WebDriver Advance navigator.webdriver=None",
+   "ok": false,
+   "score": "WebDriver Advance",
+   "elapsed": 11.8
+  },
+  "tlspeet": {
+   "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
+   "ok": true,
+   "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
+   "elapsed": 7.0
+  },
+  "ipwho": {
+   "detail": "47.57.232.232 | AS45102 Alibaba Cloud - HK | Hong Kong (DC!)",
+   "ok": false,
+   "score": "DATACENTER",
+   "elapsed": 6.5
+  },
+  "iphey": {
+   "detail": "MX skor=0",
+   "ok": false,
+   "score": "MX skor=0",
+   "elapsed": 17.6
+  },
+  "pixelscan": {
+   "detail": "?",
+   "ok": null,
+   "score": "?",
+   "elapsed": 37.3
+  }
+ }
+}

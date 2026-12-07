@@ -1,0 +1,31 @@
+{
+ "ts": "2026-12-07T12:58:43.973195",
+ "results": {
+  "camoufox": [
+   {
+    "site": "nowsecure",
+    "status": "PASS",
+    "detail": "direkt içerik (içerik)",
+    "sec": 17.3
+   },
+   {
+    "site": "scrapingcourse",
+    "status": "AUTO-PASS",
+    "detail": "otomatik geçti (6s)",
+    "sec": 17.9
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 72.9
+   },
+   {
+    "site": "2captcha",
+    "status": "ERROR",
+    "detail": "Error: Page.goto: NS_BINDING_ABORTED\nCall log:\n  - navigating to \"https://2captcha.com/demo/cloudflare-turnstile\", waiting unti",
+    "sec": 6.7
+   }
+  ]
+ }
+}

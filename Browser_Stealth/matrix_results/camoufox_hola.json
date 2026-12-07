@@ -1,0 +1,51 @@
+{
+ "engine": "camoufox",
+ "vpn": "hola",
+ "fingerprint": "windows",
+ "humanize": false,
+ "ts": "2026-12-07T12:24:24.039216",
+ "results": {
+  "sannysoft": {
+   "detail": "57 satır, 0 hata: ",
+   "ok": true,
+   "score": "57/57",
+   "elapsed": 15.1
+  },
+  "botd": {
+   "detail": "bot=false",
+   "ok": true,
+   "score": "bot=false",
+   "elapsed": 13.2
+  },
+  "browserscan": {
+   "detail": "WebDriver=Normal navigator.webdriver=false",
+   "ok": true,
+   "score": "Normal",
+   "elapsed": 16.5
+  },
+  "tlspeet": {
+   "detail": "JA4=t13d1517h2_8daaf6152771_3cbfd9057e0d HTTP/h2",
+   "ok": true,
+   "score": "t13d1517h2_8daaf6152771_3cbfd9057e",
+   "elapsed": 8.5
+  },
+  "ipwho": {
+   "detail": "149.28.206.26 | AS20473 The Constant Company, LLC | United States ",
+   "ok": true,
+   "score": "temiz",
+   "elapsed": 8.4
+  },
+  "iphey": {
+   "detail": "MX skor=100",
+   "ok": true,
+   "score": "MX skor=100",
+   "elapsed": 26.0
+  },
+  "pixelscan": {
+   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, proxy detected] | uyarılar: masking detected; inconsistent; proxy detected",
+   "ok": true,
+   "score": "otomasyon yok [uyarı: masking detected, inconsistent, proxy ",
+   "elapsed": 40.7
+  }
+ }
+}

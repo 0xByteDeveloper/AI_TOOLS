@@ -71,6 +71,34 @@ with launch_stealth(engine="camoufox", proxy="socks5://127.0.0.1:1080") as page:
     print(page.evaluate("() => document.title"))
 ```
 
+## Tur-2 araçları (2026-12-07): başarısız motorları KURTARMA
+
+```bash
+# Sıkılaştırılmış motorlar (stealth_combo.py):
+python3 stealth_combo.py check --engine nodriver-hard --vpn warp
+python3 stealth_combo.py matrix                     # 19 kombinasyon tamamı
+
+# Katman 7 — insanlaştırılmış davranış (human_behavior.py):
+python3 human_behavior.py demo                      # bezier yolunu SVG'de gör
+
+# Cloudflare challenge savaş aracı (cf_challenge.py):
+python3 cf_challenge.py check --engine camoufox --vpn warp --solve
+python3 cf_challenge.py check --engine patchright-hard --vpn warp --solver pwcaptcha
+```
+
+| Yeni motor | Ne yaptık | Sonuç |
+|---|---|---|
+| **playwright-stealth** | baz 1/7 idi → TAM DIY stealth JS (native görünümlü getter'lar + toString maskesi + WebGL/cores yaması) + CDP platform/UA-CH + `--enable-automation` sökümü | **5/7 direkt, 6/7 VPN ile** |
+| **patchright-hard** | BrowserScan "Robot" sebebi = platform(Linux)↔UA(Windows) yalanı → CDP `Emulation.setUserAgentOverride(platform=Win32, metadata)` | **5/7 direkt, 6/7 VPN ile** |
+| **nodriver-hard** | nodriver + ham CDP init script (Runtime.enable GEREKTİRMEZ) + Emulation UA override | **6/7 VPN ile** |
+| camoufox + WARP/Hola/Opera | (önceki kazanan) | **7/7** |
+
+**Cloudflare cevabı (canlı):** nowsecure.nl üç motorla direkt geçti;
+scrapingcourse.com (aktif managed challenge) **camoufox+WARP ile 6-12sn'de
+otomatik geçildi**; interaktif Turnstile **patchright-hard + bezier tık ile
+TOKEN ALINDI** (2captcha demosu). JS-yamalı oturumlara widget render bile
+edilmiyor → strateji challenge çözmek değil **temiz oturum** tutmak.
+
 ## Motorlar
 
 | Motor | Ne | Ne zaman |
@@ -125,5 +153,10 @@ Ham JSON kanıtları: `check_*.json` çıktıları —
 | Dosya | Ne yapar |
 |---|---|
 | `stealth_browser.py` | Tek dosyalık CLI + kütüphane (5 motor, Xvfb yönetimi, Chrome kurulumu, parmak izi, tespit süiti) |
+| `stealth_combo.py` | Sıkılaştırılmış motorlar (playwright-stealth / patchright-hard / nodriver-hard) + 19 kombinasyon matris koşucusu |
+| `human_behavior.py` | Katman 7: bezier fare + overshoot + ritimli klavye + kaydırma (ghost-cursor/WindMouse port) |
+| `cf_challenge.py` | Cloudflare challenge/Turnstile savaş aracı (dile bağımsız teşhis + insan tık + playwright-captcha ClickSolver) |
+| `antibot.md` | Düşman haritası (7 katman) + ~70 proje kataloğu + algoritmalar + ölçüm sonuçları |
+| `matrix_results/` | 19 kombinasyonun ham JSON kanıtları |
 | `SKILL.md` | AI ajan talimatı (karar ağacı + komut sözlüğü) |
 | `GUIDE.md` | GitHub araştırması: projeler, canlı test matrisi, yöntemler, kaynaklar |

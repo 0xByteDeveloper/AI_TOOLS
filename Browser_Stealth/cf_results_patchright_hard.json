@@ -1,0 +1,31 @@
+{
+ "ts": "2026-12-07T13:16:41.614984",
+ "results": {
+  "patchright-hard": [
+   {
+    "site": "nowsecure",
+    "status": "PASS",
+    "detail": "direkt içerik (içerik)",
+    "sec": 14.7
+   },
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 89.6
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 91.3
+   },
+   {
+    "site": "2captcha",
+    "status": "SOLVED",
+    "detail": "token alındı (tık @ 418,380)",
+    "sec": 62.9
+   }
+  ]
+ }
+}

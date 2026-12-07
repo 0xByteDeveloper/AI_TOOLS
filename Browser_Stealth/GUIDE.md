@@ -153,7 +153,7 @@ Xvfb headed (headless DEĞİL — tuzak #1'e bak), gerçek Google Chrome 158
 | (yok) | 47.57.x.x | AS45102 Alibaba | **true** | VAR — anında bot muamelesi |
 | **WARP** (warp_vpn.py) | 104.28.x.x | **AS13335 Cloudflare** | **false** | YOK — tüketici çıkışı |
 | Opera VPN EU (opera_vpn.py) | 77.111.247.32 | AS205016 HERN Labs | **true** | VAR — ASN engelini AŞMAZ |
-| Hola (hola_vpn.py) | residential P2P | ülkedeş AS | — | temiz ama ücretsizde 407 sıkıyor |
+| Hola (hola_vpn.py) | 149.28.x/165.22.x/45.76.x (zagent'lar) | AS20473 Vultr / DigitalOcean / OVH | **true** | VAR — **2026-12-07 düzeltme: Hola zagent çıkışları BULUT VPS'miş (residential değil); tr zagent'ı US çıkardı (MISMATCH)** |
 
 Sonuç: **ASN engeli için WARP**. ip-api `proxy=true` gösterebilir (paylaşımlı
 VPN IP'si) ama `hosting=false` = datacenter damgası yok → Cloudflare/YouTube
@@ -167,6 +167,53 @@ itibar skoru veren sitelerde paylaşımlı WARP IP'si MX düşürebilir; residen
   koyar (~5 dk, tekrarlarsa daha uzun). Betik hata mesajında söylüyor.
 - ip-api.com tarayıcının IPv6 bağlantısına **boş JSON** döner → araç ipwho.is
   kullanıyor (https + dual-stack).
+
+### Tur 7 — sıkılaştırılmış motorlar (stealth_combo.py, 2026-12-07 tur-2)
+
+**Teşhisler (kanıtlı):**
+1. patchright'ın BrowserScan "Robot" sebebi `navigator.platform` (Linux)
+↔ UA (Windows) çelişkisiydi → **CDP `Emulation.setUserAgentOverride(platform=
+"Win32", userAgentMetadata=...)` ile kapandı** (patchright CDP izin veriyor;
+Runtime.enable'a dokunmuyor) → patchright-hard **BrowserScan Normal**
+2. patchright `add_init_script`'i bilinçli çalıştırmaz; route-fulfill ile
+   gömülen script'leri de çalıştırmaz (vanilla'da çalışıyor — çift kör test)
+3. nodriver'da `Page.addScriptToEvaluateOnNewDocument` Runtime.enable
+   GEREKTİRMEZ → **nodriver-hard** = saf CDP temizliği + parmak izi yaması
+4. Chrome 139+ WebGL için `--enable-unsafe-swiftshader` şart
+5. BrowserForge bazen `videoCard=None` üretir (VM ziyaretçi) →
+   `gen_fingerprint_valid` geçerli kart gelene kadar dener
+
+**19 kombinasyonluk tam matris sonucu (yeni motorlar):**
+- playwright-stealth: baz 1/7 → **5/7 direkt, 6/7 VPN ile** (JS yaması + CDP
+  platform + gerçek Chrome + swiftshader + webrtc bayrağı)
+- patchright-hard: baz patchright 3/7 → **5/7 direkt, 6/7 VPN ile**
+- nodriver-hard: 5/7 → **6/7 VPN ile**
+- camoufox: 6/7 → **7/7 WARP/Hola/Opera ile** (tek 7/7 tutan motor)
+- **JS yamalı motorların ortak tavanı: iphey** (masking analizi) — C++
+  seviyesi (camoufox) istenirse iphey de geçiyor
+
+### Tur 8 — Cloudflare challenge (cf_challenge.py, 2026-12-07 tur-2)
+
+| Hedef | camoufox+WARP | patchright-hard+WARP | playwright-stealth+WARP |
+|---|---|---|---|
+| nowsecure.nl | **DİREKT GEÇTİ** | **DİREKT GEÇTİ** | **DİREKT GEÇTİ** |
+| scrapingcourse.com (aktif managed 403) | **OTO-GEÇTİ (6-12sn)** | ENGEL (tık yetersiz) | ENGEL (widget render edilmedi) |
+| 2captcha Turnstile demo | nav hatası (WARP) | **ÇÖZÜLDÜ — TOKEN ALINDI** | widget render edilmedi |
+| nopecha Turnstile demo | widget render edilmiyor | ENGEL | widget render edilmiyor |
+| playwright-captcha ClickSolver | iframes not found | iframes not found | — |
+
+- **Cevap: Cloudflare'li sitelere girilebilir** — temiz oturumda (camoufox+
+  WARP) challenge otomatik çözülüyor ya da hiç sorulmuyor; interaktif
+  Turnstile ise patchright-hard + bezier tıkla token üretiyor (2captcha
+  demosunda kanıtlı — checkbox widget'ın SOL-ortası, alt-orta DEĞİL)
+- JS-yamalı oturumlara Cloudflare çözülebilir challenge sunmuyor bile
+  (widget render yok) → **strateji: turnstile çözmek değil, oturumu temiz
+  tutmak** (playwright-captcha ClickSolver da bu yüzden "iframes not
+  found" atıyor; WARP paylaşımlı IP'de demo widget'ları hiç açılmıyor)
+- Teşhis tuzakları (canlı yakalandı): challenge sayfası ZİYARETÇİ DİLİNDE
+  geliyor (Çince "正在執行安全驗證") → dile-bağımsız `_cf_chl_opt`
+  marker'ı şart; `cf-chl-widget` ve `challenge-platform` geçilen sayfada
+  DOM'da kalıyor → false-positive tuzakları
 
 ## Kaynaklar (2026-12-07 açıldı)
 

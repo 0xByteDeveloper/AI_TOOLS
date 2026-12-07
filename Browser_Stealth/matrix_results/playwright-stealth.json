@@ -1,0 +1,51 @@
+{
+ "engine": "playwright-stealth",
+ "vpn": "none",
+ "fingerprint": "windows",
+ "humanize": false,
+ "ts": "2026-12-07T11:50:18.190628",
+ "results": {
+  "sannysoft": {
+   "detail": "57 satır, 0 hata: ",
+   "ok": true,
+   "score": "57/57",
+   "elapsed": 8.7
+  },
+  "botd": {
+   "detail": "bot=false",
+   "ok": true,
+   "score": "bot=false",
+   "elapsed": 7.5
+  },
+  "browserscan": {
+   "detail": "WebDriver=Normal navigator.webdriver=false",
+   "ok": true,
+   "score": "Normal",
+   "elapsed": 11.5
+  },
+  "tlspeet": {
+   "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
+   "ok": true,
+   "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
+   "elapsed": 6.7
+  },
+  "ipwho": {
+   "detail": "8.212.10.159 | AS45102 Alibaba Cloud Singapore Private Limited | Hong Kong (DC!)",
+   "ok": false,
+   "score": "DATACENTER",
+   "elapsed": 6.2
+  },
+  "iphey": {
+   "detail": "Unreliable/Suspicious",
+   "ok": false,
+   "score": "Unreliable/Suspicious",
+   "elapsed": 17.3
+  },
+  "pixelscan": {
+   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, proxy detected] | uyarılar: masking detected; inconsistent; proxy detected",
+   "ok": true,
+   "score": "otomasyon yok [uyarı: masking detected, inconsistent, proxy ",
+   "elapsed": 36.2
+  }
+ }
+}

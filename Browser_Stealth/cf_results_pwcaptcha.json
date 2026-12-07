@@ -1,0 +1,5 @@
+{
+ "ts": "2026-12-07T13:22:00",
+ "note": "playwright-captcha ClickSolver WARP çıkışında hiçbir hedefi çözemedi: kendi iframe tespiti 'Cloudflare iframes not found' atıyor (2 koşu; cf_results_pwcaptcha_camoufox.json + 13:21 koşusu log). Sebep: WARP paylaşımlı IP'de CF riskli oturumlara çözülebilir widget sunmuyor.",
+ "results": {}
+}
