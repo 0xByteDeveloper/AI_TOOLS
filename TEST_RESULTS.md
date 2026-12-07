@@ -1701,3 +1701,73 @@ ama ip-api `hosting=true` veriyor — gerçek WAF kararı WARP'ın lehine.
 **"Fingerprint mi VPN mi?" cevabı: İKİSİ DE — ama ayrı ayrı:** tarayıcı
 katmanı tek başına (patchright-hard 5/7) ve IP tek başına (playwright+Opera
 2/7) yetmiyor; ikisi birlikte 6-7/7.
+
+## 27. BROWSER STEALTH TUR-3 — iphey'in kalbine iniş: whale/butterfly + WebRTC sızıntısı öldü + 5 yeni araç (2026-12-08, yirminci tur)
+
+**Hedef:** 6/7'lerin tek fail'i iphey'i kırmak + 7/7 şampiyonu sağlamlaştırmak.
+
+**Yöntem: diferansiyel teşhis.** iphey raporu wss://api.iphey.com'dan ŞİFRELİ
+akıyor + çekirdek WASM'de (261KB) → tersine mühendislik yerine geçen motorla
+(camoufox) satır satır karşılaştırma yapıldı (`iphey_diag.py`).
+
+### Kök teşhisler (tamamı ölçüldü)
+1. **WebRTC GERÇEK IP sızdırıyordu** (en kritik): WARP aktifken
+   `WebRTC IP: 47.57.232.232` (Alibaba = sandbox'ın gerçek IP'si!). Chrome
+   158'de TÜM WebRTC bayrakları ölü (4 kombinasyon test edildi).
+2. **Linux font metrikleri**: SVG Computed Style 124.4063 (Windows: 125.0000).
+3. **WebGL hash vendor/renderer yamasından etkilenmiyor**: yamalı ve yamasız
+   motor AYNI hash (88106e7984aa0e8a) → hash CAPS + render'dan geliyor.
+4. **hasCDP=true** (playwright-stealth): vanilla playwright Runtime.enable
+   sızıntısı → iphey 'jungle' dedektörü.
+5. **Locale/TZ/UA-CH kopuklukları**: en-US ↔ HK IP, TZ=UTC, Architecture boş.
+
+### Yazılan yeni araçlar
+- **udpguard.c** (LD_PRELOAD): UDP'yi yutan C yangın duvarı — STUN'a yanıt
+  gelmez → srflx candidate yok → WebRTC IP=null (kanıtlandı). `--no-sandbox`
+  ister (seccomp çakışması ölçüldü) → varsayılan kapalı, STEALTH_UDPGUARD=1.
+- **JS WebRTC candidate filtresi** (stealth_js_v3): uBlock tarzı srflx/relay
+  yutma — sandbox açık kalır, kanıt: iphey `WebRTC IP: null`.
+- **win_fonts.py**: GERÇEK Windows font evreni (77 dosya/35 aile — corefonts
+  + Wine klonları + GitHub LFS'ten gerçek Segoe UI/Calibri/Candara/Consolas/
+  Corbel/Constantia/Gadugi; klonlar fonttools'la yeniden adlandırılır;
+  FONTCONFIG_FILE beyaz listesiyle Linux fontları tarayıcıdan SİLİNİR).
+  Kanıt: SVG Computed Style 125.0000, fc-match tüm Windows adlarını çözüyor.
+- **cdp_sidecar.py + patchright-ultra motoru**: patchright'ın JS bloğunu ham
+  websocket'le aşan mimari (keşif zinciri: Page.enable ŞART → script kaydı
+  dirilir; script yalnız KENDİ navigasyonlarında çalışır → navigasyonu
+  sidecar yapar; Runtime.enable YOK → hasCDP=false). document_start'ta
+  stealth_js_v3 + tam UA-CH + TZ.
+- **stealth_js_v3**: WebGL DERİN profili (NVIDIA D3D11 caps: MAX_TEXTURE
+  32768 vs SwiftShader 8192; uzantı listesi fpgen'in gerçek RTX 4090 Windows
+  kaydından) + Tor-RFP tarzı tohumlu readback randomizasyonu (tohum
+  profilden: ziyaretler arası hash SABİT — cc49d1a146a7c21 iki koşuda aynı)
+  + mediaDevices 4 cihaz + SAPI ses listesi + storage.estimate 512GB.
+- **Kalıcı profiller** (~/.browser-stealth/profiles/): iphey geçmiş tutuyor —
+  GPU/ekran ziyaretten ziyarete değişirse 'inconsistent' basıyor → parmak
+  izi profil başına sabitlendi.
+- **warp_watchdog.sh**: WARP idle stall'ını otomatik yeniden başlatır.
+
+### Tur-3 matris sonucu (2026-12-08)
+
+| Kombinasyon | ÖNCEKİ | ŞİMDİ | Kalan fail |
+|---|---|---|---|
+| **camoufox + WARP** | 7/7 | **7/7 (MX 100)** ✓ teyit | — |
+| **camoufox + Hola** | 7/7 | **7/7** ✓ | — |
+| **camoufox + Opera** | 7/7 | **7/7** ✓ | — |
+| patchright-ultra + WARP (YENİ) | — | 6/7 | iphey (whale/butterfly) |
+| patchright-hard + WARP | 6/7 | 6/7 | iphey |
+| playwright-stealth + WARP | 6/7 | 6/7 | iphey (hasCDP tavanı) |
+| nodriver-hard + WARP | 6/7 | 6/7 | iphey |
+| nodriver-hard + Hola | 6/7 | 6/7 | iphey |
+
+### Sonuç değerlendirme
+- **7/7 üç şampiyon teyidi** (camoufox × 3 VPN) — şampiyon SAĞLAM.
+- Chrome motorları 6/7 tavanında: kalan tek fail iphey'in whale/butterfly
+  dedektörleri. Kapatılan sızıntılar: WebRTC gerçek IP (EN kritik — VPN'i
+  bypass ediyordu), fontlar, GPU caps, locale/TZ/UA-CH, storage, voices,
+  media devices, CDP görünürlüğü (ultra'da), profil kararsızlığı.
+- **Kalıcı tavan (ölçüldü):** WebGL'in gerçek RENDER imzası SwiftShader'dır;
+  JS katmanından değiştirilemez (readback randomizasyonu hash'i stabilize
+  eder ama iphey'in C++ seviyesindeki çapraz kontrolüne takılır). Camoufox'un
+  C++ katmanı bu yüzden tek 7/7. Chrome motoruyla 7/7 isteyen tek yol: C++
+  kaynak yaması (camoufox/BotBrowser/fury sınıfı).

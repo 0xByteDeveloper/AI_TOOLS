@@ -409,6 +409,62 @@ yetersiz:** patchright-hard tek başına 5/7 (IP çöker), playwright+Opera tek
 başına VPN'le 2/7 (tarayıcı çöker); her ikisi birlikte 6/7; C++ parmak izi
 (camoufox) + WARP = 7/7.
 
+### 5.3 Dördüncü canlı tur (2026-12-08 — iphey'in kalbine inildi: whale/butterfly)
+
+**Hedef:** 6/7'lik motorların tek fail'i iphey'i kırmak. **Yöntem: diferansiyel
+teşhis** — geçen (camoufox) ve kalan motorların iphey raporları satır satır
+karşılaştırıldı (iphey_diag.py: tam gövde + API + WebSocket yakalama; rapor
+wss://api.iphey.com'dan ŞİFRELİ akıyor, çekirdek WASM'de — o yüzden tersine
+mühendislik yerine diferansiyel deney yapıldı).
+
+**Kök teşhisler (hepsi ölçüldü, tahmin değil):**
+1. **WebRTC gerçek IP sızıntısı**: WARP aktifken `WebRTC IP: 47.57.232.232`
+   (Alibaba = gerçek IP!). Chrome 158'de TÜM WebRTC bayrakları ölü
+   (`--force-webrtc-ip-handling-policy`, `--disable-webrtc` dahil 4 kombinasyon
+   test edildi, hepsi sızdırdı) → STUN UDP proxy'yi bypass ediyor.
+   ÇÖZÜM: (a) `udpguard.c` (LD_PRELOAD, kendi yazdığımız — UDP paketlerini
+   sessizce yutar) veya (b) JS candidate filtresi (uBlock tarzı srflx/relay
+   yutma). İkisi de kanıtlandı: `WebRTC IP: null`.
+2. **Linux font metrikleri**: iki Chrome motorun Client Rects/SVG metrikleri
+   Linux'tu (SVG Computed Style 124.4063 vs camoufox 125.0000).
+   ÇÖZÜM: `win_fonts.py` — GERÇEK Microsoft font dosyaları (corefonts + Wine
+   klonları + GitHub LFS aynasından gerçek Segoe UI/Calibri/Candara/Consolas/
+   Corbel/Constantia/Gadugi/Segoe MDL2 + fonttools ile klon yeniden adlandırma
+   + FONTCONFIG_FILE beyaz listesi: 77 dosya/35 gerçek Windows ailesi,
+   Linux fontları tarayıcıdan tamamen kaybolur).
+3. **WebGL DERİN hash**: vendor/renderer yamalı motorun WebGL hash'i yamamsız
+   SwiftShader koşusuyla BİREBİR AYDI (88106e7984aa0e8a) → hash getParameter
+   CAPS'lerinden + render'dan hesaplanıyor. ÇÖZÜM: NVIDIA D3D11 caps seti
+   (MAX_TEXTURE_SIZE 32768, FRAGMENT_UNIFORM 1024, STENCIL 8...) + gerçek
+   RTX 4090 Windows kaydından uzantı listesi (fpgen) + Tor-RFP tarzı
+   tohumlu readback randomizasyonu (tohum profilden → ziyaretler arası
+   AYNI hash, kanıt: cc49d1a146a7c21 = cc49d1a146a7c21).
+4. **CDP sidecar keşfi** (tur-2'nin mimari buluşu): patchright add_init_script
+   VE ham CDP script'i blokluyor; Chrome 158 --load-extension'ı KALDIRDI;
+   nodriver'ın init script kaydı navigasyonlarda ölü; Page.enable ÇAĞRILMADAN
+   addScriptToEvaluateOnNewDocument çalışmıyor; script yalnız KAYDI YAPAN
+   istemcinin navigasyonlarında çalışıyor. ÇÖZÜM: `cdp_sidecar.py` — ikinci
+   ham websocket (Runtime.enable YOK → hasCDP=false), marker'lı target'a
+   bağlanır, document_start'ta stealth_js_v3 + tam UA-CH + TZ kurar VE
+   navigasyonu kendisi yapar → `patchright-ultra` motoru.
+5. **Tutarlılık senkronu**: locale ↔ IP (en-HK ↔ WARP-HK), TZ ↔ IP (CDP
+   override), kalıcı parmak izi profilleri (`~/.browser-stealth/profiles/` —
+   iphey geçmiş tutuyor: GPU/ekran ziyaretten ziyarete değişirse
+   'inconsistent' basıyor), Media Devices 4 cihaz, SAPI ses listesi,
+   storage.estimate 512GB (sandbox kotası 10 anomaliydi).
+
+**Yeni araçlar (repo'ya eklendi):** `cdp_sidecar.py` (ham CDP sidecar),
+`udpguard.c/.so` (UDP yangın duvarı), `win_fonts.py` (Windows font evreni),
+`iphey_diag.py` (derin teşhis), `warp_watchdog.sh` (WARP stall bakıcı),
+`stealth_ext.py` (Chrome 158'de ölü yolu belgeleyen uzantı denemesi),
+`patchright-ultra` motoru + `stealth_js_v3` (WebGL derin profil + readback
+randomizasyonu + WebRTC filtresi + sesler/kota/cihazlar).
+
+**KALAN DERS (tavan):** Chrome motorlarında whale/butterfly hâlâ direniyor —
+kalan sinyal WebGL'in gerçek RENDER imzası (SwiftShader); camoufox'un C++
+katmanı bu yüzden şampiyon. Chrome'un JS seviyesinden ulaşılamayan duvarı
+burası; tam çözüm C++ kaynak yaması (camoufox/BotBrowser sınıfı).
+
 ## 6. AI_TOOLS mevcut durum ve birleştirme hedefi
 
 **Repoda hazır olan (0xByteDeveloper/AI_TOOLS):**

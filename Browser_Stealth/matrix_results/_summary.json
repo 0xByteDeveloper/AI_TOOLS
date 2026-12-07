@@ -1,0 +1,147 @@
+[
+ {
+  "label": "camoufox_hola",
+  "engine": "camoufox",
+  "vpn": "hola",
+  "ok": 7,
+  "total": 7,
+  "fails": []
+ },
+ {
+  "label": "camoufox_opera",
+  "engine": "camoufox",
+  "vpn": "opera",
+  "ok": 7,
+  "total": 7,
+  "fails": []
+ },
+ {
+  "label": "camoufox_warp",
+  "engine": "camoufox",
+  "vpn": "warp",
+  "ok": 7,
+  "total": 7,
+  "fails": []
+ },
+ {
+  "label": "nodriver-hard_hola",
+  "engine": "nodriver-hard",
+  "vpn": "hola",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "nodriver-hard_opera",
+  "engine": "nodriver-hard",
+  "vpn": "opera",
+  "ok": 5,
+  "total": 7,
+  "fails": [
+   "sannysoft",
+   "iphey"
+  ]
+ },
+ {
+  "label": "nodriver-hard_warp",
+  "engine": "nodriver-hard",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "patchright-hard_hola",
+  "engine": "patchright-hard",
+  "vpn": "hola",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "patchright-hard_opera",
+  "engine": "patchright-hard",
+  "vpn": "opera",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "patchright-hard_warp",
+  "engine": "patchright-hard",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "patchright-ultra_hola",
+  "engine": "patchright-ultra",
+  "vpn": "hola",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "patchright-ultra_opera",
+  "engine": "patchright-ultra",
+  "vpn": "opera",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "patchright-ultra_warp",
+  "engine": "patchright-ultra",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "playwright-stealth_hola",
+  "engine": "playwright-stealth",
+  "vpn": "hola",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "playwright-stealth_opera",
+  "engine": "playwright-stealth",
+  "vpn": "opera",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ },
+ {
+  "label": "playwright-stealth_warp",
+  "engine": "playwright-stealth",
+  "vpn": "warp",
+  "ok": 6,
+  "total": 7,
+  "fails": [
+   "iphey"
+  ]
+ }
+]

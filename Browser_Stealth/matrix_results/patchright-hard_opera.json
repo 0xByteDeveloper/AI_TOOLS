@@ -3,49 +3,54 @@
  "vpn": "opera",
  "fingerprint": "windows",
  "humanize": false,
- "ts": "2026-12-07T12:13:46.383166",
+ "tools": {
+  "udpguard": true,
+  "winfonts": true,
+  "stealth_js": "v3"
+ },
+ "ts": "2026-12-07T18:33:01.020852",
  "results": {
   "sannysoft": {
    "detail": "57 satır, 0 hata: ",
    "ok": true,
    "score": "57/57",
-   "elapsed": 11.1
+   "elapsed": 9.2
   },
   "botd": {
    "detail": "bot=false",
    "ok": true,
    "score": "bot=false",
-   "elapsed": 11.0
+   "elapsed": 9.0
   },
   "browserscan": {
    "detail": "WebDriver=Normal navigator.webdriver=false",
    "ok": true,
    "score": "Normal",
-   "elapsed": 14.0
+   "elapsed": 13.7
   },
   "tlspeet": {
    "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
    "ok": true,
    "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
-   "elapsed": 8.0
+   "elapsed": 7.5
   },
   "ipwho": {
-   "detail": "77.111.246.33 | AS205016 Opera Norway AS | United States ",
+   "detail": "77.111.245.16 | AS205016 Opera Norway AS | Singapore ",
    "ok": true,
    "score": "temiz",
-   "elapsed": 7.9
+   "elapsed": 7.2
   },
   "iphey": {
    "detail": "Unreliable/Suspicious",
    "ok": false,
    "score": "Unreliable/Suspicious",
-   "elapsed": 23.0
+   "elapsed": 18.8
   },
   "pixelscan": {
-   "detail": "otomasyon yok [uyarı: inconsistent, proxy detected] | uyarılar: inconsistent; proxy detected",
+   "detail": "otomasyon yok [uyarı: inconsistent, timezone spoofed, proxy detected] | uyarılar: inconsistent; timezone spoofed; proxy detected",
    "ok": true,
-   "score": "otomasyon yok [uyarı: inconsistent, proxy detected]",
-   "elapsed": 39.5
+   "score": "otomasyon yok [uyarı: inconsistent, timezone spoofed, proxy ",
+   "elapsed": 38.0
   }
  }
 }

@@ -3,49 +3,54 @@
  "vpn": "opera",
  "fingerprint": "windows",
  "humanize": false,
- "ts": "2026-12-07T12:26:35.575868",
+ "tools": {
+  "udpguard": true,
+  "winfonts": true,
+  "stealth_js": "v3"
+ },
+ "ts": "2026-12-07T18:23:13.394365",
  "results": {
   "sannysoft": {
    "detail": "57 satır, 0 hata: ",
    "ok": true,
    "score": "57/57",
-   "elapsed": 15.7
+   "elapsed": 15.5
   },
   "botd": {
    "detail": "bot=false",
    "ok": true,
    "score": "bot=false",
-   "elapsed": 13.0
+   "elapsed": 11.7
   },
   "browserscan": {
    "detail": "WebDriver=Normal navigator.webdriver=false",
    "ok": true,
    "score": "Normal",
-   "elapsed": 16.7
+   "elapsed": 14.0
   },
   "tlspeet": {
    "detail": "JA4=t13d1517h2_8daaf6152771_3cbfd9057e0d HTTP/h2",
    "ok": true,
    "score": "t13d1517h2_8daaf6152771_3cbfd9057e",
-   "elapsed": 8.8
+   "elapsed": 8.2
   },
   "ipwho": {
-   "detail": "77.111.246.33 | AS205016 Opera Norway AS | United States ",
+   "detail": "77.111.245.16 | AS205016 Opera Norway AS | Singapore ",
    "ok": true,
    "score": "temiz",
-   "elapsed": 9.9
+   "elapsed": 7.8
   },
   "iphey": {
    "detail": "MX skor=100",
    "ok": true,
    "score": "MX skor=100",
-   "elapsed": 26.2
+   "elapsed": 24.6
   },
   "pixelscan": {
-   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, proxy detected] | uyarılar: masking detected; inconsistent; proxy detected",
+   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, timezone spoofed] | uyarılar: masking detected; inconsistent; timezone spoofed; proxy detected",
    "ok": true,
-   "score": "otomasyon yok [uyarı: masking detected, inconsistent, proxy ",
-   "elapsed": 40.8
+   "score": "otomasyon yok [uyarı: masking detected, inconsistent, timezo",
+   "elapsed": 39.9
   }
  }
 }

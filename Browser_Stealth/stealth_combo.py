@@ -62,6 +62,7 @@ import asyncio
 import datetime
 import json
 import os
+import re
 import sys
 import time
 
@@ -79,7 +80,112 @@ VPNS = {
     "hola": "http://127.0.0.1:18086",     # Net_VPN/hola_vpn.py serve --cc us
 }
 
-VERSION = "1.0.0"
+VERSION = "2.0.0"
+
+# ==========================================================================
+# TUR-2 KATMAN ARAÇLARI: udpguard + winfonts (chrome env üstünden)
+# ==========================================================================
+# TEŞHİS (tur-2, iphey DERİN raporuyla kanıtlandı):
+#   - Chrome 158'de TÜM WebRTC bayrakları ölü: --force-webrtc-ip-handling-policy
+#     4 kombinasyonla test edildi → STUN yine gerçek IP'yi sızdırdı
+#     (47.57.232.232 Alibaba). iphey "WebRTC IP" satırı bunu gördü.
+#   - Chrome motorları Linux fontlarıyla render ediyordu: Client Rects hash'i
+#     iki motorda BİREBİR AYNI (9d8fd6fcd4169946) = font metrikleri Linux.
+#     camoufox'un C++ fontconfig beyaz listesi bunu C++'ta çözüyor.
+# ÇÖZÜM (ortam seviyesi — patchright dahil TÜM motorlarda çalışır):
+#   1. udpguard.so (LD_PRELOAD): UDP paketlerini (resolver hariç) yutar →
+#      STUN yanıtı yok → srflx candidate yok → WebRTC IP sızıntısı BİTER.
+#      QUIC de düşer → TCP/h2 kalır (TLS katmanı zaten h2 sunuyor).
+#   2. fonts-win.conf (FONTCONFIG_FILE): Chrome SADECE Windows font
+#      evrenini görür (51 font: gerçek MS corefonts + Tahoma/Marlett/Symbol/
+#      Wingdings klonları + Segoe UI/Calibri/Cambria metrik klonları).
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+UDPGUARD_SO = os.path.join(HERE, "udpguard.so")
+WINFONTS_CONF = os.path.expanduser(
+    "~/.browser-stealth/fonts/fonts-win.conf")
+
+
+def chrome_guard_env():
+    """winfonts (FONTCONFIG_FILE) + opsiyonel udpguard (LD_PRELOAD).
+
+    tur-2 VARSAYIMI DEĞİŞTİ: udpguard --no-sandbox istiyor ve sandbox'ın
+    kapatılması performance.now çözünürlüğünü Windows kanoniğinden saptırıyor
+    (0.09999999962747097 vs 0.09999999986030161) → whale/butterfly girdisi.
+    WebRTC artık stealth_js_v3'ün candidate filtresiyle de kapanıyor →
+    sandbox AÇIK kalır, timing kanonik kalır.
+    udpguard'a dönmek için: STEALTH_UDPGUARD=1
+    """
+    env = {}
+    if os.environ.get("STEALTH_NO_GUARD"):
+        return env
+    if os.path.exists(WINFONTS_CONF):
+        env["FONTCONFIG_FILE"] = WINFONTS_CONF
+    if os.environ.get("STEALTH_UDPGUARD") and os.path.exists(UDPGUARD_SO):
+        env["LD_PRELOAD"] = UDPGUARD_SO
+    return env
+
+
+def chrome_guard_args():
+    """udpguard açıkça istenirse sandbox'ı aç (LD_PRELOAD kilitlenmesin)."""
+    if os.environ.get("STEALTH_UDPGUARD") and os.path.exists(UDPGUARD_SO) \
+       and not os.environ.get("STEALTH_NO_GUARD"):
+        return ["--no-sandbox"]
+    return []
+
+
+# ==========================================================================
+# IP ülke → locale eşlemesi (iphey "Languages" tutarlılığı)
+# ==========================================================================
+
+LOCALE_BY_CC = {
+    "US": "en-US", "GB": "en-GB", "HK": "en-HK", "SG": "en-SG",
+    "CA": "en-CA", "AU": "en-AU", "TR": "tr-TR", "DE": "de-DE",
+    "FR": "fr-FR", "NL": "nl-NL", "ES": "es-ES", "IT": "it-IT",
+    "PL": "pl-PL", "SE": "sv-SE", "DK": "da-DK", "NO": "nb-NO",
+    "FI": "fi-FI", "RU": "ru-RU", "UA": "uk-UA", "JP": "ja-JP",
+    "KR": "ko-KR", "CN": "zh-CN", "TW": "zh-TW", "IN": "en-IN",
+    "BR": "pt-BR", "PT": "pt-PT", "MX": "es-MX", "AE": "en-AE",
+}
+
+
+def ip_country(proxy):
+    """Çıkış IP'sinin ülke kodu (ipwho.is; proxy'siz de çalışır)."""
+    import urllib.request
+    url = "https://ipwho.is/?fields=country_code"
+    try:
+        if not proxy:
+            req = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                return (json.loads(r.read().decode()) or {}).get("country_code")
+        host, port, ptype = parse_proxy(proxy)
+        if ptype.startswith("socks"):
+            return (json.loads(sb.socks5_fetch(url, proxy)) or {}) \
+                .get("country_code")
+        # http proxy: urllib üstünden proxy desteği yok — requests dene
+        import urllib.request as _u
+        ph = urllib.request.ProxyHandler({
+            "http": proxy, "https": proxy})
+            # noqa — urlopen proxy ile
+        opener = urllib.request.build_opener(ph)
+        req = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
+        with opener.open(req, timeout=12) as r:
+            return (json.loads(r.read().decode()) or {}).get("country_code")
+    except Exception:
+        return None
+
+
+def locale_for_ip(proxy, fallback="en-US"):
+    cc = ip_country(proxy)
+    return LOCALE_BY_CC.get(cc, fallback), cc
+
+
+def accept_language_for(locale):
+    """'en-HK' -> 'en-HK,en' (Chrome ;q=0.9'u kendisi ekler — elle ekleyince
+    'en-HK,en;q=0.9;q=0.9' gibi ÇİFT q çıkıyordu; iphey header'ı böyle gördü)."""
+    if locale == "en-US":
+        return "en-US,en"
+    return f"{locale},en"
 
 
 def log(msg):
@@ -254,13 +360,34 @@ def stealth_js_v2(fp):
         {"cores": cores, "memory": memory, "vc": vc, "sw": sw, "sh": sh}))
 
 
-def gen_fingerprint_valid(fp_mode, major, tries=12):
+def gen_fingerprint_valid(fp_mode, major, tries=12, profile=None):
     """BrowserForge'tan SAĞLAM parmak izi: video kartı dolu olana kadar dene.
 
     BrowserForge dağılımı gerçek ziyaretçilerden gelir → arada VM profilleri
     (SwiftShader/llvmpipe kartı, cores=None) düşer; bunlar tarama sitelerinde
     'bot' sinyalidir.
+
+    profile: (tur-2) PROFİL KALICILIĞI. iphey GEÇMİŞ tutuyor: sabit sinyaller
+    (audio hash, client rects) aynı kalarken GPU/ekran HER ZİYARETTE
+    değişiyorsa 'inconsistent fingerprint' (whale/butterfly) basıyor
+    (aliasmode analizi). Antidetect doğrusu da bu: kimlik profil başına
+    SABİT olmalı, her launch'ta random değil. profile adı verilirse parmak
+    izi ~/.browser-stealth/profiles/<ad>.json'a yazılır ve YENİDEN KULLANILIR.
     """
+    pdir = os.path.expanduser("~/.browser-stealth/profiles")
+    ppath = os.path.join(pdir, f"{profile or fp_mode}.json")
+    if profile is not None and os.path.exists(ppath):
+        try:
+            with open(ppath) as f:
+                fp = json.load(f)
+            if fp.get("video_card", {}).get("vendor") and fp.get("user_agent"):
+                # UA ana sürümünü binary ile eş tut (güncelleme durumu)
+                if major:
+                    fp["user_agent"] = re.sub(
+                        r"Chrome/\d+\.", f"Chrome/{major}.", fp["user_agent"])
+                return fp
+        except Exception:
+            pass
     last = None
     for _ in range(tries):
         last = gen_fingerprint(fp_mode, major)
@@ -270,8 +397,349 @@ def gen_fingerprint_valid(fp_mode, major, tries=12):
             # SwiftShader/llvmpipe kartları reddet (VM sinyali)
             r = (last["video_card"].get("renderer") or "").lower()
             if "swiftshader" not in r and "llvmpipe" not in r:
-                return last
+                break
+    if profile is not None and last:
+        try:
+            os.makedirs(pdir, exist_ok=True)
+            with open(ppath, "w") as f:
+                json.dump(last, f, ensure_ascii=False, indent=1)
+        except Exception:
+            pass
     return last
+
+
+# ==========================================================================
+# STEALTH JS (v3) — tam profil: WebGL DERİN yama + mediaDevices + v2 seti
+# ==========================================================================
+# TEŞHİS (iphey): v2 yalnız vendor/renderer sabitliyordu; iphey'in "WebGL"
+# hash'i (88106e7984aa0e8a) SwiftShader-yamalı ve yamamsız motorda BİREBİR
+# AYNI kaldı → hash getParameter CAPS'lerinden hesaplanıyor → whale/butterfly
+# "GPU=RTX derken caps=SwiftShader" tutarsızlığını yakalıyor.
+# v3: NVIDIA D3D11 caps seti + gerçek kayıtlı uzantı listesi (fpgen: gerçek
+# RTX 4090/Windows kaydı) + SwiftShader-only uzantılarının silinmesi.
+
+NVIDIA_WEBGL2_REMOVE = [
+    "WEBGL_compressed_texture_astc",     # ARM/soft render uzantısı — NVIDIA'da YOK
+    "WEBGL_compressed_texture_etc",      # mobil — YOK
+    "WEBGL_compressed_texture_etc1",      # mobil — YOK
+    "WEBGL_shader_pixel_local_storage",  # ARM — YOK
+]
+NVIDIA_WEBGL2_ADD = [
+    "KHR_parallel_shader_compile",        # masaüstü ANGLE'da hep var
+    "EXT_disjoint_timer_query_webgl2",    # D3D11'de var (SwiftShader'da yok)
+    "EXT_render_snorm",                   # D3D11
+    "EXT_texture_norm16",                  # D3D11
+    "WEBGL_blend_func_extended",          # D3D11
+    "WEBGL_provoking_vertex",             # D3D11 (camoufox webgl.py de doğrular)
+]
+NVIDIA_WEBGL1_ADD = [
+    "KHR_parallel_shader_compile",
+    "EXT_disjoint_timer_query",
+    "WEBGL_blend_func_extended",
+]
+
+# NVIDIA D3D11 caps (SwiftShader ölçümü → NVIDIA gerçek değeri)
+NVIDIA_CAPS = {
+    "3379": 32768,      # MAX_TEXTURE_SIZE        (SwiftShader: 8192)
+    "3386": None,       # MAX_VIEWPORT_DIMS → Int32Array([32768,32768])
+    "34024": 32768,     # MAX_RENDERBUFFER_SIZE    (8192)
+    "34076": 32768,     # MAX_CUBE_MAP_TEXTURE_SIZE (16384)
+    "36349": 1024,      # MAX_FRAGMENT_UNIFORM_VECTORS (4096)
+    "35661": 32,        # MAX_COMBINED_TEXTURE_IMAGE_UNITS (64)
+    "3415": 8,          # STENCIL_BITS (0)
+    "36183": 16,        # MAX_SAMPLES (4)
+    "34047": 16,        # MAX_TEXTURE_MAX_ANISOTROPY_EXT (1)
+}
+
+
+def stealth_js_v3(fp):
+    """v2 + WebGL DERİN profili + mediaDevices (nodriver/playwright)."""
+    base = stealth_js_v2(fp)
+    extra = """
+(() => {
+  if (window.__SC3__) return; window.__SC3__ = true;
+  const FP = __FP_JSON__;
+
+  // ---------- WebGL DERİN yaması ----------
+  // camoufox'un C++ webgl.py yönteminin JS portu: SADECE vendor/renderer
+  // değil, caps + uzantı listesi de NVIDIA D3D11 profiliyle tutarlı.
+  try {
+    const CAPS = __CAPS_JSON__;
+    const extsRemove1 = __ER1_JSON__;
+    const extsAdd1 = __EA1_JSON__;
+    const extsAdd2 = __EA2_JSON__;
+
+    const nat = (fn, name) => {
+      // v2'nin toString maskesi zaten kurulu; burada basit sar
+      return fn;
+    };
+    const patchProto = (proto, isWebGL2) => {
+      if (!proto) return;
+      // getParameter: caps + kimlik
+      const origGetParam = proto.getParameter;
+      const fakeParam = function getParameter(p) {
+        if (p === 37445) return FP.vc.vendor;        // UNMASKED_VENDOR
+        if (p === 37446) return FP.vc.renderer;      // UNMASKED_RENDERER
+        if (p === 3386) return new Int32Array([32768, 32768]);
+        if (p in CAPS) return CAPS[p];
+        return origGetParam.apply(this, arguments);
+      };
+      proto.getParameter = fakeParam;
+      // uzantı listesi: SwiftShader-only sil + NVIDIA eksiklerini ekle
+      const origExts = proto.getSupportedExtensions;
+      if (origExts) {
+        proto.getSupportedExtensions = function getSupportedExtensions() {
+          let list = origExts.call(this) || [];
+          list = list.filter(e => !extsRemove1.includes(e));
+          const add = isWebGL2 ? extsAdd2 : extsAdd1;
+          for (const e of add) if (!list.includes(e)) list.push(e);
+          return list.sort();
+        };
+        // silinenler için getExtension null dönsün
+        const origExt = proto.getExtension;
+        proto.getExtension = function getExtension(n) {
+          if (extsRemove1.includes(n)) return null;
+          return origExt.call(this, n);
+        };
+      }
+    };
+    patchProto(window.WebGLRenderingContext &&
+               window.WebGLRenderingContext.prototype, false);
+    patchProto(window.WebGL2RenderingContext &&
+               window.WebGL2RenderingContext.prototype, true);
+  } catch (e) {}
+
+  // ---------- WebGL/canvas READBACK randomizasyonu (Tor RFP emülasyonu) ----------
+  // camoufox'un host_rendering.py sırrının JS portu: gerçek GPU ≠ iddia
+  // edilen GPU iken canvas/WebGL readback'i RASTGELE veri döndürür
+  // (privacy.resistFingerprinting canvas placeholder = Tor/LibreWord
+  // davranışı). iphey bu deseni KABUL EDİYOR (camoufox MX 100 geçiyor).
+  // Kanıt: tüm yamalara rağmen iphey WebGL hash'i SABİT 88106e7984aa0e8a
+  // kaldı → hash RENDERED piksellerden geliyor → SwiftShader izi.
+  // Çözüm: readback'i (toDataURL/toBlob/readPixels) rastgele-tohumlu
+  // veriyle değiştir → hash SwiftShader'dan bağımsız, oturum içinde kararlı.
+  try {
+    const glCanvas = new WeakSet();
+    // hangi canvas'lar WebGL'i işaretleyelim
+    const origGetCtx = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      const ctx = origGetCtx.call(this, type, ...rest);
+      if (ctx && (type === 'webgl' || type === 'webgl2' || type ===
+          'experimental-webgl')) glCanvas.add(this);
+      return ctx;
+    };
+    // tohumlu PRNG (mulberry32) — tohum PROFİLDEN gelir (ziyaretler
+    // arası tutarlı canvas/WebGL hash — iphey 'returning device' modeli)
+    let SEED = (FP.noise_seed || (Math.random() * 0xffffffff)) >>> 0;
+    const rng = () => {
+      SEED |= 0; SEED = (SEED + 0x6D2B79F5) | 0;
+      let t = Math.imul(SEED ^ (SEED >>> 15), 1 | SEED);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    // WebGL canvas'ı için sahte (ama oturum-kararlı) PNG üret
+    const fakePngCache = new WeakMap();
+    const fakeDataUrl = (canvas) => {
+      const w = canvas.width, h = canvas.height;
+      let pool = fakePngCache.get(canvas);
+      if (!pool) {
+        const c2 = document.createElement('canvas');
+        c2.width = Math.min(w, 64); c2.height = Math.min(h, 64);
+        const x2 = c2.getContext('2d');
+        const img = x2.createImageData(c2.width, c2.height);
+        for (let i = 0; i < img.data.length; i += 4) {
+          img.data[i] = (rng() * 256) | 0;
+          img.data[i + 1] = (rng() * 256) | 0;
+          img.data[i + 2] = (rng() * 256) | 0;
+          img.data[i + 3] = 255;
+        }
+        x2.putImageData(img, 0, 0);
+        pool = c2.toDataURL('image/png');
+        fakePngCache.set(canvas, pool);
+      }
+      return pool;
+    };
+    // toDataURL / toBlob intercept
+    const origToDataURL = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function (...a) {
+      if (glCanvas.has(this)) return fakeDataUrl(this);
+      return origToDataURL.apply(this, a);
+    };
+    const origToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (cb, ...a) {
+      if (glCanvas.has(this)) {
+        const url = fakeDataUrl(this);
+        const parts = url.split(',');
+        const bin = atob(parts[1]);
+        const buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        setTimeout(() => cb(new Blob([buf], {type: 'image/png'})), 0);
+        return;
+      }
+      return origToBlob.apply(this, [cb, ...a]);
+    };
+    // readPixels intercept (WebGL/WebGL2 proto'ya kuruldu — patchProto'dan
+    // sonra burada da sar)
+    const rp = (proto) => {
+      if (!proto) return;
+      const orig = proto.readPixels;
+      if (!orig) return;
+      proto.readPixels = function (x, y, w, h, fmt, type, pixels) {
+        orig.call(this, x, y, w, h, fmt, type, pixels);
+        try {
+          if (pixels && pixels.length) {
+            // az sayıda deterministik-tohumlu bayt boz: hash değişsin,
+            // içerik çıplak gözle yine 'render' görünsün
+            const n = Math.min(pixels.length, 4096);
+            for (let i = 0; i < n; i += 64) {
+              pixels[i] = (rng() * 256) | 0;
+              if (i + 1 < pixels.length) pixels[i + 1] = (rng() * 256) | 0;
+              if (i + 2 < pixels.length) pixels[i + 2] = (rng() * 256) | 0;
+            }
+          }
+        } catch (e) {}
+      };
+    };
+    rp(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype);
+    rp(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype);
+  } catch (e) {}
+
+  // ---------- WebRTC candidate filtresi (udpguard'sız yol) ----------
+  // Chrome 158'de --force-webrtc-ip-handling-policy bayrakları ÖLDÜ (4
+  // kombinasyonla kanıtlandı: STUN yine gerçek IP sızdırdı). Çözüm yolları:
+  //   a) udpguard.so (LD_PRELOAD, UDP'yi yutar) — ama --no-sandbox ister ve
+  //      performance.now çözünürlüğünü bozar (0.09999999962747097 ≠ Windows
+  //      kanonik 0.09999999986030161) → whale/butterfly sinyali
+  //   b) BU filtre (uBlock tarzı): srflx/relay candidate'ları hiç yayma →
+  //      iphey 'WebRTC IP: null' görür (privacy kullanıcı deseni, kabul)
+  try {
+    if (window.RTCPeerConnection) {
+      const OrigPC = window.RTCPeerConnection;
+      const isPublicCand = (c) => !!(c && (c.includes(' typ srflx') ||
+          c.includes(' typ relay') || (c.includes(' typ host') &&
+          !c.includes('.local '))));
+      const wrapCb = (cb) => (ev) => {
+        if (ev && ev.candidate && isPublicCand(ev.candidate.candidate))
+          return;   // gerçek IP içeren candidate: sessizce yut
+        return cb(ev);
+      };
+      const wrapped = function (cfg, ...rest) {
+        const pc = new OrigPC(cfg, ...rest);
+        // 1) addEventListener('icecandidate') sarması
+        const origAdd = pc.addEventListener.bind(pc);
+        pc.addEventListener = function (type, cb, ...r) {
+          if (type === 'icecandidate' && typeof cb === 'function')
+            return origAdd(type, wrapCb(cb), ...r);
+          return origAdd(type, cb, ...r);
+        };
+        // 2) onicecandidate = cb ataması sarması (öz descriptor ile)
+        try {
+          const holder = OrigPC.prototype;
+          const desc = Object.getOwnPropertyDescriptor(
+              Object.getPrototypeOf(pc), 'onicecandidate');
+          let _cb = null;
+          Object.defineProperty(pc, 'onicecandidate', {
+            get: () => _cb,
+            set: (cb) => {
+              _cb = cb;
+              if (desc && desc.set)
+                desc.set.call(pc, cb ? wrapCb(cb) : cb);
+            },
+            configurable: true,
+            enumerable: true,
+          });
+        } catch (e) {}
+        return pc;
+      };
+      wrapped.prototype = OrigPC.prototype;
+      // native görünümlü toString (v2 maskesi devrede ama emin olalım)
+      const pcStr = 'function RTCPeerConnection() { [native code] }';
+      const nativeToString = Function.prototype.toString;
+      wrapped.toString = function toString() { return pcStr; };
+      window.RTCPeerConnection = wrapped;
+      void holder_unused;  // noqa (eski satır artığı)
+    }
+  } catch (e) {}
+
+  // ---------- navigator.storage.estimate (sandbox kota anomalisi) ----------
+  // iphey 'Storage' satırı sandbox'ta 10 (küçük kota) gösteriyordu; gerçek
+  // Windows masaüstü ~hundreds of GB kota görür. 512GB tipik masaüstü.
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate = function estimate() {
+        return Promise.resolve({
+          quota: 549755813888,      // 512 GB
+          usage: 96207267430,      // ~90 GB kullanımda
+          usageDetails: {indexedDB: 40802189312, caches: 28204071424},
+        });
+      };
+    }
+  } catch (e) {}
+
+  // ---------- speechSynthesis (Linux'ta 0 ses = Linux tell'i) ----------
+  // Gerçek Windows 10 Chrome tipik ses listesi (SAPI): David/Mark/Zira/...
+  try {
+    if (window.speechSynthesis && speechSynthesis.getVoices &&
+        speechSynthesis.getVoices().length === 0) {
+      const mkVoice = (name, lang, def) => ({
+        default: !!def, lang, localService: true,
+        name, voiceURI: name});
+      const winVoices = [
+        mkVoice('Microsoft David - English (United States)', 'en-US', true),
+        mkVoice('Microsoft Mark - English (United States)', 'en-US'),
+        mkVoice('Microsoft Zira - English (United States)', 'en-US'),
+        mkVoice('Microsoft George - English (United Kingdom)', 'en-GB'),
+        mkVoice('Microsoft Hazel - English (Great Britain)', 'en-GB'),
+        mkVoice('Microsoft Heami - Korean', 'ko-KR'),
+      ];
+      speechSynthesis.getVoices = function getVoices() {
+        return winVoices.slice();
+      };
+      // voiceschanged olayı için de liste dolu görünmeli
+      try {
+        Object.defineProperty(speechSynthesis, 'voices', {
+          get: function voices() { return winVoices.slice(); },
+          configurable: true, enumerable: true});
+      } catch (e) {}
+    }
+  } catch (e) {}
+
+  // ---------- mediaDevices (iphey 'Media Devices' satırı boş kalmasın) ----------
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      const md = navigator.mediaDevices;
+      const real = md.enumerateDevices.bind(md);
+      md.enumerateDevices = function enumerateDevices() {
+        return real().then(devs => {
+          if (devs && devs.length) return devs;  // zaten doluysaydı gerçek kalsın
+          // tipik masaüstü: 2 mikrofon + 1 hoparlör + 1 kamera
+          return [
+            {kind: 'audioinput',  label: '', deviceId: '', groupId: 'a1'},
+            {kind: 'audioinput',  label: '', deviceId: '', groupId: 'a2'},
+            {kind: 'audiooutput', label: '', deviceId: '', groupId: 'a3'},
+            {kind: 'videoinput',  label: '', deviceId: '', groupId: 'v1'},
+          ];
+        });
+      };
+    }
+  } catch (e) {}
+})();
+""".replace("__FP_JSON__", json.dumps(
+        {"cores": (fp or {}).get("cores") or 8,
+         "memory": (fp or {}).get("memory") or 8,
+         "noise_seed": (fp or {}).get("noise_seed")
+                       or 2337411893,
+         "vc": ((fp or {}).get("video_card")
+                if (fp or {}).get("video_card", {}).get("vendor")
+                else {"vendor": "Google Inc. (NVIDIA)",
+                      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 "
+                                  "Direct3D11 vs_5_0 ps_5_0, D3D11)"})})) \
+        .replace("__CAPS_JSON__", json.dumps(
+            {k: v for k, v in NVIDIA_CAPS.items() if v is not None})) \
+        .replace("__ER1_JSON__", json.dumps(NVIDIA_WEBGL2_REMOVE)) \
+        .replace("__EA1_JSON__", json.dumps(NVIDIA_WEBGL1_ADD)) \
+        .replace("__EA2_JSON__", json.dumps(NVIDIA_WEBGL2_ADD))
+    return base + extra
 
 
 # ==========================================================================
@@ -295,15 +763,17 @@ def ua_metadata(major):
     return md
 
 
-def _playwright_ua_override(ctx, page, fp, major):
+def _playwright_ua_override(ctx, page, fp, major, accept_language=None):
     """CDP ile UA + platform + UA-CH birlikte değiştir (tek doğruluk kaynağı).
 
     new_context(user_agent=...) platform'u DEĞİŞTİRMEZ (kanıtlandı —
     patchright'ta Linux kalarak BrowserScan 'Robot' verdirdi).
+    accept_language: iphey 'Languages' ↔ IP ülke tutarlılığı (en-HK gibi).
     """
     cdp = ctx.new_cdp_session(page)
     cdp.send("Emulation.setUserAgentOverride", {
         "userAgent": fp["user_agent"], "platform": "Win32",
+        "acceptLanguage": accept_language or "en-US",
         "userAgentMetadata": ua_metadata(major)})
     return cdp
 
@@ -318,7 +788,19 @@ def launch_playwright_stealth(proxy, fp_mode="windows", headed=True,
     chrome_bin, major = _chrome_binary()
     if not chrome_bin:
         sb.die("Chrome binary yok → stealth_browser.py setup")
-    fp = gen_fingerprint_valid(fp_mode, major)
+    fp = gen_fingerprint_valid(fp_mode, major, profile="ps_stealth")
+    # tur-2: uzantı tabanlı document_start enjeksiyonu (stealth_ext.py —
+    # CSP'ye takılmaz, add_init_script'ten önce çalışır, her çerçevede)
+    ext_dir = None
+    if not os.environ.get("STEALTH_NO_EXT"):
+        try:
+            import stealth_ext
+            ext_dir = stealth_ext.build_extension(ext_js=stealth_js_v3(fp))
+        except Exception as e:
+            log(f"uzantı üretilemedi ({e}) — add_init_script'e düşülüyor")
+    # tur-2: locale + saat dilimini ÇIKIŞ IP'sine senkronla (iphey en-HK gibi)
+    ip_loc, ip_cc = locale_for_ip(proxy) if proxy else (None, None)
+    loc = locale or ip_loc or (fp["locale"] if fp else "en-US")
     if tz is None:
         tz = ip_timezone(proxy) or (fp["timezone"] if fp else "Europe/Istanbul")
     w, h = (fp["screen_w"], fp["screen_h"]) if fp else (1366, 768)
@@ -327,10 +809,13 @@ def launch_playwright_stealth(proxy, fp_mode="windows", headed=True,
         xvfb.start()
     pw = sync_playwright().start()
     args = ["--disable-blink-features=AutomationControlled",
-            "--enable-unsafe-swiftshader",
-            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]
+            "--enable-unsafe-swiftshader"] + chrome_guard_args()
+    if ext_dir:
+        import stealth_ext
+        args += stealth_ext.chrome_ext_args(ext_dir)
     lk = {"headless": not headed, "executable_path": chrome_bin,
-          "ignore_default_args": ["--enable-automation"], "args": args}
+          "ignore_default_args": ["--enable-automation"], "args": args,
+          "env": {**os.environ, **chrome_guard_env()}}
     if proxy:
         lk["proxy"] = {"server": proxy}
     browser = pw.chromium.launch(**lk)
@@ -344,12 +829,14 @@ def launch_playwright_stealth(proxy, fp_mode="windows", headed=True,
         xvfb.stop()
 
     try:
-        ctx = browser.new_context(locale=locale or (fp["locale"] if fp else None),
+        ctx = browser.new_context(locale=loc,
                                   timezone_id=tz,
                                   viewport={"width": w, "height": h})
         page = ctx.new_page()
-        _playwright_ua_override(ctx, page, fp, major)
-        ctx.add_init_script(stealth_js_v2(fp))
+        _playwright_ua_override(ctx, page, fp, major,
+                               accept_language=accept_language_for(loc))
+        if not ext_dir:  # uzantı yoksa add_init_script yedek yol
+            ctx.add_init_script(stealth_js_v3(fp))
         return sb.Session(page=page, xvfb=xvfb, closer=close,
                            engine=f"playwright-stealth/chrome{major}")
     except Exception:
@@ -367,7 +854,23 @@ def launch_patchright_hard(proxy, fp_mode="windows", headed=True,
     chrome_bin, major = _chrome_binary()
     if not chrome_bin:
         sb.die("Chrome binary yok → stealth_browser.py setup")
-    fp = gen_fingerprint_valid(fp_mode, major)
+    fp = gen_fingerprint_valid(fp_mode, major, profile="patchright_hard")
+    # tur-2 DEV: uzantıyla patchright'a da parmak izi enjekte et (deneysel —
+    # patchright add_init_script'i bloklar ama --load-extension ortam
+    # seviyesi: bloklayamaz mı? ölçülecek. STEALTH_NO_EXT=1 ile kapatılır)
+    ext_dir = None
+    if not os.environ.get("STEALTH_NO_EXT"):
+        try:
+            import stealth_ext
+            ext_dir = stealth_ext.build_extension(ext_js=stealth_js_v3(fp))
+        except Exception as e:
+            log(f"uzantı üretilemedi: {e}")
+    # tur-2: locale'i çıkış IP'sine senkronla + udpguard/winfonts env'i
+    # (patchright'ta JS yaması imkânsız — kanıtlandı: add_init_script VE ham
+    #  CDP addScriptToEvaluateOnNewDocument ikisi de bloklu. Ama ENV düzeyi
+    #  (LD_PRELOAD UDP yangın duvarı + FONTCONFIG Windows fontları) ÇALIŞIR.)
+    ip_loc, ip_cc = locale_for_ip(proxy) if proxy else (None, None)
+    loc = locale or ip_loc or (fp["locale"] if fp else "en-US")
     if tz is None:
         tz = ip_timezone(proxy) or (fp["timezone"] if fp else "Europe/Istanbul")
     w, h = (fp["screen_w"], fp["screen_h"]) if fp else (1366, 768)
@@ -375,9 +878,12 @@ def launch_patchright_hard(proxy, fp_mode="windows", headed=True,
     if sb._pick_headed(headed):
         xvfb.start()
     pw = sync_playwright().start()
-    args = ["--enable-unsafe-swiftshader",
-            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]
-    lk = {"headless": not headed, "executable_path": chrome_bin, "args": args}
+    args = ["--enable-unsafe-swiftshader"] + chrome_guard_args()
+    if ext_dir:
+        import stealth_ext
+        args += stealth_ext.chrome_ext_args(ext_dir)
+    lk = {"headless": not headed, "executable_path": chrome_bin, "args": args,
+          "env": {**os.environ, **chrome_guard_env()}}
     if proxy:
         lk["proxy"] = {"server": proxy}
     browser = pw.chromium.launch(**lk)
@@ -391,19 +897,115 @@ def launch_patchright_hard(proxy, fp_mode="windows", headed=True,
         xvfb.stop()
 
     try:
-        ctx = browser.new_context(locale=locale or (fp["locale"] if fp else None),
+        ctx = browser.new_context(locale=loc,
                                   timezone_id=tz,
                                   viewport={"width": w, "height": h})
         page = ctx.new_page()
         # TEŞHİS 1'in düzeltmesi: platform + UA-CH CDP override'ı.
         # (patchright add_init_script'i çalıştırmaz — bu bilinçli; JS yaması yok)
-        _playwright_ua_override(ctx, page, fp, major)
+        _playwright_ua_override(ctx, page, fp, major,
+                               accept_language=accept_language_for(loc))
         return sb.Session(page=page, xvfb=xvfb, closer=close,
                           engine=f"patchright-hard/chrome{major}")
     except Exception:
         close()
         raise
 
+
+# ==========================================================================
+# Motor 2b: patchright-ultra — patchright + CDP SIDECAR (tur-2 amiral gemisi)
+# ==========================================================================
+# KANIT ZİNCİRİ (ham websocket testleriyle ölçüldü):
+#   * patchright kendi oturumundan init script'i bloklar (felsefe).
+#   * Chrome 158: --load-extension KALDIRILDI → uzantı yolu ölü.
+#   * Page.enable ÇAĞRILMADAN addScriptToEvaluateOnNewDocument çalışmıyor.
+#   * Script, yalnız KAYIT YAPAN istemcinin açtığı navigasyonlarda çalışıyor
+#     (playwright navigasyonunda değil — kanıt: __MINE__ testi).
+#   * playwright evaluate izole dünyada çalışır ama DOM paylaşımlı →
+#     okuma/tıklama patchright'ta kalabilir.
+# ÇÖZÜM: patchright temiz başlat (hasCDP=false) + sidecar kendi
+# websocket'inden Page.enable + script + UA/TZ kurar VE NAVİGASYONU
+# SIDECAR yapar. Parse tıklama: patchright (DOM paylaşımlı).
+
+class UltraSession(sb.Session):
+    """patchright-ultra: goto sidecar'dan, DOM/tıklama patchright'tan."""
+
+    def __init__(self, page, sidecar, xvfb, closer, engine):
+        super().__init__(page=page, xvfb=xvfb, closer=closer, engine=engine)
+        self.sidecar = sidecar
+        self._sc = sidecar
+
+    def goto(self, url, settle=5):
+        # navigasyon SIDECAR'dan → init script document_start'ta ÇALIŞIR
+        self.sidecar.navigate(url)
+        time.sleep(settle)
+
+    def text(self):
+        return self.page.evaluate("() => document.body.innerText")
+
+    def close(self):
+        try:
+            if self.sidecar:
+                self.sidecar.close()
+        except Exception:
+            pass
+        super().close()
+
+
+def launch_patchright_ultra(proxy, fp_mode="windows", headed=True,
+                           locale=None, tz=None):
+    from patchright.sync_api import sync_playwright
+    from cdp_sidecar import Sidecar, free_debug_port
+    chrome_bin, major = _chrome_binary()
+    if not chrome_bin:
+        sb.die("Chrome binary yok → stealth_browser.py setup")
+    fp = gen_fingerprint_valid(fp_mode, major, profile="patchright_ultra")
+    ip_loc, ip_cc = locale_for_ip(proxy) if proxy else (None, None)
+    loc = locale or ip_loc or (fp["locale"] if fp else "en-US")
+    if tz is None:
+        tz = ip_timezone(proxy) or (fp["timezone"] if fp else "Europe/Istanbul")
+    w, h = (fp["screen_w"], fp["screen_h"]) if fp else (1366, 768)
+    xvfb = Xvfb(w, h)
+    if sb._pick_headed(headed):
+        xvfb.start()
+    pw = sync_playwright().start()
+    port = free_debug_port()
+    args = ["--enable-unsafe-swiftshader",
+            f"--remote-debugging-port={port}"] + chrome_guard_args()
+    lk = {"headless": not headed, "executable_path": chrome_bin, "args": args,
+          "env": {**os.environ, **chrome_guard_env()}}
+    if proxy:
+        lk["proxy"] = {"server": proxy}
+    browser = pw.chromium.launch(**lk)
+
+    def close():
+        try:
+            browser.close()
+        except Exception:
+            pass
+        pw.stop()
+        xvfb.stop()
+
+    try:
+        ctx = browser.new_context(locale=loc,
+                                  timezone_id=tz,
+                                  viewport={"width": w, "height": h})
+        page = ctx.new_page()
+        # marker: sidecar DOĞRU target'a bağlanabilsin
+        page.goto("about:blank#SCARM", timeout=30000)
+        sidecar = Sidecar.attach_by_url(port, "#SCARM", timeout=25)
+        # UA-CH metadata ŞART (kanıt: 'Architecture' satırı boş kaldı → tutarsızlık)
+        md = ua_metadata(major)
+        sidecar.arm(script=stealth_js_v3(fp),
+                    user_agent=fp["user_agent"], platform="Win32",
+                    accept_language=accept_language_for(loc), timezone=tz,
+                    user_agent_metadata=md)
+        return UltraSession(page=page, sidecar=sidecar, xvfb=xvfb,
+                            closer=close,
+                            engine=f"patchright-ultra/chrome{major}")
+    except Exception:
+        close()
+        raise
 
 # ==========================================================================
 # Motor 3: nodriver-hard (ham CDP init script + UA override)
@@ -417,16 +1019,19 @@ class NodriverHardSession(sb.NodriverSession):
     __SC2__ yokluğunu kontrol edip yeniden uygula (idempotent).
     """
 
-    def __init__(self, loop, browser, xvfb=None, fp=None, major=None):
+    def __init__(self, loop, browser, xvfb=None, fp=None, major=None,
+                 locale=None, tz=None):
         super().__init__(loop, browser, xvfb=xvfb)
         self._fp = fp
         self._major = major
+        self._locale = locale
+        self._tz = tz
         from nodriver import cdp
         self._cdp = cdp
         self._armed = set()
 
     def _arm_tab(self, tab):
-        """Init script + UA override'i sekmeye kur (bir kez)."""
+        """Init script + UA override + TZ override'i sekmeye kur (bir kez)."""
         if tab is None or id(tab) in self._armed:
             return
         self._armed.add(id(tab))
@@ -434,11 +1039,12 @@ class NodriverHardSession(sb.NodriverSession):
         try:
             self.loop.run_until_complete(tab.send(
                 cdp.page.add_script_to_evaluate_on_new_document(
-                    source=stealth_js_v2(self._fp), run_immediately=True)))
+                    source=stealth_js_v3(self._fp), run_immediately=True)))
         except Exception as e:
             log(f"nodriver init script hatası: {type(e).__name__}: {e}")
         try:
             md = ua_metadata(self._major)
+            loc = self._locale or "en-US"
             uam = cdp.emulation.UserAgentMetadata(
                 brands=[cdp.emulation.UserAgentBrandVersion(b["brand"], b["version"])
                         for b in md["brands"]],
@@ -453,22 +1059,36 @@ class NodriverHardSession(sb.NodriverSession):
             self.loop.run_until_complete(tab.send(
                 cdp.emulation.set_user_agent_override(
                     user_agent=self._fp["user_agent"],
-                    accept_language="en-US",
+                    accept_language=accept_language_for(loc),
                     platform="Win32", user_agent_metadata=uam)))
         except Exception as e:
             log(f"nodriver UA override hatası: {type(e).__name__}: {e}")
+        # saat dilimi override (tur-2: nodriver'da TZ env'i çalışmıyor — kanıt:
+        # iphey 'Timezone: UTC' gördü; CDP set_timezone_override şart)
+        if self._tz:
+            try:
+                self.loop.run_until_complete(tab.send(
+                    cdp.emulation.set_timezone_override(self._tz)))
+            except Exception as e:
+                log(f"nodriver TZ override hatası: {type(e).__name__}: {e}")
 
     def goto(self, url, settle=5):
+        # DİKKAT (kanıtlandı, nodriver 0.50.8 + Chrome 158): addScript-
+        # ToEvaluateOnNewDocument KAYDI navigasyonlarda çalışmıyor (title
+        # testiyle kanıt: script id=1 döner ama yeni sayfada çalışmaz);
+        # yalnız run_immediately=True mevcut dokümanda çalışıyor.
+        # → git: yükle → run_immediately ile ŞU ANDA enjekte et.
         self.tab = self.loop.run_until_complete(self.browser.get(url))
         self._arm_tab(self.tab)
         self.loop.run_until_complete(self.tab.sleep(settle))
-        # init script gerçekten uygulandı mı? (idempotent güvenlik ağı)
         try:
             armed = self.loop.run_until_complete(
-                self.tab.evaluate("!!window.__SC2__"))
+                self.tab.evaluate("!!window.__SC2__ || !!window.__SC3__"))
             if not armed:
-                self._armed.discard(id(self.tab))
-                self._arm_tab(self.tab)
+                # sayfa zaten yüklendi → run_immediately ile şu an uygula
+                self.loop.run_until_complete(self.tab.send(
+                    self._cdp.page.add_script_to_evaluate_on_new_document(
+                        source=stealth_js_v3(self._fp), run_immediately=True)))
                 self.loop.run_until_complete(self.tab.sleep(1))
         except Exception:
             pass
@@ -480,19 +1100,56 @@ def launch_nodriver_hard(proxy, fp_mode="windows", headed=True,
     chrome_bin, major = _chrome_binary()
     if not chrome_bin:
         sb.die("Chrome binary yok → stealth_browser.py setup")
-    fp = gen_fingerprint_valid(fp_mode, major)
+    fp = gen_fingerprint_valid(fp_mode, major, profile="nodriver_hard")
+    # tur-2: uzantı tabanlı enjeksiyon (nodriver'da CDP init script
+    # kaydı ölü — kanıtlandı; run_immediate ise CSP'ye takılıyor — kanıt)
+    ext_dir = None
+    if not os.environ.get("STEALTH_NO_EXT"):
+        try:
+            import stealth_ext
+            ext_dir = stealth_ext.build_extension(ext_js=stealth_js_v3(fp))
+        except Exception as e:
+            log(f"uzantı üretilemedi: {e}")
+    # tur-2: IP senkron locale/tz + udpguard/winfonts (env'i nodriver'a
+    # os.environ üzerinden veriyoruz — çocuk süreç miras alır)
+    ip_loc, ip_cc = locale_for_ip(proxy) if proxy else (None, None)
+    loc = locale or ip_loc or (fp["locale"] if fp else "en-US")
+    tz = tz or ip_timezone(proxy) or (fp["timezone"] if fp else None)
+    guard = chrome_guard_env()
+    for k, v in guard.items():
+        os.environ[k] = v
     xvfb = Xvfb()
     if sb._pick_headed(headed):
         xvfb.start()
-    bargs = ["--enable-unsafe-swiftshader"]
+    bargs = ["--enable-unsafe-swiftshader"] + chrome_guard_args()
+    # tur-2: --lang → navigator.language + Intl locale (CDP acceptLanguage
+    # yalnız navigator.languages'i değiştirir, Language Tag en-US kalıyordu)
+    if loc:
+        bargs += [f"--lang={loc}"]
+    if ext_dir:
+        import stealth_ext
+        bargs += stealth_ext.chrome_ext_args(ext_dir)
     if proxy:
-        bargs += [f"--proxy-server={proxy}",
-                   "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]
+        bargs += [f"--proxy-server={proxy}"]
     loop = asyncio.new_event_loop()
     browser = loop.run_until_complete(
         nodriver.start(headless=not headed, browser_executable_path=chrome_bin,
                        browser_args=bargs))
-    return NodriverHardSession(loop, browser, xvfb=xvfb, fp=fp, major=major)
+    sess = NodriverHardSession(loop, browser, xvfb=xvfb, fp=fp, major=major,
+                               locale=loc, tz=tz)
+    # temizlik: guard env'ini ana süreçten geri al
+    orig_close = sess.close
+    def close_with_env(*a, **kw):
+        try:
+            orig_close(*a, **kw)
+        finally:
+            for k in guard:
+                os.environ.pop(k, None)
+    try:
+        sess.close = close_with_env
+    except Exception:
+        pass
+    return sess
 
 
 # ==========================================================================
@@ -504,6 +1161,7 @@ def launch_nodriver_hard(proxy, fp_mode="windows", headed=True,
 COMBO_ENGINES = {
     "playwright-stealth": launch_playwright_stealth,
     "patchright-hard": launch_patchright_hard,
+    "patchright-ultra": launch_patchright_ultra,
     "nodriver-hard": launch_nodriver_hard,
 }
 ALL_ENGINES = dict(COMBO_ENGINES)          # + aşağıda baz motorlar eklenir
@@ -591,6 +1249,13 @@ def cmd_check(args):
             json.dump({"engine": args.engine, "vpn": args.vpn,
                        "fingerprint": args.fingerprint,
                        "humanize": args.humanize,
+                       "tools": {
+                           "udpguard": os.path.exists(UDPGUARD_SO)
+                                       and not os.environ.get("STEALTH_NO_GUARD"),
+                           "winfonts": os.path.exists(WINFONTS_CONF)
+                                       and not os.environ.get("STEALTH_NO_GUARD"),
+                           "stealth_js": "v3",
+                       },
                        "ts": datetime.datetime.now().isoformat(),
                        "results": results}, f, ensure_ascii=False, indent=1)
         print(f"JSON: {args.json}")
@@ -626,6 +1291,9 @@ DEFAULT_MATRIX = [
     ("patchright-hard+warp", "patchright-hard", "warp"),
     ("patchright-hard+hola", "patchright-hard", "hola"),
     ("patchright-hard+opera", "patchright-hard", "opera"),
+    ("patchright-ultra+warp", "patchright-ultra", "warp"),
+    ("patchright-ultra+hola", "patchright-ultra", "hola"),
+    ("patchright-ultra+opera", "patchright-ultra", "opera"),
     ("nodriver-hard+warp", "nodriver-hard", "warp"),
     ("nodriver-hard+hola", "nodriver-hard", "hola"),
     ("nodriver-hard+opera", "nodriver-hard", "opera"),

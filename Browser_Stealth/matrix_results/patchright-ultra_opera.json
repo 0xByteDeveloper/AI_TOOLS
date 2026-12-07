@@ -1,51 +1,56 @@
 {
- "engine": "nodriver-hard",
- "vpn": "none",
+ "engine": "patchright-ultra",
+ "vpn": "opera",
  "fingerprint": "windows",
  "humanize": false,
- "ts": "2026-12-07T11:56:29.470965",
+ "tools": {
+  "udpguard": true,
+  "winfonts": true,
+  "stealth_js": "v3"
+ },
+ "ts": "2026-12-07T18:36:26.281226",
  "results": {
   "sannysoft": {
    "detail": "57 satır, 0 hata: ",
    "ok": true,
    "score": "57/57",
-   "elapsed": 7.5
+   "elapsed": 8.9
   },
   "botd": {
    "detail": "bot=false",
    "ok": true,
    "score": "bot=false",
-   "elapsed": 8.0
+   "elapsed": 8.9
   },
   "browserscan": {
    "detail": "WebDriver=Normal navigator.webdriver=false",
    "ok": true,
    "score": "Normal",
-   "elapsed": 11.2
+   "elapsed": 12.3
   },
   "tlspeet": {
    "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
    "ok": true,
    "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
-   "elapsed": 6.6
+   "elapsed": 7.5
   },
   "ipwho": {
-   "detail": "47.57.232.232 | AS45102 Alibaba Cloud - HK | Hong Kong (DC!)",
-   "ok": false,
-   "score": "DATACENTER",
-   "elapsed": 6.1
+   "detail": "77.111.245.16 | AS205016 Opera Norway AS | Singapore ",
+   "ok": true,
+   "score": "temiz",
+   "elapsed": 7.1
   },
   "iphey": {
    "detail": "Unreliable/Suspicious",
    "ok": false,
    "score": "Unreliable/Suspicious",
-   "elapsed": 15.0
+   "elapsed": 16.5
   },
   "pixelscan": {
    "detail": "otomasyon yok [uyarı: masking detected, inconsistent, timezone spoofed] | uyarılar: masking detected; inconsistent; timezone spoofed; proxy detected",
    "ok": true,
    "score": "otomasyon yok [uyarı: masking detected, inconsistent, timezo",
-   "elapsed": 35.5
+   "elapsed": 36.3
   }
  }
 }

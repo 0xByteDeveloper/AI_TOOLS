@@ -1,51 +1,56 @@
 {
- "engine": "nodriver",
- "vpn": "none",
+ "engine": "patchright-ultra",
+ "vpn": "hola",
  "fingerprint": "windows",
  "humanize": false,
- "ts": "2026-12-07T11:54:59.031177",
+ "tools": {
+  "udpguard": true,
+  "winfonts": true,
+  "stealth_js": "v3"
+ },
+ "ts": "2026-12-07T18:34:48.584330",
  "results": {
   "sannysoft": {
    "detail": "57 satır, 0 hata: ",
    "ok": true,
    "score": "57/57",
-   "elapsed": 7.6
+   "elapsed": 10.0
   },
   "botd": {
    "detail": "bot=false",
    "ok": true,
    "score": "bot=false",
-   "elapsed": 7.2
+   "elapsed": 10.1
   },
   "browserscan": {
    "detail": "WebDriver=Normal navigator.webdriver=false",
    "ok": true,
    "score": "Normal",
-   "elapsed": 11.0
+   "elapsed": 13.8
   },
   "tlspeet": {
    "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
    "ok": true,
    "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
-   "elapsed": 6.3
+   "elapsed": 8.9
   },
   "ipwho": {
-   "detail": "8.212.10.159 | AS45102 Alibaba Cloud Singapore Private Limited | Hong Kong (DC!)",
-   "ok": false,
-   "score": "DATACENTER",
-   "elapsed": 6.0
+   "detail": "149.28.206.26 | AS20473 The Constant Company, LLC | United States ",
+   "ok": true,
+   "score": "temiz",
+   "elapsed": 8.8
   },
   "iphey": {
-   "detail": "? (verdict boş — sitenin puanlama API'si IP'yi reddediyor olabilir)",
-   "ok": null,
-   "score": "? (verdict boş — sitenin puanlama API'",
-   "elapsed": 14.9
+   "detail": "Unreliable/Suspicious",
+   "ok": false,
+   "score": "Unreliable/Suspicious",
+   "elapsed": 17.9
   },
   "pixelscan": {
    "detail": "otomasyon yok [uyarı: masking detected, inconsistent, timezone spoofed] | uyarılar: masking detected; inconsistent; timezone spoofed; proxy detected",
    "ok": true,
    "score": "otomasyon yok [uyarı: masking detected, inconsistent, timezo",
-   "elapsed": 35.8
+   "elapsed": 38.0
   }
  }
 }

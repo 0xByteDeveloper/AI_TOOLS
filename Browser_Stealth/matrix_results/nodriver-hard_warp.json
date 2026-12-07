@@ -3,34 +3,39 @@
  "vpn": "warp",
  "fingerprint": "windows",
  "humanize": false,
- "ts": "2026-12-07T12:32:48.493981",
+ "tools": {
+  "udpguard": true,
+  "winfonts": true,
+  "stealth_js": "v3"
+ },
+ "ts": "2026-12-07T18:13:06.785244",
  "results": {
   "sannysoft": {
    "detail": "57 satır, 0 hata: ",
    "ok": true,
    "score": "57/57",
-   "elapsed": 10.6
+   "elapsed": 13.6
   },
   "botd": {
    "detail": "bot=false",
    "ok": true,
    "score": "bot=false",
-   "elapsed": 13.5
+   "elapsed": 16.6
   },
   "browserscan": {
    "detail": "WebDriver=Normal navigator.webdriver=false",
    "ok": true,
    "score": "Normal",
-   "elapsed": 17.2
+   "elapsed": 20.5
   },
   "tlspeet": {
    "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
    "ok": true,
    "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
-   "elapsed": 13.0
+   "elapsed": 13.2
   },
   "ipwho": {
-   "detail": "2a09:bac5:3982:263c::3cf:1c | AS13335 Cloudflare London, LLC | Hong Kong (tüketici/WARP çıkışı)",
+   "detail": "2a09:bac5:3987:263c::3cf:2d | AS13335 Cloudflare London, LLC | Hong Kong (tüketici/WARP çıkışı)",
    "ok": true,
    "score": "temiz",
    "elapsed": 12.2
@@ -39,13 +44,13 @@
    "detail": "Unreliable/Suspicious",
    "ok": false,
    "score": "Unreliable/Suspicious",
-   "elapsed": 21.3
+   "elapsed": 21.2
   },
   "pixelscan": {
-   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, timezone spoofed] | uyarılar: masking detected; inconsistent; timezone spoofed; proxy detected",
+   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, proxy detected] | uyarılar: masking detected; inconsistent; proxy detected",
    "ok": true,
-   "score": "otomasyon yok [uyarı: masking detected, inconsistent, timezo",
-   "elapsed": 42.0
+   "score": "otomasyon yok [uyarı: masking detected, inconsistent, proxy ",
+   "elapsed": 42.1
   }
  }
 }

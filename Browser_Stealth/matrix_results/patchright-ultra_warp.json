@@ -1,51 +1,56 @@
 {
- "engine": "playwright-stealth",
- "vpn": "none",
+ "engine": "patchright-ultra",
+ "vpn": "warp",
  "fingerprint": "windows",
  "humanize": false,
- "ts": "2026-12-07T11:50:18.190628",
+ "tools": {
+  "udpguard": true,
+  "winfonts": true,
+  "stealth_js": "v3"
+ },
+ "ts": "2026-12-07T18:10:46.871093",
  "results": {
   "sannysoft": {
    "detail": "57 satır, 0 hata: ",
    "ok": true,
    "score": "57/57",
-   "elapsed": 8.7
+   "elapsed": 11.3
   },
   "botd": {
    "detail": "bot=false",
    "ok": true,
    "score": "bot=false",
-   "elapsed": 7.5
+   "elapsed": 11.0
   },
   "browserscan": {
    "detail": "WebDriver=Normal navigator.webdriver=false",
    "ok": true,
    "score": "Normal",
-   "elapsed": 11.5
+   "elapsed": 14.8
   },
   "tlspeet": {
    "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
    "ok": true,
    "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
-   "elapsed": 6.7
+   "elapsed": 10.2
   },
   "ipwho": {
-   "detail": "8.212.10.159 | AS45102 Alibaba Cloud Singapore Private Limited | Hong Kong (DC!)",
-   "ok": false,
-   "score": "DATACENTER",
-   "elapsed": 6.2
+   "detail": "2a09:bac5:3987:263c::3cf:2d | AS13335 Cloudflare London, LLC | Hong Kong (tüketici/WARP çıkışı)",
+   "ok": true,
+   "score": "temiz",
+   "elapsed": 9.5
   },
   "iphey": {
    "detail": "Unreliable/Suspicious",
    "ok": false,
    "score": "Unreliable/Suspicious",
-   "elapsed": 17.3
+   "elapsed": 18.6
   },
   "pixelscan": {
    "detail": "otomasyon yok [uyarı: masking detected, inconsistent, proxy detected] | uyarılar: masking detected; inconsistent; proxy detected",
    "ok": true,
    "score": "otomasyon yok [uyarı: masking detected, inconsistent, proxy ",
-   "elapsed": 36.2
+   "elapsed": 39.3
   }
  }
 }

@@ -120,15 +120,38 @@ kullanmak yerine motoru `nodriver` seçip `Session` döndürmesini bekleyin.
    pixelscan 'masking detected' uyarısı verebilir. `--fingerprint native`
    (Linux kimliği) bunu kaldırır.
 
-## Motor seçimi (canlı test özetleri, 2026-12-07, Alibaba HK DC IP'den)
+## Motor seçimi (canlı test özetleri, 2026-12-08 tur-2 matrisi)
 
 | Motor | Ağ | Süit sonucu |
 |---|---|---|
 | playwright (baz) | direkt DC | sannysoft FAIL, botd: headless_chrome, browserscan: Robot |
-| patchright + Windows FP | WARP | tarayıcı katmanı TAM temiz (57/57, bot=false, Normal, gerçek Chrome JA4); iphey MX=0 (cores/SwiftShader gerçek kalıyor — init script patchright'ta çalışmaz) |
-| chrome (DIY) + FP | WARP | parmak izi yamaları çalışır AMA webdriver descriptor override'ı tespit edilir (56/57, Robot) |
-| **camoufox** | **WARP** | **7/7 TAMAM** (iphey MX skor=100 dâhil) — ÖNERİLEN |
-| nodriver | WARP | 5/6 temiz (sannysoft 57/57, botd, browserscan, JA4, IP temiz; iphey verdict boş) |
+| patchright + Windows FP | WARP | tarayıcı katmanı temiz; iphey: CDP platform çelişkisi kapatıldı |
+| playwright-stealth | WARP/Hola | 6/7 — tek fail iphey (hasCDP=true: vanilla playwright'in Runtime.enable sızıntısı → 'jungle' dedektörü) |
+| patchright-ultra (YENİ) | WARP | 6/7 — tek fail iphey; sidecar mimarisi: hasCDP=false + document_start JS + tam tutarlılık |
+| nodriver-hard | WARP/Hola | 6/7 — tek fail iphey |
+| **camoufox** | **WARP** | **7/7 TAMAM (MX 100)** — ŞAMPİYON; C++ katmanı JS'ten ulaşılamayan tavan |
+
+**Motor önceliği:** camoufox → patchright-ultra → nodriver-hard → patchright-hard
+→ playwright-stealth. Chrome motorlarında iphey tavanının sebebi WebGL'in gerçek
+render imzası (SwiftShader) — JS'ten kapatılamıyor; C++ katmanı şart (METHODS.md
+§4). iphey/derin tutarlılık gerekmiyorsa (çoğu site) patchright-ultra yeter.
+
+## Tur-2 araçları (ayrıntı: METHODS.md)
+
+- `stealth_combo.py` — sıkılaştırılmış motorlar + 15 kombinasyon matrisi
+  (`matrix`), tek kontrol (`check --engine patchright-ultra --vpn warp`)
+- `cdp_sidecar.py` — patchright'a JS enjekte etmenin yolu (ham websocket:
+  Page.enable şart; navigasyonu sidecar yapar; Runtime.enable YOK)
+- `win_fonts.py` — GERÇEK Windows font evreni (77 dosya/35 aile; kurulum:
+  `setup`, doğrulama: `test`) — Chrome'a FONTCONFIG_FILE beyaz listesi
+- `udpguard.c/.so` — LD_PRELOAD UDP yangın duvarı (WebRTC STUN sızıntısını
+  kökten keser; `STEALTH_UDPGUARD=1` ile; --no-sandbox ister)
+- `iphey_diag.py` — iphey derin teşhis (SIGNALS/dedektörler + WS yakalama)
+- `warp_watchdog.sh` — WARP idle stall bakıcısı (ölünce yeniden başlatır)
+- Kalıcı profiller: `~/.browser-stealth/profiles/<motor>.json` — parmak izi
+  ziyaretten ziyarete SABİT (iphey geçmiş tutuyor; GPU/ekran değişimi
+  'inconsistent' basıyor)
+- `human_behavior.py` — katman 7: bezier fare + insan klavye/kaydırma
 
 ## AI_TOOLS entegrasyonu
 
