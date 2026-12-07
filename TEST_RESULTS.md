@@ -1534,3 +1534,60 @@ matematik başlığını paylaşır (`engine.hpp`).
 **Sonuç:** panelin algoritma yeteneği F→S-tier (ölçülmüş kanıtla); "%100
 tutar" iddiası dürüstçe reddedildi — ölçümler kesin, tahminler kalibre
 olasılık + bayrak. Dürüstlük raporu: [a/youtube_godmod/ORNEK_RAPOR.md](a/youtube_godmod/ORNEK_RAPOR.md).
+
+## 25. BROWSER STEALTH — anti-detect tarayıcı: motorlar + parmak izi + WARP zinciri (2026-12-07, on sekizinci tur)
+
+**Soru:** AI ajanı tarayıcıyla (Playwright) site açınca neden anında "bot"
+sanılıyor ve bu üç katmanlı sorun (datacenter IP + headless sızıntıları +
+kimliksizlik) nasıl kapanır? **Yeni araç:** [Browser_Stealth/stealth_browser.py](Browser_Stealth/stealth_browser.py) — 5 motor (patchright / chrome-DIY / camoufox / nodriver / playwright-baz), Xvfb'de headed gerçek Google Chrome (dpkg -x, root yok), BrowserForge parmak izi (UA sürümü gerçek binary'ye eşitlenir), WARP proxy entegrasyonu + 8 sitelik tespit süiti.
+
+**Canlı sonuç matrisi (Alibaba HK DC IP taban; süit: sannysoft 57 satır,
+BotD, BrowserScan, tls.peet.ws JA4, ipwho.is ASN, iphey, pixelscan):**
+
+| Motor | Ağ | Sonuç |
+|---|---|---|
+| playwright (baz, headless) | direkt | sannysoft FAIL, BotD **headless_chrome**, BrowserScan **Robot**, JA4 ≠ gerçek Chrome |
+| playwright + Xvfb headed | direkt | UA düzelir ama webdriver=true kalır |
+| patchright + gerçek Chrome + FP | direkt | tarayıcı katmanı TAM temiz (57/57, bot=false, Normal, **JA4 birebir gerçek Chrome**) ama IP DC |
+| patchright + gerçek Chrome + FP | WARP | tarayıcı + IP temiz; iphey MX=0 (patchright'ta init script çalışmaz → cores=2/SwiftShader gerçek kalır) |
+| chrome (DIY init script'ler) | WARP | cores/RAM/WebGL/plugins yamaları ÇALIŞTI ama **webdriver descriptor override'ının kendisi tespit edildi** (56/57, Robot) |
+| **camoufox + WARP** | — | **7/7 TAMAM — iphey MX=100, pixelscan "otomasyon yok", ASN AS13335 tüketici çıkışı** (KAZANAN) |
+| nodriver + WARP | — | 5/6 temiz (iphey verdict render etmedi) |
+
+**Keşfedilen 8 tuzak (hepsi araca işlendi):**
+1. `headless=True` → UA + appVersion'da `HeadlessChrome`, `userAgentData`
+   yok (secure context'te bile) → BotD anında "headless_chrome". Çözüm: Xvfb'de headed.
+2. `headless=new` bayrağı bile UA'da `HeadlessChrome` bırakıyor (Chrome 158'de test edildi) — headless'in tedavisi YOK, headed şart.
+3. Playwright'ın chromium binary'si gerçek Chrome'tan **1 TLS eklentisi
+   farklı** JA4 veriyor (`t13d1516h2_...` vs `t13d1517h2_...`); gerçek Chrome
+   .deb'ini `dpkg -x` ile kurmak imzayı birebir yapıyor.
+4. BrowserForge UA'sı (156) ile gerçek binary (158) sürüm çelişkisi =
+   bot sinyali; araç UA'yı binary sürümüne eşitliyor (brands zaten gerçek).
+5. **patchright `add_init_script`'i bilinçli çalıştırmıyor** (CDP sızıntısı
+   yok, ama JS parmak izi yaması da yok) — cores/RAM/WebGL yamaları
+   gerekiyorsa `--engine chrome` (DIY) veya camoufox.
+6. **WebRTC STUN, SOCKS5 proxy'yi bypass ediyor**: HTTP IP'si WARP (104.28.x)
+   ama STUN gerçek DC IP'yi (47.57.x) sızdırıyor → "proxy detected". Çözüm:
+   `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` (camoufox
+   WebRTC IP'yi exit IP'siyle taklit ediyor).
+7. Saat dilimi ≠ IP konumu → pixelscan "timezone spoofed"; araç tz'yi çıkış
+   IP'sinden çözüyor (`--tz-auto` davranışı varsayılan).
+8. **Opera VPN'in kendisi datacenter işaretli** (77.111.x, ip-api
+   `hosting=true`); ASN engelini aşan WARP (`hosting=false`, AS13335) —
+   Hola residential ama ücretsiz katmanda 407 sıkıyor.
+
+**WARP operasyon notu:** tüneli sık kapat/aç yapmayın — Cloudflare kaynak
+IP'ye handshake rate-limit koyuyor (~5 dk+); betik bunu hata mesajında
+söylüyor. ip-api.com tarayıcının IPv6 bağlantısına boş JSON dönüyor → araç
+ipwho.is kullanıyor.
+
+Derinlemesine saha araştırması + bağımsız benchmark (7 araç / 31 hedef /
+651 verdict) + tüm kaynaklar: [Browser_Stealth/GUIDE.md](Browser_Stealth/GUIDE.md).
+
+**Google Search nüansı (aynı turda, canlı):** `google.com/search` WARP'ın
+paylaşımlı IP havuzuna "unusual traffic" CAPTCHA'sı koyuyor (camoufox VE
+patchright, ikisinde de) — ama **camoufox VPN'siz, Alibaba DC IP'den bile
+sonuç sayfasını açıyor** (Firefox TLS imzası Chrome'dan daha az işaretli;
+bağımsız benchmark'ın "Firefox TLS Google Search'ü geçti" bulgusuyla
+uyumlu). Karar ağacına işlendi: arama → direkt camoufox; Cloudflare-korumalı
+→ WARP + motor.

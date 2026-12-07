@@ -1,0 +1,139 @@
+# SKILL.md — stealth_browser (AI ajan talimatı)
+
+**Ne zaman kullan:** Bir siteye tarayıcıyla girmen gerekiyorsa (JS çalıştırma,
+cookie oturumu, buton tıklama, captcha sayfası, SPA içeriği) VEYA sitenin sizi
+bot sanması/engellemesi söz konusuysa. **HTML yeterliyse önce**
+`../Net_Stealth/stealth_get.py` kullan (ucuz + hızlı); o engellenirse bu araç.
+
+## Kurulum (bir kere, kalıcı)
+
+```bash
+python3 stealth_browser.py setup      # gerçek Google Chrome (dpkg -x, root YOK)
+python3 stealth_browser.py doctor     # ne eksik kontrolü
+# Python motorları:
+pip install patchright browserforge nodriver
+pip install 'camoufox[geoip]' && python3 -m camoufox fetch
+```
+
+## 60 saniyede karar ağacı
+
+```
+Site açılacak / engellendi mi?
+├─ Sadece HTML/API gerekiyorsa → ../Net_Stealth/stealth_get.py --proxy ...
+├─ JS/cookies/tıklama gerekiyorsa → stealth_browser.py
+│   ├─ AŞAMA 0: python3 stealth_browser.py check
+│   │   → 8 sitelik tespit süiti: hangi katman sızıyor gör
+│   ├─ AŞAMA 1 (IP katmanı çöktüyse: ipwho 'DATACENTER'):
+│   │   cd ../Net_VPN && python3 warp_vpn.py register && python3 warp_vpn.py serve 1080 &
+│   │   → --proxy socks5://127.0.0.1:1080   (AS13335, hosting=FALSE)
+│   │     NOT: Opera VPN (18080) datacenter işaretli çıkıyor; WARP'ı kullan.
+│   │     Hola (18086) residential ama ücretsizde 407 sıkıyor.
+│   ├─ AŞAMA 2 (tarayıcı katmanı sızmaları):
+│   │   → --headless KULLANMA (varsayılan Xvfb headed = sızıntısız)
+│   │   → --engine camoufox (en temiz: kendi parmak izini C++ seviyesinde üretir)
+│   │   → hâlâ sızmıyorsa --engine nodriver (saf CDP)
+│   └─ AŞAMA 3 (fingerprint uyuşmazlığı uyarıları: pixelscan 'timezome spoofed'):
+│       → --tz-auto yoksa araç saat dilimini ZATEN çıkış IP'sinden çözer
+│       → camoufox'ta 'masking detected' görürsen --fingerprint native dene
+└─ Hiçbiri yetmiyorsa → site özel bot duvarı (PerimeterX/DataDome):
+    motor kombinasyonunu değiştir + gündüz vakti tekrar dene (IP havuzu ısınır)
+```
+
+**İstisna (canlı test):** Google Search WARP'ın paylaşımlı IP havuzuna
+"unusual traffic" CAPTCHA'sı koyuyor; ama **camoufox'u VPN'siz (direkt DC
+IP'den bile) çalıştırınca sonuç sayfası geliyor** (Firefox TLS'i Cloudflare
+duvarlarında da avantaj). Yani: Google/arama → önce direkt camoufox;
+YouTube/Cloudflare- korumalı site → WARP + motor seçimi.
+
+## Komut sözlüğü
+
+| İhtiyaç | Komut |
+|---|---|
+| "Şu siteyi aç, ne diyor bak" | `python3 stealth_browser.py open URL --text -` |
+| Sayfanın ekran görüntüsü | `python3 stealth_browser.py open URL --shot /tmp/s.png` |
+| Sayfadaki linkler | `python3 stealth_browser.py open URL --links` |
+| Sayfada JS çalıştır | `python3 stealth_browser.py eval URL "document.title"` |
+| "Bot muyum? Engellenir miyim?" | `python3 stealth_browser.py check` (önce VPN'siz, sonra `--proxy` ile) |
+| IP'm datacenter mı? | `python3 stealth_browser.py ipcheck [--proxy socks5://127.0.0.1:1080]` |
+| Kurulum/ne eksik | `python3 stealth_browser.py doctor` / `setup` |
+
+Tüm komutlarda ortak bayraklar:
+- `--engine patchright|chrome|camoufox|nodriver|playwright|auto` (auto=patchright)
+- `--proxy socks5://127.0.0.1:1080` (WARP) veya `http://127.0.0.1:18080` (Opera)
+- `--fingerprint windows|macos|linux|native` (native = override yok, en tutarlı)
+- `--headless` KULLANMA (Xvfb headed varsayılan ve sızıntısız; headless UA'da
+  'HeadlessChrome' yazar + userAgentData yok olur → BotD anında yakalar)
+- `--locale tr-TR`, `--timezone Europe/Istanbul`, `--tz-auto`
+
+## Python içinden (ajanın kod yazarken kullandığı arayüz)
+
+```python
+from stealth_browser import launch_stealth
+with launch_stealth(engine="camoufox", proxy="socks5://127.0.0.1:1080") as page:
+    page.goto("https://ornek.com")
+    baslik = page.evaluate("() => document.title")
+    metin = page.evaluate("() => document.body.innerText")
+    page.screenshot(path="/tmp/sayfa.png")
+# çıkmak: with bloğu biterken tarayıcı + Xvfb otomatik kapanır
+```
+
+`page` gerçek bir Playwright page'dir (camoufox dahil): `page.click`,
+`page.fill`, `page.wait_for_selector`, `page.request`... hepsi çalışır.
+nodriver motorunda `page` yerine `tab` döner (async) — `launch_stealth`
+kullanmak yerine motoru `nodriver` seçip `Session` döndürmesini bekleyin.
+
+## Test süiti sonuçlarını okuma (check çıktısı)
+
+| Test | Ne ölçer | FAIL ise ne yapılır |
+|---|---|---|
+| sannysoft | 57 satırlık klasik tablo (webdriver, plugins, WebGL, chrome.runtime...) | --headless kapat; motor değiştir |
+| botd | FingerprintJS BotD (headless_chrome, phantom, selenium...) | Xvfb kur (headed çalıştır) |
+| browserscan | robot/webdriver/CDP taraması | motor değiştir; --fingerprint native |
+| tlspeet | Tarayıcının TLS/JA4 + HTTP/2 imzası | motor değiştir (camoufox = Firefox TLS) |
+| ipwho | IP/ASN/datacenter katmanı | WARP: ../Net_VPN/warp_vpn.py serve 1080 |
+| creepjs | Derin parmak izi + güven skoru (YAVAŞ ~120 sn) | bilgi amaçlı; uyarı al |
+| iphey | IP + parmak izi bileşik karar | VPN + motor kombinasyonu |
+| pixelscan | Robot + tutarlılık (tıklama gerektirir, araç tıklar) | uyarı kelimelerine bak |
+
+## Bilinen tuzaklar (canlı testlerden)
+
+1. **headless=True → anında yakalanır**: UA'da `HeadlessChrome` yazar
+   (`navigator.appVersion`'da bile), `navigator.userAgentData` hiç yok olur.
+   BotD 'headless_chrome' der, sannysoft 2-3 satır düşer. Çözüm: Xvfb'de headed
+   (araç varsayılanı). Xvfb yoksa `apt install xvfb`.
+2. **Playwright'ın chromium'u değil GERÇEK Chrome**: `chromium-1248` binary'si
+   ile JA4 imzası `..._d8a2da3f94cd`; gerçek Chrome 158 `..._cb7bf5808d99`
+   verir. `setup` ikincisini kurar (`~/.browser-stealth/chrome-opt`).
+3. **UA sürümü eşleşmeli**: BrowserForge UA'sı 156, gerçek binary 158 →
+   `brands: 158` ile çelişir = bot sinyali. Araç UA'yı binary sürümüne eşitler.
+4. **WebRTC proxy'yi bypass eder**: SOCKS5 proxy arkasında bile STUN UDP'si
+   doğrudan gider, gerçek DC IP'yi sızdırır → "proxy detected". Araç proxy
+   varken `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` ekler;
+   camoufox WebRTC IP'yi exit IP'siyle taklit eder.
+5. **Saat dilimi ≠ IP konumu** = "timezone spoofed" (pixelscan). Araç saat
+   dilimini çıkış IP'sinden otomatik çözer (ip-api timezone sorgusu).
+6. **Opera VPN datacenter işaretli**: çıkışı 77.111.x `hosting=true` dönüyor.
+   ASN engelini aşmak için WARP kullanın (`hosting=false`).
+7. **WARP'ın kendisi rate limit yer**: tüneli sık kapat/aç yapmayın —
+   Cloudflare kaynak IP'ye handshake yasağı koyar (~5 dk+). Betik bunu söyler.
+8. **camoufox + Windows kimliği**: canvas-noise açılır (GPU kozmetiği) →
+   pixelscan 'masking detected' uyarısı verebilir. `--fingerprint native`
+   (Linux kimliği) bunu kaldırır.
+
+## Motor seçimi (canlı test özetleri, 2026-12-07, Alibaba HK DC IP'den)
+
+| Motor | Ağ | Süit sonucu |
+|---|---|---|
+| playwright (baz) | direkt DC | sannysoft FAIL, botd: headless_chrome, browserscan: Robot |
+| patchright + Windows FP | WARP | tarayıcı katmanı TAM temiz (57/57, bot=false, Normal, gerçek Chrome JA4); iphey MX=0 (cores/SwiftShader gerçek kalıyor — init script patchright'ta çalışmaz) |
+| chrome (DIY) + FP | WARP | parmak izi yamaları çalışır AMA webdriver descriptor override'ı tespit edilir (56/57, Robot) |
+| **camoufox** | **WARP** | **7/7 TAMAM** (iphey MX skor=100 dâhil) — ÖNERİLEN |
+| nodriver | WARP | 5/6 temiz (sannysoft 57/57, botd, browserscan, JA4, IP temiz; iphey verdict boş) |
+
+## AI_TOOLS entegrasyonu
+
+- VPN: `../Net_VPN/` (warp_vpn.py = AS13335 hosting=false; opera_vpn.py =
+  datacenter işaretli; hola_vpn.py = residential ama ücretsizde 407)
+- HTTP katmanı: `../Net_Stealth/stealth_get.py` (tarayıcısız istekler)
+- Kimlik üretimi: `../Net_Stealth/identity.py` (HTTP başlıkları için; browser
+  için araç kendi BrowserForge parmak izini üretir)

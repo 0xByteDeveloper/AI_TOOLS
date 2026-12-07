@@ -1,0 +1,4 @@
+# kurulum ve önbellek dosyaları — commit ETME
+.cache/
+*.png
+*.json.check
