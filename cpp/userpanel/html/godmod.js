@@ -3517,13 +3517,14 @@ async function gmTagRender(jobId) {
 /* ================================================================
    v1.8.0 🤖 AI ANALİZ — kullanıcı isteği: "ai ile analiz eden skill
    yap — algoritma ölçer, ai yorumlar" (kripto bot mantığı)
-   OpenAI-uyumlu uç: Z.ai GLM / OpenAI / Ollama (yerel) / özel.
+   OpenAI-uyumlu uç: Z.ai GLM (varsayılan) / OpenAI / özel uç.
+   (v1.8.1: Ollama seçeneği KALDIRILDI — kullanıcı isteği: 'onun PC'si
+   yok, AI bulutta; SEN kodla, AI bağlanacak, takılacak işte'.)
    Anahtar YERELDE (server tarafında) kalır — tarayıcıya asla dönmez.
    ================================================================ */
 const GM_AI_PRESETS = {
   zai:     { url: "https://api.z.ai/api/paas/v4/chat/completions", model: "glm-4.6", key: "" },
   openai:  { url: "https://api.openai.com/v1/chat/completions",    model: "gpt-4o-mini", key: "" },
-  ollama:  { url: "http://localhost:11434/v1/chat/completions",    model: "llama3.1", key: "" },
   custom:  { url: "", model: "", key: "" },
 };
 const GM_AI_SYSTEM = "Sen bir YouTube strateji analistisin. Sana verilen veriler, sıfır-AI şeffaf matematik motorundan (Theil-Sen eğri, z-skor, Bayes kalibrasyonlu P(top %10), medyan hız, etiket DEĞER skoru) geliyor. KURALLAR: (1) YALNIZ verideki sayıları kullan; veride olmayan şeyi uydurma; eksikse 'veri yetersiz' de. (2) Sayıları aktarırken değiştirme; yorumunu ayrıca ekle. (3) Önerileri SOMUT ver: konu, video açısı, başlık önerisi, yayın saati, etiket listesi. (4) Belirsizlik varsa açıkça söyle, yanlış güven verme. (5) Kısa ve madde madde yaz; '-' işareti kullan; markdown başlığı/bold işareti kullanma; düz metin yaz. Türkçe cevap ver.";
@@ -3592,7 +3593,7 @@ async function gmAiRun(srcOverride, qOverride) {
   st.hidden = true;
   if (!r.ok) {
     out.innerHTML = `<div class="g-anwait" style="color:var(--err)">❌ ${esc(r.error || "AI hatası")}</div>` +
-      `<div class="g-info">Kontrol listesi: uç adresi doğru mu? model adı geçerli mi? anahtar kayıtlı mı? (Z.ai: https://api.z.ai/api/paas/v4/chat/completions · Ollama yerelde anahtar gerekmez)</div>`;
+      `<div class="g-info">Kontrol listesi: uç adresi doğru mu? model adı geçerli mi? anahtar kayıtlı mı? (Z.ai: https://api.z.ai/api/paas/v4/chat/completions · glm-4.6 · anahtar Z.ai/OpenAI'de zorunlu)</div>`;
     toast("AI hatası — ayrıntı AI sekmesinde", "err");
     return;
   }

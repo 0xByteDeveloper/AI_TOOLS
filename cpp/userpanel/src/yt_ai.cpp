@@ -11,11 +11,10 @@
 //     opsiyoneldir ve veri toplayamaz (yalnızca verilen metni gönderir).
 //
 // UYUMLULUK: OpenAI 'chat/completions' sözleşmesi (Z.ai GLM, OpenAI,
-// Ollama, LM Studio, DeepSeek, OpenRouter… hepsi bu sözleşmeyi konuşur).
+// DeepSeek, OpenRouter… hepsi bu sözleşmeyi konuşur).
 //   POST {url}  Gövde: {model, messages:[{role,content}…], temperature,
 //                max_tokens, stream:false}
-//   Başlık: Authorization: Bearer <anahtar>   (Ollama gibi anahtarsız
-//           yerel uçlar için anahtar boş bırakılır)
+//   Başlık: Authorization: Bearer <anahtar>
 //   Yanıt:  choices[0].message.content
 #include "panel_core.hpp"
 
@@ -31,12 +30,12 @@ jt::JsonPtr aiChat(const std::string& url, const std::string& key,
     auto t0 = std::chrono::steady_clock::now();
     if (url.empty()) {
         out->set("ok", false);
-        out->set("error", "AI ucu boş — 🤖 AI sekmesinde uç adresi gir (ör. Z.ai GLM / OpenAI / Ollama)");
+        out->set("error", "AI ucu boş — 🤖 AI sekmesinde uç adresi gir (ör. Z.ai GLM / OpenAI)");
         return out;
     }
     if (model.empty()) {
         out->set("ok", false);
-        out->set("error", "AI model adı boş — ör. glm-4.6, gpt-4o-mini, llama3.1");
+        out->set("error", "AI model adı boş — ör. glm-4.6, gpt-4o-mini");
         return out;
     }
 

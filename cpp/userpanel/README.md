@@ -1,4 +1,22 @@
-# YouTube Panel v1.8.0 — C++ Çekirdek + HTML Yönetim Paneli
+# YouTube Panel v1.8.1 — C++ Çekirdek + HTML Yönetim Paneli
+
+## v1.8.1 — 🤖 AI ANALİZ: Ollama seçeneği KALDIRILDI — kullanıcı isteği: "Ollama değil… onu kaldıracak PC'im yok, sen kodla AI bağlanacak takılacak işte"
+
+- **Kullanıcı raporu**: "OLLAMA DEĞİL — SENLE CANLI KONUŞTUĞUMDA SEN
+  CEVAPLAYACAKSIN, Ollama'ya gerek yok, onu kaldıracak PC'im yok.
+  SEN KODLA, AI BAĞLANACAK, TAKILACAK İŞTE."
+- **Değişiklik**: AI sağlayıcı listesi artık **Z.ai GLM (varsayılan,
+  glm-4.6) · OpenAI (gpt-4o-mini) · özel uç** — Ollama yerel seçeneği
+  UI hazır listesinden (aşağı açılır menü + GM_AI_PRESETS) tamamen
+  çıkarıldı; hata mesajları/banner/README'deki Ollama atıfları temizlendi.
+- **Neden mantıklı**: panelin AI katmanı zaten bulut sözleşmesi
+  (OpenAI-uyumlu chat/completions) konuşur — kullanıcı AI'la canlı
+  konuştuğunda cevaplayan AI (GLM) bulutta çalışır; yerel model ağırlığı
+  (llama3.1 = GB'larca RAM) kullanıcının PC'sinde zaten yoktu.
+  İstenirse 'Özel uç' hâlâ HERHANGİ bir OpenAI-uyumlu uca işaret edebilir
+  (davranış değişmedi, yalnız hazır seçenek azaldı).
+- **Geriye dönük uyumluluk**: ayar dosyasında (panel_settings.json) kayıtlı
+  `ai_url` / `ai_model` aynen korunur; zaten ayarlanmış uç sürer.
 
 ## v1.8.0 — 🏷️ ETİKET MOTORU + 🤖 AI ANALİZ — kullanıcı isteği: "algoritma ölçer, AI yorumlar"
 
@@ -40,7 +58,8 @@
     uç → AI'ın YORUMU panelde. AI kapalıysa/hatalıysa panelin hiçbir
     ölçümü bozulmaz — katman tamamen opsiyonel.
   - **Hazır sağlayıcılar**: Z.ai GLM (glm-4.6) · OpenAI (gpt-4o-mini) ·
-    Ollama YEREL (llama3.1 — anahtar GEREKMEZ) · özel uç. 🔌 Test düğmesi
+    özel uç (v1.8.1: Ollama KALDIRILDI — kullanıcının yerel model
+    çalıştıracak PC'si yok, AI bulutta). 🔌 Test düğmesi
     bağlantıyı tek mesajla doğrular.
   - **GİZLİLİK**: API anahtarı YALNIZ sunucu tarafında
     `panel_jobs/panel_settings.json`'da saklanır; tarayıcıya asla geri

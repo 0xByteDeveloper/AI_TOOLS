@@ -449,7 +449,7 @@ jt::JsonPtr godmodLedgerVerify(const jt::Json* p, const std::string& jobsDirPath
 jt::JsonPtr tagScanAnalyze(const std::string& jsonlPath);
 
 // ------- v1.8.0 🤖 AI ANALİZ (yt_ai.cpp) -------
-// OpenAI-uyumlu chat/completions vekili (Z.ai GLM / OpenAI / Ollama…).
+// OpenAI-uyumlu chat/completions vekili (Z.ai GLM / OpenAI…).
 // ALGORİTMA ölçer, AI yorumlar — panel AI KAPALIYSA da tam çalışır.
 jt::JsonPtr aiChat(const std::string& url, const std::string& key,
                    const std::string& model, const std::string& system,

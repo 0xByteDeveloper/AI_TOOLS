@@ -5,7 +5,7 @@
 #ifndef YTPANEL_ASSETS_H
 #define YTPANEL_ASSETS_H
 
-/* index.html — 59929 bayt */
+/* index.html — 59847 bayt */
 static const char *const ASSET_INDEX_HTML =
     R"asset_index_html(<!DOCTYPE html>
 <html lang="tr">
@@ -512,7 +512,6 @@ static const char *const ASSET_INDEX_HTML =
             <select class="big-select" id="g-ai-preset" style="padding:6px 10px; font-size:12px" title="hazır sağlayıcı — seçince uç/model boşlukları dolar">
               <option value="zai" selected>Z.ai GLM</option>
               <option value="openai">OpenAI</option>
-              <option value="ollama">Ollama (yerel — anahtar gerekmez)</option>
               <option value="custom">Özel uç</option>
             </select>
             <input id="g-ai-url" type="text" class="quickfilter" style="flex:1; min-width:180px" placeholder="uç adresi — https://api.z.ai/api/paas/v4/chat/completions" title="OpenAI-uyumlu chat/completions adresi">
@@ -2586,7 +2585,7 @@ code { background: var(--surface3); padding: 1px 6px; border-radius: 5px; font-s
 .modcard .mdesc { color: var(--muted2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
 )asset_style_css";
 
-/* godmod.js — 192922 bayt */
+/* godmod.js — 192981 bayt */
 static const char *const ASSET_GODMOD_JS =
     R"asset_godmod_js(/* ============================================================
    GODMOD Stüdyo — v1.6.0 (GODMOD ENGINE + MEGA SES SENKRON)
@@ -6107,13 +6106,14 @@ async function gmTagRender(jobId) {
 /* ================================================================
    v1.8.0 🤖 AI ANALİZ — kullanıcı isteği: "ai ile analiz eden skill
    yap — algoritma ölçer, ai yorumlar" (kripto bot mantığı)
-   OpenAI-uyumlu uç: Z.ai GLM / OpenAI / Ollama (yerel) / özel.
+   OpenAI-uyumlu uç: Z.ai GLM (varsayılan) / OpenAI / özel uç.
+   (v1.8.1: Ollama seçeneği KALDIRILDI — kullanıcı isteği: 'onun PC'si
+   yok, AI bulutta; SEN kodla, AI bağlanacak, takılacak işte'.)
    Anahtar YERELDE (server tarafında) kalır — tarayıcıya asla dönmez.
    ================================================================ */
 const GM_AI_PRESETS = {
   zai:     { url: "https://api.z.ai/api/paas/v4/chat/completions", model: "glm-4.6", key: "" },
   openai:  { url: "https://api.openai.com/v1/chat/completions",    model: "gpt-4o-mini", key: "" },
-  ollama:  { url: "http://localhost:11434/v1/chat/completions",    model: "llama3.1", key: "" },
   custom:  { url: "", model: "", key: "" },
 };
 const GM_AI_SYSTEM = "Sen bir YouTube strateji analistisin. Sana verilen veriler, sıfır-AI şeffaf matematik motorundan (Theil-Sen eğri, z-skor, Bayes kalibrasyonlu P(top %10), medyan hız, etiket DEĞER skoru) geliyor. KURALLAR: (1) YALNIZ verideki sayıları kullan; veride olmayan şeyi uydurma; eksikse 'veri yetersiz' de. (2) Sayıları aktarırken değiştirme; yorumunu ayrıca ekle. (3) Önerileri SOMUT ver: konu, video açısı, başlık önerisi, yayın saati, etiket listesi. (4) Belirsizlik varsa açıkça söyle, yanlış güven verme. (5) Kısa ve madde madde yaz; '-' işareti kullan; markdown başlığı/bold işareti kullanma; düz metin yaz. Türkçe cevap ver.";
@@ -6182,7 +6182,7 @@ async function gmAiRun(srcOverride, qOverride) {
   st.hidden = true;
   if (!r.ok) {
     out.innerHTML = `<div class="g-anwait" style="color:var(--err)">❌ ${esc(r.error || "AI hatası")}</div>` +
-      `<div class="g-info">Kontrol listesi: uç adresi doğru mu? model adı geçerli mi? anahtar kayıtlı mı? (Z.ai: https://api.z.ai/api/paas/v4/chat/completions · Ollama yerelde anahtar gerekmez)</div>`;
+      `<div class="g-info">Kontrol listesi: uç adresi doğru mu? model adı geçerli mi? anahtar kayıtlı mı? (Z.ai: https://api.z.ai/api/paas/v4/chat/completions · glm-4.6 · anahtar Z.ai/OpenAI'de zorunlu)</div>`;
     toast("AI hatası — ayrıntı AI sekmesinde", "err");
     return;
   }

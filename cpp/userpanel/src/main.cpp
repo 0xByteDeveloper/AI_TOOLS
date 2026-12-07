@@ -44,7 +44,7 @@ typedef int SOCKET;
 using namespace ytp;
 
 static const char* PANEL_NAME = "YouTube Panel";
-static const char* PANEL_VERSION = "1.8.0";
+static const char* PANEL_VERSION = "1.8.1";
 
 // ------------------------------------------------------------------ socket
 static bool sockSendAll(int s, const char* data, size_t len) {
@@ -638,7 +638,7 @@ struct Settings {
     std::string gl = "TR";
     std::string aiTools;              // v1.2.2: AI_TOOLS tam yolu (mod_6 VPN) — hatırlanır
     std::string vpnProvider = "auto"; // v1.2.2: mod_6 VPN kaynağı tercihi
-    // v1.8.0 🤖 AI ANALİZ (OpenAI-uyumlu uç — Z.ai GLM / OpenAI / Ollama…)
+    // v1.8.0 🤖 AI ANALİZ (OpenAI-uyumlu uç — Z.ai GLM / OpenAI…; v1.8.1: Ollama KALDIRILDI)
     std::string aiUrl;
     std::string aiKey;
     std::string aiModel;
@@ -1680,10 +1680,12 @@ static void printBanner(int port) {
     std::printf("     videonun GERÇEK etiketleri (player keywords) → DEĞER skoru\n");
     std::printf("     = kullanım%% × log10(10+medyan hız) × çeşitlilik; YAYGIN/\n");
     std::printf("     NİŞ/ZAYIF bayrakları + kanıt videolar + 'kopyala' listesi.\n");
-    std::printf("   AI ANALİZ (v1.8.0): 🤖 yeni sekme — OPİSYONEL OpenAI-uyumlu uç\n");
-    std::printf("     (Z.ai GLM / OpenAI / Ollama yerel): ALGORİTMA ölçer, AI yorumlar.\n");
-    std::printf("     Anahtar YERELDE kalır (tarayıcıya asla gönderilmez); AI kapalıysa\n");
-    std::printf("     panelin tüm ölçümleri aynen çalışır.\n");
+    std::printf("   AI ANALİZ (v1.8.1): 🤖 sekme — OPİSYONEL OpenAI-uyumlu uç\n");
+    std::printf("     (Z.ai GLM / OpenAI): ALGORİTMA ölçer, AI yorumlar.\n");
+    std::printf("     v1.8.1: Ollama YEREL seçeneği KALDIRILDI (kullanıcı isteği:\n");
+    std::printf("     'çalıştıracak PC'm yok, AI bulutta'). Anahtar YERELDE kalır\n");
+    std::printf("     (tarayıcıya asla gönderilmez); AI kapalıysa panelin tüm\n");
+    std::printf("     ölçümleri aynen çalışır.\n");
     std::printf("   LAB (v1.3.0): http://127.0.0.1:%d/1/ … /10/ — senkron oynatici,\n", port);
     std::printf("     cift dil transkripti, arama+analiz, sinematik CC, canli dublaj\n");
     std::printf("     onizlemesi, AI atolyesi, yorum zekasi, video radar, klip fabrikasi,\n");
