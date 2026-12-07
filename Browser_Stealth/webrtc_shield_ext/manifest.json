@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "WebRTC Shield — IP Leak Blocker",
+  "version": "1.0.0",
+  "description": "Stops WebRTC local & public IP leaks: srflx/relay candidates are never emitted; WebRTC stays enabled (no 'disabled' bot tell).",
+  "permissions": [],
+  "host_permissions": [],
+  "web_accessible_resources": [
+    { "resources": ["inject.js"], "matches": ["<all_urls>"] }
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["inject.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["tag-fallback.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}

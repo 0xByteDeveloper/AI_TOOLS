@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import stealth_combo as sc
+import lvp_persona  # noqa: F401 — patchright-lvp kaydı
 
 
 def log(msg):

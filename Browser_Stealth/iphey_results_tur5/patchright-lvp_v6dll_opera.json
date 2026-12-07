@@ -1,0 +1,71 @@
+{
+ "engine": "patchright-lvp",
+ "vpn": "opera",
+ "ts": "2026-12-07T21:25:39.339958",
+ "body": "Blog\nYour Digital Identity Looks \nUnreliable\n\nSee what your browser reveals about you. Run a real-time browser fingerprinting test  to detect tracking risks and hidden leaks.\n\nLearn more\nRestart Test\nBROWSER\n\nClick here to see\n\nLOCATION\n\nSweden\n\nIP ADDRESS\n\n77.111.247.24\n\nHARDWARE\n\nEverything is fine\n\nSOFTWARE\n\nEverything is fine\n\n70\nMX SCORE\n\nHow trustworthy is your identity\n\nFingerprint technology powered by\nMixVisit\nHow is this determined?\n\nWe take all browser settings from our databases of browser fingerprints, collected from real people from all over the world, so that you are not banned by the servers with whom you plan to work.\n\nGitHub\nResidential Proxies  at Just $1/GB\nGO\nAny Check You Need\n\nRun all essential browser fingerprint checks from one place to stay undetected\n\nFingerprint check\n\nRun a full browser fingerprint check to see how uniquely your browser  can be identified across the web.\n\nIP Check\n\nTest your IP with our reliable IP tester and run an IP address leak test to detect unwanted exposure.\n\nVPN Checker\n\nUse our proxy checker to detect leaks and confirm your proxy or VPN is working as expected. \n\nBot Check\n\nCheck if your browser behavior triggers bot detection systems. Stay under the radar by testing how websites classify your activity.\n\nDNS Leak Test\n\nFind out if your DNS queries reveal your true location or ISP. Ensure your browsing stays private and your DNS traffic doesn’t bypass your proxy or VPN. \n\nIP Blacklist Test\n\nRun a fast IP blacklist check to see if your IP address is flagged in spam, threat, or security databases.\n\nStay ahead of detection with updates from the Iphey blog\n\nWhat is a Browser Fingerprint?\n\nDiscover what a browser fingerprint is, how it's compiled from your device and browser data, and why it matters for your online privacy and security.\n\n26 May 2026\n8 min read\nBest 6 Mobile Proxy Providers for 2026: The Ultimate Speed & Trust Test\n\nModern anti-automation systems have come a long way and learned to detect bot traffic through various patterns. This includes deep packet inspection (DPI), behavioral scoring algorithms, and much more.\n\n26 May 2026\n10 min read\nBattle for Mobile Traffic 2026: A Big Review of the Top 6 Anti-Detect Solutions for Traffic Arbitrage\n\nThe era of simple User-Agent spoofing and residential proxies is over. 2026 marks the shift to hardware verification, where only complete session validation actually works.\n\n25 May 2026\n15 min read\nView More\nAccess Exclusive Offers From Iphey Partners\n\nRun all essential browser fingerprint checks from one place to stay undetected\n\nProxy\nRecommended\nFloppydata\nSPECIAL OFFER\n\nFloppydata is the leading proxy  and web data platform, providing  advanced residential, datacenter, ISP, and mobile proxies.\n\nAntidetect\nRecommended\nGologin\nSPECIAL OFFER\n\nGologin antidetect browser is the easiest to use, most reliable choice among alternatives on the 2025 market. It offers premium built-in proxies — 2GB in all paid plans, renewed monthly. Enjoy 7 days of paid features free.\n\nProxy Browser\nRecommended\n1browser\nSPECIAL OFFER\n\nProxy Browser with Free & Datacenter IPs. Multi Accounting. Free Profiles.\n\nFrequently Asked Questions\nWhat is a browser fingerprint and how does it work?\n\nA browser fingerprint (or digital fingerprint) is a unique identifier of your device collected by websites. Unlike cookies, which can be deleted, a fingerprint is formed based on a combination of your system settings: OS version, screen resolution, installed fonts, time zone, and even GPU parameters via Canvas.\n\nAt iphey.com, we analyze these parameters to show you how unique and recognizable your browser is on the web.\n\nHow does a digital fingerprint differ from an IP address?\n\nAn IP address indicates your network location, but it can easily be changed using a VPN or proxy. Browser fingerprinting goes deeper: it identifies the specific hardware and software environment. Even if you change your IP, websites can recognize you by the specific set of characteristics of your browser.\n\nWhat data is collected to create a fingerprint?\n\nModern anti-fraud and tracking systems use dozens of parameters:\n\nUser-Agent: Information about the browser type and version.\nCanvas Fingerprinting: Drawing a hidden image to reveal specific features of the graphics processor.\nWebRTC: Checking for real local IP addresses.\nAudioContext: Analyzing the system's audio stack.\nFonts and Plugins list: A unique set of installed components that rarely repeats across different users.\nCan I completely hide my browser fingerprint?\n\nIt is almost impossible to completely hide a fingerprint, as empty parameter values themselves look suspicious to security systems. The best strategy is camouflage. Using anti-detect browsers or specialized extensions allows you to swap real data for \"average\" values, making your profile less unique and harder to track.\n\nWhy is my anonymity level low on iphey.com?\n\nIf our test shows a low Trust Score, it may be due to the use of low-quality proxies, a mismatch between your time zone and your IP, or clear signs of automation (bots). We check your browser fingerprint for leaks that could expose your real identity.\n\nHow can I protect myself from fingerprint tracking?\n\n1. Keep your browser updated to the latest version.\n2. Use Incognito mode (though it provides only partial protection).\n3. Limit the number of installed extensions and rare fonts.\n\nUse professional auditing tools like iphey.com to detect inconsistencies in your anonymity parameters in time.\n\nSIGNALS\nBrowser\nDetected an inconsistent browser fingerprint (whale)\nBrowser\nDetected an inconsistent browser fingerprint (butterfly)\nHARDWARE\nAudio\nf31a375ca2588a50\nWebGL\ne7c408463bfc1101\nResolution\n1920x1080\nGPU\nANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0, D3D11)\nDevice Memory\n8\nHardware Concurrency\n4\nArchitecture\nx86\nMedia Devices\naudioinput, audiooutput, videoinput\nStorage\n121\nSOFTWARE\nTiming Resolution\n0.09999999962747097, 0.10000000055879354\nStack Overflow Counter\n4591\nPlugins\nf473d473013d58ce\nCanvas\n{\"hash\":\"4cd1aa9318909565\",\"image\":\"4cd1aa9318909565\"}\nNETWORK\nUser Agent\nMozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\nName\nChrome\nOS\nWindows\nArchitecture\namd64\nVersion\n158.0.0.0\nWebRTC IP\nnull\nAccept Language\nnl-NL,en;q=0.9\nBROWSER\nFingerprint\ne97eda7486e651fc\nUser Agent\nMozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\nName\nChrome\nOS\nWin32\nLanguages\nnl-NL, en\nLanguage Tag\nnl-NL\nTimezone\nEurope/Amsterdam\nTimezone Offset\nGMT+1\nTimezone Text\nCentral European Standard Time\nClient Rects\n9d8fd6fcd4169946\nSVG Computed Style\n125.0000\nMime Types\n6a599d92144373f9\nMX Score\n70\nLOCATION\nIP\n77.111.247.24\nCountry Code\nSE\nCountry\nSweden\nState\nÖstergötland\nCity\nLinköping (Innerstaden)\nTimezone\nEurope/Oslo\nTimezone Offset\nGMT+1\nGeolocation\n58.4116,15.6268\nRisk Score\n14\nRisk\nlow\nISP Risk\nmedium\nISP Risk Score\n27\nDatacenter\ntrue\nVPN\ntrue\nBlacklisted External\ntrue\nAmazon AWS\nfalse\nApple iCloud Private Relay\nfalse\nGoogle\nfalse\nBOT\nhasCDP\nfalse\nhasWebdriver\nfalse\nhasUserAgent\nfalse\nhasNavigator\nfalse\n\n© 2026 Iphey | All Rights Reserved",
+ "api_json": [
+  {
+   "url": "https://ef.iphey.com/v1/hit?k=pk_aZaFrqY3JYXOQzdSDHYgr9rN",
+   "data": {
+    "visit_id": "01M996B55DE0M3W2Y2JZVGW45D",
+    "ticket": "sdciqtQPLY_5_UQD1UnJ_7"
+   }
+  },
+  {
+   "url": "https://ef.iphey.com/v1/collect?k=pk_aZaFrqY3JYXOQzdSDHYgr9rN",
+   "data": {
+    "visit_id": "01M996B55DE0M3W2Y2JZVGW45D",
+    "ticket": "sdciqtQPLY_5_UQD1UnJ_7",
+    "late": {
+     "full": false,
+     "quick": true,
+     "dns": "6b17243e4e7df025d761.d.go.mixvisit.com",
+     "stun": {
+      "host": "95.217.213.32:3478",
+      "username": "6b17243e4e7df025d761"
+     },
+     "scripts": false
+    }
+   }
+  },
+  {
+   "url": "https://ef.iphey.com/v1/more?k=pk_aZaFrqY3JYXOQzdSDHYgr9rN",
+   "data": {
+    "ok": true,
+    "taken": [
+     "webrtc"
+    ],
+    "rejected": []
+   }
+  },
+  {
+   "url": "https://ef.iphey.com/v1/more?k=pk_aZaFrqY3JYXOQzdSDHYgr9rN",
+   "data": {
+    "ok": true,
+    "taken": [
+     "eme",
+     "cores"
+    ],
+    "rejected": [],
+    "skipped": [
+     "gpuBench"
+    ]
+   }
+  }
+ ],
+ "ws_frames": [
+  {
+   "url": "wss://api.iphey.com/ws/wSxMeiHMaoMADVd662fjEZkgRV7NMCEJkPq_uyC_rEM",
+   "payload": "9WbwyMzQBE7PsLDdqr5GL5fR2pO35k-rj7F5iwHpiwU"
+  },
+  {
+   "url": "wss://api.iphey.com/ws/wSxMeiHMaoMADVd662fjEZkgRV7NMCEJkPq_uyC_rEM",
+   "payload": "RLi7PlRHCaE9q7oU0l5yFwkV6TIzHAauNJ79k0WpuYzBWOcQZoY5kPOqYrTas0uZGzqrT-cz6ZqAOITRq7TlIEZte8Qazv0h0LU7tywomLTj3nyXfGsvawTYittk4TssczvP0dTQdbNXcYADqYtpA6nAYuAJZkoUIBzSS1HsXIMQG-U9kcCpaUkRKKy_O8tNszlzA29Iu1tSzO3VRPtkTicDsgRULDn-fZTifasM3h1c2hNqrOGQ72LBB8-bHglwe30nAbpd3SO4puIawj8Luv6btn97_8rFx_WX8ZUIkHYSht9VzRh9m2DreOWTflDjq2PPTppLvc-H_DaorKEBH54xmaw-8FolcIpGhwZ_vjyHdofvP3U3wyv0_su_JKtdiwKI2Aht4rNXMYedsr9ClHEA1Mlmthg7R7KtN_RiaGroKmSYLEqQqFkoGVU8lsGqK2aIxpdVDnlnmC5hRuV8zWz8FSJ6oUm_28EAhmTKptfcFMAjYKqVSUaSb7pHLc6qrPjjVUrZk5lA58qhBBLvZYBLtWfiyFK3ELpWqYSrcWGSmQVpFjSjFk_k3xT2mQUUIEtGYmk-R0NrOYASUlJb08W0fXXNUZ3-gAl9BM5lI2lj8gHfRys11mQUrsAVHZ2UO3E9K1CGqFvSFKazOG67d-JVCPACDxuaw1Zn46yEt3r7MYKCU4HKN0MShwPdiJoY2EWFcXQyVheYxpZiwUUaaz_VvEu2HfaBhc582K64EXeUVvAo1M0y7TqcSlEIfKAaEcJvTdIWYkHfv0HGF6wDarbtR4fafs-LSnseqiMWwVXhOut-_Z6FD6V8Vra83njMTSQx8dHkBD9-q8fXXKv0jAnQzgsBwEfQgTMML30Gp1K9VPthfl6CcbnXzehBC8Hpmov3twwW3rUtx_y9a4DyKghyCfashzR4CHjMRKz9no28kgP_Ema652ImjXXkKMAeVaz1UdiJmy8uRLWoM6Qf6iFEIsHcMHQPWDiN4QgRp5XULHbRpBG-7Y-Hcq7OENn5bzY_335u4ct7_SzhLiwT_Zuc7fzpkJ-1Jl1dNt5Wgltv-e3ZKMVXmU9FRfT2MokJlRtCY043YJkyKTRUPad1H7mmw9rJjECfop9TYKtwHQysJu_G-UpDq2C0ROlOQlpLKMLWQ_93pSw3vkokDNGsYbqXoxA7Spo2BfqSncBSm5KV279OltBrCZzI93p7SGUwRH4iao3OSb7bpP86KxEEqC4yvnH5inga3UlrIXKvKv6TKooEyBaPsND1bcVicN_vdo7paju18ZNJ-l-QTGLOrHmpPB2sAcurdUan0mCrTXSHDxMBIxFkGSt_Vksj7rbUUDcuJHib3VvRXu_Uxkmf7jhu_nEq9Q_9eqnYyprVJR9eapVfsLZK8WvivdvXeA4-FongSyVUkKEPd7Ux_VMm8OFxS_tbMVVugSuxmgVjX9yLadWgdOYmEbWhHowzZOKHWjYQVhuqGPf_mqsjDE4spvleTYWNTVH4SUAegj0V77xAEGcksxZPEdDCQxhK-lB8UzhIQ8PWb-A5B8epBPrM9wMKloWkUUZa5rrcLvdSL4vBOJz6y7BSFj8sRBqI5YXAclWWL8exdszd_pP5_fUapedcAUO27MgZwy-ZfobGAmp4vtAA7mebPBSmPsKsTNw_aqCPJWQixXvDU_fNyxmVv725gfNZnGOBDff6oZaR4L4B_qulkXzBffJcy1Za3OgPfs_nDtMcv_5yTKn_1lz7h1zRe4YhmR_SnsC_9Ej1cg7uRdD_DaF4MsnFPaDTA98PL6r8p41FLFqe_97TRqjq1tAM-lfSOJD_mzjzYnku9Q-bWwMVBhs5phG4h2Pp4IhbDdqLeCPwlWQBobsW4GFsNCAIFv7YAZ70Z2nysjs4zRfhu9vUc9zwuzbOPhWtqavMN-ZqxYp2O1h9omfIzZ6Db-1BB_XZyML8uyNjmV4MRnvaZHmfC2FIagWprWrLaRuAg5l-2kqmJAS4y0Y6",
+   "sent": true
+  },
+  {
+   "url": "wss://api.iphey.com/ws/wSxMeiHMaoMADVd662fjEZkgRV7NMCEJkPq_uyC_rEM",
+   "payload": "6z_4EIkNKng-HGnGDO0GE9HYUk9hYzsUC726naF4-hSVK0aA4v-hpfUeJQtwO2C-JST_mEUOrMW-6BRjS6sycAtcQN5Jm2vlhjhg1CFAPKEsK6ewx5HBn6O_p1JQBtsQZR0ex8j5AzgZ7ToUGsQXNsPTaTV9iUA259Vvyyqqe4-tD9hKeX9ZN0sZTFVxGxT0Mhee40Z8EnkpwLw6wkRJL-LY46t59tYgDoG33nUJU0CT688epXfFjHi-_8aXf4n_xLLtcZXAXyZ9EKCVIVJNIgjNR-OM7j2i9zycIci7Cyaz7SnbD7PMDiISuMu3tjDYIvJu94GtbNmT8lIgpJlVvpBljxWnCyo3uJF9r7YAII_W2tIaFbU6n2uD3mizqvHeY0YVAFuGNCc1CRWN1GEvuulWYK7b3BC42QReqYzdrV5QmUaQKPtmu2ZmkBUL_YqmY5gxHpYTWGIYZewYx8PxVLqyL1NCrhFwkzZYmmga4SFMt8vXccl7tnmYWHTc28qv6-txRvOPY340TE3fSNY9szOtIX1SkUHlYYj7HXhlJ58nBrwZe0tR5IX6AewGsMoTxXJRZri0q2fyCk0o4_i44oXJbvFNiyBy1DlKKbic1BZ1dAVmvCYKtNGL3onKDOdRJ1lLH8zzLP0lNrOk7m2IAOAwM4fKhbPTAIR6gsus53euGFfb_4bC9buKEjYDsV01n47kBcTiCEJdUD1OuwC8VIRLggU3n06dgQ47qFA3j2QxRsGBiofDZEP_G9zn2H4BaMmdrKrnv7yX8HdsgqmWmXsZi3UtLgCftKVZfXsq4jUqRautr7Qv4-SjgIWals3MOn0UDoK0kNt7bC1genzceFD8n9DRZValCw8haAH0x-J7V0d1Fu_YfTWzoE9h8Abh7nt-4LkgBNDcg8bQzUTfHdikxZMCUc-3Ja4kh5HPrpaWThNfM4g5ugcMtTRDyRX_PYXeL1q1FfayE4I2FJngLBuOUnZTDWQaa3FWcfEAHsAieOMNbFeFPZPTQCqUvIXjMTPQcbUB8UciKu4356WCSJmYYqTvHsQZksTYtf3wrVtXW3PFXOpFkAIOcZkRLZOwnRaoKqiHEvSMh-ioZilcarE_pCXNOv_z60rvvMsQrnsmd5EJOewlkPUTSInUgNnsviPjliyznzvNPVsz6-mlMsnnBuePVVdIVsfTNjXChyJmGS7yeyJYuENiPQbdjjItGhbjynOAqRLNRPugr0B3SnZmhU0bpZnkV15x-EEBW3QhNQpHmM3hV7mFECvuqBdgOSwz17KXibEHxo8MOCIg1mUTLvamFgNxSm7JQPHLYcUQQqhpTcTV5UtZKJCotCmJqpkaGuxc7xCGDxe7FxZVPMo1tBT7h1WZZl00VOffX9_Ma8kbf3yE1jMglIojGMEVxUJylLqFad7iJU8V83HU7GFrMj1y87HEGXj6G_ktKvLCPMhcH6vDl_uCeRN0jP7iF2HgvvaBgs4hNkkgMQ6HKgCiLVsqDqFqbqUw2PXlstr8Q5sFbrm7OzeppdzW73o_-jhNqSnZS2y2Iox6yY8R8u28F59KKP-0_4ifYcAnpBtGKW-gBLPujUGvmw8fN2jOZHmzkgZKe9tWgeSqLtuDyeOBKc5FZUhlZqbRnv4MB0VlTmScjfbQxNtGIFZw-quzScPPgHALQPuF6sxReyLF26HpJcbLFaRmpmxY3b35zqCGI32vPDwhQDQpEK2_pmf3hUL4J1lXXagpCiHhtd01Vqum_lNDwODsP_fAGZxj70X4hSn6B-D-58mUqfnsdQ-oPPHG5vdNOu1st39osk7nk7lr5aUbFwEHnZ2OjYhDQl3SsLl9byKfP2dUMOSBNZIr2oKZd1u8TLxglH2X72ARh17v6YUB7hYYBe0K2W-XShU55HJGQVSUR8DqwFKa5Uzu1ojNX9JCmkYkBqd3nJ654dNHg_LNRSREQZ8Vj4A_ddmNwuyN1fHevs21HTW7v2Z6orzobnDoKSQrTbCRAkvvdwT9UxwOhh1UDtjPsnK4v9vgY-oDtUCLUULHDZAxyFoNQpJo7XoQaUMb3L58k91p2OE6G6nfKyRAPlz_Hno5iRyTRdEwGwI0oFfDVHVgvStwB_YSmdkocCndgsImC6TIIdLsZLvAJC0QxQ0fKo2J-3wp5ykRiNh5X-GTL-xcrwN_Fq_lrrDwR25OP5rW3L0k30Qx-cOqg7KUstxaO0rOU_3U1wDU7HU2D1Tvu1gmHICOmEgwdcomY0dexSOOiBZfSMVWOmSn13iATo05PaOVP7H_Mm4paH6AFC4aAgdcAeiroWgP5TdHAddk0x4txcVBpxOW3ixMeZySCPL26DkZEDsIIOZ9E2qtJcXP1Pr4L7mNXgAXOKkGlxgab5a_Yv9KAK-Lg0kuyb1GUPbHk-fXVVEA7vsgQzwepj09ToskiHNXn0fUziOPOhWOO13FCawuDsYW9QbxxbfYPzdItSXjgV29VVmTARiE-rNtuZe9h2dED7TNA4EhpELJdYVAaS6iLqRVnsys0P8T0gMoYoisJIamYBKgcjO_KVXmYaoy82tBgcBm2jstsVBoEFFyNsU9pZvB-Snv9wUYDiLHImNRqpFIemzR7mAcb9hbr1NIjT7Vc4bEuC6xJ5wixvxw"
+  }
+ ]
+}

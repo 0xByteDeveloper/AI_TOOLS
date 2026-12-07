@@ -1,0 +1,57 @@
+{
+ "engine": "patchright-lvp",
+ "vpn": "opera-18081",
+ "results": {
+  "sannysoft": {
+   "detail": "57 satır, 0 hata: ",
+   "ok": true,
+   "score": "57/57",
+   "elapsed": 11.9
+  },
+  "botd": {
+   "detail": "bot=false",
+   "ok": true,
+   "score": "bot=false",
+   "elapsed": 12.1
+  },
+  "browserscan": {
+   "detail": "WebDriver=Normal navigator.webdriver=false",
+   "ok": true,
+   "score": "Normal",
+   "elapsed": 15.6
+  },
+  "tlspeet": {
+   "detail": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 HTTP/h2",
+   "ok": true,
+   "score": "t13d1517h2_8daaf6152771_cb7bf5808d",
+   "elapsed": 11.0
+  },
+  "ipwho": {
+   "detail": "77.111.247.24 | AS205016 Opera Norway AS | Netherlands ",
+   "ok": true,
+   "score": "temiz",
+   "elapsed": 10.6
+  },
+  "iphey": {
+   "detail": "Unreliable/Suspicious",
+   "ok": false,
+   "score": "Unreliable/Suspicious",
+   "elapsed": 19.6
+  },
+  "pixelscan": {
+   "detail": "otomasyon yok [uyarı: masking detected, inconsistent, proxy detected] | uyarılar: masking detected; inconsistent; proxy detected",
+   "ok": true,
+   "score": "otomasyon yok [uyarı: masking detected, inconsistent, proxy ",
+   "elapsed": 39.8
+  }
+ },
+ "ok": 6,
+ "total": 7,
+ "ts": "2026-12-07T21:37:31.878900",
+ "tools": {
+  "lvp_icd": true,
+  "fakegpu_vk": true,
+  "winfonts": true,
+  "stealth_js": "v5"
+ }
+}

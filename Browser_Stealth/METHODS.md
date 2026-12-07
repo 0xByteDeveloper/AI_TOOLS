@@ -405,3 +405,133 @@ AI_TOOLS formatına uygun: altkomut CLI + JSON çıktı + SKILL.md.
 5. Rootsu ortamda bile tam zoo kurulabilir: dpkg-deb -x + tarball +
    glib-compile-schemas (Opera düzeltmesi) — hepsi browser_zoo.py setup
    içinde otomatik.
+
+---
+
+# TUR-5 — "diğerleri niye geçmiyor?"nin tam otopsisi + WebRTC Shield paketi
+
+Soru (kullanıcı, tur-5): kaç başarımız var, sadece camoufox mu geçiyor,
+WebRTC sızdırmayan şey kodla (eklenti/tool/dll), diğerlerini ÇÖZ.
+
+## 10. BAŞARI SAYIMI (2026-12-08, tüm sonuç dosyalarından sayıldı)
+
+- **7/7 TAM GEÇEN: 3 kombinasyon = 1 motor (camoufox) × 3 VPN**
+  (WARP/Hola/Opera) + regresyon teyidi (champion_regression_tur4.json).
+  Kullanıcının okuması DOĞRU: motor bazında tek şampiyon camoufox.
+- **6/7: 19 koşu / 15 kombinasyon** — HEPSİ tek duvarda: iphey.
+  (patchright-ultra ×3, patchright-hard ×3, playwright-stealth ×3,
+  nodriver-hard ×2, brave-vanilla, brave-stealth, opera-vanilla, apostate)
+- 5/7: 3 (fpchromium, nodriver-opera, opera-stealth), 1/7: firefox-vanilla.
+- Bugünkü ek denemeler: patchright-ultra+LVP ve patchright-lvp → 6/7
+  (yine sadece iphey, MX 70), apostate+lvp → 6/7 (MX 80).
+
+## 11. LAVAPIPE KEŞFİ — render kaynağını değiştirmek (duvara en yakın darbe)
+
+**Kapı:** Chrome dizinindeki `vk_swiftshader_icd.json` → ICD değişimi.
+Chrome'un ANGLE-Vulkan'ı HARİCİ Vulkan ICD dinler; statik SwiftShader
+yerine mesa **lavapipe** (libvulkan_lvp.so, rootless
+`apt-get download mesa-vulkan-drivers` + dpkg-deb -x) takılır.
+
+**Ölçülen kanıtlar (probe_render.py):**
+| rasterizer | UNMASKED_RENDERER | maxTex | readback hash |
+|---|---|---|---|
+| SwiftShader (statik) | ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)...)) | 8192 | 2158560396 |
+| lavapipe (ICD) | ANGLE (Mesa, Vulkan 1.4.305 (llvmpipe (LLVM 19.1.7...))) | **16384** | **3811818736** |
+
+- `--use-angle=gl` KAPALI kapı: Chrome 158 Linux ANGLE GL arka ucunu
+  DERLEMİYOR (LD_DEBUG kanıtı: libEGL.so.1 hiç yüklenmiyor; sistemde
+  EGL/GLES de yoktu — tur-4'te bu yüzden gltest ancak GLX'te çalıştı).
+- VK_ICD_FILENAMES Chrome'un kendi loader'ını YÖNLEMLEMİYOR (Chrome kendi
+  vk_swiftshader_icd.json'unu kullanıyor) → dosya takası tek yol.
+- `lvp_persona.py icd --swap` sistemdeki 10 Chromium kurulumunun
+  (chrome-opt, brave, opera, fpchromium×2, apostate, playwright×2,
+  puppeteer, agent-browser) ICD'sini tek komutla değiştirir.
+
+## 12. iphey'in WebGL hash'i CAPS'ten hesaplanıyor — render DEĞİL (devrim)
+
+Diferansiyel kanıtlar:
+- apostate (SwiftShader, Intel-persona caps) = **7e27048b4fd3629b**
+- lvp-v4 (llvmpipe, doğal caps 16384) = **7e27048b4fd3629b** (aynı!)
+- ultra+LVP (llvmpipe + JS RTX caps iddiası) = **dcc49d1a146a7c21**
+- tur-4 v2 (SwiftShader doğal 8192 caps) = 88106e7984aa0e8a (dünkü kanıt)
+
+→ hash = f(**getParameter CAPS seti**); JS readback tohumu hash'i ayrı
+değiştiriyor (e7c40846) yani okuma kanalı readPixels/toDataURL'dan
+geçiyor; AMA butterfly CAPS+render SINIFI ayrı kontrol ediyor:
+llvmpipe da 'yazılım rasterizer' sınıfında (apostate+lvp testi: MX 80'de
+kaldı, butterfly düştü ama ölmedi).
+
+## 13. Tur-5 düzeltmeleri (hepsi ölçüldü)
+
+1. **tz yedeği**: geoip çöktüğünde ülke→tz (Opera NL çıkışı 'America/New_York'
+   profil tz'i ile çelişiyordu → 'masked location' sinyali).
+2. **winfonts yeniden kurulum**: /tmp silinince font dizini yok oluyordu —
+   SVG Computed Style 124.4063 (Linux) → 125.0000 (Windows) düzeltildi.
+3. **Doğal cihaz hikâyesi**: mediaDevices 3 cihaz, storage.estimate ~121GB
+   (512GB iddiası VM-sıyrığıydı), voices SAPI 3 liste.
+4. **Zayıf makine personası** (camoufox şampiyon profili birebir):
+   Intel(R) HD Graphics 400 + 4 çekirdek + 8GB — llvmpipe caps (16384)
+   ile TUTARLI; RTX caps iddiası bırakıldı (Basic Render Driver + RTX
+   caps + 16GB üçlü-çelişkisi whale'i besliyordu).
+5. Sonuç: iphey MX 60 → 70. Whale+butterfly hâlâ direniyor (aşağıda
+   neden). patchright-lvp motoru kayıtlı (lvp_persona.py).
+
+## 14. fakegpu_vk.c/.so — Vulkan ICD vekili (v2 "dll" cevabı)
+
+llvmpipe üstüne vekil ICD: (a) VkPhysicalDeviceProperties(2) vendorID/
+deviceID/deviceName → Intel profili (ANGLE kimliği kaynaktan); (b)
+**vkQueueWaitIdle sonrası eşlenmiş HOST_VISIBLE TRANSFER_DST tamponlarına
+KONUMSAL-DETERMİNİSTİK tohumlu pertürbasyon** — JS'in ERİŞEMEDİĞİ
+kanallar (captureStream, OffscreenCanvas, drawImage→2D) dahil TÜM
+readback kanalları aynı tohumlu pikselleri görür (camoufox
+host_rendering'inin Vulkan seviyesi karşılığı).
+- Kanıt: readback hash ham llvmpipe 3811818732 → vekil ile 2786590720,
+  çift okumada aynı (konumsal determinizm ✓).
+- Loader sızıntıları çözüldü: negotiate sürüm tavanı 3 (v4 hızlı yolu
+  bypass ediyordu), GetInstance/GetDeviceProcAddr sarmaları, P2 ofsetleri
+  (properties@+16). gpuBench dahil init sorunsuz.
+- SINIR: iphey yine 70'te — whale 'JS maskingleme tespiti' (apostate JS
+  yığını olmadan whale almıyor), butterfly ise CAPS+render sınıfı
+  kontrolü; ikisi de JS/DLL seviyesinden tam kapatılamadı (ölçüldü:
+  gpuBench bizim Chrome'da SKIPPED, apostate'te TAKEN — nedeni çözülemedi).
+  Chrome'da 7/7 hâlâ yalnız C++-persona forku (camoufox sınıfı) verebilir.
+
+## 15. WebRTC Shield paketi — "eklenti olur, dll olur" cevabı (ÜÇ form)
+
+Kullanıcı talebi: "WebRTC GERÇEK IP sızdırıyordu… sızdırmayan birşey
+kodla eklenti tool dll". Üç form da kodlandı VE ölçüldü
+(test_webrtc_shield.py, A/B/C):
+
+| form | dosya | kanıt |
+|---|---|---|
+| **DLL** | webrtc_shield.c → webrtc_shield.so (LD_PRELOAD) | STUN UDP yutuldu: srflx 2→**0**, sadece mDNS host; DNS karadeliği: stun.*/turn.* + 27 sağlayıcı → 0.0.0.0 |
+| **Eklenti** | webrtc_shield_ext/ (MV3, Chrome+Firefox) | srflx **0**, WebRTC AÇIK (disabled sinyali yok) — v3 JS filtresinin eklenti formu |
+| **JS** | stealth_js_v5 içinde (v3'ün kanıtlı filtresi) | ultra+LVP koşusunda 'WebRTC IP: null' |
+
+**Kritik yeni bilgi (ölçüldü):**
+- Gerçek Google Chrome (brand) `--load-extension`u reddediyor:
+  "‑-disable-extensions-except is not allowed in Google Chrome" →
+  branded Chrome'da eklenti yolu ancak profil-seeding/policy ile
+  (otomasyonda: launch_persistent_context).
+- Chrome 137+ EPHEMERAL profilde uzantı YÜKLEMEZ + playwright default
+  `--disable-extensions` içerir → eklenti testi
+  `launch_persistent_context + ignore_default_args=['--disable-extensions']`
+  gerektirir. Chromium build'lerinde (fpchromium/playwright chromium)
+  --load-extension çalışır.
+- Korumasız A koşusu bugün de sızdırdı: 47.57.242.119 (Alibaba gerçek IP).
+
+## 16. Tur-5 dersleri
+
+1. iphey duvarı TEK sinyal değil: whale (JS maskingleme) + butterfly
+   (CAPS+render sınıfı) ikizi; render kaynağını lavapipe'a çevirmek
+   hash'i değiştirdi ama sınıf kontrolünü tek başına geçmedi.
+2. Chrome motorlarında 6/7 → 7/7 için kalan mesafe: (a) JS maskinglemeyi
+   C++'a indirmek (patchright/CDP değil fork), (b) gpuBench skip'inin
+   nedeni. İkisi de camoufox'un C++ katmanına denk iş — teyit: camoufox
+   yine tek 7/7 (MX 100), apostate C++ persona ile 80.
+3. "Ekran/özellik ne kadar doğal olursa olsun CAPS iddiala uyumlu
+   kalmalı" — v5'in caps-sah telessiz + zayıf persona düzeni MX 60→70
+   getirdi (en yakın Chrome-sonucu).
+4. Rootless Vulkan ICD takası: Chrome'un her kurulumunda ayrı json var
+   (10 adet) — lvp_persona icd --swap hepsini döndürür; --restore
+   orijinale döner.

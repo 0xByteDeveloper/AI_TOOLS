@@ -553,3 +553,45 @@ adı: **render tutarlılığı** (iddia edilen GPU ↔ gerçek rasterizasyon).
 - Kurasyon: [TheGP/untidetect-tools](https://github.com/TheGP/untidetect-tools) ·
   [TheGP/Proxy-Providers-List](https://github.com/TheGP/Proxy-Providers-List)
 - AI_TOOLS içi: `Browser_Stealth/GUIDE.md` (canlı testler), `TEST_RESULTS.md`
+
+## 8. Tur-5 (2026-12-08): "diğerlerini çöz" + WebRTC Shield paketi
+
+**Başarı sayımı (tüm sonuç dosyalarından):** 7/7 = **3 kombinasyon / 1 motor
+(camoufox × WARP/Hola/Opera)** + regresyon teyidi. 6/7 = 19 koşu (patchright-
+ultra/hard, playwright-stealth, nodriver-hard, brave×2, opera-vanilla,
+apostate, patchright-lvp) — HEPSİ yalnız iphey'de. Motor bazında tek şampiyon
+hâlâ camoufox; kullanıcı okuması doğru.
+
+**Duvarın tam otopsisi (tur-5 ölçümleri):**
+- iphey WebGL hash'i **getParameter CAPS setinden** hesaplanıyor, render
+  piksellerinden değil (apostate-SwiftShader = lvp-llvmpipe = aynı hash
+  7e27048b; RTX caps iddiası → dcc49d1a). JS readback tohumu hash'i ayrı
+  değiştiriyor (e7c40846) ama **butterfly** (CAPS+render SINIFI) ve **whale**
+  (JS maskingleme) ayrı kontroller — v5 zayıf-makine + caps-sah-telessiz
+  düzen MX 60→70 getirdi, Chrome'da 6/7'de kilitlendi.
+- **LAVAPIPE keşfi**: Chrome'un GPU süreci vk_swiftshader_icd.json üzerinden
+  HARİCİ Vulkan ICD dinliyor → statik SwiftShader yerine mesa lavapipe
+  takıldı (renderer "ANGLE (Mesa, Vulkan 1.4.305 (llvmpipe...))", maxTex
+  8192→16384, readback hash 2158560396→3811818736). `--use-angle=gl` Chrome
+  158'de ÖLÜ (ANGLE GL arka ucu Linux'ta derlenmiyor; LD_DEBUG kanıtı).
+- **fakegpu_vk.so (Vulkan ICD vekili — v2 "dll")**: lavapipe üstüne vekil;
+  Intel kimlik + vkQueueWaitIdle sonrası KONUMSAL-DETERMİNİSTİK tohumlu
+  readback pertürbasyonu → JS'in erişemediği kanallar (captureStream,
+  OffscreenCanvas, drawImage→2D) dahil TÜM readback yolları tohumlu.
+  Kanıt: hash 3811818736→2786590720, çift-okuma aynı. Loader sızıntıları
+  çözüldü (negotiate sürüm tavanı 3, GetInstance/DeviceProcAddr sarmaları,
+  Properties2 ofsetleri).
+- **WebRTC Shield paketi** ("eklenti olur, dll olur" — üçü de kodlandı ve
+  A/B/C ile ölçüldü): **DLL** webrtc_shield.so (STUN UDP yutma + stun.*/turn.*
+  DNS karadeliği → srflx 2→0) · **Eklenti** webrtc_shield_ext/ (MV3 MAIN-world,
+  Chrome+Firefox → srflx 0, WebRTC açık kalır) · **JS** stealth_js_v5 filtresi.
+  Yeni kritik bilgi: gerçek Google Chrome (brand) `--load-extension`u
+  REDDEDİYOR; Chrome 137+ ephemeral profilde uzantı yok →
+  launch_persistent_context + ignore_default_args=['--disable-extensions'].
+- **patchright-lvp motoru** (lvp_persona.py): llvmpipe + zayıf-makine
+  personası (camoufox profili: Intel HD 400 + 4 çekirdek + 8GB) + caps
+  sahtelemesiz + tz-ülke yedeği + doğal media/storage → 6/7 (sadece iphey).
+  Tüm ICD'ler tek komutla: `lvp_persona.py icd --swap / --restore / --check`.
+- **Sonuç**: Chrome motorlarında 7/7 için kalan mesafe JS/DLL seviyesinin
+  dışında: JS maskinglemeyi C++'a indirmek + gpuBench skip nedeni
+  (bizim Chrome'da SKIPPED, apostate'te TAKEN). Kanıt zinciri METHODS.md §10-16.
