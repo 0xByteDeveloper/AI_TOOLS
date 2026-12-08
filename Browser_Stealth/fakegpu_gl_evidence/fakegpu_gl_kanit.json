@@ -1,0 +1,36 @@
+{
+ "arac": "fakegpu_gl.so (LD_PRELOAD — GPU çeken pointer hook'u, tur-7/x1)",
+ "kanit_zamani": "2026-12-08T00:00+03:00",
+ "A_B_PLT": {
+  "hooksuz_renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "hooksuz_vendor": "Mesa",
+  "hooklu_renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "hooklu_vendor": "Google Inc. (Intel)"
+ },
+ "B_poiyala_yolu": {
+  "hooksuz": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "hooklu": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "kimlik": [
+   "adres=0x7fbc723765c0  (A ile aynı: EVET ✓)"
+  ]
+ },
+ "iz_sayaclari": {
+  "GL_EXTENSIONS": {
+   "hooksuz": 5,
+   "hooklu": 0
+  },
+  "glGetStringi(ES3)": {
+   "hooksuz": 4,
+   "hooklu": 0
+  },
+  "GLX_server": {
+   "hooksuz": 3,
+   "hooklu": 0
+  }
+ },
+ "render_sagligi": {
+  "pixel": "4080bfff",
+  "hash": 27694621,
+  "not": "hook'lu ve hooksuz koşuda AYNI piksel hash'i → render bozulmuyor"
+ }
+}

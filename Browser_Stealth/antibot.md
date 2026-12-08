@@ -637,3 +637,55 @@ mevcut 12 katman + yeni: implicit Vulkan layer, dual-interface SwiftShader
 shim, loader-ABI arkeolojisi (deviceType@16/name@20, void dönüş, KHR
 takma adı, LDP_DRIVER_7 interface-5), dawn bayrak zinciri, mv.js
 string-tablosu deobfuscate yöntemi, 8-sitelik sızıntı pili.
+
+## 10. Tur-7 (2026-12-08): GOD MOD güncellemesi — pointer hook'u + kurtarma + orkestrasyon
+
+Kullanıcı emirleri: (x1) GPU'yu çeken pointerı hookla, (x2) §6
+geliştirilecekleri geliştir, (x3) çalışmayanları çalıştır, (x4) çalışan/
+çalışmayan say. Çıkanlar (tam teknik detay METHODS.md §28–30):
+
+### 10.1 x1 — fakegpu_gl.c (ÖRTÜK GL/GLX KATMANI)
+LD_PRELOAD: glGetString/glGetStringi interposition + glXGetProcAddress
+TRAMPOLINE (poınter çözen yol!) + Mesa iz kazıma. Hex kanıtı: renderer
+"llvmpipe (LLVM 19.1.7...)" → "ANGLE (Intel, Intel(R) HD Graphics 400
+Direct3D11...)" hem PLT hem POİNTER yolunda; iz sayaçları 5/4/3→0;
+render piksel hash'i DEĞİŞMEDİ (27694621).
+
+### 10.2 x2 — §6 geliştirilecekler kapanışı
+- **5. +5 site → 13-sitelik pil** (godmode_audit v2): rebrowser, CleanTalk,
+  fingerprint-scan, deviceandbrowserinfo/are_you_a_bot, scamalytics
+  (APIVoid tek-tık testi YOK — curl 404). + bypass-oranı + wafprobe tarzı
+  teşhis modu.
+- **7. profile_zoo.py:** paralel izole ajan orkestrasyonu (kalıcı
+  profiller + ajan başına deterministik tohum). 3/3 ölçüldü.
+- **8. browser_stealth_mcp.py:** MCP stdio sunucusu (6 araç) — ajan
+  bağlantısı hazır; protokol testi geçti.
+- (1-4, 6, 9 önceki turlarda zaten kapalıydı: challenge çözücü
+  kısmen-çalışıyor, WARP watchdog, ghost-cursor/WindMouse,
+  tutarlılık doğrulama (whale_probe/iphey_diag), teşhis modu = bu tur,
+  orkestrasyon = bu tur, MCP = bu tur, Scrapling izole JS = Chrome
+  motorunda CDP-uygulama maliyeti/nasıl değerlendirileceği kayıtlı.)
+
+### 10.3 x3 — kurtarma (ölçülü)
+- **nodriver-hard+opera 5/7 → nodriver-god 6/7** (sannysoft 34/37→57/57).
+- **deviceandbrowserinfo 'you are a bot' → 'isBot: false'** (tek sinyal
+  hasInconsistentWorkerValues idi → WORKER KALKANI yazıldı: ana=worker
+  birebir — platform/hc/dm/dil/WebGL D3D11).
+- **fpscan Hardware/OS +108 High → +58 Medium** (worker kalkanı + Windows
+  font evreni + pencere geometrisi düzeltmesi). Kalan: Browser +68
+  (API-bitmask — C++ forku), Network +50 (IP geçmişi).
+- **KRİTİK onarım:** cdp_sidecar arm() artık runImmediately=true —
+  Chrome 158 ham CDP'de init script onsuz SESSİZCE hiç çalışmıyor (tüm
+  ultra/lvp/god motorlarını etkileyen regression; worker_probe ile
+  yakalandı).
+
+### 10.4 x4 — sayılar (SCOREBOARD.md)
+- Motor×VPN: **3 şampiyon 7/7** (camoufox×WARP/Hola/Opera), **17× 6/7**
+  (hepsi yalnız iphey'de), 4 tarihsel ≤5/7.
+- Araçlar: **20 ÇALIŞIYOR / 1 KISMEN / 0 ölü** (challenge_port — IP
+  kalitesine bağlı).
+- 13-sitelik pil şampiyon turu: bypass 60% (kesin verdictli 5 sitede
+  3), devbrowser isBot=false ✓, worker=ana ✓, Linux font YOK ✓.
+- Kalıcı duvarlar: iphey whale/butterfly (sunucu), fpscan Browser
+  katmanı, CF 'her zaman challenge' — hepsi C++-persona forku VE/VEYA
+  temiz IP topraklarında (§5.4/§9.2 dersleriyle uyumlu).

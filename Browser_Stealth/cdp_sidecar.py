@@ -100,12 +100,19 @@ class Sidecar:
 
     def arm(self, script=None, user_agent=None, platform=None,
             accept_language=None, timezone=None, user_agent_metadata=None):
-        """Page.enable + init script + UA (+UA-CH) + TZ (hepsi bu oturumdan)."""
-        # KRİTİK: Page.enable olmadan script kaydı çalışmıyor (kanıtlandı)
+        """Page.enable + init script + UA (+UA-CH) + TZ (hepsi bu oturumdan).
+
+        TUR-7 DÜZELTMESİ (kanıt: worker_probe): Chrome 158 (8127.107)
+        ham CDP oturumlarında addScriptToEvaluateOnNewDocument'ı yalnız
+        'runImmediately' ile ateşliyor — aksi halde kayıt sessizce HİÇ
+        çalışmıyor (minik __MIN__=1 testiyle kanıt: null döndü).
+        runImmediately mevcut dokümanda da anında çalışır → about:blank
+        arming sayfasında bir kez, sonra her navigasyonda document_start'ta.
+        """
         self.send("Page.enable", {})
         if script:
             self.send("Page.addScriptToEvaluateOnNewDocument",
-                      {"source": script})
+                      {"source": script, "runImmediately": True})
         if user_agent:
             p = {"userAgent": user_agent}
             if platform:

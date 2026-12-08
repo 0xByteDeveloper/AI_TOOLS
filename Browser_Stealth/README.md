@@ -3,21 +3,29 @@
 AI ajanının sanal PC'sinde **bot sanılmadan** site gezebilmesi — anti-detect
 browser + gerçekçi parmak izi + bedava VPN zinciri, tek dosyalık araç.
 
-> **TUR-4 GÜNCELLEMESİ (2026-12-08)** — 3 yeni kapı:
-> 1. **`stealth_agent.py`** — AI için TEK KAPI aracı (session/get/solve/
->    check/engines, JSON çıktı). Şampiyon zinciri tek komuta indirir.
-> 2. **`browser_zoo.py`** — bilindik (Brave 158 / Opera 142 / gerçek Firefox
->    161+geckodriver) + bilinmedik (**apostate** Chromium-155 C++ persona,
->    **fingerprint-chromium** = ungoogled+C++ fp) tarayıcıları ROOTSUZ kurar
->    ve 7-sitelik süitten geçirir. Sonuçlar: zoo_results/_summary.json.
-> 3. **`tls_shield.py` + `challenge_port.py` + `fakegpu.c`** — TLS katmanı
->    kalkanı (ja4=t13d1517h2 Chrome kanonu), CF challenge portlama
->    (request→camoufox→çerez→request + içerik güvencesi), LD_PRELOAD GL
->    kimlik katmanı.
+> **TUR-7 GÜNCELLEMESİ (GOD MOD, 2026-12-08)** — 6 yeni kapı + kritik onarım:
+> 1. **`fakegpu_gl.c/.so`** — GPU'yu çeken POİNTER hook'u: glGetString
+>    interposition + `glXGetProcAddress` trampoline + Mesa iz kazıma
+>    (hex kanıtı: llvmpipe → "ANGLE (Intel, ...D3D11)"; iz 5/4/3→0;
+>    render hash'i değişmedi).
+> 2. **`godmode_audit.py` v2 — 13 SİTELİK sızıntı pili** + bypass-oranı +
+>    "hangi sinyal nerede yakalandı" teşhisi (+rebrowser/CleanTalk/
+>    fingerprint-scan/deviceandbrowserinfo/scamalytics).
+> 3. **WORKER KALKANI** — devbrowser'in tek öldürücüsüydü
+>    (`hasInconsistentWorkerValues`) → ana=worker birebir; artık
+>    "isBot: false". fpscan Worker "Is Same As Main JS Context: true".
+> 4. **`profile_zoo.py`** — paralel izole ajan orkestrasyonu (kalıcı
+>    profiller + ajan başına deterministik tohum) ve
+>    **`browser_stealth_mcp.py`** — MCP sunucusu (ajan bağlantısı).
+> 5. **`nodriver-god` motoru** — tur-4'ün 5/7'lik enkazından 6/7 KURTARMA
+>    (sannysoft 34/37→57/57). **`skorboard.py` → SCOREBOARD.md**: 20 araç
+>    ÇALIŞIYOR / 1 KISMEN / 0 ölü; 3 şampiyon 7/7 + 17×6/7.
+> 6. **KRİTİK onarım:** cdp_sidecar `runImmediately` — Chrome 158 ham
+>    CDP'de init script onsuz sessizce hiç çalışmıyordu (worker_probe
+>    ile yakalandı; tüm ultra/lvp/god motorlarını iyileştirdi).
 >
-> Şampiyon teyidi: **camoufox + WARP = 7/7 (MX 100)** hâlâ TEK 7/7 formülü
-> (regresyon: matrix_results/champion_regression_tur4.json). Yöntemlerin
-> tam kanıt zinciri: **METHODS.md** (tur-1..4).
+> Yöntemlerin tam kanıt zinciri: **METHODS.md** (tur-1..7) · sayılar:
+> **SCOREBOARD.md**.
 
 **Problem:** AI ajanı Playwright'la site açtığında üç katmandan anında
 yakalanır: (1) datacenter IP (Alibaba/AWS) → ASN engeli; (2) headless Chrome

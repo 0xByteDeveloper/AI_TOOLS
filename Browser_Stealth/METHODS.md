@@ -728,3 +728,130 @@ görünüyor)"). `--check` ile doğrulanır. Branded Chrome'un
 | webgpu_probe/god_probe/whale_probe | tool | WebGPU/adapter/whale ölçümleri |
 | seed_profile.py | tool | branded Chrome eklenti taşındı |
 | mv_deob bilgisi | istihbarat | P regex + gpuBench WGSL + a5/a6 |
+
+## 28. TUR-7 / x1 — fakegpu_gl.c: GPU'YU ÇEKEN POİNTER HOOK'U
+
+Kullanıcı emri: "GPU'yu çeken pointerı hooklayıp kendi istediğini
+yazdırabilirsin istersen." → LD_PRELOAD GL/GLX katmanı (webrtc_shield
+mimarisiyle aynı aile). ÜÇ saldırı yüzeyi:
+
+1. **DOĞRUDAN interposition**: `glGetString`/`glGetStringi` sembolleri
+   preload kütüphanesinden çözülür (linker kuralı) → GL_RENDERER/VENDOR/
+   VERSION/GLSL persona stringleri döner.
+2. **POİNTER ÇÖZÜMÜ (x1'in kalbi)**: `glXGetProcAddress`/`...ARB` sarmalanır;
+   "glGetString"/"glGetStringi" istendiğinde persona yazan TRAMPOLINE
+   döndürülür — tarayıcılar (ANGLE/WebRender/eklentiler) GL'i ÇÖZÜLMÜŞ
+   POİNTER üzerinden çağırır, PLT asla kullanmaz.
+3. **MESA İZ KAZIMA**: GL_EXTENSIONS + glGetStringi + glXQueryExtensions-
+   String'deki GL_MESA_*/llvmpipe/swrast/zink/virgl ihbarcıları ayıklanır.
+
+Persona (varsayılan; motor hikâyesiyle BİREBİR): VENDOR "Google Inc.
+(Intel)", RENDERER "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11
+vs_5_0 ps_5_0, D3D11)". Env: FAKEGL_VENDOR/RENDERER/VERSION/GLSL/STRIP/
+DISABLE/LOG + FAKEGL_CLAMP_MAXTEX (üst kırpma 16384 = HD 400 sınıfı).
+
+**İzole kanıt** (`test_fakegpu_gl.c`, Xvfb+LIBGL_ALWAYS_SOFTWARE, hex döküm):
+| Yol | Hooksuz | Hook'lu |
+|---|---|---|
+| A) PLT renderer | "llvmpipe (LLVM 19.1.7, 256 bits)" | ANGLE Intel D3D11 ✓ |
+| B) POİNTER renderer | llvmpipe | **AYNI persona ✓ (trampoline)** |
+| GL_EXTENSIONS iz sayacı | 5 | 0 |
+| glGetStringi (ES3 core) iz | 4 | 0 |
+| GLX server ext iz | 3 | 0 |
+| D) render piksel hash | 27694621 | 27694621 (DEĞİŞMEDİ → render bozulmuyor) |
+
+Kanıt dosyaları: fakegpu_gl_evidence/ (baseline_hooksuz.txt,
+hooklu_persona.txt, fakegpu_gl_kanit.json). Mimari ders: dlsym(handle)
+yolu preload'ı BYPASS eder (kontrol amaçlı ölçüldü) — gerçek tarayıcılar
+PLT/poıntla yolu kullanır, ikisi de kapalıdır.
+
+## 29. TUR-7 — üç sessiz sızıntı bulundu ve ÖLDÜRÜLDÜ (13-sitelik pil v2)
+
+godmode_audit v2: 8 → **13 site** (+ rebrowser bot-detector, CleanTalk
+blacklists, fingerprint-scan.com, deviceandbrowserinfo.com/are_you_a_bot,
+scamalytics.com/ip — APIVoid'un halka açık tek-tık testi yok: curl 404
+kanıtı /api/ip-threat-test/ ve /ip-threat-test/). + BYPASS-ORANI skoru
++ wafprobe tarzı teşhıs ("hangi sinyal nerede yakalandı").
+
+### 29.1 cdp_sidecar runImmediately — TUR-7'NİN EN KRİTİK DÜZELTMESİ
+**Semptom:** worker_probe, patchright-god'da `__SC2__`/`__SC5__`
+işaretlerini HİÇ bulamadı (hc=2 gerçek host) — ama CDP UA override
+çalışıyordu (platform=Win32). **Bisect:** minik `window.__MIN__=1`
+script'i bile koşmuyor; `runImmediately: true` eklenince about:blank'de
+ANINDA + her navigasyonda çalışıyor. **Sonuç:** Chrome 158 (8127.107)
+ham CDP oturumlarında `addScriptToEvaluateOnNewDocument` bu bayrak
+olmadan SESSİZCE hiç ateşlenmiyor. Tüm ultra/lvp/god motorları bu
+düzeltime bağlı — önceki koşuların kısmi başarısı UA override'ından
+geliyordu, JS yaması rastgele çalışıyordu. Kanıt: `worker_probe.py`.
+
+### 29.2 WORKER KALKANI — devbrowser'in TEK öldürücü sinyali
+**Ölçüm (13-sitelik pil):** deviceandbrowserinfo.com/are_you_a_bot →
+"❌ You are a bot!" — 21 kontrolün 20'si PASS, tek sinyal:
+`hasInconsistentWorkerValues: true`. fpscan ayrıca Worker context'te
+"Is Same As Main JS Context: false" (worker platform='Linux x86_64',
+languages='en-US,en', hc=2/dm=4, WebGL=Vulkan flavor) raporluyordu.
+**Kök neden:** Worker'ın AYRI global scope'unda navigator yamaları yok
+(CDP UA override worker platform/languages/hc/dm'yi kapsamıyor).
+**Anti (V5_EXTRA'da):** Worker/SharedWorker constructor sarmalanır;
+worker kaynağı (blob:/data:/same-origin) senkron okunur (XHR-sync),
+başına ana sayfanın O ANKİ persona değerlerini yazan önyazı eklenir:
+platform/hc/dm/language/languages + WebGL UNMASKED_VENDOR/RENDERER
+(D3D11) getParameter override. Module worker'lar ve CSP engeli →
+sorunsuz ham yol. Worker.toString() native string döner.
+**Ölçülen sonuç:** ana=worker BİREBİR (hc=4/dm=8/Win32/nl-NL/en),
+devbrowser **"isBot": false**, fpscan Worker context
+**"Is Same As Main JS Context: true"** + worker WebGL D3D11 flavor.
+
+### 29.3 Linux font sızıntısı — 12 → 22 saf Windows fontu
+fpscan Fonts bölümü (düzeltmeden önce): Calibri, **DejaVu Sans,
+Liberation Sans, Nimbus Sans, FreeSans...** — Linux font evreni sızıyordu
+(win_fonts whitelist'i sandbox dönüşünde silinmişti + cabextract
+libmspack0t64 eksikti). Kurulum onarıldı (gerçek MS corefonts + Segoe UI
+ailesi + LFS winreal seti). Sonra: **Segoe UI, Calibri, Candara,
+Consolas, Tahoma, Marlett, Wingdings... 22/22 Windows** — tek Linux
+yazı tipi YOK.
+
+### 29.4 Pencere geometrisi — outer > screen anomalisinin ölümü
+fpscan Display bölümü (önce): screen 1920x1080 ama **outer 1928x1165
+> screen, inner 1920x1080 = tam ekran** — tarayıcı UI'sı olmayan pencere
+= başsız makine deseni. Anti: Xvfb = persona ekranı, viewport = (w-16,
+h-220) → pencere ekranın içinde, inner ≠ screen (gerçek tarayıcı deseni).
+nodriver-god: --window-size=1264,640 (Xvfb 1280x720 içinde).
+
+### 29.5 fpscan skor gelişimi (ölçülmüş etki)
+| Sinyal | Tur-7 öncesi | Tur-7 sonrası |
+|---|---|---|
+| Hardware/OS | +108 High | **+58 Medium** |
+| Network/proxy | +50-65 | +50 Medium (IP geçmişi — tarayıcı dışı) |
+| Browser | +68 High | +68 High (Linux Chromium API-bitmask — C++ forku) |
+| Worker context | false (tutarsız) | **true ✓** |
+| Fonts | 12 (Linux sızıntı) | **22 Windows ✓** |
+| bot_score | 100 | 100 (Browser+Network katmanları direniyor) |
+
+## 30. TUR-7 — kurtarma + orkestrasyon + ajan bağlantısı + skorbord
+
+1. **nodriver-god motoru (x3 kurtarma):** tur-4'te nodriver-hard+opera
+   5/7 idi (sannysoft WebDriver LEAK + iphey). God yığını nodriver'a
+   taşındı (ICD+katman+shim+dawn+v5+--window-size; JS yolu UZANTI —
+   tur-2 kanıtı: nodriver'da CDP init script navigasyonlarda ölür).
+   **Sonuç: 6/7** (sannysoft 34/37→**57/57**, tek düşen iphey).
+   Kanıt: matrix_results/nodriver-god_opera.json.
+2. **profile_zoo.py (antibot §6-7):** N paralel izole ajan — her biri
+   kendi kalıcı profili (~/.browser-stealth/zoo_profiles/agent_K →
+   returning-device), kendi DETERMİNİSTİK tohumu (0x5EED0000+K·0x13571101
+   → profil başına farklı canvas hash), kendi Xvfb/CDP portu; URL'ler
+   round-robin. Ölçüm: 3/3 ajan sağlıklı (zoo_results/profile_zoo_tur7.json).
+   launch_patchright_god artık user_data_dir + seed alıyor
+   (launch_persistent_context + _CtxAsBrowser adaptörü).
+3. **browser_stealth_mcp.py (antibot §6-8):** MCP stdio sunucusu
+   (stdlib-only, newline JSON-RPC): stealth_open / stealth_check /
+   stealth_audit / stealth_ip / profile_zoo / methods_lookup. Protokol
+   testi: initialize + tools/list + 4 araç çağrısı ✓ — her ajan
+   çerçevesi (Claude Desktop vb.) `python3 browser_stealth_mcp.py` ile
+   bağlanır.
+4. **skorboard.py + SCOREBOARD.md (x4):** tüm sonuç dosyalarından
+   çalışan/çalışmayan envanteri — tek komutla yeniden üretilir.
+5. **Kalıcı dürüst sınır:** iphey whale/butterfly MX 70 (sunucu tarafı),
+   fpscan Browser +68 (API-bitmask → C++-persona forku), Cloudflare
+   'her zaman challenge' (IP kalitesi). Araç envanteri: 20 ÇALIŞIYOR,
+   1 KISMEN (challenge_port — IP'ye bağlı), 0 ölü.

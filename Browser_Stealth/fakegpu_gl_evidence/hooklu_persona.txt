@@ -1,0 +1,17 @@
+A) PLT renderer:       | ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0, D3D11)
+                       | hex: 41 4e 47 4c 45 20 28 49 6e 74 65 6c 2c 20 49 6e 74 65 6c 28 52 29 20 48 …
+A) PLT vendor:         | Google Inc. (Intel)
+                       | hex: 47 6f 6f 67 6c 65 20 49 6e 63 2e 20 28 49 6e 74 65 6c 29
+A) PLT version:        | OpenGL ES 3.2.0 (ANGLE 2.717.99.0.11e5a1a51e7d)
+                       | hex: 4f 70 65 6e 47 4c 20 45 53 20 33 2e 32 2e 30 20 28 41 4e 47 4c 45 20 32 …
+A) PLT extensions:     | 1 uzantı, İZ SAYACI=0
+B) POİNTER renderer:  | ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0, D3D11)
+                       | hex: 41 4e 47 4c 45 20 28 49 6e 74 65 6c 2c 20 49 6e 74 65 6c 28 52 29 20 48 …
+B) poiyala kimliği    | adres=0x7fbc723765c0  (A ile aynı: EVET ✓)
+B2) dlsym renderer:    | llvmpipe (LLVM 19.1.7, 256 bits)
+                       | hex: 6c 6c 76 6d 70 69 70 65 20 28 4c 4c 56 4d 20 31 39 2e 31 2e 37 2c 20 32 …
+GLX server ext:        | İZ SAYACI=0 | GLX_ARB_context_flush_control GLX_ARB_create_context GLX_ARB_create_context_no_error GLX_A…
+D) render check:       | pixel=4080bfff hash=27694621 (render ÇALIŞIYOR ✓)
+E) glGetStringi:       | 224 uzantı, İZ SAYACI=0
+
+ÖZET: A/B yolları persona stringi döndürmeli, iz sayacı=0 olmalı, D satırı render sağlığını kanıtlar.

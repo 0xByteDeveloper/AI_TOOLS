@@ -1,0 +1,66 @@
+{
+ "ts": "2026-12-07T23:28:50.904030",
+ "n": 3,
+ "vpn": "opera",
+ "urls": [
+  "https://bot.sannysoft.com/"
+ ],
+ "agents": [
+  {
+   "agent": 0,
+   "profile": "/home/z/.browser-stealth/zoo_profiles/agent_00",
+   "seed": "0x5eed0000",
+   "urls": [
+    {
+     "url": "https://bot.sannysoft.com/",
+     "title": "Antibot",
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+     "ok": true
+    }
+   ],
+   "ok": 1,
+   "total": 1,
+   "error": null,
+   "elapsed": 14.0
+  },
+  {
+   "agent": 1,
+   "profile": "/home/z/.browser-stealth/zoo_profiles/agent_01",
+   "seed": "0x72441101",
+   "urls": [
+    {
+     "url": "https://bot.sannysoft.com/",
+     "title": "Antibot",
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+     "ok": true
+    }
+   ],
+   "ok": 1,
+   "total": 1,
+   "error": null,
+   "elapsed": 13.6
+  },
+  {
+   "agent": 2,
+   "profile": "/home/z/.browser-stealth/zoo_profiles/agent_02",
+   "seed": "0x859b2202",
+   "urls": [
+    {
+     "url": "https://bot.sannysoft.com/",
+     "title": "Antibot",
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+     "ok": true
+    }
+   ],
+   "ok": 1,
+   "total": 1,
+   "error": null,
+   "elapsed": 14.3
+  }
+ ],
+ "summary": {
+  "agents_ok": 3,
+  "urls_ok": 3,
+  "urls_total": 3
+ }
+}

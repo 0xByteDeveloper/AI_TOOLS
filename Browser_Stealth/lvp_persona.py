@@ -37,6 +37,7 @@ KULLANIM
   import: 'patchright-lvp' motoru ALL_ENGINES'e kayıtlı gelir
 """
 
+import asyncio
 import glob
 import json
 import os
@@ -389,6 +390,136 @@ V5_EXTRA = r"""
       };
     }
   } catch (e) {}
+
+  // ---------- WORKER KALKANI (TUR-7 — fpscan "Is Same As Main JS Context:
+  // false" + devbrowser "hasInconsistentWorkerValues" sinyalinin ÖLDÜRÜCÜSÜ)
+  // Worker'ın AYRI global scope'unda yamalar çalışmıyordu → gerçek host
+  // değerleri sızıyordu (ölçüm: worker platform='Linux x86_64',
+  // languages='en-US,en', hc=2/dm=4 vs ana Win32/nl-NL/4/8).
+  // ÇÖZÜM: Worker/SharedWorker constructor sarmalanır; worker script'ine
+  // ANA SAYFANIN O ANKİ persona değerlerini yazan bir önyazı enjekte
+  // edilir (kaynak okuma: blob:/data:/same-origin senkron — module
+  // worker'lar ve CSP engeli olursa sorunsuz ham yola düşer). ----------
+  try {
+    const __scPlatform = navigator.platform;
+    const __scHc = navigator.hardwareConcurrency;
+    const __scDm = navigator.deviceMemory;
+    const __scLangs = JSON.stringify(navigator.languages ||
+                                     [navigator.language || 'en-US']);
+    const __glVendor = 'Google Inc. (Intel)';
+    const __glRenderer = ('ANGLE (Intel, Intel(R) HD Graphics 400 '
+                          + 'Direct3D11 vs_5_0 ps_5_0, D3D11)');
+    const __workerPatch = function () {
+      try {
+        const pin = (obj, key, val) => {
+          try {
+            Object.defineProperty(obj, key,
+              {get: function () { return val; },
+               configurable: true});
+          } catch (e) {}
+        };
+        pin(navigator, 'platform', __SC_WP.platform);
+        pin(navigator, 'hardwareConcurrency', __SC_WP.hc);
+        if (navigator.deviceMemory !== undefined)
+          pin(navigator, 'deviceMemory', __SC_WP.dm);
+        pin(navigator, 'language', __SC_WP.lang);
+        pin(navigator, 'languages', __SC_WP.langs);
+        // OffscreenCanvas/WebGL worker render'ı da D3D11 personaya sabitle
+        const patchGetParam = (proto) => {
+          if (!proto || proto.getParameter.__scwp) return;
+          const orig = proto.getParameter;
+          const fake = function getParameter(p) {
+            if (p === 37445) return __SC_WP.glv;   // UNMASKED_VENDOR_WEBGL
+            if (p === 37446) return __SC_WP.glr;   // UNMASKED_RENDERER_WEBGL
+            return orig.apply(this, arguments);
+          };
+          Object.defineProperty(fake, '__scwp', {value: 1});
+          proto.getParameter = fake;
+        };
+        patchGetParam(self.WebGLRenderingContext &&
+                      self.WebGLRenderingContext.prototype);
+        patchGetParam(self.WebGL2RenderingContext &&
+                      self.WebGL2RenderingContext.prototype);
+      } catch (e) {}
+    };
+    const __SC_WP = {platform: __scPlatform, hc: __scHc, dm: __scDm,
+                     lang: JSON.parse(__scLangs)[0], langs: JSON.parse(__scLangs),
+                     glv: __glVendor, glr: __glRenderer};
+    // worker önyazısı: ÖNCE __SC_WP tanımı, SONRA patch çağrısı
+    // (__workerPatch gövdesi __SC_WP'ye referans verir — toString ile
+    // serileştirildiği için tanım sırası kritik)
+    const __WP = ('var __SC_WP=' + JSON.stringify(__SC_WP) + ';' +
+                  ';(' + __workerPatch.toString() + ')();');
+    const __readSync = (u) => {
+      try {
+        const x = new XMLHttpRequest();
+        x.open('GET', u, false);
+        x.send(null);
+        return x.responseText;
+      } catch (e) { return null; }
+    };
+    const __wrapSrc = (u) => {
+      try {
+        const s = String(u);
+        if (s.startsWith('data:')) {
+          const m = s.match(/^data:[^,]*,(.*)$/s);
+          if (!m) return null;
+          let body = m[1];
+          if (/;base64,/i.test(s)) {
+            try { body = atob(body); } catch (e) { return null; }
+          } else {
+            try { body = decodeURIComponent(body); } catch (e) {}
+          }
+          return body;
+        }
+        return __readSync(new URL(s, self.location.href).href);
+      } catch (e) { return null; }
+    };
+    const __RealWorker = self.Worker;
+    if (__RealWorker) {
+      class Worker extends __RealWorker {
+        constructor(url, opts) {
+          try {
+            if (opts && opts.type === 'module') throw 0;
+            const body = __wrapSrc(url);
+            if (body !== null) {
+              const blob = new Blob([__WP + '\n;' + body],
+                                    {type: 'application/javascript'});
+              super(URL.createObjectURL(blob), opts);
+              return;
+            }
+          } catch (e) {}
+          super(url, opts);
+        }
+      }
+      Worker.toString = function toString() {
+        return __RealWorker.toString();
+      };
+      self.Worker = Worker;
+    }
+    const __RealSW = self.SharedWorker;
+    if (__RealSW) {
+      class SharedWorker extends __RealSW {
+        constructor(url, opts) {
+          try {
+            if (opts && opts.type === 'module') throw 0;
+            const body = __wrapSrc(url);
+            if (body !== null) {
+              const blob = new Blob([__WP + '\n;' + body],
+                                    {type: 'application/javascript'});
+              super(URL.createObjectURL(blob), opts);
+              return;
+            }
+          } catch (e) {}
+          super(url, opts);
+        }
+      }
+      SharedWorker.toString = function toString() {
+        return __RealSW.toString();
+      };
+      self.SharedWorker = SharedWorker;
+    }
+  } catch (e) {}
 })();
 """.replace("__FP_JSON__", "__FP5_JSON__")
 
@@ -568,7 +699,10 @@ def shim_restore():
 
 
 def launch_patchright_god(proxy, fp_mode="windows", headed=True,
-                         locale=None, tz=None):
+                         locale=None, tz=None, user_data_dir=None, seed=None):
+    """TUR-7 eki: user_data_dir verilirse kalıcı profil (returning device)
+    ile launch_persistent_context; seed verilirse profil başına ayrı
+    readback tohumu (her ajan parmak izi farklı)."""
     from patchright.sync_api import sync_playwright
     from cdp_sidecar import Sidecar, free_debug_port
     icd_swap(on=True)                    # json → lavapipe (katman üstte)
@@ -578,11 +712,17 @@ def launch_patchright_god(proxy, fp_mode="windows", headed=True,
     if not chrome_bin:
         sb.die("Chrome binary yok → stealth_browser.py setup")
     fp = weak_fp(major)
+    if seed is not None:                 # profil başına tohum (profile_zoo)
+        fp["noise_seed"] = seed
     ip_loc, ip_cc = sc.locale_for_ip(proxy) if proxy else (None, None)
     loc = locale or ip_loc or fp["locale"]
     if tz is None:
         tz = tz_for_proxy(proxy) or fp["timezone"]
     w, h = fp["screen_w"], fp["screen_h"]
+    # TUR-7 geometri düzeltmesi: fpscan 'outer 1928x1165 > screen 1920x1080'
+    # anomalisini öldürür — pencere EKRANIN İÇİNDE kalır (headed Chrome
+    # UI'ıyla birlikte), inner ≠ screen olur (gerçek tarayıcı deseni).
+    vw, vh = max(w - 16, 1024), max(h - 220, 600)
     xvfb = Xvfb(w, h)
     if sb._pick_headed(headed):
         xvfb.start()
@@ -596,11 +736,23 @@ def launch_patchright_god(proxy, fp_mode="windows", headed=True,
            # katman: loader-arayüzü (ANGLE/WebGL json yolu) Intel personası
            "FAKEGPU_LAYER": "1",
            "XDG_DATA_HOME": os.path.abspath(LAYER_XDG)}
-    lk = {"headless": not headed, "executable_path": chrome_bin, "args": args,
-          "env": env}
-    if proxy:
-        lk["proxy"] = {"server": proxy}
-    browser = pw.chromium.launch(**lk)
+    if user_data_dir:
+        lk = {"headless": not headed, "executable_path": chrome_bin,
+              "args": args, "env": env, "user_data_dir": user_data_dir}
+        if proxy:
+            lk["proxy"] = {"server": proxy}
+        ctx = pw.chromium.launch_persistent_context(**lk)
+        page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        browser = _CtxAsBrowser(ctx)      # .close() → context.close()
+    else:
+        lk = {"headless": not headed, "executable_path": chrome_bin, "args": args,
+              "env": env}
+        if proxy:
+            lk["proxy"] = {"server": proxy}
+        browser = pw.chromium.launch(**lk)
+        ctx = browser.new_context(locale=loc, timezone_id=tz,
+                                  viewport={"width": vw, "height": vh})
+        page = ctx.new_page()
 
     def close():
         try:
@@ -611,9 +763,11 @@ def launch_patchright_god(proxy, fp_mode="windows", headed=True,
         xvfb.stop()
 
     try:
-        ctx = browser.new_context(locale=loc, timezone_id=tz,
-                                  viewport={"width": w, "height": h})
-        page = ctx.new_page()
+        if not user_data_dir:
+            pass                          # ctx yukarıda açıldı
+        else:
+            # persistent context'te locale/tz CDP ile ayarlanır (aşağıda)
+            pass
         page.goto("about:blank#SCGOD", timeout=30000)
         sidecar = Sidecar.attach_by_url(port, "#SCGOD", timeout=25)
         md = sc.ua_metadata(major)
@@ -629,8 +783,164 @@ def launch_patchright_god(proxy, fp_mode="windows", headed=True,
         raise
 
 
+class _CtxAsBrowser:
+    """launch_persistent_context dönen context'i .close() arayüzüne uyarlar."""
+
+    def __init__(self, ctx):
+        self._ctx = ctx
+
+    @property
+    def new_context(self):
+        raise AttributeError("persistent context zaten var")
+
+    def close(self):
+        self._ctx.close()
+
+
 sc.ALL_ENGINES["patchright-god"] = launch_patchright_god
 sc.COMBO_ENGINES["patchright-god"] = launch_patchright_god
+
+
+# --------------------------------------------------------------------------
+# 5c) Motor: nodriver-god (TUR-7 / x3 — kurtarma: 5/7'den 7/7'ye)
+#     Tur-4'te nodriver-hard_opera 5/7 idi (sannysoft WebDriver LEAK +
+#     iphey). God yığını (lavapipe ICD + fakegpu KATMANI + SwiftShader
+#     SHIMİ + dawn bayrakları + v5 zayıf persona) nodriver'a taşınır.
+#     nodriver'ın JS yolu: ham CDP init script yerine UZANTI
+#     (tur-2 kanıtı: nodriver'da init script kaydı navigasyonlarda ölür).
+# --------------------------------------------------------------------------
+
+class NodriverGodSession(sc.NodriverHardSession):
+    """nodriver + GOD yığını + v5 zayıf-makine personası."""
+
+    def _arm_tab(self, tab):
+        """v5 persona JS + UA/TZ override (NodriverHardSession'ın aynısı,
+        tek fark: init script ve uzanti JS'i stealth_js_v5)."""
+        if tab is None or id(tab) in self._armed:
+            return
+        self._armed.add(id(tab))
+        cdp = self._cdp
+        try:
+            self.loop.run_until_complete(tab.send(
+                cdp.page.add_script_to_evaluate_on_new_document(
+                    source=stealth_js_v5(self._fp), run_immediately=True)))
+        except Exception as e:
+            sc.log(f"nodriver-god init script hatası: {type(e).__name__}: {e}")
+        try:
+            md = sc.ua_metadata(self._major)
+            loc = self._locale or "en-US"
+            uam = cdp.emulation.UserAgentMetadata(
+                brands=[cdp.emulation.UserAgentBrandVersion(b["brand"], b["version"])
+                        for b in md["brands"]],
+                full_version_list=[
+                    cdp.emulation.UserAgentBrandVersion(b["brand"], b["version"])
+                    for b in md["fullVersionList"]],
+                full_version=md["fullVersion"], platform=md["platform"],
+                platform_version=md["platformVersion"],
+                architecture=md["architecture"], model=md["model"],
+                mobile=md["mobile"], bitness=md["bitness"],
+                wow64=md["wow64"])
+            self.loop.run_until_complete(tab.send(
+                cdp.emulation.set_user_agent_override(
+                    user_agent=self._fp["user_agent"],
+                    accept_language=sc.accept_language_for(loc),
+                    platform="Win32", user_agent_metadata=uam)))
+        except Exception as e:
+            sc.log(f"nodriver-god UA override hatası: {type(e).__name__}: {e}")
+        if self._tz:
+            try:
+                self.loop.run_until_complete(tab.send(
+                    cdp.emulation.set_timezone_override(self._tz)))
+            except Exception as e:
+                sc.log(f"nodriver-god TZ override hatası: {type(e).__name__}: {e}")
+
+    def goto(self, url, settle=5):
+        self.tab = self.loop.run_until_complete(self.browser.get(url))
+        self._arm_tab(self.tab)
+        self.loop.run_until_complete(self.tab.sleep(settle))
+        try:
+            armed = self.loop.run_until_complete(
+                self.tab.evaluate("!!window.__SC2__ || !!window.__SC5__"))
+            if not armed:
+                self.loop.run_until_complete(self.tab.send(
+                    self._cdp.page.add_script_to_evaluate_on_new_document(
+                        source=stealth_js_v5(self._fp), run_immediately=True)))
+                self.loop.run_until_complete(self.tab.sleep(1))
+        except Exception:
+            pass
+
+
+def launch_nodriver_god(proxy, fp_mode="windows", headed=True,
+                        locale=None, tz=None):
+    import nodriver
+    from cdp_sidecar import free_debug_port          # noqa: F401 (port uyumlu)
+    icd_swap(on=True)                    # json → lavapipe (katman üstte)
+    layer_install()                      # XDG implicit layer json
+    shim_install()                       # libvk_swiftshader.so → v4 shim
+    chrome_bin, major = sb._chrome_binary()
+    if not chrome_bin:
+        sb.die("Chrome binary yok → stealth_browser.py setup")
+    fp = weak_fp(major)
+    # uzantı: v5 personasıyla (nodriver'da güvenilir yol uzantıdır)
+    ext_dir = None
+    try:
+        import stealth_ext
+        ext_dir = stealth_ext.build_extension(ext_js=stealth_js_v5(fp))
+    except Exception as e:
+        sc.log(f"uzantı üretilemedi: {e}")
+    ip_loc, ip_cc = sc.locale_for_ip(proxy) if proxy else (None, None)
+    loc = locale or ip_loc or fp["locale"]
+    if tz is None:
+        tz = tz_for_proxy(proxy) or fp["timezone"]
+    guard = sc.chrome_guard_env()
+    saved_env = {k: os.environ.get(k) for k in guard}
+    for k, v in guard.items():
+        os.environ[k] = v
+    # GOD yığını env'i (nodriver çocuk süreçlere os.environ miras bırakır)
+    os.environ["FAKEGPU_LAYER"] = "1"
+    os.environ["XDG_DATA_HOME"] = os.path.abspath(LAYER_XDG)
+    os.environ["FAKEVK_SEED"] = f"{fp.get('noise_seed', 0x4C565032):08x}"
+    xvfb = Xvfb()
+    if sb._pick_headed(headed):
+        xvfb.start()
+    bargs = ["--enable-unsafe-swiftshader"] + GOD_DAWN_FLAGS \
+        + sc.chrome_guard_args()
+    # TUR-7 geometri: pencere Xvfb ekranının İÇİNDE (nodriver Xvfb 1280x720)
+    bargs += ["--window-size=1264,640"]
+    if loc:
+        bargs += [f"--lang={loc}"]
+    if ext_dir:
+        import stealth_ext
+        bargs += stealth_ext.chrome_ext_args(ext_dir)
+    if proxy:
+        bargs += [f"--proxy-server={proxy}"]
+    loop = asyncio.new_event_loop()
+    browser = loop.run_until_complete(
+        nodriver.start(headless=not headed, browser_executable_path=chrome_bin,
+                       browser_args=bargs))
+    sess = NodriverGodSession(loop, browser, xvfb=xvfb, fp=fp, major=major,
+                              locale=loc, tz=tz)
+
+    orig_close = sess.close
+
+    def close_god(*a, **kw):
+        try:
+            orig_close(*a, **kw)
+        finally:
+            for k, v in saved_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+    try:
+        sess.close = close_god
+    except Exception:
+        pass
+    return sess
+
+
+sc.ALL_ENGINES["nodriver-god"] = launch_nodriver_god
+sc.COMBO_ENGINES["nodriver-god"] = launch_nodriver_god
 
 
 def main():
