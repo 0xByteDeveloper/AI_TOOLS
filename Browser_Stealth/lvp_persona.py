@@ -60,7 +60,7 @@ VERSION = "1.1.0"
 LVP_DIR = os.path.expanduser("~/.browser-stealth/zoo/vulkan/usr")
 LVP_SO = os.path.join(LVP_DIR, "lib", "x86_64-linux-gnu", "libvulkan_lvp.so")
 LVP_API = "1.4.305"
-FAKEVK_SO = os.path.join(HERE, "fakegpu_vk.so")   # vekil ICD (dll)
+FAKEVK_SO = os.path.join(HERE, "native", "fakegpu_vk.so")   # vekil ICD (dll)
 
 
 def _icd_files():
@@ -700,8 +700,8 @@ GOD_DAWN_FLAGS = [
 
 # XDG keşif yolu: fakegpu implicit layer json'u burada aranır
 LAYER_XDG = os.path.join(LVP_DIR, "..", "vulkan", "xdg")
-LAYER_SO = os.path.join(HERE, "fakegpu_layer.so")
-SHIM_SO = os.path.join(HERE, "fakegpu_vk.so")     # v4 (çift arayüz)
+LAYER_SO = os.path.join(HERE, "native", "fakegpu_layer.so")
+SHIM_SO = os.path.join(HERE, "native", "fakegpu_vk.so")     # v4 (çift arayüz)
 CHROME_LIB_DIR = None  # kuruluşta doldurulur
 
 

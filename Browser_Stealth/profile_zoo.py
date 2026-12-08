@@ -40,7 +40,7 @@ import stealth_combo as sc                # noqa: E402
 import lvp_persona                         # noqa: E402
 
 PROFILE_ROOT = os.path.expanduser("~/.browser-stealth/zoo_profiles")
-OUT_DIR = os.path.join(HERE, "zoo_results")
+OUT_DIR = os.path.join(HERE, "evidence", "zoo_results")
 
 
 def log(tag, msg):

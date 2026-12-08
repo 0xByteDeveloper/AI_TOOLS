@@ -33,6 +33,26 @@ sızıntıları (UA'da "HeadlessChrome", `navigator.webdriver=true`,
 userAgentData yok, CDP `Runtime.enable`); (3) kimliksizlik (bozuk saat dilimi,
 1280x720 viewport, SwiftShader WebGL → "bot" parmak izi havuzu).
 
+## Klasör yapısı (tur-10 düzeni)
+
+```
+Browser_Stealth/
+├── *.md                # README, SKILL (AI kullanımı), GUIDE, METHODS (kanıt zinciri),
+│                       # SCOREBOARD + INVENTORY (32'lik envanter), antibot.md (proje havuzu)
+├── *.py                # araçlar — hepsi kökte: komutlar değişmedi
+│                       #   motor: browser_zoo, tur9_zoo, stealth_browser/combo, profile_zoo
+│                       #   araç: godmode_audit, request_stealth, tls_shield, cdp_sidecar,
+│                       #         human_behavior, win_fonts, lvp_persona, cf_challenge,
+│                       #         challenge_port, stealth_agent/ext, skorboard, smoke_zoo,
+│                       #         godmode_stack (TEK YUMRUK), browser_stealth_mcp
+├── native/             # C kaynakları + derlenmiş .so + MV3 eklenti
+│   │                   #   fakegpu(.so/_gl/_layer/_vk v4), webrtc_shield(.so), udpguard
+│   └── legacy/         # eski sürümler (vk v2/v3) — tarih için
+└── evidence/           # TÜM kanıtlar: matrix_results/ (7'li matris), godmode_audit/
+                        # (13-sitelik pil PNG+JSON), cf_results_* (CF savaşları),
+                        # zoo_results/, iphey_results_*/, fakegpu_gl_evidence/
+```
+
 **Çözüm (üç katman birden):**
 
 | Katman | Araç |
@@ -198,6 +218,6 @@ Ham JSON kanıtları: `check_*.json` çıktıları —
 | `human_behavior.py` | Katman 7: bezier fare + overshoot + ritimli klavye + kaydırma (ghost-cursor/WindMouse port) |
 | `cf_challenge.py` | Cloudflare challenge/Turnstile savaş aracı (dile bağımsız teşhis + insan tık + playwright-captcha ClickSolver) |
 | `antibot.md` | Düşman haritası (7 katman) + ~70 proje kataloğu + algoritmalar + ölçüm sonuçları |
-| `matrix_results/` | 19 kombinasyonun ham JSON kanıtları |
+| `evidence/matrix_results/` | 19 kombinasyonun ham JSON kanıtları |
 | `SKILL.md` | AI ajan talimatı (karar ağacı + komut sözlüğü) |
 | `GUIDE.md` | GitHub araştırması: projeler, canlı test matrisi, yöntemler, kaynaklar |

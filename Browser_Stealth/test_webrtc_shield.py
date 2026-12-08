@@ -29,8 +29,8 @@ from stealth_browser import Xvfb
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SO = os.path.join(HERE, "webrtc_shield.so")
-EXT = os.path.join(HERE, "webrtc_shield_ext")
+SO = os.path.join(HERE, "native", "webrtc_shield.so")
+EXT = os.path.join(HERE, "native", "webrtc_shield_ext")
 
 PROBE = """async () => {
   const pc = new RTCPeerConnection({iceServers: [

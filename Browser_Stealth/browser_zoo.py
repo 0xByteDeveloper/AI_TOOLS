@@ -712,7 +712,7 @@ def cmd_matrix(args):
     for e in engines:
         sc.resolve_engine(e)  # erken hata
     vpns = args.vpns.split(",")
-    outdir = args.out or os.path.join(HERE, "zoo_results")
+    outdir = args.out or os.path.join(HERE, "evidence", "zoo_results")
     os.makedirs(outdir, exist_ok=True)
     summary = []
     for eng in engines:

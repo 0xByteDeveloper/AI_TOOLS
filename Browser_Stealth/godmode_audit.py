@@ -583,7 +583,7 @@ def main():
     ap = argparse.ArgumentParser(prog="godmode_audit.py")
     ap.add_argument("--engine", default="patchright-god")
     ap.add_argument("--vpn", default="opera")
-    ap.add_argument("--outdir", default="godmode_audit")
+    ap.add_argument("--outdir", default="evidence/godmode_audit")
     ap.add_argument("--settle", type=int, default=None,
                     help="tüm sitelerde sabit bekleme (hızlı tarama)")
     args = ap.parse_args()

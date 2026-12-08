@@ -1,7 +1,7 @@
 # INVENTORY — Tam Zamanların Listesi (CF Geçenler + 32 Kayıtlı Öğe)
 
 *Tür: tek dosyalık ana envanter · Güncelleme: 2026-12-09 · tur-9 sonrası (commit 4e0cf7a)*
-*Kaynaklar: SCOREBOARD.md (sayılar), METHODS.md (kanıt zincirleri), matrix_results/ + godmode_audit/ + cf_results_*.json (ham kanıt)*
+*Kaynaklar: SCOREBOARD.md (sayılar), METHODS.md (kanıt zincirleri), evidence/matrix_results/ + evidence/godmode_audit/ + evidence/cf_results_*.json (ham kanıt)*
 
 ---
 
@@ -15,7 +15,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 
 | # | Geçen | Kanıt | Detay |
 |---|---|---|---|
-| 1 | **camoufox + WARP** | `cf_results_camoufox.json` + `challenge_port_scrapingcourse.json` | scrapingcourse.com/cloudflare-challenge (AKTİF managed 403): **AUTO-PASS 6 sn**; solve modunda **cf_clearance 38–42 sn**, `solved:true` |
+| 1 | **camoufox + WARP** | `evidence/cf_results_camoufox.json` + `challenge_port_scrapingcourse.json` | scrapingcourse.com/cloudflare-challenge (AKTİF managed 403): **AUTO-PASS 6 sn**; solve modunda **cf_clearance 38–42 sn**, `solved:true` |
 | 2 | **camoufox + WARP** (stealth_agent session) | METHODS.md §8 | nowsecure.nl: **200 + cf_clearance otomatik, 17.5 sn** (kalıcı profil şampiyon zinciri) |
 
 ### B) Normal CF koruması (tarayıcısız, istek katmanı — TUR-9 silahı)
@@ -30,17 +30,17 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 
 | # | Geçen | Kanıt | Detay |
 |---|---|---|---|
-| 6 | **patchright-hard + human_behavior.py** | `cf_results_patchright_hard.json` | 2captcha demosunda **TOKEN ALINDI** (bezier tık @ 418,380 — widget sol-orta!) |
+| 6 | **patchright-hard + human_behavior.py** | `evidence/cf_results_patchright_hard.json` | 2captcha demosunda **TOKEN ALINDI** (bezier tık @ 418,380 — widget sol-orta!) |
 | 7 | **sbase-uc (SeleniumBase UC Mode)** | SCOREBOARD §3 | Turnstile canlı çözer (tur-9 reconnect onarımı sonrası 5/9 pil) |
-| 8 | **cf 2captcha turnstile aracı** | `cf_results_patchright_hard.json` | token alındı (API tabanlı çözüm) |
+| 8 | **cf 2captcha turnstile aracı** | `evidence/cf_results_patchright_hard.json` | token alındı (API tabanlı çözüm) |
 
 ### D) 7/7 tam matris şampiyonları (CF ailesi tespit siteleri dâhil: tlspeet/CleanTalk/Scamalytics)
 
 | # | Geçen | Kanıt | Detay |
 |---|---|---|---|
-| 9 | **camoufox + WARP** | `matrix_results/camoufox_warp.json` | 7/7: sannysoft 57/57, botd bot=false, iphey MX=100, ASN AS13335 hosting=false |
-| 10 | **camoufox + Hola** | `matrix_results/camoufox_hola.json` | 7/7 — aynı süit |
-| 11 | **camoufox + Opera** | `matrix_results/camoufox_opera.json` | 7/7 — aynı süit (kullanıcının bildiği kombinasyon) |
+| 9 | **camoufox + WARP** | `evidence/matrix_results/camoufox_warp.json` | 7/7: sannysoft 57/57, botd bot=false, iphey MX=100, ASN AS13335 hosting=false |
+| 10 | **camoufox + Hola** | `evidence/matrix_results/camoufox_hola.json` | 7/7 — aynı süit |
+| 11 | **camoufox + Opera** | `evidence/matrix_results/camoufox_opera.json` | 7/7 — aynı süit (kullanıcının bildiği kombinasyon) |
 
 ### DÜRÜST DUVARLAR (CF tarafı)
 
@@ -60,10 +60,10 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 
 | # | Öğe | Sonuç | Kanıt |
 |---|---|---|---|
-| 1 | camoufox + WARP / Hola / Opera | **7/7 — 3 ŞAMPİYON** (tek 7/7) | matrix_results/camoufox_{warp,hola,opera}.json |
+| 1 | camoufox + WARP / Hola / Opera | **7/7 — 3 ŞAMPİYON** (tek 7/7) | evidence/matrix_results/camoufox_{warp,hola,opera}.json |
 | 2 | patchright-god | 6/9 pil; sannysoft 57/57 0 FAIL | godmode_audit + fpscan 8/8 sinyal temiz |
-| 3 | nodriver-god | 6/7 (yalnız iphey) | matrix_results/nodriver-god_opera.json |
-| 4 | 17× motor+VPN kombinasyonu | 6/7 (hepsi yalnız iphey'de düşer) | matrix_results/ (apostate, brave, opera, patchright-hard/lvp/ultra, playwright-stealth, nodriver-hard…) |
+| 3 | nodriver-god | 6/7 (yalnız iphey) | evidence/matrix_results/nodriver-god_opera.json |
+| 4 | 17× motor+VPN kombinasyonu | 6/7 (hepsi yalnız iphey'de düşer) | evidence/matrix_results/ (apostate, brave, opera, patchright-hard/lvp/ultra, playwright-stealth, nodriver-hard…) |
 | 5 | rebrowser-hard (tur-9) | 6/9 (%66,7) — ŞAMPİYON EŞİTİ | godmode_audit_rebrowser-hard_opera.json |
 | 6 | ungoogled-god (tur-9) | 6/10 (%60) — kullanıcının tarifi | sannysoft 0 FAIL |
 | 7 | shard-god (tur-9) | 5/8 + **fpscan bot_score=66 REKOR** (diğerleri 97-100) | p0f TCP sahteciliği motor tarafında |
@@ -72,7 +72,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 | 10 | mullvad (tur-9) | 5/9 | RFP referansı — devbrowser dersi: RFP=anomali |
 | 11 | patchright-god (referans, tur-8 pili) | 6/9 (%66,7) | tur-8 battery |
 | 12 | rebrowser-hard = şampiyon eşi | 6/9 | yukarıda |
-| 13 | tur-9 toplam: 11 motor aynı 13-sitelik pille ölçüldü | — | godmode_audit/ |
+| 13 | tur-9 toplam: 11 motor aynı 13-sitelik pille ölçüldü | — | evidence/godmode_audit/ |
 
 ### Ağ / VPN zincirleri (3)
 

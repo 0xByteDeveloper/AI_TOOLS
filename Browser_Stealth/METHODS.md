@@ -287,7 +287,7 @@ camoufox           = C++ katmanı (dokunulmadı, şampiyon)
   rootsuz çıkarıldı + `glib-compile-schemas` + `GSETTINGS_SCHEMA_DIR`
   (kanıt: /tmp/opr-a.log → opera artık açılıyor).
 
-## 3. ZOO MATRİSİ (7 gerçek tarayıcı × WARP) — kanıt: zoo_results/
+## 3. ZOO MATRİSİ (7 gerçek tarayıcı × WARP) — kanıt: evidence/zoo_results/
 
 | Motor | Sonuç | Fail | Not |
 |---|---|---|---|
@@ -298,7 +298,7 @@ camoufox           = C++ katmanı (dokunulmadı, şampiyon)
 | firefox-vanilla | 1/7 | sannysoft, botd, browserscan, tlspeet, ipwho | geckodriver webdriver sinyalleri; VANİLA otomasyon = ölür (beklendiği gibi) |
 | fpchromium | 5/7 | iphey, pixelscan | C++ parmak izi SAĞLAM (Win32 platform ✓) ama Chromium 150'nin TLS'i/yaşı pixelscan'e takılıyor |
 | **apostate** | **6/7** | iphey | C++ persona 6/7 kulübüne giriyor — iphey teşhisi aşağıda |
-| **camoufox (regresyon)** | **7/7 TAMAM MX=100** | — | **ŞAMPİYON KORUNDU** (matrix_results/champion_regression_tur4.json) |
+| **camoufox (regresyon)** | **7/7 TAMAM MX=100** | — | **ŞAMPİYON KORUNDU** (evidence/matrix_results/champion_regression_tur4.json) |
 
 **Sonuç:** hayvanat bahçesinde YENİ 7/7 yok; iphey duvarı yalnız
 camoufox'ta kırılıyor. "Tek çalışan 7/7 yöntemi camoufox + WARP/Hola/Opera
@@ -306,7 +306,7 @@ mı?" → **EVET** (tur-4 itibarıyla hâlâ tek).
 
 ## 4. apostate'in iphey teşhisi — butterfly yine GPU'da
 
-`iphey_diag` kanıtı (zoo_results/apostate_iphey_diag.json):
+`iphey_diag` kanıtı (evidence/zoo_results/apostate_iphey_diag.json):
 - HARDWARE: "Everything is fine", SOFTWARE: "Everything is fine",
   MX=80 ama SIGNALS satırı: **"Detected an inconsistent browser
   fingerprint (butterfly)"** → verdict "Unreliable".
@@ -350,7 +350,7 @@ test_fakegpu_fx.py) AMA fonksiyonları **dlsym ile özel handle üstünden**
 
 ## 6. tls_shield.py — "tls tcp" cevabı: TLS/H2 kalkanı
 
-curl_cffi (Chrome BoringSSL taklidi) + ölçüm (zoo_results/tls_shield_check.txt):
+curl_cffi (Chrome BoringSSL taklidi) + ölçüm (evidence/zoo_results/tls_shield_check.txt):
 - **ja4 = t13d1517h2_8daaf6152771_cb7bf5808d99** (Chrome kanonu ✓)
 - **akamai h2 = 1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p** (Chrome ✓)
 - http_version = h2 ✓ → WARP üstünden bile tarayıcı-TLS'li istek.
@@ -675,7 +675,7 @@ GOD_DAWN_FLAGS + v5 zayıf persona JS + cdp_sidecar. Kayıt:
 Tek komutla 8 site koşusu + ayrıştırma + ekran görüntüsü + JSON rapor:
 sannysoft, iphey, pixelscan, creepjs, browserleaks/js, browserleaks/webgl,
 fingerprint.com, EFF CoverYourTracks. İlk koşu raporu:
-`godmode_audit/godmode_audit_patchright-god_opera.json` (+ PNG'ler).
+`evidence/godmode_audit/godmode_audit_patchright-god_opera.json` (+ PNG'ler).
 Bulgular: browserleaks maxTex=16384 ✓ (persona caps), UA Chrome 158 ✓.
 
 ## 24. whale izleme — istemci tarafı TEMİZ, duvar sunucuda
@@ -760,7 +760,7 @@ DISABLE/LOG + FAKEGL_CLAMP_MAXTEX (üst kırpma 16384 = HD 400 sınıfı).
 | GLX server ext iz | 3 | 0 |
 | D) render piksel hash | 27694621 | 27694621 (DEĞİŞMEDİ → render bozulmuyor) |
 
-Kanıt dosyaları: fakegpu_gl_evidence/ (baseline_hooksuz.txt,
+Kanıt dosyaları: evidence/fakegpu_gl_evidence/ (baseline_hooksuz.txt,
 hooklu_persona.txt, fakegpu_gl_kanit.json). Mimari ders: dlsym(handle)
 yolu preload'ı BYPASS eder (kontrol amaçlı ölçüldü) — gerçek tarayıcılar
 PLT/poıntla yolu kullanır, ikisi de kapalıdır.
@@ -835,12 +835,12 @@ nodriver-god: --window-size=1264,640 (Xvfb 1280x720 içinde).
    taşındı (ICD+katman+shim+dawn+v5+--window-size; JS yolu UZANTI —
    tur-2 kanıtı: nodriver'da CDP init script navigasyonlarda ölür).
    **Sonuç: 6/7** (sannysoft 34/37→**57/57**, tek düşen iphey).
-   Kanıt: matrix_results/nodriver-god_opera.json.
+   Kanıt: evidence/matrix_results/nodriver-god_opera.json.
 2. **profile_zoo.py (antibot §6-7):** N paralel izole ajan — her biri
    kendi kalıcı profili (~/.browser-stealth/zoo_profiles/agent_K →
    returning-device), kendi DETERMİNİSTİK tohumu (0x5EED0000+K·0x13571101
    → profil başına farklı canvas hash), kendi Xvfb/CDP portu; URL'ler
-   round-robin. Ölçüm: 3/3 ajan sağlıklı (zoo_results/profile_zoo_tur7.json).
+   round-robin. Ölçüm: 3/3 ajan sağlıklı (evidence/zoo_results/profile_zoo_tur7.json).
    launch_patchright_god artık user_data_dir + seed alıyor
    (launch_persistent_context + _CtxAsBrowser adaptörü).
 3. **browser_stealth_mcp.py (antibot §6-8):** MCP stdio sunucusu
@@ -892,7 +892,7 @@ eski §8 yaması da `availHeight = FP.sh-40 = 1040` yazınca sonuç:
 **Kanıt (canlı, sidecar Runtime.evaluate — ana dünya):**
 `screen=1920x1080, avail=1920x1040, outer=1912x945, avail_gt_total=false,
 outer_gt_screen=false` + sannysoft PHANTOM blokları **hepsi ok**
-(`godmode_audit/godmode_audit_patchright-god_opera.json`).
+(`evidence/godmode_audit/godmode_audit_patchright-god_opera.json`).
 
 ## 32. API_SURFACE — Windows Chrome 158 bitmask kapanışı (fpscan Browser +68 kökü)
 
@@ -977,7 +977,7 @@ kuruldu (shim_install).
 6. **creepjs:** FP ID + headless%/stealth% ayrıştırma → **PASS**
    (headless %<40).
 
-## 35. TUR-8 ÖLÇÜMÜ — 13-site pil (godmode_audit/godmode_audit_patchright-god_opera.json)
+## 35. TUR-8 ÖLÇÜMÜ — 13-site pil (evidence/godmode_audit/godmode_audit_patchright-god_opera.json)
 
 | Site | Tur-7 | Tur-8 | Delta |
 |---|---|---|---|
@@ -991,7 +991,7 @@ kuruldu (shim_install).
 | fpscan | FAIL 100 (+58/+68/+50) | FAIL 100 (+58/+68/+65) — bitmask 2 bit kapandı + 8/8 bot sinyali TEMİZ kanıtlandı | ölçülebilir sinyal kalmadı |
 | scamalytics | · (render olmadı) | FAIL — fraud 25/High (IP kalitesi) | gerçek ölçüm |
 
-**BYPASS: 6/9 = %66,7 (tur-7: %60).** Kanıt PNG'leri: godmode_audit/ (13 dosya).
+**BYPASS: 6/9 = %66,7 (tur-7: %60).** Kanıt PNG'leri: evidence/godmode_audit/ (13 dosya).
 
 ## 36. TUR-8 dersleri (yöntem kataloğuna yeni girdiler)
 

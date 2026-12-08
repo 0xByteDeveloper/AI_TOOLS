@@ -44,10 +44,10 @@ dash.cloudflare.com **200** (WARP) · JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 (
 
 | Araç | Tür | Durum | Kanıt |
 |---|---|---|---|
-| camoufox motoru (3 VPN) | motor | ÇALIŞIYOR — 7/7 | matrix_results/camoufox_*.json (3 şampiyon + regresyon teyidi) |
+| camoufox motoru (3 VPN) | motor | ÇALIŞIYOR — 7/7 | evidence/matrix_results/camoufox_*.json (3 şampiyon + regresyon teyidi) |
 | patchright-god motoru | motor | ÇALIŞIYOR — 6/9 pil | sannysoft 57/57 + 0 FAIL; fpscan 8/8 bot sinyali temiz |
-| nodriver-god motoru | motor | ÇALIŞIYOR — 6/7 (iphey) | matrix_results/nodriver-god_opera.json |
-| 17× 6/7 motor+VPN kombinasyonu | motor | ÇALIŞIYOR — 6/7 | matrix_results/ (tümü yalnız iphey'de düşer) |
+| nodriver-god motoru | motor | ÇALIŞIYOR — 6/7 (iphey) | evidence/matrix_results/nodriver-god_opera.json |
+| 17× 6/7 motor+VPN kombinasyonu | motor | ÇALIŞIYOR — 6/7 | evidence/matrix_results/ (tümü yalnız iphey'de düşer) |
 | **rebrowser-hard (tur-9)** | motor | ÇALIŞIYOR — 6/9 pil | godmode_audit_rebrowser-hard_opera.json |
 | **ungoogled-god (tur-9)** | motor | ÇALIŞIYOR — 6/10 pil | sannysoft 0 FAIL; kullanıcı tarifi (ungoogled+yığın) |
 | **shard-god (tur-9)** | motor | ÇALIŞIYOR — 5/8 + fpscan 66 | p0f TCP sahteciliği; 220 ücretsiz profil |
@@ -67,9 +67,9 @@ dash.cloudflare.com **200** (WARP) · JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 (
 | win_fonts.py (Windows font evreni) | fontconfig | ÇALIŞIYOR | fpscan Fonts: 22/22 Windows |
 | lvp_persona.py (icd/layer/shim/launch) | orkestratör | ÇALIŞIYOR | icd --check tüm kurulumlar LAVAPIPE (tur-9 os-gölgeleme hatası onarıldı) |
 | godmode_audit.py (13 site, v3) | ölçüm pili | ÇALIŞIYOR | 11 motor tur-9'da aynı pille ölçüldü |
-| profile_zoo.py (paralel profiller) | orkestrasyon | ÇALIŞIYOR | zoo_results/profile_zoo_tur7.json: 3/3 ajan |
+| profile_zoo.py (paralel profiller) | orkestrasyon | ÇALIŞIYOR | evidence/zoo_results/profile_zoo_tur7.json: 3/3 ajan |
 | browser_stealth_mcp.py (+tur-9 2 araç) | MCP sunucusu | ÇALIŞIYOR | stealth_request + stealth_engines live test edildi |
-| cf 2captcha turnstile | challenge | ÇALIŞIYOR | token alındı — cf_results_patchright_hard.json |
+| cf 2captcha turnstile | challenge | ÇALIŞIYOR | token alındı — evidence/cf_results_patchright_hard.json |
 | human_behavior.py (WindMouse) | davranış | ÇALIŞIYOR | tur-2 matrisinde entegre (--humanize) |
 | tls_shield.py / Net_Stealth | TLS | ÇALIŞIYOR | JA4 gerçek Chrome imzası (tlspeet PASS) |
 | WARP/Hola/Opera zinciri | ağ | ÇALIŞIYOR | AS13335/Opera ASN; hosting=false (WARP) |

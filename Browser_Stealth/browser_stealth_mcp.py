@@ -198,7 +198,7 @@ def tool_audit(args):
     engine = args.get("engine", "patchright-god")
     vpn = args.get("vpn", "opera")
     settle = args.get("settle")
-    rep = godmode_audit.audit(engine, vpn, "godmode_audit", settle)
+    rep = godmode_audit.audit(engine, vpn, os.path.join(HERE, "evidence", "godmode_audit"), settle)
     b = rep["bypass"]
     lines = [f"BYPASS: {b['passed']}/{b['known']} "
              f"({(b['rate'] or 0) * 100:.0f}%) — {b['total_sites']} site"]

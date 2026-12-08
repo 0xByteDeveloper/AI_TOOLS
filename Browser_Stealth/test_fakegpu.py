@@ -11,7 +11,7 @@ from stealth_browser import Xvfb
 from playwright.sync_api import sync_playwright
 
 USE_ANGLE = sys.argv[1] if len(sys.argv) > 1 else "gl"
-SO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fakegpu.so")
+SO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", "fakegpu.so")
 
 xvfb = Xvfb(1366, 768)
 xvfb.start()

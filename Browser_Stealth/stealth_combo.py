@@ -101,7 +101,7 @@ VERSION = "2.0.0"
 #      Wingdings klonları + Segoe UI/Calibri/Cambria metrik klonları).
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UDPGUARD_SO = os.path.join(HERE, "udpguard.so")
+UDPGUARD_SO = os.path.join(HERE, "native", "udpguard.so")
 WINFONTS_CONF = os.path.expanduser(
     "~/.browser-stealth/fonts/fonts-win.conf")
 
@@ -1329,7 +1329,7 @@ DEFAULT_MATRIX = [
 
 def cmd_matrix(args):
     import subprocess
-    outdir = args.outdir or os.path.join(HERE, "matrix_results")
+    outdir = args.outdir or os.path.join(HERE, "evidence", "matrix_results")
     os.makedirs(outdir, exist_ok=True)
     engines = set(args.engines.split(",")) if args.engines else None
     vpns = set(args.vpns.split(",")) if args.vpns else None

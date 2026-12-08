@@ -473,7 +473,7 @@ burası; tam çözüm C++ kaynak yaması (camoufox/BotBrowser sınıfı).
 gibi bilinmeyen anti-bot browserleri araştır dene" + "ungoogled + request
 ile js challenge'i portla" + "AI'ın kullanabileceği TOOL yap".
 
-**Zoo matrisi (7 gerçek tarayıcı × WARP; kanıt: zoo_results/):**
+**Zoo matrisi (7 gerçek tarayıcı × WARP; kanıt: evidence/zoo_results/):**
 
 | Motor | Sonuç | Tek cümle teşhis |
 |---|---|---|

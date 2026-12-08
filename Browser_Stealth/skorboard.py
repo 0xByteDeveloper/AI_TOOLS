@@ -22,7 +22,7 @@ def load(path):
 
 def matrix_rows():
     rows = []
-    for p in sorted(glob.glob(os.path.join(HERE, "matrix_results", "*.json"))):
+    for p in sorted(glob.glob(os.path.join(HERE, "evidence", "matrix_results", "*.json"))):
         name = os.path.basename(p)
         if name == "_summary.json" or name.startswith("champion_regression"):
             continue                      # regresyon teyidi — matris sayacı dışı
@@ -48,7 +48,7 @@ def matrix_rows():
 def audit_facts():
     """godmode_audit JSON'larından özet gerçekler."""
     facts = []
-    for p in sorted(glob.glob(os.path.join(HERE, "godmode_audit",
+    for p in sorted(glob.glob(os.path.join(HERE, "evidence", "godmode_audit",
                                             "godmode_audit_*.json"))):
         d = load(p)
         if not d:
@@ -121,13 +121,13 @@ def build():
     tools = [
         # (ad, tür, durum, kanıt)
         ("camoufox motoru (3 VPN)", "motor", "ÇALIŞIYOR — 7/7",
-         "matrix_results/camoufox_*.json (3 şampiyon + regresyon teyidi)"),
+         "evidence/matrix_results/camoufox_*.json (3 şampiyon + regresyon teyidi)"),
         ("patchright-god motoru", "motor", "ÇALIŞIYOR — 6/7 (iphey)",
          "sannysoft 57/57, devbrowser isBot=false, fpscan worker=ana ✓"),
         ("nodriver-god motoru", "motor", "ÇALIŞIYOR — 6/7 (iphey)",
-         "matrix_results/nodriver-god_opera.json (5/7'den kurtarıldı)"),
+         "evidence/matrix_results/nodriver-god_opera.json (5/7'den kurtarıldı)"),
         ("19× 6/7 motor+VPN kombinasyonu", "motor", "ÇALIŞIYOR — 6/7",
-         "matrix_results/ (tümü yalnız iphey'de düşer)"),
+         "evidence/matrix_results/ (tümü yalnız iphey'de düşer)"),
         ("cdp_sidecar.py", "protokol", "ÇALIŞIYOR (TUR-7 düzeltmesi: "
          "runImmediately)", "worker_probe: __MIN__=1 null → 1; __SC5__ ✓"),
         ("stealth_js_v5 (+worker kalkanı)", "JS",
@@ -142,23 +142,23 @@ def build():
          "kurulum logu + persona alanları (tur-6)"),
         ("fakegpu_gl.so (TUR-7/x1)", "LD_PRELOAD GL/GLX",
          "ÇALIŞIYOR", "PLT+poiyala+glGetStringi yolları Intel; iz 5/4/3→0; "
-         "render hash'i değişmedi (fakegpu_gl_evidence/)"),
+         "render hash'i değişmedi (evidence/fakegpu_gl_evidence/)"),
         ("win_fonts.py (Windows font evreni)", "fontconfig",
          "ÇALIŞIYOR", "fpscan Fonts: 22/22 Windows (önce Linux fontları "
          "sızıyordu)"),
         ("lvp_persona.py (icd/layer/shim/launch)", "orkestrator",
          "ÇALIŞIYOR", "icd --check tüm kurulumlar LAVAPIPE"),
         ("godmode_audit.py (13 site + bypass skoru)", "ölçüm pili",
-         "ÇALIŞIYOR", "godmode_audit/*.json + PNG'ler"),
+         "ÇALIŞIYOR", "evidence/godmode_audit/*.json + PNG'ler"),
         ("profile_zoo.py (paralel profiller)", "orkestrasyon",
-         "ÇALIŞIYOR", "zoo_results/profile_zoo_tur7.json: 3/3 ajan"),
+         "ÇALIŞIYOR", "evidence/zoo_results/profile_zoo_tur7.json: 3/3 ajan"),
         ("browser_stealth_mcp.py", "MCP sunucusu", "ÇALIŞIYOR",
          "initialize/tools/list/4 araç çağrısı test edildi"),
         ("challenge_port.py (CF çözücü)", "challenge", "KISMEN",
          "scrapingcourse cf_clearance ALINDI (42s); 'her zaman challenge' "
          "hedefleri IP kalitesine takılıyor"),
         ("cf 2captcha turnstile", "challenge", "ÇALIŞIYOR",
-         "token alındı (tık @418,380) — cf_results_patchright_hard.json"),
+         "token alındı (tık @418,380) — evidence/cf_results_patchright_hard.json"),
         ("human_behavior.py (WindMouse)", "davranış", "ÇALIŞIYOR",
          "tur-2 matrisinde entegre (--humanize)"),
         ("tls_shield.py / Net_Stealth", "TLS", "ÇALIŞIYOR",
@@ -183,7 +183,7 @@ def build():
          "Browser +68 High (Linux Chromium API-bitmask farkı — C++ seviyesi), "
          "Network +50 (Opera IP'si 'data center <30d' geçmişi — IP kalitesi)."),
         ("Cloudflare 'her zaman challenge'", "paylaşımlı IP'lerde çözülemez "
-         "widget (cf_results_pwcaptcha.json notu); temiz IP ile challenge_port "
+         "widget (evidence/cf_results_pwcaptcha.json notu); temiz IP ile challenge_port "
          "çalışıyor."),
         ("gpuBench TAKEN+Intel", "Chrome yazılım modunda WebGPU adapter'ı "
          "birebir SwiftShader (0x1AE0/0xC0DE) ister — bisect kanıtı (§18-5)."),
