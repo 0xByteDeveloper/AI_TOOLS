@@ -1,0 +1,150 @@
+# INVENTORY — Tam Zamanların Listesi (CF Geçenler + 32 Kayıtlı Öğe)
+
+*Tür: tek dosyalık ana envanter · Güncelleme: 2026-12-09 · tur-9 sonrası (commit 4e0cf7a)*
+*Kaynaklar: SCOREBOARD.md (sayılar), METHODS.md (kanıt zincirleri), matrix_results/ + godmode_audit/ + cf_results_*.json (ham kanıt)*
+
+---
+
+## BÖLÜM 1 — CLOUDFLARE CHALLENGE GEÇENLER (kanıtlı)
+
+**Kritik ders (tur-3, METHODS.md):** temiz oturum + temiz IP → CF çoğu zaman
+challenge'ı HİÇ SORMAZ; JS-yamalı/riskli oturuma ise çözülebilir widget bile
+sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
+
+### A) Managed challenge 403 / CF korumalı site (zor mod)
+
+| # | Geçen | Kanıt | Detay |
+|---|---|---|---|
+| 1 | **camoufox + WARP** | `cf_results_camoufox.json` + `challenge_port_scrapingcourse.json` | scrapingcourse.com/cloudflare-challenge (AKTİF managed 403): **AUTO-PASS 6 sn**; solve modunda **cf_clearance 38–42 sn**, `solved:true` |
+| 2 | **camoufox + WARP** (stealth_agent session) | METHODS.md §8 | nowsecure.nl: **200 + cf_clearance otomatik, 17.5 sn** (kalıcı profil şampiyon zinciri) |
+
+### B) Normal CF koruması (tarayıcısız, istek katmanı — TUR-9 silahı)
+
+| # | Geçen | Kanıt | Detay |
+|---|---|---|---|
+| 3 | **request_stealth.py `get`** (Opera zinciri + Chrome JA4) | METHODS.md tur-9 | **chatgpt.com HTTP 200 CHALLENGESIZ** — tarayıcı YOK; aynı URL WARP'tan 403+challenge (IP kalitesi farkı canlı ölçüldü) |
+| 4 | **request_stealth.py `get`** (WARP zinciri) | METHODS.md tur-9 | **dash.cloudflare.com HTTP 200** (Cloudflare'ın kendi paneli!) |
+| 5 | **curl_cffi / tls_shield.py (Net_Stealth)** | METHODS.md §7.5 | nowsecure.nl düz istek **200** (WARP temiz IP, 7.4 sn) |
+
+### C) İnteraktif Turnstile (checkbox widget)
+
+| # | Geçen | Kanıt | Detay |
+|---|---|---|---|
+| 6 | **patchright-hard + human_behavior.py** | `cf_results_patchright_hard.json` | 2captcha demosunda **TOKEN ALINDI** (bezier tık @ 418,380 — widget sol-orta!) |
+| 7 | **sbase-uc (SeleniumBase UC Mode)** | SCOREBOARD §3 | Turnstile canlı çözer (tur-9 reconnect onarımı sonrası 5/9 pil) |
+| 8 | **cf 2captcha turnstile aracı** | `cf_results_patchright_hard.json` | token alındı (API tabanlı çözüm) |
+
+### D) 7/7 tam matris şampiyonları (CF ailesi tespit siteleri dâhil: tlspeet/CleanTalk/Scamalytics)
+
+| # | Geçen | Kanıt | Detay |
+|---|---|---|---|
+| 9 | **camoufox + WARP** | `matrix_results/camoufox_warp.json` | 7/7: sannysoft 57/57, botd bot=false, iphey MX=100, ASN AS13335 hosting=false |
+| 10 | **camoufox + Hola** | `matrix_results/camoufox_hola.json` | 7/7 — aynı süit |
+| 11 | **camoufox + Opera** | `matrix_results/camoufox_opera.json` | 7/7 — aynı süit (kullanıcının bildiği kombinasyon) |
+
+### DÜRÜST DUVARLAR (CF tarafı)
+
+- **"Her zaman challenge" modu:** HİÇBİR kombinasyon geçemedi (94 sn + fare
+  hareketiyle bile) → harici çözücü şart; antibot.md'de #1 öncelik.
+- **WARP paylaşımlı IP churn:** riskli oturuma CF çözülebilir widget sunmaz
+  (pw-captcha "Cloudflare iframes not found", 2 koşu).
+- **cf_clearance taşınamaz:** çerez (IP, UA, **TLS**) üçlüsüne bağlı — Firefox
+  UA + Chrome TLS = çerez ölür; JA4 birebir kopyalanmadan katı sitelerde
+  taşınmaz → request_stealth bu yüzden `browser-fallback` garanti verir.
+
+---
+
+## BÖLÜM 2 — TAM ENVANTER: 32 KAYITLI → 31 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ
+
+### Motorlar (13)
+
+| # | Öğe | Sonuç | Kanıt |
+|---|---|---|---|
+| 1 | camoufox + WARP / Hola / Opera | **7/7 — 3 ŞAMPİYON** (tek 7/7) | matrix_results/camoufox_{warp,hola,opera}.json |
+| 2 | patchright-god | 6/9 pil; sannysoft 57/57 0 FAIL | godmode_audit + fpscan 8/8 sinyal temiz |
+| 3 | nodriver-god | 6/7 (yalnız iphey) | matrix_results/nodriver-god_opera.json |
+| 4 | 17× motor+VPN kombinasyonu | 6/7 (hepsi yalnız iphey'de düşer) | matrix_results/ (apostate, brave, opera, patchright-hard/lvp/ultra, playwright-stealth, nodriver-hard…) |
+| 5 | rebrowser-hard (tur-9) | 6/9 (%66,7) — ŞAMPİYON EŞİTİ | godmode_audit_rebrowser-hard_opera.json |
+| 6 | ungoogled-god (tur-9) | 6/10 (%60) — kullanıcının tarifi | sannysoft 0 FAIL |
+| 7 | shard-god (tur-9) | 5/8 + **fpscan bot_score=66 REKOR** (diğerleri 97-100) | p0f TCP sahteciliği motor tarafında |
+| 8 | invisible-fox (tur-9) | 5/8 | ~200 alan motor seviyesinde |
+| 9 | sbase-uc (tur-9) | 5/9 | UC Mode + reconnect onarımı |
+| 10 | mullvad (tur-9) | 5/9 | RFP referansı — devbrowser dersi: RFP=anomali |
+| 11 | patchright-god (referans, tur-8 pili) | 6/9 (%66,7) | tur-8 battery |
+| 12 | rebrowser-hard = şampiyon eşi | 6/9 | yukarıda |
+| 13 | tur-9 toplam: 11 motor aynı 13-sitelik pille ölçüldü | — | godmode_audit/ |
+
+### Ağ / VPN zincirleri (3)
+
+| # | Öğe | Kanıt |
+|---|---|---|
+| 14 | WARP zinciri (AS13335, hosting=false) | chatgpt 403ↄ200 zincir farkı; dash.cf 200 |
+| 15 | Hola zinciri | camoufox_hola 7/7 |
+| 16 | Opera zinciri | camoufox_opera 7/7; 13-sitelik pilin ana zinciri |
+
+### Protokol / JS katmanı (4)
+
+| # | Öğe | Kanıt |
+|---|---|---|
+| 17 | cdp_sidecar.py (runImmediately) | worker_probe: __MIN__=1 |
+| 18 | stealth_js_v5 (+worker+API_SURFACE) | ana=worker hizalı; audioSession/selectAudioOutput stub |
+| 19 | SCREENLOCK (geometri kilidi) | screen/avail/outer fiziksel tutarlı; PHANTOM öldü |
+| 20 | API_SURFACE (fpscan bitmask 2 bit) | fpscan /events 8/8 temiz |
+
+### DLL / eklenti katmanı (5)
+
+| # | Öğe | Kanıt |
+|---|---|---|
+| 21 | webrtc_shield.so (LD_PRELOAD) | srflx 2→0 (gerçek IP sızıntısı öldü) |
+| 22 | webrtc_shield_ext/ (MV3) | srflx 0, WebRTC açık |
+| 23 | fakegpu_layer.so (Vulkan katmanı + ABI tur-8) | UNMASKED_RENDERER saf Intel, driverID=6 |
+| 24 | fakegpu_vk.so v4 (ABI 20/276) | çift arayüz; driverID@16 Intel |
+| 25 | fakegpu_gl.so (x1 pointer hook) | glGetStringi Intel; iz 5/4/3→0 |
+
+### Araçlar (6)
+
+| # | Öğe | Kanıt |
+|---|---|---|
+| 26 | request_stealth.py (tur-9 — check/get/solve) | chatgpt 200 challengesız + dash.cf 200 + Chrome JA4 |
+| 27 | win_fonts.py + lvp_persona.py | fpscan Fonts 22/22 Windows; icd --check LAVAPIPE |
+| 28 | godmode_audit.py v3 (13 site) + profile_zoo.py | 11 motor aynı pille; 3/3 ajan paralel |
+| 29 | browser_stealth_mcp.py (+2 tur-9 araç) | stealth_request + stealth_engines canlı test |
+| 30 | cf 2captcha turnstile + human_behavior.py (WindMouse) | token alındı; --humanize entegre |
+| 31 | tls_shield.py / Net_Stealth (JA4 Chrome) | tlspeet PASS: t13d1517h2_8daaf6152771_cb7bf5808d99 |
+
+### Kısmen (1)
+
+| # | Öğe | Durum |
+|---|---|---|
+| 32 | challenge_port.py | KISMEN — scrapingcourse hedefi ÖLDÜ (404); mekanizma request_stealth `solve`'a taşındı (browser-fallback:camoufox kanıtıyla) |
+
+---
+
+## BÖLÜM 3 — DUVARLAR (ölçülmüş sınırlar)
+
+| Duvar | Durum |
+|---|---|
+| iphey whale/butterfly | TÜM motorlarda düşer (25 kombinasyon) — sunucu tarafı; çözüm C++-persona forku VE/VEYA gerçek profil klonlama |
+| fpscan Browser modeli | tescilli sunucu referansı; shard-god 66 (rekor), istemcide ölçülebilir sinyal KALMADI |
+| IP kalitesi | scamalytics fraud 25/High (Opera paylaşımlı); zincir seçimi sonucu değiştiriyor (chatgpt: WARP 403 ↔ Opera 200) |
+| CF "her zaman challenge" | çözücü şart (antibot.md #1) |
+| BotBrowser profilleri | abonelik/paid → ücretsiz alternatif: ShardBrowser |
+| scrapingcourse/nowsecure | hedefler öldü → canlı CF siteleri kullanılıyor |
+
+## BÖLÜM 4 — HIZLI KULLANIM (AI TOOL)
+
+```bash
+# tarayıcısız istek (CF korumalı sitelere): zincir + Chrome JA4
+python3 request_stealth.py check
+python3 request_stealth.py get https://chatgpt.com --chain opera
+
+# challenge'lı site: tarayıcıda çöz → oturumu istek katmanına taşı
+python3 request_stealth.py solve https://hedef.com --engine ungoogled-god
+
+# tam tespit matrisi: 11 motor
+python3 godmode_audit.py --engine rebrowser-hard
+python3 tur9_zoo.py sannysoft --engine ungoogled-god
+
+# MCP (ajan için): stealth_request + stealth_engines araçları
+python3 browser_stealth_mcp.py
+```

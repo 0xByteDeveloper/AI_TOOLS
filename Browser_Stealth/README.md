@@ -24,8 +24,8 @@ browser + gerçekçi parmak izi + bedava VPN zinciri, tek dosyalık araç.
 >    CDP'de init script onsuz sessizce hiç çalışmıyordu (worker_probe
 >    ile yakalandı; tüm ultra/lvp/god motorlarını iyileştirdi).
 >
-> Yöntemlerin tam kanıt zinciri: **METHODS.md** (tur-1..7) · sayılar:
-> **SCOREBOARD.md**.
+> Yöntemlerin tam kanıt zinciri: **METHODS.md** (tur-1..9) · sayılar:
+> **SCOREBOARD.md** · **tam liste (CF geçenler + 32 envanter): INVENTORY.md**.
 
 **Problem:** AI ajanı Playwright'la site açtığında üç katmandan anında
 yakalanır: (1) datacenter IP (Alibaba/AWS) → ASN engeli; (2) headless Chrome
