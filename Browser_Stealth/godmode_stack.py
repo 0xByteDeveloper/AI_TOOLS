@@ -223,7 +223,10 @@ def cmd_launch(args):
     p = load_persona(args.persona, args.set)
     chain = args.chain or p["chain"]
     pid, up = chain_ensure(chain)
-    proxy = CHAINS[chain]["proxy"]
+    # tur-11 onarımı: tarayıcı motorları 'socks5h://' bilmez (Chromium
+    # ERR_NO_SUPPORTED_PROXIES) → socks5'e normalize (curl tarafı dokunulmadı)
+    proxy = (CHAINS[chain]["proxy"] or "").replace(
+        "socks5h://", "socks5://") or None
     print(f"[yumruk] zincir={chain} {'AYAKTA' if up else 'AÇILAMADI!'}"
           f"{f' (pid {pid})' if pid else ''}")
 
@@ -298,6 +301,10 @@ CF_SITES = {
     "scrapingcourse": "https://www.scrapingcourse.com/cloudflare-challenge",
     "nopecha":       "https://nopecha.com/demo/turnstile",
     "2captcha":      "https://2captcha.com/demo/cloudflare-turnstile",
+    # tur-11: kullanıcının canlı hedefleri (Türk oyun forumları, CF korumalı)
+    "turkmmo":       "https://forum.turkmmo.com/",
+    "metin2hub":     "https://metin2hub.com/",
+    "turkmmo-root":  "https://www.turkmmo.com/",
 }
 
 

@@ -96,6 +96,15 @@ def proxy_url(name):
     return VPN_CHAINS.get(name, name)
 
 
+def browser_proxy_url(name):
+    """Tarayıcı motorları için proxy — socks5h → socks5 normalize (tur-11 onarımı:
+    Chromium 'socks5h://' şemasını bilmez → ERR_NO_SUPPORTED_PROXIES)."""
+    px = proxy_url(name)
+    if px and px.startswith("socks5h://"):
+        return "socks5://" + px[len("socks5h://"):]
+    return px
+
+
 def _session():
     from curl_cffi import requests as cr
     return cr
@@ -241,7 +250,7 @@ def cmd_solve(args):
     import browser_zoo  # noqa: F401 — zoo motorlarını kaydeder
     import tur9_zoo     # noqa: F401 — TUR-9 motorlarını kaydeder
     import stealth_combo as sc
-    px = proxy_url(args.proxy)
+    px = browser_proxy_url(args.proxy)   # tarayıcı: socks5h → socks5
     fn = sc.resolve_engine(args.engine)
     log(f"motor: {args.engine} · proxy: {px or 'yok'}")
     sess = fn(px, "windows")
@@ -317,12 +326,21 @@ def cmd_solve(args):
 
 
 def _solved(sess, url):
-    """cf_clearance olmasa da sayfa 200+gerçek içeriğe düştüyse tamam."""
+    """cf_clearance olmasa da sayfa 200+gerçek içeriğe düştüyse tamam.
+
+    tur-11 onarımı: eski sürüm html[:3000] içinde marker ARAMADIĞI için
+    reload sırasındaki boş/geçiş sayfasını 'geçti' sanıp çerezsiz çıkıyordu.
+    Artık (a) sayfa dolu olmalı (b) challenge-config'i HTML'de olmamalı
+    (c) başlık temiz olmalı — üçü birden.
+    """
     try:
         if sess.page is not None:
-            html = sess.page.content()[:3000].lower()
-            return ("just a moment" not in html
-                    and "cf-challenge" not in html)
+            html = sess.page.content()
+            title = (sess.page.title() or "").lower()
+            return (len(html) > 2000
+                    and "_cf_chl_opt" not in html
+                    and "just a moment" not in title
+                    and "verify" not in title)
     except Exception:
         pass
     return False

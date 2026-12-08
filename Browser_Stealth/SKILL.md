@@ -250,3 +250,33 @@ render imzası (SwiftShader) — JS'ten kapatılamıyor; C++ katmanı şart (MET
 - HTTP katmanı: `../Net_Stealth/stealth_get.py` (tarayıcısız istekler)
 - Kimlik üretimi: `../Net_Stealth/identity.py` (HTTP başlıkları için; browser
   için araç kendi BrowserForge parmak izini üretir)
+
+## TUR-11: GERÇEK HEDEFLERDE TARAYICISIZ CF GEÇİŞİ (kanıtlı)
+
+Kullanıcının canlı hedeflerinde (forum.turkmmo.com, metin2hub.com,
+www.turkmmo.com) tarayıcısız 200 + tarayıcılı AUTO-PASS doğrulandı.
+
+```bash
+# 1) WARP zincirini kaldır (datacenter IP ASN 1005 ile bloklu!)
+python3 ../Net_VPN/warp_vpn.py serve 1080 &
+
+# 2) TARAYICISIZ ZAFER AKIŞI: camoufox çözer → oturumu istek hızına taşı
+python3 request_stealth.py solve https://forum.turkmmo.com/ --engine camoufox --proxy warp
+python3 request_stealth.py get https://forum.turkmmo.com/ --session session.json --proxy warp
+# → 200 · 1.036.362 bayt · "Oyun Forumu | Turkmmo" · 5.1 sn
+# → derin sayfalar aynı oturumla 200, ort. 2.2 sn/istek (5/5)
+
+# 3) TARAYICILI: camoufox×WARP gerçek hedeflerde 3/3 AUTO-PASS (8/6/6 sn)
+python3 godmode_stack.py cfmatrix --engines camoufox --chains warp --sites turkmmo,metin2hub,turkmmo-root
+
+# 4) DİĞER HEDEF EKLEMEK: godmode_stack.py CF_SITES sözlüğüne bir satır
+```
+
+**Kurallar (ölçülmüş):**
+- solve motoru ile get şahsiyeti AİLE uyumunda olmalı: camoufox çözüyor →
+  `get` firefox TLS kullanmalı (session.json impersonate alanı otomatik).
+- cf_clearance (IP, UA, TLS) üçlüsüne bağlı → zincir değişince yeniden solve.
+- get 403/challenge dönerse cf_clearance ölmüş demektir → yeniden solve.
+- Bu hedeflerde Chrome-156 (patchright-hard) geçemiyor; camoufox şart.
+- camoufox[geoip] ve patchright kurulu olmalı; camoufox fetch için
+  GITHUB_TOKEN ortam değişkeni (rate limit koruması).

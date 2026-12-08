@@ -1,0 +1,59 @@
+{
+  "tur": 11,
+  "ts": "2026-12-08T20:40:00",
+  "kullanici_sorusu": "Browsersiz şekilde CF challenge'yi atlayan yapımız var mı? forum.turkmmo.com, metin2hub.com ve benzeri sitelerde test et — browserle de test et.",
+  "cevap": "EVET — çözmek (camoufox × WARP) → session.json taşıma (cf_clearance + Firefox UA) → curl_cffi (Firefox TLS) ile istek hızı: 3/3 hedef 200. Tarayıcılı tarafta camoufox × WARP 3/3 AUTO-PASS.",
+
+  "hedefler": ["forum.turkmmo.com", "metin2hub.com", "www.turkmmo.com"],
+
+  "tarayicisiz": {
+    "direct_datacenter_ip": {
+      "forum.turkmmo.com": "HTTP 403 · error code 1005 (ASN yasağı — site sahibi datacenter ASN'i bloklamış)",
+      "metin2hub.com": "HTTP 403 · 'Attention Required' CF WAF blok sayfası",
+      "not": "IP katmanı olmadan giriş imkânsız — zincir şart"
+    },
+    "warp_temiz_istek_curl_cffi_chrome_tls": {
+      "forum.turkmmo.com": "HTTP 403 · 'Just a moment...' (managed challenge sunuluyor)",
+      "metin2hub.com": "HTTP 403 · 'Just a moment...' (düz curl'a sert blok veren site, Chrome-TLS'e challenge gösteriyor → blok TLS imzasına bağlıymış)",
+      "not": "Çıplak tarayıcısız istek challenge duvarına çarpar — JS çalıştıran tarayıcı şart"
+    },
+    "opera_temiz_istek": {
+      "forum.turkmmo.com": "HTTP 403 · 'Just a moment...' (AM bölgesi çıkışı 77.111.246.41)",
+      "metin2hub.com": "HTTP 403 · 'Attention Required' blok sayfası",
+      "not": "Opera EU bölgesi 'No Available Proxies' (801) verdi — AM kullanıldı"
+    },
+    "hola": "ÖLÜ — client.hola.org API'si datacenter ASN'e 'blocked:true' (geçici yasak); zagent 407 'Auth Failed suspicious' → zincir kullanılamaz",
+
+    "warp_session_tasinim": {
+      "yontem": "request_stealth.py solve (camoufox × WARP) → session.json (cf_clearance + Firefox UA) → get --session (curl_cffi firefox TLS)",
+      "forum.turkmmo.com_ana": {"status": 200, "bytes": 1036362, "title": "Oyun Forumu | Turkmmo", "ilk_istek_sn": 5.1},
+      "forum.turkmmo.com_derin_sayfa": {"status": 200, "bytes": 163892, "url": "https://forum.turkmmo.com/konu/3163095-hosting-yetkilisi-ranki-almak-icin-gerekenler", "title": "Hosting Yetkilisi Rankı Almak İçin Gerekenler", "sn": 1.9},
+      "forum_turkmmo_oturum_tekrari": "5/5 istek 200 · ortalama 2.2 sn/istek (11.1 sn toplam)",
+      "metin2hub.com": {"status": 200, "bytes": 201201, "title": "Metin2Hub | Metin2 Forum Platform", "sn": 4.13},
+      "www.turkmmo.com": {"status": 200, "bytes": 277767, "title": "Oyun ve Teknoloji Haberleri", "sn": 3.72},
+      "not": "cf_clearance (IP, UA, TLS) üçlüsü tutarlı taşındı — tarayıcıda çöz, istekte binlerce sayfa çek"
+    }
+  },
+
+  "tarayicili": {
+    "camoufox+warp": {"skor": "3/3 AUTO-PASS", "turkmmo": "8 sn", "metin2hub": "6 sn", "turkmmo-root": "6 sn", "kanit": "cf_matrix_20261208_202500.json"},
+    "camoufox+opera": {"skor": "0/3", "detay": "'Just a moment' 45sn+ döngü — çözülebilir widget HİÇ sunulmadı", "kanit": "cf_matrix_20261208_202323.json"},
+    "patchright-hard+warp": {"skor": "0/2", "detay": "widget sunuldu, iki konum bezier tık — geçmedi (Chrome 156 imzası bu hedeflerde yetersiz)", "kanit": "cf_matrix_20261208_203904.json"},
+    "ders": "Gerçek Türk oyun forumlarında motor farkı belirleyici: camoufox (Firefox çekirdeği) geçiyor, Chrome-156 patchright-hard geçemiyor"
+  },
+
+  "onarimlar": [
+    "socks5h → socks5 normalize: godmode_stack launch + request_stealth solve (Chromium 'socks5h://' bilmez → ERR_NO_SUPPORTED_PROXIES)",
+    "stealth_browser._chrome_binary: playwright ≥1.57 yeni 'chrome-linux64' layout desteği",
+    "request_stealth._solved erken çıkış onarımı (reload sırasındaki boş sayfa 'geçti' sanılıyordu — artık dolu sayfa + temiz başlık + _cf_chl_opt yok üçlüsü şart)",
+    "godmode_stack CF_SITES'e turkmmo/metin2hub/turkmmo-root eklendi (tek komutla hedef matrisi)"
+  ],
+
+  "dersler": [
+    "İlk engel IP katmanı: datacenter ASN 1005 ile bloklu; WARP (AS13335) bu sitelerde geçerli TEK temiz zincir; Opera AM challenge veriyor ama widget sunmuyor; Hola API banlı",
+    "metin2hub düz curl'a WAF sert bloğu verirken curl_cffi Chrome-TLS'e managed challenge gösterdi → blok kısmen TLS imzasına bağlı",
+    "cf_clearance + Firefox UA + curl_cffi firefox TLS üçlüsü oturum taşımayı gerçek sitede doğruladı (3/3 hedef + derin sayfa + 5/5 tekrar)",
+    "WARP tüneli churn günlerinde flap yapar: camoufox goto NS_ERROR_NET_RESET verdi, düz curl çalıştı — bekle, restart ETME (bilinen ders); flap geçince camoufox düzeldi",
+    "camoufox fetch GitHub rate limit → GITHUB_TOKEN ortam değişkeniyle çözülür"
+  ]
+}

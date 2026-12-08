@@ -1,6 +1,6 @@
 # SCOREBOARD — Browser_Stealth Çalışan/Çalışmayan Envanteri
 
-*Güncelleme: 2026-12-09 · tur-10 (TEK YUMRUK godmode_stack + klasör düzeni)*
+*Güncelleme: 2026-12-09 · tur-11 (GERÇEK HEDEF ZAFERİ: turkmmo/metin2hub tarayıcısız 200 + tur-10 TEK YUMRUK)*
 
 ## 1) Motor × VPN kombinasyonları (7-sitelik canlı ölçüm matrisi, tur-7)
 
@@ -105,3 +105,23 @@ dash.cloudflare.com **200** (WARP) · JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 (
   4.6 sn → scrapingcourse "Just a moment..." (uçtan uca yumruk).
 - **Araç sayısı: 33 kayıtlı → 32 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ**
   (godmode_stack.py = #33; kanıt: evidence/cf_matrix/cf_matrix_tur10.json)
+
+## 7) TUR-11 — GERÇEK HEDEF ZAFERİ (2026-12-09 · kanıt: evidence/cf_matrix/TUR11_FINAL.json)
+
+**Soru:** "browsersiz CF geçen yapımız var mı? turkmmo + metin2hub, browserle de."
+
+| Test | Sonuç |
+|---|---|
+| Tarayıcısız `solve`→`get --session` (camoufox×WARP çöz, curl_cffi firefox taşı) | **forum.turkmmo.com 200 (1.036.362 bayt) · metin2hub.com 200 (201.201 bayt) · www.turkmmo.com 200 (277.767 bayt)** |
+| Derin sayfa aynı oturumla | **200 · 1.9 sn** (gerçek konu sayfası) |
+| Oturum tekrarı | **5/5 istek 200 · ort. 2.2 sn/istek** |
+| Tarayıcılı camoufox×WARP | **3/3 AUTO-PASS** (8/6/6 sn) |
+| Tarayıcılı camoufox×Opera | 0/3 — widget sunulmadı |
+| Tarayıcılı patchright-hard×WARP | 0/2 — widget tıklandı, geçmedi (Chrome 156 yetersiz) |
+| Direct datacenter IP | 403 · **error 1005** (ASN yasağı) — IP katmanı şart |
+
+**Motor dersi:** gerçek Türk oyun forumlarında camoufox (Firefox çekirdeği)
+geçiyor, Chrome-156 patchright-hard geçemiyor. Tarayıcısız taşımada da
+çözüm motoru ile TLS şahsiyeti aile uyumunda olmalı (camoufox→firefox TLS).
+
+**Envanter (tur-11): 34 kayıtlı → 33 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ**

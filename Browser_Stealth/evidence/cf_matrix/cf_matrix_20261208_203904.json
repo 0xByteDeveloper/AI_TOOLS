@@ -1,0 +1,19 @@
+{
+ "ts": "2026-12-08T20:39:04",
+ "results": {
+  "patchright-hard+warp": [
+   {
+    "site": "turkmmo",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 88.3
+   },
+   {
+    "site": "metin2hub",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 88.3
+   }
+  ]
+ }
+}

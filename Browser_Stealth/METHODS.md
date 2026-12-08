@@ -1229,3 +1229,81 @@ mesa-vulkan-drivers LVP runtime; Chromium-150 websocket Origin reddi
 opera.deb kesik önbellek (bütünlük kontrolü olmadan güvenilmez);
 sb.die() SystemExit → cfmatrix BaseException yakalayıcısı; cfmatrix
 timestamp'li kanıt dosyaları (üstüne yazma hatası).
+
+## 46. TUR-11 — GERÇEK HEDEF ZAFERİ: tarayıcısız CF geçişi (turkmmo + metin2hub)
+
+**Kullanıcı sorusu:** "browsersiz şekilde cf challangeyi atlayan yapımız var mı?
+forum.turkmmo.com + metin2hub.com test et, browserle de."
+
+### Keşif — hedeflerin katman haritası (2026-12-08 canlı)
+
+| Hedef | Direct (datacenter IP) | WARP | Opera (AM) |
+|---|---|---|---|
+| forum.turkmmo.com | 403 **error 1005** (ASN yasağı) | 403 "Just a moment" (managed) | 403 "Just a moment" (managed) |
+| metin2hub.com | 403 "Attention Required" (WAF bloğu) | 403 "Just a moment" | 403 blok sayfası |
+| www.turkmmo.com | 403 error 1005 | 403 "Just a moment" | — |
+
+Kritik bulgu: metin2hub düz curl'a WAF **sert bloğu** verirken curl_cffi
+Chrome-TLS'e **managed challenge** gösterdi → blok kısmen TLS imzasına bağlı.
+Hola: client.hola.org API "blocked:true" (datacenter ASN yasak) + zagent 407
+"Auth Failed suspicious" → zincir ölü.
+
+### Zafer zinciri — tarayıcısız 200 (üç hedefte de)
+
+```
+request_stealth.py solve URL --engine camoufox --proxy warp   → session.json
+  (cf_clearance: VAR + Firefox UA rv:158 + impersonate=firefox)
+request_stealth.py get URL --session session.json --proxy warp
+  → curl_cffi firefox TLS ile istek hızı
+```
+
+| Hedef | Sonuç | Boyut | Başlık | Süre |
+|---|---|---|---|---|
+| forum.turkmmo.com | **200** | 1.036.362 bayt | Oyun Forumu \| Turkmmo | 5.1 sn |
+| metin2hub.com | **200** | 201.201 bayt | Metin2Hub \| Metin2 Forum Platform | 4.1 sn |
+| www.turkmmo.com | **200** | 277.767 bayt | Oyun ve Teknoloji Haberleri | 3.7 sn |
+| derin sayfa (gerçek konu) | **200** | 163.892 bayt | Hosting Yetkilisi Rankı... | 1.9 sn |
+
+Oturum tekrarı: **5/5 istek 200 · ort. 2.2 sn/istek** (11.1 sn toplam).
+cf_clearance (IP, UA, TLS) üçlüsü camoufox→curl_cffi **başarılı taşındı** —
+Firefox ailesi çözümünde JA4 tutarlılığı bu kez gerçek sitede kanıtlandı.
+
+### Tarayıcılı karşılaştırma (aynı hedefler)
+
+| Motor × zincir | Sonuç | Not |
+|---|---|---|
+| **camoufox × WARP** | **3/3 AUTO-PASS** (8/6/6 sn) | Firefox çekirdeği geçiyor |
+| camoufox × Opera | 0/3 | "Just a moment" döngüsü — widget HİÇ sunulmadı |
+| patchright-hard × WARP | 0/2 | widget sunuldu, iki konum bezier tık — geçmedi |
+
+**Motor dersi:** bu Türk oyun forumlarında Chrome-156 imzası yetersiz,
+camoufox (Firefox çekirdeği) anahtar. Tarayıcısız taraf da aynı uyumu
+ister: solve camoufox ile → get firefox TLS ile (chrome değil!).
+
+### Onarımlar (tur-11)
+
+1. **socks5h → socks5:** Chromium `socks5h://` bilmez (ERR_NO_SUPPORTED_
+   PROXIES) — godmode_stack launch + request_stealth solve normalize etti
+   (curl tarafı socks5h kaldı: uzak DNS avantajı korunuyor).
+2. **chrome-linux64:** playwright ≥1.57 yeni layout — `_chrome_binary`
+   artık iki desende de arıyor.
+3. **`_solved` erken çıkış:** eski kod reload'daki boş sayfayı "geçti"
+   sanıyordu; artık dolu sayfa + temiz başlık + `_cf_chl_opt` yok üçlüsü şart.
+4. **CF_SITES gerçek hedefler:** turkmmo/metin2hub/turkmmo-root tek komutla
+   matriste (`godmode_stack.py cfmatrix --sites turkmmo,metin2hub`).
+
+### Kanıt dosyaları
+
+- `evidence/cf_matrix/TUR11_FINAL.json` (birleşik tur-11 kanıtı)
+- `evidence/cf_matrix/cf_matrix_20261208_202500.json` (camoufox×warp 3/3)
+- `evidence/cf_matrix/cf_matrix_20261208_202323.json` (camoufox×opera 0/3)
+- `evidence/cf_matrix/cf_matrix_20261208_203904.json` (patchright-hard×warp 0/2)
+
+### Bilinen sınırlar (dürüst)
+
+- Oturum tek zincire bağlı: WARP'ta çözülen cf_clearance Opera/direkt ile
+  geçersiz ((IP,UA,TLS) üçlüsü). Zincir değişince yeniden çöz.
+- WARP churn günlerinde flap: camoufox goto NS_ERROR_NET_RESET verebilir —
+  restart ETME, bekle (flap geçince otomatik düzeldi; kanıt: bu tur 3 deneme).
+- cf_clearance ömrü site bazlı (genelde ~30 dk-1 sn jitter) — solve'u
+  döngüde yenile (request_stealth get 403 dönerse yeniden solve).

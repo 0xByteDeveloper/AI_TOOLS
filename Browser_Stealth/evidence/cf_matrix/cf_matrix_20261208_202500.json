@@ -1,0 +1,25 @@
+{
+ "ts": "2026-12-08T20:25:00",
+ "results": {
+  "camoufox+warp": [
+   {
+    "site": "turkmmo",
+    "status": "AUTO-PASS",
+    "detail": "otomatik geçti (8s)",
+    "sec": 24.6
+   },
+   {
+    "site": "metin2hub",
+    "status": "AUTO-PASS",
+    "detail": "otomatik geçti (6s)",
+    "sec": 19.7
+   },
+   {
+    "site": "turkmmo-root",
+    "status": "AUTO-PASS",
+    "detail": "otomatik geçti (6s)",
+    "sec": 19.5
+   }
+  ]
+ }
+}

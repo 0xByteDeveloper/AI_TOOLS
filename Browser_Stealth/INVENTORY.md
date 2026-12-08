@@ -1,7 +1,7 @@
-# INVENTORY — Tam Zamanların Listesi (CF Geçenler + 32 Kayıtlı Öğe)
+# INVENTORY — Tam Zamanların Listesi (CF Geçenler + 34 Kayıtlı Öğe)
 
-*Tür: tek dosyalık ana envanter · Güncelleme: 2026-12-09 · tur-9 sonrası (commit 4e0cf7a)*
-*Kaynaklar: SCOREBOARD.md (sayılar), METHODS.md (kanıt zincirleri), evidence/matrix_results/ + evidence/godmode_audit/ + evidence/cf_results_*.json (ham kanıt)*
+*Tür: tek dosyalık ana envanter · Güncelleme: 2026-12-09 · tur-11 sonrası*
+*Kaynaklar: SCOREBOARD.md (sayılar), METHODS.md (kanıt zincirleri), evidence/matrix_results/ + evidence/godmode_audit/ + evidence/cf_results_*.json + evidence/cf_matrix/TUR11_FINAL.json (ham kanıt)*
 
 ---
 
@@ -10,6 +10,26 @@
 **Kritik ders (tur-3, METHODS.md):** temiz oturum + temiz IP → CF çoğu zaman
 challenge'ı HİÇ SORMAZ; JS-yamalı/riskli oturuma ise çözülebilir widget bile
 sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
+
+### TUR-11 gerçek hedef zaferi (2026-12-09 — kullanıcının canlı siteleri)
+
+**Soru:** "browsersiz şekilde CF challenge'yi atlayan yapımız var mı?
+forum.turkmmo.com + metin2hub.com test et, browserle de."
+
+**Cevap: EVET — 3/3 hedefte tarayıcısız 200:**
+- `request_stealth.py solve` (camoufox × WARP) → session.json (cf_clearance +
+  Firefox UA) → `get --session` (curl_cffi firefox TLS):
+  - **forum.turkmmo.com: 200 · 1.036.362 bayt · "Oyun Forumu | Turkmmo" (5.1 sn)**
+  - **metin2hub.com: 200 · 201.201 bayt · "Metin2Hub | Metin2 Forum Platform" (4.1 sn)**
+  - **www.turkmmo.com: 200 · 277.767 bayt · "Oyun ve Teknoloji Haberleri" (3.7 sn)**
+- Derin sayfa aynı oturumla: **200 · 1.9 sn** (gerçek konu sayfası) +
+  **5/5 tekrar isteği 200 · ort. 2.2 sn/istek** — "bir kez çöz, istek hızında çek" mimarisi gerçek sitede kanıtlandı.
+- Tarayıcılı taraf: **camoufox × WARP = 3/3 AUTO-PASS** (8/6/6 sn); aynı
+  hedeflerde patchright-hard (Chrome 156) 0/2 — **motor farkı bu sitelerde
+  belirleyici: Firefox çekirdeği (camoufox) geçiyor, Chrome imzası geçemiyor**.
+- IP katmanı dersi: datacenter ASN **1005 ile yasaklı**; WARP tek geçer
+  403-challenge zinciri; Opera challenge veriyor ama çözülebilir widget
+  sunmuyor; Hola API banlı. (kanıt: `evidence/cf_matrix/TUR11_FINAL.json`)
 
 ### TUR-10 canlı teyitler (2026-12-09, yeni sandbox, godmode_stack cfmatrix)
 
@@ -33,6 +53,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 | # | Geçen | Kanıt | Detay |
 |---|---|---|---|
 | 1 | **camoufox + WARP** | `evidence/cf_results_camoufox.json` + `challenge_port_scrapingcourse.json` | scrapingcourse.com/cloudflare-challenge (AKTİF managed 403): **AUTO-PASS 6 sn**; solve modunda **cf_clearance 38–42 sn**, `solved:true` |
+| 1b | **camoufox + WARP × GERÇEK HEDEFLER (tur-11)** | `evidence/cf_matrix/TUR11_FINAL.json` + `cf_matrix_20261208_202500.json` | forum.turkmmo.com + metin2hub.com + www.turkmmo.com: **3/3 AUTO-PASS** (8/6/6 sn) — kullanıcı canlı hedeflerinde |
 | 2 | **camoufox + WARP** (stealth_agent session) | METHODS.md §8 | nowsecure.nl: **200 + cf_clearance otomatik, 17.5 sn** (kalıcı profil şampiyon zinciri) |
 
 ### B) Normal CF koruması (tarayıcısız, istek katmanı — TUR-9 silahı)
@@ -42,6 +63,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 | 3 | **request_stealth.py `get`** (Opera zinciri + Chrome JA4) | METHODS.md tur-9 | **chatgpt.com HTTP 200 CHALLENGESIZ** — tarayıcı YOK; aynı URL WARP'tan 403+challenge (IP kalitesi farkı canlı ölçüldü) |
 | 4 | **request_stealth.py `get`** (WARP zinciri) | METHODS.md tur-9 | **dash.cloudflare.com HTTP 200** (Cloudflare'ın kendi paneli!) |
 | 5 | **curl_cffi / tls_shield.py (Net_Stealth)** | METHODS.md §7.5 | nowsecure.nl düz istek **200** (WARP temiz IP, 7.4 sn) |
+| 5b | **request_stealth.py `solve`→`get --session`** (tur-11 ZAFER) | `evidence/cf_matrix/TUR11_FINAL.json` | GERÇEK hedeflerde tarayıcısız: turkmmo **200** (1.036.362 bayt) + metin2hub **200** (201.201 bayt) + www.turkmmo **200** (277.767 bayt) + derin sayfa 200 (1.9 sn) + 5/5 tekrar **2.2 sn/istek** — cf_clearance (IP,UA,TLS) üçlüsü camoufox→curl_cffi taşındı |
 
 ### C) İnteraktif Turnstile (checkbox widget)
 
@@ -71,7 +93,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 
 ---
 
-## BÖLÜM 2 — TAM ENVANTER: 33 KAYITLI → 32 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ (tur-10)
+## BÖLÜM 2 — TAM ENVANTER: 34 KAYITLI → 33 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ (tur-11)
 
 ### Motorlar (13)
 
@@ -122,7 +144,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 
 | # | Öğe | Kanıt |
 |---|---|---|
-| 26 | request_stealth.py (tur-9 — check/get/solve) | chatgpt 200 challengesız + dash.cf 200 + Chrome JA4 |
+| 26 | request_stealth.py (tur-9 — check/get/solve) | chatgpt 200 challengesız + dash.cf 200 + Chrome JA4 + **tur-11: 3 gerçek hedef 200 session-taşimalı** |
 | 27 | win_fonts.py + lvp_persona.py | fpscan Fonts 22/22 Windows; icd --check LAVAPIPE |
 | 28 | godmode_audit.py v3 (13 site) + profile_zoo.py | 11 motor aynı pille; 3/3 ajan paralel |
 | 29 | browser_stealth_mcp.py (+2 tur-9 araç) | stealth_request + stealth_engines canlı test |
@@ -134,6 +156,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 | # | Öğe | Kanıt |
 |---|---|---|
 | 33 | **godmode_stack.py (tur-10 — TEK YUMRUK)** | 25 motor tek imza; launch/request/cfmatrix/status/manifest; zincir otomatik-aç; camoufox+Opera 4.6 sn launch kanıtı |
+| 34 | **TUR-11 gerçek hedef seti + onarımlar** | CF_SITES'e turkmmo/metin2hub/turkmmo-root; socks5h→socks5 normalize; chrome-linux64 layout; `_solved` erken çıkış onarımı (kanıt: TUR11_FINAL.json) |
 
 ### Kısmen (1)
 
@@ -163,6 +186,13 @@ python3 request_stealth.py get https://chatgpt.com --chain opera
 
 # challenge'lı site: tarayıcıda çöz → oturumu istek katmanına taşı
 python3 request_stealth.py solve https://hedef.com --engine ungoogled-god
+
+# TUR-11 kanıtlı akış (gerçek hedefte tarayıcısız 200):
+python3 request_stealth.py solve https://forum.turkmmo.com/ --engine camoufox --proxy warp
+python3 request_stealth.py get https://forum.turkmmo.com/ --session session.json --proxy warp
+
+# gerçek hedef matrisi (tek komut — turkmmo/metin2hub/turkmmo-root)
+python3 godmode_stack.py cfmatrix --engines camoufox --chains warp --sites turkmmo,metin2hub
 
 # tam tespit matrisi: 11 motor
 python3 godmode_audit.py --engine rebrowser-hard

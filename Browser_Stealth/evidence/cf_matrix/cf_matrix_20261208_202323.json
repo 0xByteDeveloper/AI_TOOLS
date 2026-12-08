@@ -1,0 +1,25 @@
+{
+ "ts": "2026-12-08T20:23:23",
+ "results": {
+  "camoufox+opera": [
+   {
+    "site": "turkmmo",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 70.0
+   },
+   {
+    "site": "metin2hub",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 67.0
+   },
+   {
+    "site": "turkmmo-root",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 66.9
+   }
+  ]
+ }
+}

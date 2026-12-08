@@ -431,12 +431,15 @@ def _chrome_binary():
     if os.path.exists(CHROME_BIN) and chrome_major(CHROME_BIN):
         return CHROME_BIN, chrome_major(CHROME_BIN)
     base = os.path.join(HOME, ".cache", "ms-playwright")
+    # tur-11 onarımı: playwright >=1.57 layout 'chrome-linux64' de olabilir
+    subdirs = ("chrome-linux", "chrome-linux64")
     cands = [d for d in _glob.glob(os.path.join(base, "chromium-*"))
-             if os.path.isdir(os.path.join(d, "chrome-linux"))]
+             if any(os.path.isdir(os.path.join(d, s)) for s in subdirs)]
     for d in sorted(cands, reverse=True):
-        binp = os.path.join(d, "chrome-linux", "chrome")
-        if os.path.exists(binp):
-            return binp, chrome_major(binp)
+        for s in subdirs:
+            binp = os.path.join(d, s, "chrome")
+            if os.path.exists(binp):
+                return binp, chrome_major(binp)
     return None, None
 
 
