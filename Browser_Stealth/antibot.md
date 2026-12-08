@@ -729,3 +729,62 @@ Kalan Browser +68: tescilli sunucu referans modeli → C++ forku toprakları.
   IP kalitesi (scamalytics 25/High, fpscan network, CF challenge).
 - Yöntem kataloğu: METHODS.md §31–37 (SCREENLOCK, API_SURFACE, ABI
   düzeltmesi, pil v3, izole dünya dersi, envanter).
+
+## 12. Tur-9 (2026-12-08): GOD MOD — 6 yeni motor + request silahı + bilindik tarayıcı yeniden ölçüm
+
+> Emir: "GOD MOD Güncelleme yapacaksın bu sefer: Güçlendir + Engel olan
+> yapılar için tool, dll, eklenti, ne gerekiyosa kodla, yöntemlerin
+> hepsini methods a yaz, çalışan başarılıları da yöntemlere kaydet, ne
+> sızdırıyorsa parçala sızdırmasını engelle. ... direnen şeye antisini
+> yapacak tool kodla yani direnmesini engelleyen eklenti olur, dll olur,
+> tls tcp bağlanma vs.. olur. ... tüm browserleri de dene brave, chrome,
+> opera, firefox bilindik browser. ve bilinmedik yani ai için anti bot
+> browserler, camoufox gibi araştır onları da dene. request ile de dene
+> belki ungoogled chromium + request yaparsın js challangeyi ungooglede
+> portlayıp geçersin."
+
+### 12.1 Yeni silahlar (hepsi live doğrulandı)
+
+1. **request_stealth.py** — kullanıcı tarifi birebir: Chrome-TLS'li
+   hızlı istek + JS-challenge'ı ungoogled-god'da çözüp oturumu
+   request'e portlama. Kanıt: chatgpt.com 200 CHALLENGESIZ (Opera
+   zinciri; WARP'tan 403 — IP kalitesi canlı ölçümü),
+   dash.cloudflare.com 200 (WARP), JA4=Chrome birebir.
+2. **ungoogled-god** — upstream ungoogled-chromium 158 + TAM god
+   yığını. sannysoft 0 FAIL, pil 6/10.
+3. **rebrowser-hard** — CDP-yamalı playwright + SC2 v5 + WebRTC MV3.
+   Pil 6/9 (%66,7) — patchright-god şampiyonluğuna EŞİT.
+4. **shard-god** — ShardBrowser (MIT): p0f TCP parmak izi sahteciliği
+   motor tarafında ("tls tcp bağlanma" duvarının antisi). Pil 5/8 +
+   fpscan bot_score=66 ARSENAL REKORU (diğerleri 97-100).
+5. **invisible-fox** — ~200 alan motor seviyesinde, headless-safe. 5/8.
+6. **sbase-uc** — SeleniumBase UC Mode. 5/9 (UC-reconnect onarımı).
+7. **mullvad** — RFP referansı. 5/9 (devbrowser dersi: RFP=anomali).
+
+### 12.2 Bilindik tarayıcılar (tur-8 yığını, 13-site pil)
+
+brave-vanilla 5/9, opera-vanilla 5/9 (gschemas onarımı), brave-stealth
+4/9, opera-stealth 4/9, firefox-vanilla 3/9, patchright-god 6/9 (ref).
+
+### 12.3 Onarımlar (x3 — "çalışmayanları çalışana sok")
+
+- **sbase-uc:** UC Mode sb.open() sonrası uc_driver'ı sessizce keser →
+  SbaseSession.ensure() (page_actions._reconnect_if_disconnected) +
+  canlı driver property. 2 verdis → tam 13-site pil.
+- **opera-142 çöküşü:** GNOME gsettings-desktop-schemas yok → GLib-GIO
+  SIGTRAP; rootsuz deb + glib-compile-schemas ile onarıldı.
+- **lvp_persona icd --check:** `import os` gölgeleme (fonksiyon içi
+  import) — UnboundLocalError onarıldı.
+
+### 12.4 Dürüst duvarlar (yeni)
+
+- **BotBrowser 150+ profilleri** abonelik/paid → ShardBrowser (ücretsiz)
+  tercih edildi. Aynı yaklaşım, sıfır ücret.
+- **scrapingcourse/nowsecure** hedefleri öldü → challenge testleri
+  canlı CF hedeflerine taşındı.
+
+### 12.5 Sayılar (x4)
+
+Envanter: 32 kayıtlı → **31 ÇALIŞIYOR, 1 KISMEN, 0 ÇALIŞMIYOR**
+(+9 tur-9'da). Motor: 3 şampiyon (7/7) + 17× 6/7 + 6 yeni motor.
+Yöntem kataloğu: METHODS.md §38-44.

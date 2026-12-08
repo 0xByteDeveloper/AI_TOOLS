@@ -129,9 +129,26 @@ edilmiyor → strateji challenge çözmek değil **temiz oturum** tutmak.
 |---|---|---|
 | **patchright** (varsayılan) | Playwright API'si + `Runtime.enable` sızıntısı yok + webdriver=false + gerçek Chrome | Genel kullanım; CDP taraması olan siteler |
 | **camoufox** | Firefox motoru; parmak izini C++ seviyesinde üretir; proxy verince saat dilimi + WebRTC + konumu exit IP'sinden otomatik eşler | **En temiz sonuç (7/7)**; Chrome TLS'ini engelleyen siteler |
+| **rebrowser-hard** (tur-9) | rebrowser-playwright CDP yamaları + SC2 v5 + WebRTC MV3 | **6/9 pil — şampiyon eşi**; chromium tabanlı CDP-sıkı duvarlar |
+| **ungoogled-god** (tur-9) | upstream ungoogled-chromium + TAM god yığını | parmak izi yamasız binary + bizim yığın (6/10) |
+| **shard-god** (tur-9) | ShardBrowser C++ motor + **p0f TCP sahteciliği** | TLS/TCP seviye duvarlar; fpscan 66 (rekor) |
+| **sbase-uc** (tur-9) | SeleniumBase UC Mode | CF Turnstile canlı çözüm |
+| **invisible-fox** (tur-9) | Firefox motor-seviye ~200 alan | headless zorunlu senaryolar |
+| **mullvad** (tur-9) | Tor Browser soyu, RFP | referans "temiz insan" ölçümü |
 | **chrome** | DIY: vanilla Playwright + `--enable-automation` sökümü + init script yamaları | Parmak izi yaması şart olan yerler — AMA webdriver descriptor override'ı tespit edilir (56/57) |
 | **nodriver** | Playwright'sız saf CDP | En az otomasyon izi; patchright'ın da yetmediği duvarlar |
 | **playwright** | Baz motor | Karşılaştırma/debug |
+
+## request_stealth.py (tur-9): istek hızı + tarayıcı imzası
+
+```bash
+python3 request_stealth.py check --proxy opera     # IP/ASN + JA4 (Chrome? EVET)
+python3 request_stealth.py get URL --proxy warp --json
+python3 request_stealth.py solve URL --engine ungoogled-god --proxy opera
+python3 request_stealth.py get URL --session session.json --proxy opera
+```
+
+Canlı: chatgpt.com 200 CHALLENGESIZ (Opera zinciri), dash.cloudflare.com 200 (WARP).
 
 ## Test sonuçları (canlı, 2026-12-07; Alibaba HK datacenter IP taban)
 

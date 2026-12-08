@@ -44,6 +44,34 @@ python3 stealth_agent.py engines                        # motor karar notları (
 | `stealth_ext.py` | MV3 document_start uzantısı (patchright'a JS enjekte etmenin yolu) |
 | `cdp_sidecar.py` | patchright-ultra'nın sidecar'ı (Page.enable + init script) |
 
+## TUR-9: request_stealth.py + 6 yeni motor (GOD MOD)
+
+**İstek hızı + tarayıcı imzası (hibrit):**
+
+```bash
+python3 request_stealth.py check --proxy opera     # IP/ASN + JA3/JA4 (Chrome? EVET)
+python3 request_stealth.py get URL --proxy warp --json   # Chrome-TLS'li hızlı istek
+python3 request_stealth.py solve URL --engine ungoogled-god --proxy opera
+python3 request_stealth.py get URL --session session.json --proxy opera  # portlanmış oturum
+```
+
+Canlı ölçüm: `dash.cloudflare.com` 200 (WARP), `chatgpt.com` 200 (Opera,
+CHALLENGESIZ — Chrome JA4 + temiz IP). Aynı URL ham istemcide 403+challenge.
+
+**Yeni motorlar** (`--engine`, hepsi sannysoft 0 FAIL ile doğrulandı):
+
+| Motor | Ne için |
+|---|---|
+| `ungoogled-god` | upstream ungoogled-chromium + TAM god yığını (kullanıcı tarifi: ungoogled+UA+fp+vpn) |
+| `shard-god` | C++ motor-seviye profil + **p0f TCP parmak izi sahteciliği** (TLS/TCP duvarı) |
+| `sbase-uc` | SeleniumBase UC Mode (CF Turnstile canlı çözer) |
+| `invisible-fox` | Firefox motor-seviye ~200 alan, headless'ta bile tutarlı |
+| `rebrowser-hard` | rebrowser-playwright CDP yamaları + SC2 v5 + WebRTC eklentisi |
+| `mullvad` | Tor Browser soyu, RFP referansı (herkes-aynı parmak izi) |
+
+**MCP yeni araçlar:** `stealth_request` (get/solve/check), `stealth_engines`
+(motor karar tablosu) — browser_stealth_mcp.py.
+
 ## 60 saniyede karar ağacı
 
 ```

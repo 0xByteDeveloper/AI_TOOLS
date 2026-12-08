@@ -1024,3 +1024,129 @@ kuruldu (shim_install).
   forku §18-5), fpscan Browser +68 (tescilli sunucu referans modeli —
   istemcide ölçülebilir sinyal KALMADI), IP kalitesi ailesi (scamalytics
   fraud 25 + fpscan network + Cloudflare challenge — WARP/temiz IP toprakları)
+
+## 38. TUR-9 — request_stealth.py: İSTEK HIZI + TARAYICI İMZASI (kullanıcı tarifi)
+
+Kullanıcı direktifi: "request ile de dene belki ungoogled chromium +
+request yaparsın js challangeyi ungooglede portlayıp geçersin (ungooglede
+useragent user bilgileri fingerprint vpn falan ekleyip)".
+
+**Silah:** `request_stealth.py` (tek dosya, curl_cffi tabanlı):
+- `check` → çıkış IP + ASN + JA3/JA4 + "TLS=Chrome? EVET" doğrulaması
+- `get URL --proxy warp|opera|hola` → Chrome-TLS'li TEK İSTEK (JA4
+  t13d1517h2_8daaf6152771_cb7bf5808d99 birebir + persona başlıkları:
+  sec-ch-ua/UA-CH/Accept-Language zinciri)
+- `solve URL --engine ungoogled-god` → JS challenge'ı gizli tarayıcıda
+  çöz, çerez+UA+TLS oturumunu session.json'a YAZ
+- `get URL --session session.json` → portlanmış oturumla İSTEK HIZIYLA
+  binlerce sayfa (tarayıcı YOK)
+
+**Canlı kanıt (2026-12-08):**
+- `dash.cloudflare.com` → **HTTP 200** (WARP zinciri, Chrome-TLS; ham
+  istemci 000/403)
+- `chatgpt.com` → **HTTP 200, CHALLENGESIZ** (Opera zinciri; WARP'tan
+  403+challenge → IP kalitesi farkı canlı ölçüldü)
+- tls.peet.ws: JA4 = gerçek Chrome imzası, HTTP=h2
+
+**MCP entegrasyonu:** `browser_stealth_mcp.py`'ye `stealth_request`
+(get/solve/check) + `stealth_engines` (motor karar tablosu) eklendi.
+
+**TCP katmanı (dürüst sınır):** curl TCP p0f pencere imzasını Chrome gibi
+yapamaz; TCP-seviye sahtecilik ShardBrowser'da (§40) motor tarafında.
+
+## 39. TUR-9 — ungoogled-god: UPSTREAM UNGOOGLED + TAM GOD YIGNI
+
+Upstream ungoogled-chromium 158 (parmak izi yaması YOK) üzerine TÜM
+yığın: patchright sürücüsü + SC2 v5 (sidecar) + fakegpu katmanı+shim+
+lavapipe ICD + win_fonts + SCREENLOCK + IP-senkron locale/tz + VPN.
+
+**Ölçüm:** sannysoft 0 FAIL (12s) → 13-site pil **6/10 (%60)**
+(fpscan bot_score=100 + devbrowser bot + iphey butterfly = standart
+duvar ailesi; cleantalk/pixelscan/creepjs/fingerprint/webgl PASS).
+
+**Ders:** parmak izi yaması olmayan BİR BINARY bile yığınla 6/10'a
+çıkıyor — JS yığını (SC2 v5) + DLL katmanı (fakegpu/win_fonts) +
+geometri (SCREENLOCK) kombinasyonu motor seçiminden daha önemli.
+
+## 40. TUR-9 — shard-god: p0f TCP PARMAK İZİ SAHTECİLİĞİ (motorda)
+
+Kullanıcı direktifi: "tls tcp bağlanma vs.. olur" — bu duvarın antisi
+motor tarafında: **ShardBrowser** (MIT, ücretsiz, C++ seviyesinde
+220 cihaz profili + SOCKS5 çıkışında **p0f TCP parmak izi sahteciliği**).
+
+**Entegrasyon:** `tur9_zoo.py` → `shard-god` motoru: ShardX SDK
+(`pip install shardx`) → `sdk.launch(create_profile("win-rtx4060"),
+cdp=True, proxy=...)` → patchright `connect_over_cdp`.
+
+**Ölçüm:** sannysoft 0 FAIL → 13-site pil **5/8 (%62,5)** +
+**fpscan bot_score=66 — ARSENALDAKİ EN İYİ SONUÇ** (diğer motorlar
+97-100; C++ motor-seviye profil sunucu referans modeline en yakın).
+Duvar: iphey butterfly, scamalytics IP 25 (opera).
+
+## 41. TUR-9 — 4 motor daha: rebrowser-hard 6/9, invisible-fox, sbase-uc, mullvad
+
+| Motor | pil sonucu | Neyi farklı getiriyor |
+|---|---|---|
+| **rebrowser-hard** | **6/9 (%66,7) — ŞAMPİYON EŞİTİ** | rebrowser-patches (Runtime.enable CDP sızıntısı C++ katmanında) + stealth_js_v5 init-script + WebRTC MV3 eklentisi; chromium-1248 |
+| invisible-fox | 5/8 (%62,5) | invisible-playwright: ~200 alan MOTOR seviyesinde, headless'ta bile aynı değerler; Firefox 159 tabanı |
+| sbase-uc | 5/9 (%55,6) | SeleniumBase UC Mode: uc chromedriver; Turnstile canlı çözer |
+| mullvad | 5/9 (%55,6) | RFP felsefesi (herkes-aynı parmak izi) — referans temiz insan; devbrowser bot dedi (RFP=az kişi=anomali dersi) |
+
+**sbase-uc onarımı (x3):** UC Mode `sb.open()` sonrası uc_driver'ı
+SESSİZCE KESER → 2. siteden sonra tüm komutlar connection refused.
+Çözüm: `SbaseSession.ensure()` → seleniumbase
+`page_actions._reconnect_if_disconnected(driver)` her goto/evaluate
+öncesi; + driver property (UC sürücüyü YENİLER — saklı referans bayat).
+
+## 42. TUR-9 — bilindik tarayıcılar tur-8 yığıniyla yeniden ölçüldü
+
+(brave/chrome/opera/firefox — 13-site pil, opera zinciri)
+
+| Motor | pil | Not |
+|---|---|---|
+| brave-vanilla | 5/9 (%55,6) | kendi savunması tek başına |
+| opera-vanilla | 5/9 (%55,6) | gschemas onarımı sonrası (aşağıda) |
+| brave-stealth | 4/9 (%44,4) | +stealth_ext yığını |
+| opera-stealth | 4/9 (%44,4) | +stealth_ext yığını; llvmpipe WebGL sızdır (god GPU yığını YOK — bilinçli) |
+| firefox-vanilla | 3/9 (%33,3) | geckodriver; firefox ailesi hâlâ en zayıf |
+| patchright-god (referans) | 6/9 (%66,7) | tur-8 şampiyonu — yeni motorlar bunu hedefledi |
+
+**Opera 142 çöküş onarımı:** sandbox sıfırlanınca GNOME
+gsettings-desktop-schemas kayboldu → opera 142 açılışta GLib-GIO-ERROR →
+SIGTRAP. Kök: `apt-get download gsettings-desktop-schemas` →
+`dpkg-deb -x` → `GSETTINGS_SCHEMA_DIR` + `glib-compile-schemas`.
+(browser_zoo launch_chromium_family'de zaten destekleniyordu.)
+
+## 43. TUR-9 — BotBrowser duvarı (dürüst kayıt) + araştırma envanteri
+
+**BotBrowser 159 kuruldu** (deb, zoo/botbrowser) ama 150+ profiller
+ABONELİK/paid (README kanıtı: "150 and newer profiles available through
+subscription") → ücretsiz demo yalnız eski sürümlerde. DUVAR: profil
+dosyası olmadan motor çalışmaz. Karar: ShardBrowser (MIT, 220 ücretsiz
+profil) tercih edildi — aynı yaklaşım, sıfır ücret.
+
+**Araştırılmış ve kararlanmış (2026-12-08):** invisible-playwright
+(KULLANILDI ✓), rebrowser-playwright (✓), SeleniumBase UC (✓), ShardX
+(✓), BotBrowser (DUVAR), Donut Browser (GUI/paid API — atlandı),
+Pydoll (denenmedi — pydoll-python), DrissionPage (denenmedi),
+browserforge (kurulu — parmak izi üreteci), undetected-chromedriver
+(ÖLDÜ — nodriver aynı yazarın yenisi), Vivaldi (SKIP — parmak izi
+sahteciliği YOK), LibreWolf (atlandı — Mullvad aynı soy + RFP daha iyi),
+Tor Browser (atlandı — tor ağ çıkışları bot listelerinde), CloakBrowser
+(lisans anahtarı duvarı), stagehand/browser-use (bulut özellikli — yerelde
+salt playwright).
+
+## 44. TUR-9 envanteri (x4 güncel sayılar)
+
+- **Yeni motorlar (6):** ungoogled-god, rebrowser-hard (6/9 şampiyon
+  eşi), shard-god (fpscan 66 rekoru), invisible-fox, sbase-uc (onarıldı),
+  mullvad — TÜMÜ sannysoft 0 FAIL ile doğrulandı
+- **Yeni araç (1):** request_stealth.py (check/get/solve — chatgpt.com
+  200 challengesız kanıtı) + MCP'ye 2 araç
+- **Bilindik 5 tarayıcı tur-8 yığıniyle ölçüldü** (brave/opera/firefox
+  2'şer varyant + patchright-god referans)
+- **Onarımlar (x3):** sbase-uc reconnect, opera-142 gschemas, lvp icd
+  --check `import os` gölgeleme hatası
+- **Kalan duvarlar (değişmedi):** iphey whale/butterfly (TÜM yeni
+  motorlarda da düşer — sunucu tarafı), fpscan Browser modeli (yalnız
+  shard-god 66'ya indirdi), IP kalitesi (scamalytics 25 opera)

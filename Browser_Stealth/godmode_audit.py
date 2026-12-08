@@ -45,6 +45,8 @@ sys.path.insert(0, HERE)
 
 import stealth_combo as sc          # noqa: E402
 import lvp_persona                  # noqa: E402  (god motorları kayıtlı)
+import browser_zoo                  # noqa: E402  (zoo motorları kayıtlı)
+import tur9_zoo                     # noqa: E402  (TUR-9 motorları kayıtlı)
 
 SITES = [
     # (anahtar, url, bekleme_sn, eylem) — eylem: tıklanacak düğme metni

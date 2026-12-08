@@ -441,12 +441,19 @@ class _SeleniumFakePage:
 
     def evaluate(self, js):
         try:
+            # UC tarayıcılar (sbase-uc): bağlantı kesikse yeniden bağlan
+            if hasattr(self._s, "ensure"):
+                self._s.ensure()
             return self._s.driver.execute_script(f"var __f = {js}; return __f();")
         except Exception:
             return None
 
     def content(self):
         return self._s.driver.page_source
+
+    def screenshot(self, path=None, full_page=False, **kw):
+        # selenium: viewport görüntüsü (full_page yok — kanıt için yeterli)
+        return self._s.driver.save_screenshot(path)
 
     def get_by_text(self, text, exact=False):
         return _SelRef(self._s.driver, text)

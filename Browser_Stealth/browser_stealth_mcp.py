@@ -106,6 +106,34 @@ TOOLS = [
             "required": ["keyword"],
         },
     },
+    {
+        "name": "stealth_request",
+        "description": "TUR-9: Chrome-TLS'li HIZLI istek (curl_cffi, JA4 "
+                       "birebir) veya JS-challenge'ı gizli tarayıcıda ÇÖZÜP "
+                       "oturumu request'e taşı (solve→get hibrit). "
+                       "action: get|solve|check.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["get", "solve", "check"],
+                            "default": "get"},
+                "url": {"type": "string"},
+                "vpn": {"type": "string", "default": "opera"},
+                "engine": {"type": "string", "default": "ungoogled-god"},
+                "session": {"type": "string", "description": "solve çıktısı "
+                             "session.json yolu (get ile birlikte)"},
+            },
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "stealth_engines",
+        "description": "TÜM kullanılabilir motorların listesi + ne zaman "
+                       "hangi motorun seçileceği karar notları (TUR-9 dahil: "
+                       "ungoogled-god, shard-god, sbase-uc, invisible-fox, "
+                       "rebrowser-hard, mullvad, camoufox, patchright-god...).",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
 ]
 
 
@@ -223,6 +251,55 @@ def tool_methods(args):
     return _result_text("\n".join(hits) or "eşleşme yok")
 
 
+def tool_request(args):
+    """TUR-9: request_stealth.py köprüsü — get/solve/check."""
+    action = args.get("action", "get")
+    vpn = args.get("vpn", "opera")
+    engine = args.get("engine", "ungoogled-god")
+    url = args.get("url")
+    session = args.get("session")
+    cmd = [sys.executable, os.path.join(HERE, "request_stealth.py"), action]
+    if action == "get" and url:
+        cmd += [url, "--proxy", vpn, "--json"]
+        if session:
+            cmd += ["--session", session]
+    elif action == "solve" and url:
+        cmd += [url, "--engine", engine, "--proxy", vpn,
+                "--out", os.path.join(os.getcwd(), "session.json")]
+    elif action == "check":
+        cmd += ["--proxy", vpn, "--json"]
+    else:
+        return _result_text("action=get|solve|check + url gerekli")
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True,
+                           timeout=240, cwd=HERE)
+        tail = (r.stdout or r.stderr)[-1500:]
+        return _result_text(f"RC={r.returncode}\n{tail}")
+    except subprocess.TimeoutExpired:
+        return _result_text("zaman aşımı (240s) — solve modunda artır")
+
+
+def tool_engines(args):
+    """TUR-9: tüm motorlar + karar notları."""
+    import stealth_combo as sc
+    import browser_zoo      # noqa: F401
+    import tur9_zoo         # noqa: F401
+    notes = {
+        "camoufox": "ŞAMPİYON 7/7×3 (WARP/Hola/Opera) — Firefox C++ motor",
+        "patchright-god": "günlük iş atı: sannysoft 57/57, 0 FAIL",
+        "ungoogled-god": "TUR-9: upstream ungoogled + tam god yığını (kullanıcı tarifi)",
+        "shard-god": "TUR-9: C++ motor + p0f TCP sahteciliği (TLS/TCP duvarı)",
+        "sbase-uc": "TUR-9: SeleniumBase UC — CF Turnstile canlı çözer",
+        "invisible-fox": "TUR-9: Firefox motor-seviye ~200 alan, headless-safe",
+        "rebrowser-hard": "TUR-9: rebrowser CDP yamaları + SC2 v5",
+        "mullvad": "TUR-9: RFP referans (herkes-aynı parmak izi)",
+        "nodriver-god": "CDP-saf, chromedriver'sız",
+    }
+    rows = [f"- {k}: {notes.get(k, '')}" for k in sorted(sc.ALL_ENGINES)]
+    return _result_text("MOTORLAR (" + str(len(sc.ALL_ENGINES)) + "):\n"
+                        + "\n".join(rows))
+
+
 TOOL_FN = {
     "stealth_open": tool_open,
     "stealth_check": tool_check,
@@ -230,6 +307,8 @@ TOOL_FN = {
     "stealth_ip": tool_ip,
     "profile_zoo": tool_zoo,
     "methods_lookup": tool_methods,
+    "stealth_request": tool_request,
+    "stealth_engines": tool_engines,
 }
 
 

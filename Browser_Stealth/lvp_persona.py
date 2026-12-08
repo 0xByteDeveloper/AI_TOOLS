@@ -1036,7 +1036,6 @@ def main():
                   f"({'VAR' if os.path.exists(LVP_SO) else 'YOK'})")
     elif cmd == "layer":
         if "--uninstall" in sys.argv:
-            import os
             p = os.path.join(LAYER_XDG, "vulkan", "implicit_layer.d",
                              "fakegpu.json")
             os.path.exists(p) and os.remove(p)
