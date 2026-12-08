@@ -342,6 +342,72 @@ V5_EXTRA = r"""
     }
   } catch (e) {}
 
+  // ---------- API_SURFACE (TUR-8): Windows Chrome 158 bitmask kapanışı ----
+  // fpscan Browser +68 (High) kökü: Linux Chromium'da bulunmayan ama
+  // gerçek Windows Chrome'da olan masaüstü API'leri. fpscan ölçümü
+  // (godmode_audit, 13-site pili): Audio Session=false, Select Audio
+  // Output=false — kalan false'lar (Buffer/ShowModalDialog/BarcodeDetector/
+  // ApplePay) gerçek Windows Chrome'da da false → DOKUNMA (aşırı yamalama
+  // yeni tutarsızlık yaratır).
+  // Not: nat() SC2 IIFE'i içindeydi → buraya YEREL masker gerekli.
+  const __nmask = new WeakMap();
+  const __nat = (fn, name) => {
+    const s = 'function ' + name + '() { [native code] }';
+    __nmask.set(fn, s);
+    return fn;
+  };
+  const __ts = Function.prototype.toString;
+  if (!__ts.__sc5mask) {
+    Function.prototype.toString = function toString() {
+      if (__nmask.has(this)) return __nmask.get(this);
+      return __ts.call(this);
+    };
+    __nmask.set(Function.prototype.toString,
+                'function toString() { [native code] }');
+    Function.prototype.toString.__sc5mask = 1;
+  }
+  try {
+    // 1) navigator.audioSession — AudioSession API (Chrome 129+ masaüstü).
+    //    'in navigator' kontrolü prototype zincirine bakar → prototype'a
+    //    tanımlamak yeterli; instance'a defineProperty YAPMA (BotD yakalar).
+    if (!('audioSession' in navigator)) {
+      Object.defineProperty(Navigator.prototype, 'audioSession', {
+        get: __nat(function audioSession() {
+          if (!window.__SCAS) {
+            window.__SCAS = {
+              state: 'running', suspended: false,
+              defaultTransferralState: 'running',
+              onstatechange: null, onended: null,
+              addEventListener: __nat(function addEventListener() {},
+                                     'addEventListener'),
+              removeEventListener: __nat(function removeEventListener() {},
+                                       'removeEventListener'),
+              dispatchEvent: __nat(function dispatchEvent() { return true; },
+                                 'dispatchEvent'),
+            };
+          }
+          return window.__SCAS;
+        }, 'get audioSession'),
+        enumerable: true, configurable: true });
+    }
+  } catch (e) {}
+  try {
+    // 2) navigator.mediaDevices.selectAudioOutput — masaüstü Chrome'da
+    //    VAR, Linux Chromium'da YOK. Varlık taraması için native görünümlü
+    //    fonksiyon yeterli (gerçek çağrı kullanıcı hareketi ister →
+    //    NotAllowedError reddi Windows davranışının aynısı).
+    const __md = navigator.mediaDevices;
+    if (__md && !__md.selectAudioOutput) {
+      Object.defineProperty(__md, 'selectAudioOutput', {
+        value: __nat(function selectAudioOutput() {
+          return Promise.reject(new DOMException(
+            'The request is denied by the user agent or the platform ' +
+            'in the current context.', 'NotAllowedError'));
+        }, 'selectAudioOutput'),
+        writable: true, enumerable: true, configurable: true });
+    }
+  } catch (e) {}
+
   // ---------- storage.estimate: gerçek dizüstü (~121GB kota) ----------
   try {
     if (navigator.storage && navigator.storage.estimate) {
@@ -578,8 +644,14 @@ def launch_patchright_lvp(proxy, fp_mode="windows", headed=True,
         xvfb.stop()
 
     try:
+        # TUR-8 SCREENLOCK: viewport Emulation.setDeviceMetricsOverride
+        # screenWidth/Height'ini de YAZAR → screen.* = viewport oluyor ve
+        # availHeight (h-40) > screen.height IMKÂNSIZ geometri doğuruyordu
+        # (sannysoft PHANTOM_WINDOW_HEIGHT FAIL kanıtı). screen= parametresi
+        # bunu kökten çözer: monitör = persona ekranı, pencere = viewport.
         ctx = browser.new_context(locale=loc, timezone_id=tz,
-                                  viewport={"width": w, "height": h})
+                                  viewport={"width": w, "height": h},
+                                  screen={"width": w, "height": h})
         page = ctx.new_page()
         page.goto("about:blank#SCARM", timeout=30000)
         sidecar = Sidecar.attach_by_url(port, "#SCARM", timeout=25)
@@ -750,8 +822,12 @@ def launch_patchright_god(proxy, fp_mode="windows", headed=True,
         if proxy:
             lk["proxy"] = {"server": proxy}
         browser = pw.chromium.launch(**lk)
+        # TUR-8 SCREENLOCK: screen.* persona monitörü olur (1920x1080),
+        # pencere (vw,vh) ekranın içinde kalır → outer(1912x945) <=
+        # screen(1920x1080), avail(1040) < height(1080) — fizik tutarlı.
         ctx = browser.new_context(locale=loc, timezone_id=tz,
-                                  viewport={"width": vw, "height": vh})
+                                  viewport={"width": vw, "height": vh},
+                                  screen={"width": w, "height": h})
         page = ctx.new_page()
 
     def close():

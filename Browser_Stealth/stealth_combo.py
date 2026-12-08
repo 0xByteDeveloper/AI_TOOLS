@@ -346,13 +346,34 @@ def stealth_js_v2(fp):
       set: undefined, enumerable: true, configurable: true });
   } catch (e) {}
 
-  // ---- 8. screen avail (Windows görev çubuğu: h-40) ----
+  // ---- 8. SCREENLOCK (TUR-8): monitör coğrafyası tek elden ----
+  // Önceki sürüm yalnız availHeight'i (h-40) yamalıyordu; screen.height
+  // viewport'a eşit kalınca (CDP deviceMetrics screenWidth/Height sızıntısı)
+  // avail(1040) > height(860) İMKÂNSIZ geometri doğuyordu — sannysoft
+  // PHANTOM_WINDOW_HEIGHT FAIL kanıtı. Şimdi PROTOTYPE seviyesinde
+  // monitörün TÜM alanları persona ekranına sabitlenir:
+  //   width=sw, height=sh, availWidth=sw, availHeight=sh-40 (görev çubuğu),
+  //   availLeft=0, availTop=0 — Windows tek-masaüstü deseni.
+  // Prototype yaması tüm realm'lerde (iframe'ler dahil) tutarlıdır ve
+  // getOwnPropertyDescriptor şekli orijinalle aynı kalır.
   try {
-    if (screen.availHeight === screen.height) {
-      Object.defineProperty(screen, 'availHeight', {
-        get: nat(function availHeight() { return FP.sh - 40; },
-                 'get availHeight'),
-        enumerable: true, configurable: true });
+    const SProto = window.Screen && Screen.prototype;
+    if (SProto) {
+      const pin = (key, val) => {
+        const d = Object.getOwnPropertyDescriptor(SProto, key);
+        try { if (d && d.get && d.get.call(screen) === val) return; }
+        catch (e) {}                     // zaten persona değeri
+        Object.defineProperty(SProto, key, {
+          get: nat(function () { return val; },
+                   'get ' + key),
+          set: undefined, enumerable: true, configurable: true });
+      };
+      pin('width', FP.sw);
+      pin('height', FP.sh);
+      pin('availWidth', FP.sw);
+      pin('availHeight', Math.max(FP.sh - 40, 600));
+      pin('availLeft', 0);
+      pin('availTop', 0);
     }
   } catch (e) {}
 })();
@@ -831,7 +852,8 @@ def launch_playwright_stealth(proxy, fp_mode="windows", headed=True,
     try:
         ctx = browser.new_context(locale=loc,
                                   timezone_id=tz,
-                                  viewport={"width": w, "height": h})
+                                  viewport={"width": w, "height": h},
+                                  screen={"width": w, "height": h})
         page = ctx.new_page()
         _playwright_ua_override(ctx, page, fp, major,
                                accept_language=accept_language_for(loc))
@@ -899,7 +921,8 @@ def launch_patchright_hard(proxy, fp_mode="windows", headed=True,
     try:
         ctx = browser.new_context(locale=loc,
                                   timezone_id=tz,
-                                  viewport={"width": w, "height": h})
+                                  viewport={"width": w, "height": h},
+                                  screen={"width": w, "height": h})
         page = ctx.new_page()
         # TEŞHİS 1'in düzeltmesi: platform + UA-CH CDP override'ı.
         # (patchright add_init_script'i çalıştırmaz — bu bilinçli; JS yaması yok)
@@ -989,7 +1012,8 @@ def launch_patchright_ultra(proxy, fp_mode="windows", headed=True,
     try:
         ctx = browser.new_context(locale=loc,
                                   timezone_id=tz,
-                                  viewport={"width": w, "height": h})
+                                  viewport={"width": w, "height": h},
+                                  screen={"width": w, "height": h})
         page = ctx.new_page()
         # marker: sidecar DOĞRU target'a bağlanabilsin
         page.goto("about:blank#SCARM", timeout=30000)

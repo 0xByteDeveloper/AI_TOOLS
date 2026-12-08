@@ -587,7 +587,8 @@ def launch_fpchromium(proxy, fp_mode="windows", headed=True, locale=None,
 
     try:
         ctx = browser.new_context(locale=loc, timezone_id=tzv,
-                                  viewport={"width": 1366, "height": 768})
+                                  viewport={"width": 1366, "height": 768},
+                                  screen={"width": 1366, "height": 768})
         page = ctx.new_page()
         return Session(page=page, xvfb=xvfb, closer=close,
                        engine="fpchromium/150")

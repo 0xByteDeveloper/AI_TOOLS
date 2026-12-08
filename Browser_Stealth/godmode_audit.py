@@ -51,18 +51,23 @@ SITES = [
     ("sannysoft", "https://bot.sannysoft.com/", 6, None),
     ("iphey", "https://iphey.com/", 45, None),
     ("pixelscan", "https://pixelscan.net/", 12, None),
-    ("creepjs", "https://abrahamjuliot.github.io/creepjs/", 18, None),
+    ("creepjs", "https://abrahamjuliot.github.io/creepjs/", 26, None),
     ("bleaks_js", "https://browserleaks.com/javascript", 8, None),
     ("bleaks_webgl", "https://browserleaks.com/webgl", 8, None),
-    ("fingerprint", "https://fingerprint.com/playground", 12, None),
+    # TUR-8: fingerprint.com/playground 404 döndü ("Ooops" sayfası geldi) →
+    # FingerprintJS AÇIK KAYNAK demosu: visitorId'i DOM'a basar.
+    ("fingerprint", "https://fingerprintjs.github.io/fingerprintjs/", 12,
+     None),
     ("eff_cyt", "https://coveryourtracks.eff.org/", 25, None),
     # ---- TUR-7: +5 site (antibot.md §6-5) ----
     ("rebrowser", "https://bot-detector.rebrowser.net/", 15, None),
-    ("cleantalk", "https://cleantalk.org/blacklists", 14,
-     "trigger"),                      # 'click to trigger searching' düğmesi
+    # TUR-8: doğrudan IP sayfaları — anti-crawler interstitial'i gerçek
+    # tarayıcıda JS ile kendiliğinden geçer; verdict SUNUCU TARAFINDAN
+    # render edilir (düğme tıklama + iç metin bekleme kuyruğu ÖLDÜ).
+    ("cleantalk", "https://cleantalk.org/blacklists/{ip}", 16, None),
     ("fpscan", "https://fingerprint-scan.com/", 15, None),
     ("devbrowser", "https://deviceandbrowserinfo.com/are_you_a_bot", 15, None),
-    ("scamalytics", "https://scamalytics.com/ip", 12, "agree"),  # çerez 'Agree'
+    ("scamalytics", "https://scamalytics.com/ip/{ip}", 12, None),
 ]
 
 
@@ -82,7 +87,7 @@ def parse_sannysoft(body):
             out.append(s)
     keys = ["WebDriver", "Chrome", "Permissions", "Plugins", "Languages",
             "WebGL", "Broken Image", "cdp", "Advanced", "Lambda", "Notification",
-            "Headless", "Detect", "Popup"]
+            "Headless", "Detect", "Popup", "PHANTOM"]
     hits = [s for s in out if any(k.lower() in s.lower() for k in keys)]
     return {"table": hits[:40]}
 
@@ -120,6 +125,16 @@ def parse_pixelscan(body):
 
 def parse_creepjs(body):
     res = {}
+    # TUR-8: FP ID + headless/stealth yüzde blokları (iç metin parçaları)
+    m = re.search(r"FP ID:\s*([0-9a-f]{32,64})", body)
+    if m:
+        res["fp_id"] = m.group(1)
+    m = re.search(r"(\d+)%\s*headless", body, re.I)
+    if m:
+        res["headless_pct"] = m.group(1)
+    m = re.search(r"(\d+)%\s*stealth", body, re.I)
+    if m:
+        res["stealth_pct"] = m.group(1)
     m = re.search(r"(\d+)\s*lies", body, re.I)
     if m:
         res["lies"] = int(m.group(1))
@@ -144,17 +159,25 @@ def parse_bleaks_js(body):
 
 
 def parse_bleaks_webgl(body):
+    # TUR-8: browserleaks UNMASKED satırlarının başındaki '!' ikonu TÜM
+    # tarayıcılarda çıkan standart UI işareti (default.js: ico(3) tip
+    # göstergesi) — sızıntı değil. Ayrıştırmadan önce temizlenir.
+    body = re.sub(r"[\n\s]![\n\s]", "\n", body)
     res = {}
     for k in ["Unmasked Vendor", "Unmasked Renderer", "Max Texture Size",
               "Version", "Shading Language", "Supported Extensions"]:
         m = re.search(k + r"[:\s]+([^\n<]{1,120})", body)
         if m:
-            res[k] = m.group(1).strip()
+            res[k] = m.group(1).strip().lstrip("!?✔✖").strip()
     return res
 
 
 def parse_fingerprint(body):
-    m = re.search(r"\b([0-9a-f]{20})\b", body)
+    """TUR-8: FingerprintJS açık kaynak demosu — visitorId 32 hex DOM'da."""
+    m = re.search(r"\b([0-9a-f]{32})\b", body)
+    if m:
+        return {"visitorId": m.group(1)}
+    m = re.search(r"\b([0-9a-f]{20})\b", body)   # eski playground formatı
     return {"visitorId": m.group(1) if m else None}
 
 
@@ -189,20 +212,22 @@ def parse_rebrowser(body):
 
 
 def parse_cleantalk(body):
+    """TUR-8: doğrudan /blacklists/<ip> — verdict sunucuda render edilir.
+    Eski 'düğme tıkla + spam activity bekle' akışı DB İSTATİSTİK metnini
+    (genel sayfa tanıtımı) yanlış-pozitif YAKALIYORDU (tur-8 kanıtı)."""
     flat = " ".join(body.lower().split())
     res = {}
-    m = re.search(r"ip address ([0-9a-f.:]+)", flat)
+    m = re.search(r"ip address ([0-9a-f.:]{7,45})", flat)
     if m:
         res["ip"] = m.group(1)
-    if "click to trigger searching" in flat:
-        res["note"] = "arama düğmesi tıklandı — sonuç aşağıda"
-    for kw in ["not found in our blacklists", "found in",
-               "was found", "spam activity", "abuse", "clean"]:
-        i = flat.find(kw)
-        if i >= 0:
-            res.setdefault("hits", []).append(
-                flat[max(0, i - 40):i + 60].strip()[:90])
-            break
+    # yalnız KESİN kalıplar (genel DB istatistikleriyle karışmaz):
+    if re.search(r"not in (the |our )?list", flat):
+        res["verdict"] = "karalistede değil"
+    elif re.search(r"\bblacklisted\b", flat) and \
+            "blacklisted_text" not in flat:
+        res["verdict"] = "karalistede"
+    elif re.search(r"was found in (the |our )?(blacklist|database)", flat):
+        res["verdict"] = "karalistede"
     return res
 
 
@@ -249,17 +274,15 @@ def parse_devbrowser(body):
 
 
 def parse_scamalytics(body):
+    """TUR-8: doğrudan /ip/<ip> — 'Fraud Score: N' sunucuda render."""
     flat = " ".join(body.lower().split())
     res = {}
     m = re.search(r"fraud score:\s*(\d+)", flat)
     if m:
         res["fraud_score"] = int(m.group(1))
-    m = re.search(r"risk( level)?:?\s*(low|moderate|high|very high)", flat)
+    m = re.search(r"risk(?: level)?:?\s*(low|moderate|high|very high)", flat)
     if m:
-        res["risk"] = m.group(2)
-    m = re.search(r"ip address ([0-9a-f.:]+)", flat)
-    if m:
-        res["ip"] = m.group(1)
+        res["risk"] = m.group(1)
     for kw in ["operating system", "browser", "country"]:
         m = re.search(kw + r"[:\s]+([^\n<]{2,60})", flat)
         if m:
@@ -287,8 +310,12 @@ def verdict_of(key, parsed, body):
     b = body or ""
     flat = " ".join(b.lower().split())
     if key == "sannysoft":
+        # TUR-8: '(failed)' + PHANTOM_* 'FAIL' blokları — sannysoft tur-7'de
+        # PHANTOM_WINDOW_HEIGHT FAIL'i tablo ayrıştırıcısında görünüyordu
+        # ama verdict'e taşınmıyordu (yalnız '(failed)' bakılıyordu).
         fails = [s for s in parsed.get("table", [])
-                 if ("(failed)" in s or s.endswith("failed"))]
+                 if ("(failed)" in s or s.endswith("failed")
+                     or re.search(r"\bFAIL\b", s))]
         return {"pass": len(fails) == 0, "signals": fails}
     if key == "iphey":
         v = parsed.get("verdict")
@@ -305,9 +332,14 @@ def verdict_of(key, parsed, body):
                    ["automation detected", "bot detected", "you are a bot"])
         return {"pass": (not hard) if flat else None, "signals": sig}
     if key == "creepjs":
-        lies = parsed.get("lies")
-        return {"pass": None,
-                "signals": [f"lies={lies}"] if lies is not None else []}
+        # TUR-8: headless/stealth yüzdesi + lies → verdict'e gerçek veri
+        sig = []
+        for k in ["fp_id", "headless_pct", "stealth_pct", "lies", "trust"]:
+            if k in parsed:
+                sig.append(f"{k}={parsed[k]}")
+        hl = int(parsed.get("headless_pct", 0) or 0)
+        return {"pass": (hl < 40) if "headless_pct" in parsed else None,
+                "signals": sig}
     if key == "bleaks_webgl":
         r = parsed.get("Unmasked Renderer", "")
         bad = [w for w in ["llvmpipe", "swiftshader", "swrast", "mesa",
@@ -317,8 +349,9 @@ def verdict_of(key, parsed, body):
     if key == "bleaks_js":
         return {"pass": None, "signals": []}
     if key == "fingerprint":
-        return {"pass": None,
-                "signals": [f"visitorId={parsed.get('visitorId')}"]}
+        vid = parsed.get("visitorId")
+        return {"pass": (vid is not None) if vid else None,
+                "signals": [f"visitorId={vid}"] if vid else ["visitorId yok"]}
     if key == "eff_cyt":
         v = parsed.get("verdict", "")
         return {"pass": None, "signals": [v] if v else []}
@@ -328,16 +361,13 @@ def verdict_of(key, parsed, body):
                if any(w in h.lower() for w in ("bot", "error", "webdriver"))]
         return {"pass": (v == "not a bot") if v else None, "signals": sig[:4]}
     if key == "cleantalk":
-        hits = parsed.get("hits", [])
-        bad = [h for h in hits if re.search(r"was found|found in|spam",
-                                            h.lower())
-               and "not found" not in h.lower()]
-        good = any("not found" in h.lower() for h in hits)
-        if good:
-            return {"pass": True, "signals": ["karalistede değil"]}
-        if bad:
-            return {"pass": False, "signals": bad[:2]}
-        return {"pass": None, "signals": hits[:2] or ["sonuç okunamadı"]}
+        v = parsed.get("verdict")
+        if v == "karalistede değil":
+            return {"pass": True, "signals": [v]}
+        if v == "karalistede":
+            return {"pass": False, "signals": [v]}
+        return {"pass": None,
+                "signals": ["sonuç render olmadı — ekran görüntüsüne bak"]}
     if key == "fpscan":
         bs = parsed.get("bot_score")
         if bs is None:
@@ -428,6 +458,29 @@ def do_action(sess, action, wait):
         log(f"    eylem hatası: {type(e).__name__}: {e}")
 
 
+def _exit_ip(proxy):
+    """TUR-8: çıkış IP'si (ipwho.is; proxy destekli) — scamalytics/cleantalk
+    doğrudan IP sayfaları için."""
+    import urllib.request
+    from stealth_browser import parse_proxy
+    url = "https://ipwho.is/?fields=ip"
+    try:
+        if not proxy:
+            req = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                return (json.loads(r.read().decode()) or {}).get("ip")
+        host, port, ptype = parse_proxy(proxy)
+        if ptype.startswith("socks"):
+            return (json.loads(sb.socks5_fetch(url, proxy)) or {}).get("ip")
+        ph = urllib.request.ProxyHandler({"http": proxy, "https": proxy})
+        opener = urllib.request.build_opener(ph)
+        req = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
+        with opener.open(req, timeout=12) as r:
+            return (json.loads(r.read().decode()) or {}).get("ip")
+    except Exception:
+        return None
+
+
 def audit(engine_name, vpn, outdir, settle=None):
     os.makedirs(outdir, exist_ok=True)
     proxy = sc.VPNS.get(vpn, vpn) if vpn else None
@@ -436,8 +489,18 @@ def audit(engine_name, vpn, outdir, settle=None):
     report = {"engine": engine_name, "vpn": vpn,
               "ts": datetime.datetime.now().isoformat(), "sites": {}}
     sess = eng(proxy, "windows")
+    # TUR-8: dinamik IP sayfaları için çıkış IP'si (bir kez)
+    eip = _exit_ip(proxy) if proxy else None
+    log(f"çıkış IP: {eip}")
     try:
         for key, url, wait, action in SITES:
+            if "{ip}" in url:
+                if not eip:
+                    report["sites"][key] = {
+                        "url": url, "error": "çıkış IP alınamadı",
+                        "verdict": {"pass": None, "signals": ["ip_yok"]}}
+                    continue
+                url = url.replace("{ip}", eip)
             if settle is not None:
                 wait = settle
             try:
@@ -447,6 +510,13 @@ def audit(engine_name, vpn, outdir, settle=None):
                     time.sleep(1)
                 do_action(sess, action, wait)
                 body = body_of(sess)
+                # TUR-8: CleanTalk anti-crawler interstitial — JS çalışıp
+                # kendiliğinden reload edene kadar bekle
+                if key == "cleantalk" and \
+                        "anti-crawler is checking" in body.lower():
+                    log("    cleantalk anti-crawler — JS geçişi bekleniyor")
+                    time.sleep(12)
+                    body = body_of(sess)
                 shot = os.path.join(outdir, f"{tag}_{key}.png")
                 if not shot_of(sess, shot):
                     shot = None

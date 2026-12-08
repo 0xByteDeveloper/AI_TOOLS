@@ -855,3 +855,172 @@ nodriver-god: --window-size=1264,640 (Xvfb 1280x720 içinde).
    fpscan Browser +68 (API-bitmask → C++-persona forku), Cloudflare
    'her zaman challenge' (IP kalitesi). Araç envanteri: 20 ÇALIŞIYOR,
    1 KISMEN (challenge_port — IP'ye bağlı), 0 ölü.
+
+# TUR-8 (2026-12-08) — GOD MOD güncellemesi: Thanos dalgası — 4 sızıntı parçalandı
+
+> Emir: *"Güçlendir + Engel olan yapılar için tool, dll, eklenti, ne gerekiyosa
+> kodla, yöntemlerin hepsini methods'a yaz, çalışan başarılıları da yöntemlere
+> kaydet, ne sızdırıyorsa parçala sızdırmasını engelle."*
+>
+> Tur-7 pilinin (§23, §29) ham gövdeleri yeniden otopsi edildi + canlı iz
+> (FAKEVK_TRACE hex dökümü) alındı. DÖRT sızıntı kök nedeninden öldürüldü.
+
+## 31. SCREENLOCK — imkânsız ekran geometrisinin ölümü (sannysoft PHANTOM_WINDOW_HEIGHT)
+
+**Belirti (tur-7 pilinde gizli kalan):** sannysoft tablosunda
+`PHANTOM_WINDOW_HEIGHT FAIL` — verdict ayrıştırıcısı yalnız `(failed)`
+bakıyordu, `FAIL` bloğunu görmüyordu (bu körük de kapatıldı: verdict artık
+`\bFAIL\b` de yakalar).
+
+**Ölçülen kök neden:** Playwright `new_context(viewport=...)`,
+`Emulation.setDeviceMetricsOverride`'ı **screenWidth/screenHeight = viewport**
+değerleriyle çağırır → `screen.*` = 1904x860 (pencere boyutu!). SC2'nin
+eski §8 yaması da `availHeight = FP.sh-40 = 1040` yazınca sonuç:
+`avail(1040) > screen.height(860)` — gerçekte İMKÂNSIZ fizik + pencere
+`outer(945) > screen(860)`. Scanners bu geometriyi "bot" diye okur.
+
+**Çözüm (iki katman):**
+1. `new_context(..., screen={"width": w, "height": h})` — 6 motor
+   (patchright-god/lvp/ultra, playwright-stealth, patchright-hard,
+   fpchromium-zoo): monitör = persona ekranı (1920x1080), pencere =
+   viewport (1904x860) — gerçek masaüstü deseni.
+2. SC2 §8 → **SCREENLOCK (prototype seviyesi):** `Screen.prototype`
+   üzerinde `width/height/availWidth/availHeight/availLeft/availTop`
+   native-görünümlü getter'lara sabitlenir (idempotent: değer zaten
+   personasaysa dokunmaz; tüm iframe realm'leri kapsar).
+
+**Kanıt (canlı, sidecar Runtime.evaluate — ana dünya):**
+`screen=1920x1080, avail=1920x1040, outer=1912x945, avail_gt_total=false,
+outer_gt_screen=false` + sannysoft PHANTOM blokları **hepsi ok**
+(`godmode_audit/godmode_audit_patchright-god_opera.json`).
+
+## 32. API_SURFACE — Windows Chrome 158 bitmask kapanışı (fpscan Browser +68 kökü)
+
+**Ölçülen kök:** fpscan Browser özellik tablosunda Linux Chromium'da olmayan
+ama gerçek Windows Chrome'da olan iki masaüstü API'si FALSE:
+`Audio Session=false`, `Select Audio Output=false`. (Kalan false'lar —
+Buffer/ShowModalDialog/BarcodeDetector/ApplePay — gerçek Windows
+Chrome'da da false: DOKUNULMAZ; aşırı yamalama yeni tutarsızlık yaratır.)
+
+**Çözüm (V5_EXTRA'ya eklendi):** `navigator.audioSession` (AudioSession
+nesnesi: state='running', suspended=false, defaultTransferralState,
+native-görünümlü addEventListener vb.) prototype'a tanımlanır —
+`'audioSession' in navigator` prototip zincirinden true döner; ve
+`navigator.mediaDevices.selectAudioOutput` (native-görünümlü fonksiyon,
+gerçek çağrı Windows'un davranışıyla aynı şekilde `NotAllowedError` reddi).
+toString maskesi: V5_EXTRA'nın kendi `__nat` maskeri — SC2 maskerine
+ZİNCİRLENMİŞ `Function.prototype.toString` (SC2-maskeli fonksiyonlar
+kendi maskelerini korur — zincir kırılmaz).
+
+**Kanıt:** fpscan bit maskesi `10001111000101111000111111111` →
+`10001111000101111110111111` (2 bit kapandı), `Audio Session: true`,
+`Select Audio Output: true` (audit JSON). Ayrıca /events JSON'unun CDP ile
+yakalanmasıyla fpscan'in **8 bot sinyalinin TAMAMI temiz** kanıtlandı:
+webdriver=false, webdriverWritable=false, seleniumProperties=false,
+cdpStackCheck=false, playwrightFlags=false, chromeDriverFlags=false,
+automationKeysCheck={detected:false}, evalLength=33 (native değer) —
+ve workerJSContext/iframeJSContext `isSameAsMainJsContext: true`
+(tur-7 worker kalkanı + iframe bütünlüğü teyit).
+**Kalan +68 High: sunucu tarafı referans-model karşılaştırması (tescilli)
+— JS/DLL seviyesi ölçülebilir hiçbir sinyal bırakmadı. C++-persona forku
+duvarı (§18-5) buFamilya; dürüst kayıt.**
+
+## 33. fakegpu +4 ABI DÜZELTMESİ — "l Corporation" kayması + driverID=13 llvmpipe sızıntısı
+
+**Keşif yöntemi (tur-8'nin en derin kazısı):** izole dünya (page.evaluate)
+ham ANGLE dizesini gösterdi:
+`ANGLE (Intel, Vulkan 1.3.1 (Intel(R) HD Graphics 400 (0x00005A84)),
+l Corporation)` — "Intel Corporation"dan 'Inte' eksik!
+FAKEVK_TRACE=1 ile zincir düğümünün ham hex'i döküldü:
+`drvRAW: a0c79d3b 0000000000000000 00000000 0d000000 6c6c766d70697065...`
+= sType=1000196000, pNext=0, **@16'da 13 (VK_DRIVER_ID_MESA_LLVMPIPE!)**,
+@20'de "llvmpipe".
+
+**Kök neden:** `VkPhysicalDeviceDriverProperties` gerçek düzeni
+`sType@0 pNext@8 **driverID@16** driverName[256]@**20** driverInfo[320]@**276**`
+— katman ve v4 shim, driverID alanını UNUTMUŞ, driverName'i @16'ya
+(4 bayt kayma) ve driverInfo'yu @272'ye yazıyordu. Sonuç: okuyucu (ANGLE)
+driverName'i @20'den okuyunca "l Corporation" görüyor + driverID ham
+13=MESA_LLVMPIPE sızıyordu (tarayıcılardaki en değerli "yazılım
+rasterizer" sinyali!).
+
+**Çözüm:** `fakegpu_layer.c` + `fakegpu_vk.c` (v4) aynı düzeltme:
+`P_DRIVER_ID=6 (VK_DRIVER_ID_INTEL_OPEN_SOURCE_MESA)` @16'ya yazılır,
+driverName@20, driverInfo@276 (memset 320). Yeni env anahtarı
+`FAKEVK_DRIVER_ID`. İkisi de yeniden derlendi + 6 kurulumda yeniden
+kuruldu (shim_install).
+
+**Kanıt (canlı, ham izole dünya):** renderer kuyruğu artık TAM
+`...0x00005A84)), Intel Corporation)` — kayma yok, driverID=6.
+(browserleaks ana dünya değeri zaten JS override ile D3D11 persona:
+`ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0, D3D11)`)
+
+## 34. DENETİM PİLİ v3 — ölçemediğimiz siteleri ölçülebilir yaptık
+
+1. **fingerprint.com → FingerprintJS açık kaynak demosu:** playground 404
+   ("Ooops" sayfası) — değişti: fingerprintjs.github.io, visitorId DOM'a
+   basılır. **Ölçüldü: `a0d75c61b62ab9b50246e9f4a23f3c5d`** (PASS).
+2. **browserleaks '!' artefaktı:** UNMASKED satırlarındaki '!' ikonu
+   default.js'in `ico(3)` TİP göstergesi — TÜM tarayıcılarda çıkar
+   (kaynak okundu: `-1!==e.id.indexOf("UNMASKED_")&&t===d[c][e.id]` —
+   string-tip kontrolü). Sızıntı değil; parser temizlendi.
+3. **CleanTalk:** eski akış (düğme tıkla + 'spam activity' ara) DB
+   İSTATİSTİK metnini yanlış-pozitif yakalıyordu. Yeni: doğrudan
+   `/blacklists/<çıkış-IP>` — anti-crawler interstitial'i gerçek
+   tarayıcıda JS ile kendiliğinden geçer, verdict sunucuda render.
+   **Ölçüldü: "karalistede değil" (PASS)** — Opera NL IP temiz.
+4. **Scamalytics:** doğrudan `/ip/<çıkış-IP>` — **fraud 25, risk High**
+   (Opera paylaşımlı IP kalitesi; tarayıcı tarafı değil — IP toprakları
+   duvarı, dürüst kayıt).
+5. **_exit_ip(proxy) yardımcısı:** ipwho.is üzerinden (socks/http
+   destekli) — dinamik IP sayfalarını besler.
+6. **creepjs:** FP ID + headless%/stealth% ayrıştırma → **PASS**
+   (headless %<40).
+
+## 35. TUR-8 ÖLÇÜMÜ — 13-site pil (godmode_audit/godmode_audit_patchright-god_opera.json)
+
+| Site | Tur-7 | Tur-8 | Delta |
+|---|---|---|---|
+| sannysoft | PASS (ama PHANTOM_WINDOW_HEIGHT FAIL gizliydi) | **PASS — 0 FAIL satırı** | geometri düzeldi |
+| pixelscan | PASS | **PASS** | — |
+| creepjs | · (parse edilemedi) | **PASS** (FP ID + headless% yakalandı) | ölçülebilir hale geldi |
+| bleaks_webgl | renderer '!' parse artefaktı | **PASS — temiz Intel D3D11** | parser + kanıt |
+| fingerprint | visitorId=None (404) | **PASS — visitorId ölçüldü** | site değişti |
+| cleantalk | FAIL (yanlış-pozitif) | **PASS — karalistede değil** | gerçek ölçüm |
+| iphey | FAIL whale/butterfly | FAIL (sunucu tarafı — C++ forku) | dürüst duvar |
+| fpscan | FAIL 100 (+58/+68/+50) | FAIL 100 (+58/+68/+65) — bitmask 2 bit kapandı + 8/8 bot sinyali TEMİZ kanıtlandı | ölçülebilir sinyal kalmadı |
+| scamalytics | · (render olmadı) | FAIL — fraud 25/High (IP kalitesi) | gerçek ölçüm |
+
+**BYPASS: 6/9 = %66,7 (tur-7: %60).** Kanıt PNG'leri: godmode_audit/ (13 dosya).
+
+## 36. TUR-8 dersleri (yöntem kataloğuna yeni girdiler)
+
+1. **İzole dünya tuzağı:** playwright/patchright `page.evaluate` İZOLE
+   dünyada koşar — ana dünyadaki yamaları GÖRMEZ. Ölçüm aracı olarak
+   `sidecar.evaluate` (Runtime.evaluate, ana dünya) kullanılmalı; izole
+   dünya ise HAM yüzeyin aynasıdır (sızıntı avı için altın değer).
+2. **ABI arkeolojisi sürer:** struct ofsetleri (Vulkan driver-props) imza
+   değil, SPEC'ten + ham hex trace'ten doğrulanır. "+4 kayması" sınıfı
+   hata: yazma noktası ile okuma noktası arasındaki sessiz uyumsuzluk.
+3. **Aşırı yamalama = yeni sızıntı:** Windows Chrome'da da olmayan API'yi
+   (BarcodeDetector vb.) eklemek bitmask'i BOZAR. Yalnız gerçek persona
+   hedefinde eksik olanlar kapatılır (audioSession, selectAudioOutput).
+4. **Ikon tuzağı:** browserleaks '!' = tip göstergesi (ico(3)), her
+   tarayıcıda var. Parser geliştirmeden önce sayfanın KENDİ JS'i okunur.
+
+## 37. TUR-8 envanteri — çalışan başarılılar (x4 güncel sayılar)
+
+- **Yeni silahlar:** SCREENLOCK (6 motor + SC2 prototype kalkanı) ✓,
+  API_SURFACE (audioSession+selectAudioOutput, zincir-maskeli) ✓,
+  fakegpu driver-props ABI düzeltmesi (layer+v4 shim) ✓, denetim pili v3
+  (6 ölçüm iyileştirmesi + _exit_ip) ✓
+- **Motor kombinasyonları:** 3 şampiyon (7/7) + 17× 6/7 (yalnız iphey)
+  + 4 tarihsel — değişmedi (geometri/bitmask kapanışı sonraki matris
+  koşusunda sannysoft/pixelscan katkısı ölçülecek)
+- **13-site pil:** patchright-god+opera **6/9 PASS (%66,7** — tur-7 %60)
+- **Araç envanteri (x4):** 24 kayıtlı → **23 ÇALIŞIYOR, 1 KISMEN
+  (challenge_port — IP kalitesi), 0 ÇALIŞMIYOR**
+- **Kalan dürüst duvarlar:** iphey whale/butterfly (sunucu; C++-persona
+  forku §18-5), fpscan Browser +68 (tescilli sunucu referans modeli —
+  istemcide ölçülebilir sinyal KALMADI), IP kalitesi ailesi (scamalytics
+  fraud 25 + fpscan network + Cloudflare challenge — WARP/temiz IP toprakları)

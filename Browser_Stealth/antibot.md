@@ -689,3 +689,43 @@ render piksel hash'i DEĞİŞMEDİ (27694621).
 - Kalıcı duvarlar: iphey whale/butterfly (sunucu), fpscan Browser
   katmanı, CF 'her zaman challenge' — hepsi C++-persona forku VE/VEYA
   temiz IP topraklarında (§5.4/§9.2 dersleriyle uyumlu).
+
+## 11. Tur-8 (2026-12-08): GOD MOD — Thanos dalgası: 4 sızıntı parçalandı
+
+> Emir: "Güçlendir + engel olan yapılar için tool, dll, eklenti, ne
+> gerekiyosa kodla... ne sızdırıyorsa parçala sızdırmasını engelle."
+
+### 11.1 Parçalanan sızıntılar (hepsi kök neden + kanıt)
+1. **PHANTOM_WINDOW_HEIGHT (sannysoft):** Playwright viewport CDP
+   deviceMetrics screenWidth/Height'ini de YAZIYOR → screen=pencere
+   (1904x860), SC2 avail yaması 1040 → avail>height İMKÂNSIZ geometri.
+   ÇÖZÜM: `new_context(screen=...)` (6 motor) + SC2 SCREENLOCK
+   (prototype Screen getters). Kanıt: 0 FAIL satırı, screen 1920x1080.
+2. **fpscan API-bitmask (2 bit):** audioSession + selectAudioOutput
+   Linux Chromium'da yok → API_SURFACE (V5_EXTRA; zincir-maskeli
+   toString). Kanıt: iki bit true, bitmask değişti.
+3. **fakegpu driver-props +4 ABI kayması:** VkPhysicalDeviceDriver
+   Properties gerçekte driverID@16/driverName@20/driverInfo@276 —
+   eski kod @16/@272 yazıyordu → "l Corporation" kayması + driverID=13
+   MESA_LLVMPIPE HAM SIZINTI (FAKEVK_TRACE hex kanıtı). ÇÖZÜM: doğru
+   ofsetler + driverID=6 (INTEL_OPEN_SOURCE_MESA), layer+v4 shim.
+   Kanıt: renderer kuyruğu tam "Intel Corporation".
+4. **Ölçüm körleri:** fingerprint.com 404 → FingerprintJS demo
+   (visitorId ölçüldü); creepjs FP ID+headless% (PASS); CleanTalk
+   doğrudan /blacklists/<ip> (PASS — karalistede değil); Scamalytics
+   /ip/<ip> (fraud 25/High — IP kalitesi); browserleaks '!' = ico(3)
+   tip göstergesi (tüm tarayıcılarda — parser temizlendi).
+
+### 11.2 fpscan derinlemesine (/events JSON, CDP ile yakalandı)
+8/8 bot sinyali TEMİZ (webdriver/webdriverWritable/seleniumProperties/
+cdpStackCheck/playwrightFlags/chromeDriverFlags/automationKeysCheck/
+evalLength=33-native) + worker/iframe isSameAsMainJsContext=true.
+Kalan Browser +68: tescilli sunucu referans modeli → C++ forku toprakları.
+
+### 11.3 x4 güncel sayılar (SCOREBOARD.md)
+- 13-sitelik pil: **6/9 PASS (%66,7** — tur-7 %60)
+- Araçlar: **23 ÇALIŞIYOR / 1 KISMEN / 0 ölü**
+- Kalan duvarlar: iphey (sunucu), fpscan Browser (tescilli model),
+  IP kalitesi (scamalytics 25/High, fpscan network, CF challenge).
+- Yöntem kataloğu: METHODS.md §31–37 (SCREENLOCK, API_SURFACE, ABI
+  düzeltmesi, pil v3, izole dünya dersi, envanter).

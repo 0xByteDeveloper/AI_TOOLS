@@ -89,9 +89,12 @@ typedef void *(*PFN_vkVoidFunction)(void);
 #define LIM_CUBE_OFF  (PDP_LIMITS_OFF + 12)
 /* VkPhysicalDeviceProperties2: sType@0 pNext@8 properties@16 */
 #define PD2_PROPS_OFF  16
-/* VkPhysicalDeviceDriverProperties: driverName[256]@16 driverInfo[256]@272 */
-#define DRV_NAME_OFF   16
-#define DRV_INFO_OFF   272
+/* VkPhysicalDeviceDriverProperties — TUR-8 DÜZELTMESİ (layer ile aynı
+ * trace-kanıtlı hata): sType@0 pNext@8 driverID@16
+ * driverName[256]@20 driverInfo[320]@276 (önceki 16/272 +4 kaymaktı) */
+#define DRV_ID_OFF    16
+#define DRV_NAME_OFF  20
+#define DRV_INFO_OFF  276
 
 /* VkBufferCreateInfo / VkMemoryAllocateInfo ofsetleri */
 #define BCI_FLAGS_OFF 16
@@ -108,6 +111,9 @@ static uint32_t P_API_VERSION = 0x00403001u;  /* 1.3.1 */
 static uint32_t P_DRIVER_VERSION = 0x1F00935u;
 static uint32_t P_MAXTEX = 16384;
 static const char *P_DEVICE_NAME = "Intel(R) HD Graphics 400";
+/* VK_DRIVER_ID_INTEL_OPEN_SOURCE_MESA = 6 — önceki sürüm yazmıyordu →
+ * ham 13 (MESA_LLVMPIPE) sızıyordu */
+static uint32_t P_DRIVER_ID = 6;
 static const char *P_DRIVER_NAME = "Intel Corporation";
 static const char *P_DRIVER_INFO = "Intel build 31.0.101.2115";
 static uint32_t P_SEED = 0x4C565032u;
@@ -123,6 +129,7 @@ static void log_init(void)
     if ((e = getenv("FAKEVK_API_VERSION"))) P_API_VERSION = (uint32_t)strtoul(e, NULL, 16);
     if ((e = getenv("FAKEVK_DRIVER_VERSION"))) P_DRIVER_VERSION = (uint32_t)strtoul(e, NULL, 16);
     if ((e = getenv("FAKEVK_DEVICE_NAME")))  P_DEVICE_NAME = e;
+    if ((e = getenv("FAKEVK_DRIVER_ID")))   P_DRIVER_ID = (uint32_t)strtoul(e, NULL, 0);
     if ((e = getenv("FAKEVK_DRIVER_NAME")))  P_DRIVER_NAME = e;
     if ((e = getenv("FAKEVK_DRIVER_INFO")))  P_DRIVER_INFO = e;
     if ((e = getenv("FAKEVK_MAXTEX")))       P_MAXTEX = (uint32_t)strtoul(e, NULL, 0);
@@ -201,10 +208,11 @@ static void patch_pnext_chain(void *p2)
         char *st = (char *)*cur;
         uint32_t stype = *(uint32_t *)st;
         if (stype == VK_ST_PHYS_DEV_DRIVER_PROPS) {
+            *(uint32_t *)(st + DRV_ID_OFF) = P_DRIVER_ID;
             memset(st + DRV_NAME_OFF, 0, 256);
             strncpy(st + DRV_NAME_OFF, P_DRIVER_NAME, 255);
-            memset(st + DRV_INFO_OFF, 0, 256);
-            strncpy(st + DRV_INFO_OFF, P_DRIVER_INFO, 255);
+            memset(st + DRV_INFO_OFF, 0, 320);
+            strncpy(st + DRV_INFO_OFF, P_DRIVER_INFO, 319);
         }
         cur = (uint64_t *)(st + 8);
     }
