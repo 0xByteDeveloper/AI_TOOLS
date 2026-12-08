@@ -1,0 +1,47 @@
+{
+ "ts": "2026-12-08T19:25:57",
+ "results": {
+  "ungoogled-god+opera": [
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 91.0
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 90.0
+   }
+  ],
+  "rebrowser-hard+opera": [
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 72.6
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 70.2
+   }
+  ],
+  "sbase-uc+opera": [
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: AttributeError: '_SeleniumFakePage' object has no attribute 'locator'",
+    "sec": 67.4
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: AttributeError: '_SeleniumFakePage' object has no attribute 'locator'",
+    "sec": 57.9
+   }
+  ]
+ }
+}

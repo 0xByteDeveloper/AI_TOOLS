@@ -1,0 +1,298 @@
+{
+ "ts": "2026-12-09",
+ "tur": 10,
+ "battery": [
+  {
+   "combo": "camoufox+warp",
+   "site": "scrapingcourse",
+   "status": "AUTO-PASS",
+   "detail": "otomatik geçti (6s)",
+   "sec": 24.4
+  },
+  {
+   "combo": "camoufox+warp",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+   "sec": 73.3
+  },
+  {
+   "combo": "patchright-hard+warp",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı",
+   "sec": 89.2
+  },
+  {
+   "combo": "patchright-hard+warp",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı",
+   "sec": 91.0
+  },
+  {
+   "combo": "ungoogled-god+warp",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı",
+   "sec": 89.1
+  },
+  {
+   "combo": "ungoogled-god+warp",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı",
+   "sec": 91.1
+  },
+  {
+   "combo": "rebrowser-hard+warp",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+   "sec": 66.7
+  },
+  {
+   "combo": "rebrowser-hard+warp",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+   "sec": 69.7
+  },
+  {
+   "combo": "ungoogled-god+opera",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı",
+   "sec": 91.0
+  },
+  {
+   "combo": "ungoogled-god+opera",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı",
+   "sec": 90.0
+  },
+  {
+   "combo": "rebrowser-hard+opera",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+   "sec": 72.6
+  },
+  {
+   "combo": "rebrowser-hard+opera",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+   "sec": 70.2
+  },
+  {
+   "combo": "sbase-uc+opera",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: AttributeError: '_SeleniumFakePage' object has no attribute 'locator'",
+   "sec": 67.4
+  },
+  {
+   "combo": "sbase-uc+opera",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: AttributeError: '_SeleniumFakePage' object has no attribute 'locator'",
+   "sec": 57.9
+  },
+  {
+   "combo": "camoufox+opera",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exc"
+  },
+  {
+   "combo": "camoufox+opera",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exc"
+  },
+  {
+   "combo": "camoufox+warp",
+   "site": "scrapingcourse",
+   "status": "ERROR",
+   "detail": "InvalidIP: Failed to get IP address: SOCKSHTTPSConnectionPool(host='ipecho.net',"
+  },
+  {
+   "combo": "camoufox+warp",
+   "site": "nopecha",
+   "status": "ERROR",
+   "detail": "InvalidIP: Failed to get IP address: SOCKSHTTPSConnectionPool(host='ipecho.net',"
+  },
+  {
+   "combo": "patchright-hard+opera",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı"
+  },
+  {
+   "combo": "patchright-hard+opera",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: iki konum da yeterli olmadı"
+  },
+  {
+   "combo": "patchright-hard+warp",
+   "site": "scrapingcourse",
+   "status": "ERROR",
+   "detail": "Error: Page.goto: net::ERR_TIMED_OUT at https://www.scrapingcourse.com/cloudflar"
+  },
+  {
+   "combo": "patchright-hard+warp",
+   "site": "nopecha",
+   "status": "ERROR",
+   "detail": "Error: Page.goto: net::ERR_TIMED_OUT at https://nopecha.com/demo/turnstile"
+  },
+  {
+   "combo": "rebrowser-hard+opera",
+   "site": "scrapingcourse",
+   "status": "ERROR",
+   "detail": "ModuleNotFoundError: No module named 'rebrowser_playwright'"
+  },
+  {
+   "combo": "rebrowser-hard+opera",
+   "site": "nopecha",
+   "status": "ERROR",
+   "detail": "ModuleNotFoundError: No module named 'rebrowser_playwright'"
+  },
+  {
+   "combo": "rebrowser-hard+warp",
+   "site": "scrapingcourse",
+   "status": "ERROR",
+   "detail": "ModuleNotFoundError: No module named 'rebrowser_playwright'"
+  },
+  {
+   "combo": "rebrowser-hard+warp",
+   "site": "nopecha",
+   "status": "ERROR",
+   "detail": "ModuleNotFoundError: No module named 'rebrowser_playwright'"
+  },
+  {
+   "combo": "ungoogled-god+opera",
+   "site": "scrapingcourse",
+   "status": "ERROR",
+   "detail": "1"
+  },
+  {
+   "combo": "ungoogled-god+opera",
+   "site": "nopecha",
+   "status": "ERROR",
+   "detail": "1"
+  },
+  {
+   "combo": "ungoogled-god+warp",
+   "site": "scrapingcourse",
+   "status": "ERROR",
+   "detail": "1"
+  },
+  {
+   "combo": "ungoogled-god+warp",
+   "site": "nopecha",
+   "status": "ERROR",
+   "detail": "1"
+  },
+  {
+   "combo": "brave-vanilla+opera",
+   "site": "scrapingcourse",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exc"
+  },
+  {
+   "combo": "brave-vanilla+opera",
+   "site": "nopecha",
+   "status": "CHALLENGE",
+   "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exc"
+  },
+  {
+   "combo": "brave-vanilla+warp",
+   "site": "scrapingcourse",
+   "status": "ERROR",
+   "detail": "Error: Page.goto: net::ERR_TIMED_OUT at https://www.scrapingcourse.com/cloudflar"
+  },
+  {
+   "combo": "brave-vanilla+warp",
+   "site": "nopecha",
+   "status": "ERROR",
+   "detail": "Error: Page.goto: net::ERR_TIMED_OUT at https://nopecha.com/demo/turnstile"
+  }
+ ],
+ "browserless": [
+  {
+   "tool": "godmode_stack.py request",
+   "chain": "opera (77.111.247.80 NL)",
+   "url": "https://chatgpt.com",
+   "status": 200,
+   "sec": 2.0,
+   "note": "CHALLENGESIZ — curl_cffi chrome131 JA4"
+  },
+  {
+   "tool": "godmode_stack.py request",
+   "chain": "opera",
+   "url": "https://dash.cloudflare.com",
+   "status": 200,
+   "sec": 2.2,
+   "note": "Cloudflare kendi paneli — challengesız"
+  },
+  {
+   "tool": "godmode_stack.py request",
+   "chain": "opera/warp",
+   "url": "https://www.scrapingcourse.com/cloudflare-challenge",
+   "status": "flaky",
+   "note": "opera upstream SurfEasy ağır CONNECT altında 500 flap; warp tüneli engage-endpoint churn — düz curl bazen 403/200"
+  }
+ ],
+ "summary": {
+  "camoufox+warp": {
+   "pass": 1,
+   "total": 4
+  },
+  "patchright-hard+warp": {
+   "pass": 0,
+   "total": 4
+  },
+  "ungoogled-god+warp": {
+   "pass": 0,
+   "total": 4
+  },
+  "rebrowser-hard+warp": {
+   "pass": 0,
+   "total": 4
+  },
+  "ungoogled-god+opera": {
+   "pass": 0,
+   "total": 4
+  },
+  "rebrowser-hard+opera": {
+   "pass": 0,
+   "total": 4
+  },
+  "sbase-uc+opera": {
+   "pass": 0,
+   "total": 2
+  },
+  "camoufox+opera": {
+   "pass": 0,
+   "total": 2
+  },
+  "patchright-hard+opera": {
+   "pass": 0,
+   "total": 2
+  },
+  "brave-vanilla+opera": {
+   "pass": 0,
+   "total": 2
+  },
+  "brave-vanilla+warp": {
+   "pass": 0,
+   "total": 2
+  }
+ },
+ "gecenler": [
+  "camoufox+warp"
+ ]
+}

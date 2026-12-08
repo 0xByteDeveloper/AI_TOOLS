@@ -1,6 +1,6 @@
 # SCOREBOARD — Browser_Stealth Çalışan/Çalışmayan Envanteri
 
-*Güncelleme: 2026-12-08 · tur-9 (GOD MOD — 6 yeni motor + request silahı + bilindik tarayıcı yeniden ölçüm)*
+*Güncelleme: 2026-12-09 · tur-10 (TEK YUMRUK godmode_stack + klasör düzeni)*
 
 ## 1) Motor × VPN kombinasyonları (7-sitelik canlı ölçüm matrisi, tur-7)
 
@@ -92,3 +92,16 @@ dash.cloudflare.com **200** (WARP) · JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 (
 - **Araç sayısı:** **32 kayıtlı → 31 ÇALIŞIYOR, 1 KISMEN (challenge_port — hedef öldü), 0 ÇALIŞMIYOR**
 - **Tur-9 onarımları:** sbase-uc UC-reconnect, opera-142 gschemas, lvp icd os-hatası
 - **Kalan duvarlar:** iphey + fpscan Browser (sunucu tarafı) + IP kalitesi ailesi
+
+## 6) TUR-10 — TEK YUMRUK + düzen (2026-12-09)
+
+- **godmode_stack.py** — 31 aracı tek komutta orkestra eden üst katman:
+  launch (tarayıcılı) / request (browsersız JA4) / cfmatrix (CF matrisi) /
+  status / manifest. **25 motor TEK imzayla**, persona kontrol yüzeyi
+  (chain/fp_mode/headed/locale/tz/seed/profile/impersonate).
+- **Klasör düzeni (x3):** native/ + evidence/; komutlar kökte değişmedi.
+- **Canlı (yeni sandbox):** zincirler otomatik açıldı (WARP IPv6-exit
+  istikrarsız bugün, Opera 77.111.247.80 NL sağlam); camoufox+Opera launch
+  4.6 sn → scrapingcourse "Just a moment..." (uçtan uca yumruk).
+- **Araç sayısı: 33 kayıtlı → 32 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ**
+  (godmode_stack.py = #33; kanıt: evidence/cf_matrix/cf_matrix_tur10.json)

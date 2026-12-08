@@ -94,7 +94,8 @@ def launch_ungoogled_god(proxy, fp_mode="windows", headed=True,
     pw = sync_playwright().start()
     port = free_debug_port()
     args = ["--enable-unsafe-swiftshader",
-            f"--remote-debugging-port={port}"] + lp.GOD_DAWN_FLAGS \
+            f"--remote-debugging-port={port}",
+            "--remote-allow-origins=*"] + lp.GOD_DAWN_FLAGS \
         + sc.chrome_guard_args()
     env = {**os.environ, **sc.chrome_guard_env(),
            "FAKEVK_SEED": f"{fp.get('noise_seed', 0x4C565032):08x}",

@@ -1150,3 +1150,82 @@ salt playwright).
 - **Kalan duvarlar (değişmedi):** iphey whale/butterfly (TÜM yeni
   motorlarda da düşer — sunucu tarafı), fpscan Browser modeli (yalnız
   shard-god 66'ya indirdi), IP kalitesi (scamalytics 25 opera)
+
+## 40. TUR-10 — godmode_stack.py: TEK YUMRUK + klasör düzeni (x1+x3)
+
+**Kullanıcı tarifi (x1):** "gerekli fingerprint, free vpn, ip sızdıran
+şeyleri tek yumrukta deviren ... konum, browser dili, head, user agent —
+herşeyi kontrol edebildiğimiz yönetebildiğimiz yapı. Browserli şekilde de,
+browsersiz şekilde de."
+
+### Yapı (tek dosya orkestratör, ~420 satır)
+
+1. **Zincir kaydı + otomatik açılış:** warp (SOCKS 1080) / opera (HTTP
+   18081) / hola (HTTP 18086) — port TCP-sağlık kontrolü, kapalıysa
+   `Net_VPN` betiği `setsid` ile arka planda başlatılır.
+   Opera CLI düzeltmesi: `serve 18081 EU --bind 127.0.0.1` (ilk denemede
+   `--bind 127.0.0.1:18081` yanlış imzaydı → subscriber_login sonra ERROR).
+2. **Motor kaydı (25):** sc.ALL_ENGINES + lvp (god/lvp) + browser_zoo
+   (brave/opera/firefox/ungoogled/apostate) + tur9_zoo (6 motor) — HEPSİ
+   aynı imzayla: `(proxy, fp_mode, headed, locale, tz)`. Bu tekdüzelik
+   yumruğun kalbi: her motor, her persona parametresiyle çağrılabilir.
+3. **Persona kontrol yüzeyi:** chain / fp_mode / headed / locale / tz /
+   seed / profile / impersonate / humanize / solve / settle — JSON dosya
+   veya `--set k=v` ile. Konum (tz+locale+geo), dil, head, UA ailesi,
+   deterministik kimlik (seed), returning-device (profile) yönetilebilir.
+4. **launch** (tarayıcılı yumruk) · **request** (browsersız — curl_cffi
+   JA4 Chrome) · **cfmatrix** (motor × zincir × canlı CF hedefleri →
+   `evidence/cf_matrix/`) · **status** · **manifest**.
+   cfmatrix'te `sc.resolve_engine` yumruk kaydına bağlandı: cf_challenge
+   artık 25 motoru görebiliyor (önce sadece sc motorlarını görüyordu).
+
+### Klasör düzeni (x3)
+
+`native/` (C + .so + MV3 eklenti + legacy) · `evidence/` (tüm kanıt
+JSON/PNG) · .py ve .md kökte (belgelenmiş komutlar değişmedi). 28 py
+derleme-OK; lvp_persona/stealth_combo/test_* path sabitleri güncellendi.
+
+### Canlı ölçümler (2026-12-09, yeni sandbox)
+
+- Zincirler ayakta: WARP (AS13335, IPv6 2a09:bac1 çıkışı), Opera
+  (77.111.247.80 NL), Hola (45.77.204.166 US — session refresh).
+- **camoufox + Opera: launch 4.6 sn → scrapingcourse "Just a moment..."**
+  (TEK YUMRUK uçtan uca kanıtı: zincir + motor + persona + goto).
+- **Tarayıcısız yumruk:** ipinfo 200 (Opera, 1.6 sn) — request komutu.
+- **WARP × camoufox bugün NS_ERROR_NET_RESET:** WARP tüneli IPv6 çıkışlı;
+  Firefox SOCKS'ta HTTP/3/IPv6 sıfırlaması. Chromium ailesi etkilenmiyor
+  (matris ölçüyor). Ders: zincir-motor uyumsuzluğu GÜNÜN WARP çıkışına
+  bağlı — persona seçimine "zincir×motor uyumu" girdisi eklendi.
+- **opera.deb kesik dosya tuzağı:** önceki sandbox'ın yarım indirmesi
+  (153MB, "unexpected end of stream") — `browser_zoo.py setup` yeniden
+  indirince v142.0.6098.9 sağlam kuruldu. Ders: .deb önbelleği
+  boyut + bütünlük kontrolü olmadan güvenilmez.
+- GitHub API rate limit (brave/ungoogled sürüm sorgusu): GITHUB_TOKEN
+  env ile kalktı — kurulum betikleri zaten destekliyordu.
+
+### TUR-10 CF matrisi sonucu (34 test — kanıt: evidence/cf_matrix/CF_MATRIX_TUR10_FINAL.json)
+
+| Kombinasyon | scrapingcourse (managed) | nopecha (Turnstile demo) |
+|---|---|---|
+| **camoufox + WARP** | **AUTO-PASS 6 sn** ✓ | CHALLENGE (demo widget interaktif) |
+| camoufox + Opera | CHALLENGE (widget yok) | CHALLENGE (bounding box timeout) |
+| patchright-hard ×2 zincir | CHALLENGE (tık yetersiz) | CHALLENGE |
+| ungoogled-god ×2 | CHALLENGE | CHALLENGE |
+| rebrowser-hard ×2 | CHALLENGE | CHALLENGE |
+| brave-vanilla ×2 | CHALLENGE / ERR_TIMED_OUT | CHALLENGE / ERR_TIMED_OUT |
+| sbase-uc + Opera | CHALLENGE (fake-page API limiti) | CHALLENGE |
+
+**Tarayıcısız:** chatgpt.com 200 challengesız (2.0 sn) + dash.cloudflare.com
+200 (2.2 sn) — opera zinciri + curl_cffi chrome131.
+
+**Ana ders (A/B kanıtı):** aynı motor + aynı site + farklı zincir =
+farklı sonuç. WARP temiz IP: AUTO-PASS; Opera NL paylaşımlı: çözülemez
+challenge. IP kalitesi CF'in birincil kararı; motor ikincil.
+
+**Onarımlar (tur-10, x2 kapsamında):** rebrowser-playwright eksik kurulum;
+ungoogled-god zoo sembolik bağları (fpchromium→ungoogled, chrome-opt→chrome);
+mesa-vulkan-drivers LVP runtime; Chromium-150 websocket Origin reddi
+(--remote-allow-origins=*); opera CLI imzası (serve 18081 EU --bind);
+opera.deb kesik önbellek (bütünlük kontrolü olmadan güvenilmez);
+sb.die() SystemExit → cfmatrix BaseException yakalayıcısı; cfmatrix
+timestamp'li kanıt dosyaları (üstüne yazma hatası).

@@ -11,6 +11,23 @@
 challenge'ı HİÇ SORMAZ; JS-yamalı/riskli oturuma ise çözülebilir widget bile
 sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 
+### TUR-10 canlı teyitler (2026-12-09, yeni sandbox, godmode_stack cfmatrix)
+
+- **camoufox + WARP × scrapingcourse (AKTİF managed 403): AUTO-PASS 6 sn**
+  — şampiyonun tacı taze ölçümle doğrulandı
+  (kanıt: evidence/cf_matrix/CF_MATRIX_TUR10_FINAL.json, 34 test).
+- **Tarayıcısız yumruk (godmode_stack.py request, opera zinciri):**
+  chatgpt.com **200 CHALLENGESIZ** (2.0 sn) + dash.cloudflare.com **200**
+  (2.2 sn) — curl_cffi Chrome JA4 ile.
+- Aynı motor (camoufox), aynı site (scrapingcourse), farklı zincir:
+  WARP temiz IP → AUTO-PASS; Opera NL paylaşımlı → çözülemez CHALLENGE.
+  **IP kalitesi = CF'in ana kartı (canlı A/B kanıtı).**
+- İnteraktif Turnstile duvarı (nopecha/2captcha demo) tarayıcılı tüm
+  motorlarda sürüyor: widget sunuluyor ama tık geçmiyor (11 kombinasyon 0'da).
+- Altyapı dersleri: WARP tüneli engage-endpoint churn günlerinde flap'li —
+  RESTART ETMEK cezayı büyütür (5 dk bekle, tek atış); Opera upstream
+  (SurfEasy) ağır CONNECT altında 500 flap'ler, dinlenince düzelir.
+
 ### A) Managed challenge 403 / CF korumalı site (zor mod)
 
 | # | Geçen | Kanıt | Detay |
@@ -54,7 +71,7 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 
 ---
 
-## BÖLÜM 2 — TAM ENVANTER: 32 KAYITLI → 31 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ
+## BÖLÜM 2 — TAM ENVANTER: 33 KAYITLI → 32 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ (tur-10)
 
 ### Motorlar (13)
 
@@ -111,6 +128,12 @@ sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
 | 29 | browser_stealth_mcp.py (+2 tur-9 araç) | stealth_request + stealth_engines canlı test |
 | 30 | cf 2captcha turnstile + human_behavior.py (WindMouse) | token alındı; --humanize entegre |
 | 31 | tls_shield.py / Net_Stealth (JA4 Chrome) | tlspeet PASS: t13d1517h2_8daaf6152771_cb7bf5808d99 |
+
+### Araçlar (devam)
+
+| # | Öğe | Kanıt |
+|---|---|---|
+| 33 | **godmode_stack.py (tur-10 — TEK YUMRUK)** | 25 motor tek imza; launch/request/cfmatrix/status/manifest; zincir otomatik-aç; camoufox+Opera 4.6 sn launch kanıtı |
 
 ### Kısmen (1)
 

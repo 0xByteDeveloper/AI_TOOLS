@@ -1,0 +1,61 @@
+{
+ "ts": "2026-12-08T19:40:38",
+ "results": {
+  "camoufox+warp": [
+   {
+    "site": "scrapingcourse",
+    "status": "AUTO-PASS",
+    "detail": "otomatik geçti (6s)",
+    "sec": 24.4
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 73.3
+   }
+  ],
+  "patchright-hard+warp": [
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 89.2
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 91.0
+   }
+  ],
+  "ungoogled-god+warp": [
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 89.1
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: iki konum da yeterli olmadı",
+    "sec": 91.1
+   }
+  ],
+  "rebrowser-hard+warp": [
+   {
+    "site": "scrapingcourse",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 66.7
+   },
+   {
+    "site": "nopecha",
+    "status": "CHALLENGE",
+    "detail": "turnstile: solve hatası: TimeoutError: Locator.bounding_box: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locato",
+    "sec": 69.7
+   }
+  ]
+ }
+}

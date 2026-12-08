@@ -327,12 +327,12 @@ def cmd_cfmatrix(args):
                                         site, url,
                                         solve=not args.no_solve,
                                         humanize=not args.no_humanize)
-                except Exception as e:
+                except BaseException as e:   # sb.die() SystemExit fırlatır — ölmemek için
                     rep = {"site": site, "status": "ERROR", "detail": str(e)[:200]}
                 results[f"{eng}+{ch}"].append(rep)
                 print(f"→ {rep.get('status')}: {str(rep.get('detail'))[:80]}")
     os.makedirs(EVID_DIR, exist_ok=True)
-    out = os.path.join(EVID_DIR, "cf_matrix_tur10.json")
+    out = os.path.join(EVID_DIR, time.strftime("cf_matrix_%Y%m%d_%H%M%S.json"))
     json.dump({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "results": results},
               open(out, "w"), indent=1, ensure_ascii=False)
     # özet
