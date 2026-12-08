@@ -44,6 +44,39 @@ python3 stealth_agent.py engines                        # motor karar notları (
 | `stealth_ext.py` | MV3 document_start uzantısı (patchright'a JS enjekte etmenin yolu) |
 | `cdp_sidecar.py` | patchright-ultra'nın sidecar'ı (Page.enable + init script) |
 
+## TUR-10: godmode_stack.py — TEK YUMRUK (ANA ARACI)
+
+**31 aracı tek komutta birleştiren orkestratör: zincir otomatik açılır →
+win_fonts + fakegpu + webrtc_shield + SCREENLOCK + stealth_js_v5 + cdp_sidecar
+→ 25 motordan seçtiğin ayağa kalkar → human_behavior → CF solve.**
+
+```bash
+# TARAYICILI — tek komut = her katman birden:
+python3 godmode_stack.py launch --engine camoufox --chain warp --url https://site.com --humanize
+python3 godmode_stack.py launch --engine ungoogled-god --chain opera --locale en-US --tz Europe/Amsterdam
+
+# TARAYICISIZ — CF korumalı sitelere istek hızı (JA4 Chrome):
+python3 godmode_stack.py request https://chatgpt.com --chain opera
+
+# CF SAVAŞ MATRİSİ — motor × zincir × canlı CF hedefleri (kanıt: evidence/cf_matrix/):
+python3 godmode_stack.py cfmatrix --engines camoufox,ungoogled-god,rebrowser-hard --chains opera,warp
+
+# durum + kontrol yüzeyi:
+python3 godmode_stack.py status      # zincirler (warp/opera/hola) + 25 motor + 5 native .so
+python3 godmode_stack.py manifest    # persona anahtarları (chain/fp_mode/headed/locale/tz/seed/profile)
+```
+
+**Kontrol yüzeyi (persona.json veya --set k=v):** `chain` (IP/ASN) ·
+`fp_mode` (UA ailesi + UA-CH) · `headed` (Xvfb/headless) · `locale` (dil +
+Accept-Language) · `tz` (konum sinyali) · `seed` (deterministik parmak izi —
+aynı ajan = aynı PC) · `profile` (returning-device) · `impersonate` (browserless
+JA4) · `humanize` · `solve` · `settle`.
+
+Notlar (canlı, 2026-12-09): zincirler otomatik başlar (warp=SOCKS 1080,
+opera=HTTP 18081, hola=HTTP 18086); opera.deb kesikse setup yeniden indirir;
+WARP IPv6 çıkışlı günlerde camoufox SOCKS'ta NS_ERROR_NET_RESET verebilir —
+Opera zinciri o gün daha güvenilir.
+
 ## TUR-9: request_stealth.py + 6 yeni motor (GOD MOD)
 
 **İstek hızı + tarayıcı imzası (hibrit):**
