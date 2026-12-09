@@ -43,6 +43,7 @@ Browser_Stealth/
 │                       #   motor: browser_zoo, tur9_zoo, stealth_browser/combo, profile_zoo
 │                       #   araç: godmode_audit, request_stealth, tls_shield, cdp_sidecar,
 │                       #         human_behavior, win_fonts, lvp_persona, cf_challenge,
+│                       #         turnstile_solver (tur-12 interaktif Turnstile kırıcı),
 │                       #         challenge_port, stealth_agent/ext, skorboard, smoke_zoo,
 │                       #         godmode_stack (TEK YUMRUK), browser_stealth_mcp
 ├── native/             # C kaynakları + derlenmiş .so + MV3 eklenti
@@ -217,6 +218,7 @@ Ham JSON kanıtları: `check_*.json` çıktıları —
 | `stealth_combo.py` | Sıkılaştırılmış motorlar (playwright-stealth / patchright-hard / nodriver-hard) + 19 kombinasyon matris koşucusu |
 | `human_behavior.py` | Katman 7: bezier fare + overshoot + ritimli klavye + kaydırma (ghost-cursor/WindMouse port) |
 | `cf_challenge.py` | Cloudflare challenge/Turnstile savaş aracı (dile bağımsız teşhis + insan tık + playwright-captcha ClickSolver) |
+| `turnstile_solver.py` | tur-12: 3 basamaklı Turnstile kırıcı (oto-geçiş → bezier tık [kapalı shadow DOM konteyner dersi] → 2captcha hibrit) + origin-splash dansı + session.json |
 | `antibot.md` | Düşman haritası (7 katman) + ~70 proje kataloğu + algoritmalar + ölçüm sonuçları |
 | `evidence/matrix_results/` | 19 kombinasyonun ham JSON kanıtları |
 | `SKILL.md` | AI ajan talimatı (karar ağacı + komut sözlüğü) |

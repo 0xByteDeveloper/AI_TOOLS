@@ -1,0 +1,26 @@
+{
+ "url": "https://demo.turnstile.workers.dev/",
+ "engine": "camoufox",
+ "proxy": "socks5://127.0.0.1:1080",
+ "tur": 12,
+ "basamaklar": [
+  {
+   "basamak": 1,
+   "ad": "oto-geçiş",
+   "sonuc": "yetersiz (bilinmiyor/2587 bayt)"
+  }
+ ],
+ "origin_splash": "splash stabil bitti (bilinmiyor/2587 bayt · 1 çerez)",
+ "ok": false,
+ "durum": "bilinmiyor",
+ "boyut": 2587,
+ "baslik": "turnstile ‐ dummy login demo",
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+ "impersonate": "firefox",
+ "nav_lang": "zh-HK",
+ "cookie_adlari": [
+  "__cf_bm"
+ ],
+ "cf_clearance": false,
+ "sn": 105.3
+}

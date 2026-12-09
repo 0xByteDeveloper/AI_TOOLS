@@ -1,0 +1,370 @@
+{
+ "tur": 12,
+ "ts": "2026-12-08T23:45:16",
+ "proxy": "warp-socks5h-1080",
+ "results": [
+  {
+   "tag": "A0-plain-istek",
+   "url": "https://forum.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5253,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A1-rss-vb-external",
+   "url": "https://forum.turkmmo.com/external.php?type=RSS2",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5362,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A1b-rss-vb-plain",
+   "url": "https://forum.turkmmo.com/external.php",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5306,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A1c-rss-xf",
+   "url": "https://forum.turkmmo.com/forums/-/index.rss",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5330,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A2-sitemap",
+   "url": "https://forum.turkmmo.com/sitemap.xml",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5302,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A3-robots",
+   "url": "https://forum.turkmmo.com/robots.txt",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5098,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A4-googlebot-ua",
+   "url": "https://forum.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5337,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A5-monitor-ua",
+   "url": "https://forum.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5138,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A6-tapatalk",
+   "url": "https://forum.turkmmo.com/mobiquo/mobiquo.php",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5496,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A7-cffi-ff-fresh",
+   "url": "https://forum.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5590,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A8-amp",
+   "url": "https://forum.turkmmo.com/?amp=1",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5291,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A0-plain-istek",
+   "url": "https://www.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5250,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A1-rss-vb-external",
+   "url": "https://www.turkmmo.com/external.php?type=RSS2",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5349,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A1b-rss-vb-plain",
+   "url": "https://www.turkmmo.com/external.php",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5294,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A1c-rss-xf",
+   "url": "https://www.turkmmo.com/forums/-/index.rss",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5326,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A2-sitemap",
+   "url": "https://www.turkmmo.com/sitemap.xml",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5296,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A3-robots",
+   "url": "https://www.turkmmo.com/robots.txt",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5090,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A4-googlebot-ua",
+   "url": "https://www.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5322,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A5-monitor-ua",
+   "url": "https://www.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5123,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A6-tapatalk",
+   "url": "https://www.turkmmo.com/mobiquo/mobiquo.php",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5492,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A7-cffi-ff-fresh",
+   "url": "https://www.turkmmo.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5583,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A8-amp",
+   "url": "https://www.turkmmo.com/?amp=1",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5292,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A0-plain-istek",
+   "url": "https://metin2hub.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5135,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A1-rss-vb-external",
+   "url": "https://metin2hub.com/external.php?type=RSS2",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5234,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A1b-rss-vb-plain",
+   "url": "https://metin2hub.com/external.php",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5180,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A1c-rss-xf",
+   "url": "https://metin2hub.com/forums/-/index.rss",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5210,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.3
+  },
+  {
+   "tag": "A2-sitemap",
+   "url": "https://metin2hub.com/sitemap.xml",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5181,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A3-robots",
+   "url": "https://metin2hub.com/robots.txt",
+   "via": "warp",
+   "status": 403,
+   "bytes": 4557,
+   "sniff": "WAF-BLOCK",
+   "title": "Attention Required! | Cloudflare",
+   "sn": 3.2
+  },
+  {
+   "tag": "A4-googlebot-ua",
+   "url": "https://metin2hub.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5209,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A5-monitor-ua",
+   "url": "https://metin2hub.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5009,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A6-tapatalk",
+   "url": "https://metin2hub.com/mobiquo/mobiquo.php",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5671,
+   "sniff": "WAF-BLOCK",
+   "title": "Attention Required! | Cloudflare",
+   "sn": 3.2
+  },
+  {
+   "tag": "A7-cffi-ff-fresh",
+   "url": "https://metin2hub.com/",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5465,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A8-amp",
+   "url": "https://metin2hub.com/?amp=1",
+   "via": "warp",
+   "status": 403,
+   "bytes": 5172,
+   "sniff": "CHALLENGE",
+   "title": "Just a moment...",
+   "sn": 3.2
+  },
+  {
+   "tag": "A9-direct-ip-host",
+   "url": "172.67.72.11 / Host:forum.turkmmo.com",
+   "via": "direct-tcp",
+   "status": 403,
+   "bytes": 782,
+   "sniff": "WAF-BLOCK",
+   "title": "HTTP/1.1 403 Forbidden",
+   "sn": 0.0,
+   "ip": "172.67.72.11"
+  },
+  {
+   "tag": "A9-direct-ip-host",
+   "url": "104.26.4.81 / Host:www.turkmmo.com",
+   "via": "direct-tcp",
+   "status": 403,
+   "bytes": 776,
+   "sniff": "WAF-BLOCK",
+   "title": "HTTP/1.1 403 Forbidden",
+   "sn": 0.0,
+   "ip": "104.26.4.81"
+  },
+  {
+   "tag": "A9-direct-ip-host",
+   "url": "104.21.41.247 / Host:metin2hub.com",
+   "via": "direct-tcp",
+   "status": 403,
+   "bytes": 7362,
+   "sniff": "CHALLENGE",
+   "title": "HTTP/1.1 403 Forbidden",
+   "sn": 0.0,
+   "ip": "104.21.41.247"
+  }
+ ]
+}

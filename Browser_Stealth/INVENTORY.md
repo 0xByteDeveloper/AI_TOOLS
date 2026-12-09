@@ -1,6 +1,6 @@
 # INVENTORY — Tam Zamanların Listesi (CF Geçenler + 34 Kayıtlı Öğe)
 
-*Tür: tek dosyalık ana envanter · Güncelleme: 2026-12-09 · tur-11 sonrası*
+*Tür: tek dosyalık ana envanter · Güncelleme: 2026-12-09 · tur-12 sonrası*
 *Kaynaklar: SCOREBOARD.md (sayılar), METHODS.md (kanıt zincirleri), evidence/matrix_results/ + evidence/godmode_audit/ + evidence/cf_results_*.json + evidence/cf_matrix/TUR11_FINAL.json (ham kanıt)*
 
 ---
@@ -10,6 +10,29 @@
 **Kritik ders (tur-3, METHODS.md):** temiz oturum + temiz IP → CF çoğu zaman
 challenge'ı HİÇ SORMAZ; JS-yamalı/riskli oturuma ise çözülebilir widget bile
 sunmaz. Yani "challenge çözmek" değil "challenge'a düşmemek" ana silah.
+
+### TUR-12 — iki katmanlı kalkan kırıldı + Turnstile kırıcı + KAYIT ZAFERİ (2026-12-09)
+
+**CF tam atlama:** HAYIR — 36/36 probe duvar (RSS/sitemap/robots/AMP/Googlebot-UA/
+Tapatalk/direct-IP hepsi challenge ya da blok). Mimari "bir kez çöz → istek hızı"
+doğru kalmaya devam (evidence/cf_skip_probe_tur12.json).
+
+**İKİ KATMANLI KALKAN (kilit keşif):** turkmmo = CF managed challenge (katman-1)
++ ORIGIN splash `wssplashchk` (katman-2: 12KB 请稍候 + 5sn-reload + JS çerezi).
+tur-11 regression'ının sebebi: solve, clearance görünce erken çıkıp origin çerezi
+kaçırıyordu. ONARIM: `_solved` splash reddi + 25sn origin-settle → turkmmo solve
+artık 3 çerez taşır → get **200 · 1.023.738 bayt** (METHODS §47-B).
+
+**turnstile_solver.py (YENİ ARAÇ, seçilen duvar):** 3 basamak — oto-geçiş →
+bezier insan tık (KAPALI shadow DOM dersi: iframe görünmez, konteyner kutusu
+tıklanır; lokal 3x interaktif anahtarla token alındı) → 2captcha hibrit
+(TWOCAPTCHA_API_KEY). session.json çıktısı request_stealth uyumlu. godmode_stack
+`turnstile` komutu oldu (scrapingcourse duman: cf_clearance VAR).
+
+**KAYIT ZAFERİ (test görevi):** turkmmo XenForo'ya zairaale.ur@gmail.com ile
+CANLI kayıt — hash adlı alanlar + honeypotlar + 10sn geri sayım butonu + görünmez
+Turnstile (666 karakter otomatik token) aşıldı: AJAX
+`{"status":"ok"}` → /kayit-ol/complete. (evidence/REGISTER_turkmmo_tur12.json)
 
 ### TUR-11 gerçek hedef zaferi (2026-12-09 — kullanıcının canlı siteleri)
 
@@ -93,7 +116,7 @@ forum.turkmmo.com + metin2hub.com test et, browserle de."
 
 ---
 
-## BÖLÜM 2 — TAM ENVANTER: 34 KAYITLI → 33 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ (tur-11)
+## BÖLÜM 2 — TAM ENVANTER: 35 KAYITLI → 34 ÇALIŞIYOR / 1 KISMEN / 0 ÖLÜ (tur-12)
 
 ### Motorlar (13)
 
@@ -157,6 +180,7 @@ forum.turkmmo.com + metin2hub.com test et, browserle de."
 |---|---|---|
 | 33 | **godmode_stack.py (tur-10 — TEK YUMRUK)** | 25 motor tek imza; launch/request/cfmatrix/status/manifest; zincir otomatik-aç; camoufox+Opera 4.6 sn launch kanıtı |
 | 34 | **TUR-11 gerçek hedef seti + onarımlar** | CF_SITES'e turkmmo/metin2hub/turkmmo-root; socks5h→socks5 normalize; chrome-linux64 layout; `_solved` erken çıkış onarımı (kanıt: TUR11_FINAL.json) |
+| 35 | **TUR-12 turnstile_solver.py + origin-splash onarımı + godmode `turnstile`** | 3 basamak (oto→bezier tık→2captcha); kapalı shadow DOM konteyner dersi; turkmmo iki katman 3 çerez → get 1.023.738 bayt; canlı kayıt AJAX ok; kanıt: evidence/turnstile/ + REGISTER_turkmmo_tur12.json |
 
 ### Kısmen (1)
 

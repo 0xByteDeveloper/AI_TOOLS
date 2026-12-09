@@ -293,6 +293,21 @@ def cmd_solve(args):
             time.sleep(4)
         if not ua:
             raise RuntimeError("UA alınamadı — motor hatası")
+        # tur-12: ORIGIN SPLASH SETTLE — cf_clearance görünce hemen çıkma;
+        # wssplashchk tarzı 5sn-reload kalkanı gerçek içeriğe düşene kadar
+        # dansı bekle ki oturuma origin çerezi de katılsın (aksi halde curl
+        # iki katmanlı hedeflerde origin kalkanına takılır — tur-11'de elle
+        # çalışıp tur-12 sabahı kırılan şeyin kökü).
+        t_settle = time.time() + 25
+        while time.time() < t_settle and not _solved(sess, args.url):
+            try:
+                if sess.page is not None:
+                    sess.page.wait_for_timeout(4000)
+                    if _solved(sess, args.url):
+                        break
+                    sess.page.reload(timeout=20000)
+            except Exception:
+                time.sleep(3)
         # çerezleri curl_cffi formatına çevir
         cc = None
         try:
@@ -332,11 +347,27 @@ def _solved(sess, url):
     reload sırasındaki boş/geçiş sayfasını 'geçti' sanıp çerezsiz çıkıyordu.
     Artık (a) sayfa dolu olmalı (b) challenge-config'i HTML'de olmamalı
     (c) başlık temiz olmalı — üçü birden.
+
+    tur-12 onarımı: ORIGIN splash (ör. turkmmo wssplashchk: 12KB '请稍候…'
+    + setTimeout(location.reload, 5000)) _solved'a TAKILIYORDU — challenge
+    marker'ı yok, başlık 'just a moment' değil → yanlış-POZİTİF 'geçti'
+    sanılıp origin çerezi (wssplashchk) kaçırılıyordu; curl sonra origin
+    kalkanına takılıyordu (tur-11 sabahı 2 çerez taşıyordu, regression'ın
+    sebebi buydu). Artık splash imzaları da reddediliyor.
     """
     try:
         if sess.page is not None:
             html = sess.page.content()
             title = (sess.page.title() or "").lower()
+            # tur-12: splash başlıkları (CF + origin)
+            for m in ("请稍候", "請稍候", "just a moment", "checking your browser",
+                      "verify you are human", "performing security"):
+                if m in title:
+                    return False
+            # tur-12: küçük + 5sn-reload imzalı origin splash sayfası
+            if (len(html) < 20000 and "location.reload" in html
+                    and "setTimeout" in html):
+                return False
             return (len(html) > 2000
                     and "_cf_chl_opt" not in html
                     and "just a moment" not in title

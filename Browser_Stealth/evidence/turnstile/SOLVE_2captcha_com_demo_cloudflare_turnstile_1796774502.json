@@ -1,0 +1,34 @@
+{
+ "url": "https://2captcha.com/demo/cloudflare-turnstile",
+ "engine": "camoufox",
+ "proxy": "socks5://127.0.0.1:1080",
+ "tur": 12,
+ "basamaklar": [
+  {
+   "basamak": 1,
+   "ad": "oto-geçiş",
+   "sonuc": "OK (0sn)"
+  }
+ ],
+ "origin_splash": "gerekmedi",
+ "ok": true,
+ "durum": "gercek",
+ "boyut": 224845,
+ "baslik": "cloudflare turnstile demo: sample form with cloudflare turns",
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+ "impersonate": "firefox",
+ "nav_lang": "zh-HK",
+ "cookie_adlari": [
+  "guest_currency",
+  "user_country",
+  "i18next",
+  "respond_guest_id",
+  "timezone",
+  "first_visited_page",
+  "last_visited_page",
+  "_gcl_au",
+  "xcs_sid"
+ ],
+ "cf_clearance": false,
+ "sn": 12.1
+}

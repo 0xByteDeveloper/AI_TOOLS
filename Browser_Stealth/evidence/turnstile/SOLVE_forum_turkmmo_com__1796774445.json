@@ -1,0 +1,28 @@
+{
+ "url": "https://forum.turkmmo.com/",
+ "engine": "camoufox",
+ "proxy": "socks5://127.0.0.1:1080",
+ "tur": 12,
+ "basamaklar": [
+  {
+   "basamak": 1,
+   "ad": "oto-geçiş",
+   "sonuc": "OK (10sn)"
+  }
+ ],
+ "origin_splash": "gerçek içerik (1041439 bayt · 3 çerez)",
+ "ok": true,
+ "durum": "gercek",
+ "boyut": 1041439,
+ "baslik": "oyun forumu | turkmmo",
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+ "impersonate": "firefox",
+ "nav_lang": "en-HK",
+ "cookie_adlari": [
+  "wssplashchk",
+  "xf_turkmmocsrf",
+  "cf_clearance"
+ ],
+ "cf_clearance": true,
+ "sn": 19.8
+}

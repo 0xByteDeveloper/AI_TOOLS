@@ -1,0 +1,24 @@
+{
+ "url": "http://localhost:8765/turnstile_interactive_test.html",
+ "engine": "camoufox",
+ "proxy": "direct",
+ "tur": 12,
+ "basamaklar": [
+  {
+   "basamak": 1,
+   "ad": "oto-geçiş",
+   "sonuc": "yetersiz (bilinmiyor/1230 bayt)"
+  }
+ ],
+ "origin_splash": "splash stabil bitti (bilinmiyor/1230 bayt · 0 çerez)",
+ "ok": false,
+ "durum": "bilinmiyor",
+ "boyut": 1230,
+ "baslik": "turnstile interaktif test (3x test anahtarı — her zaman inte",
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+ "impersonate": "firefox",
+ "nav_lang": "zh-HK",
+ "cookie_adlari": [],
+ "cf_clearance": false,
+ "sn": 102.1
+}

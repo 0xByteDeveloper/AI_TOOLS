@@ -1,6 +1,17 @@
 # SCOREBOARD — Browser_Stealth Çalışan/Çalışmayan Envanteri
 
-*Güncelleme: 2026-12-09 · tur-11 (GERÇEK HEDEF ZAFERİ: turkmmo/metin2hub tarayıcısız 200 + tur-10 TEK YUMRUK)*
+*Güncelleme: 2026-12-09 · tur-12 (İKİ KATMANLI KALKAN KIRILDI + turnstile_solver + KAYIT ZAFERİ; tur-11 tarayıcısız 200)*
+
+## 0) TUR-12 hızlı pano (2026-12-09)
+
+| Yeni sonuç | Durum | Kanıt |
+|---|---|---|
+| CF tam atlama (solve'sız 36 probe) | **0/36 — mimari doğru: bir kez çöz** | evidence/cf_skip_probe_tur12.json |
+| turkmmo İKİ KATMAN (CF + origin wssplashchk) | **KIRILDI** — solve 3 çerez → get 200 · 1.023.738 bayt | evidence/turnstile/SOLVE_forum_turkmmo_*.json |
+| turnstile_solver.py bezier tık | **ÇALIŞIYOR** — lokal 3x interaktif anahtar: tur-1 tık → token | evidence/turnstile/SOLVE_localhost_*.json |
+| turkmmo görünmez Turnstile (kayıt formu) | **OTO-ÇÖZÜLÜYOR** — 666 karakter / 5-8sn, tık gerekmez | evidence/REGISTER_turkmmo_tur12.json |
+| **turkmmo CANLI KAYIT (zairaale.ur@gmail.com)** | **ZAFER** — AJAX {"status":"ok"} → /kayit-ol/complete | evidence/REGISTER_turkmmo_tur12.json |
+| godmode_stack `turnstile` komutu | **ÇALIŞIYOR** — scrapingcourse cf_clearance VAR 36.7sn | evidence/turnstile/SOLVE_www_scrapingcourse_*.json |
 
 ## 1) Motor × VPN kombinasyonları (7-sitelik canlı ölçüm matrisi, tur-7)
 

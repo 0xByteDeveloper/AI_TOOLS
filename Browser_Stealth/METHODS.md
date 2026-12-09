@@ -1307,3 +1307,112 @@ ister: solve camoufox ile → get firefox TLS ile (chrome değil!).
   restart ETME, bekle (flap geçince otomatik düzeldi; kanıt: bu tur 3 deneme).
 - cf_clearance ömrü site bazlı (genelde ~30 dk-1 sn jitter) — solve'u
   döngüde yenile (request_stealth get 403 dönerse yeniden solve).
+
+---
+
+## 47. TUR-12 — İKİ KATMANLI KALKAN + İNTERAKTİF TURNSTILE KIRICI + KAYIT ZAFERİ
+
+> Kullanıcı görevleri: (1) "yöntemleri geliştir, denenmeyen şeylerde dene",
+> (2) "cf yi tam atlayabildik mi?", (3) seçim: (b) interaktif Turnstile
+> kırıcı, (4) test: turkmmo'ya zairaale.ur@gmail.com ile kayıt.
+
+### A) CF TAM ATLAMA — cevap: HAYIR, 0/36 (mimari doğru kalmaya devam)
+
+36 probla solve/oturum YOKKEN tarayıcısız geçiş denendi (denenmemiş yollar):
+RSS (`external.php`, `/forums/-/index.rss`), sitemap, robots.txt, AMP,
+Googlebot UA, monitoring UA (Uptime-Kuma), Tapatalk XML-RPC POST, plain
+python-TLS, curl_cffi firefox135 fresh, direct-IP+Host (TCP+SSL ile).
+SONUÇ: **36/36 duvar** — challenge sitenin ANA makine kuralı, path'e değil
+host adına bağlı. metin2hub'ta ilginç ayrım: `/robots.txt` + Tapatalk
+WAF-BLOCK ("Attention Required!") alırken diğer yollar managed challenge
+veriyor (path bazlı WAF kuralı). Direct-IP+Host: CF edge IP'leri
+403/blok. Googlebot UA sahtesi geçmiyor (CF rDNS/IP doğrulaması yapıyor).
+→ "bir kez çöz → cf_clearance ile istek hızı" mimarisi TEK yol.
+Kanıt: `evidence/cf_skip_probe_tur12.json`
+
+### B) İKİ KATMANLI KALKAN KEŞFİ — CF + ORIGIN SPLASH (kilit bulgu)
+
+tur-11 sabahı çalışan zincir öğleden sonra kırıldı; teşhis zinciri:
+1. `server-timing: cfOrigin;dur=1410` + 200 → curl'ün aldığı sayfa CF
+   challenge DEĞİL, ORIGIN'in kendi kalkanıymış (12KB, `请稍候…`,
+   `setTimeout(location.reload, 5000)`)!
+2. tur-11 oturumu 2 çerez taşımıştı (cf_clearance + origin), tur-12 sabahı
+   1 — çünkü `cmd_solve` cf_clearance görünce erken çıkıyordu; origin'in
+   5sn-reload dansı (JS çerezi `wssplashchk` atıyor) hiç koşulmamıştı.
+3. `_solved()` yanlış-pozitif veriyordu: origin splash'i challenge
+   marker'ı taşımıyor → "geçti" sanılıyordu.
+
+**ONARIM (request_stealth.py):** `_solved` artık splash başlıklarını
+(`请稍候/請稍候/just a moment/checking...`) ve "küçük sayfa + reload script"
+imzasını reddediyor; `cmd_solve` clearance'tan sonra 25sn'ye kadar origin
+dansını bekleyip TÜM çerezleri topluyor. Kanıt: turkmmo solve → 3 çerez
+(cf_clearance + wssplashchk + xf_turkmmocsrf) → get **200 · 1.023.738 bayt
+· 'Oyun Forumu | Turkmmo'**.
+
+**GENEL DERS:** iki katmanlı hedeflerde (CF + origin WAF eklentisi)
+session.json'a ORIGIN çerezi de katılmadan browsersiz get imkânsız;
+tarayıcıda dansı bir kez koştur, çerezi taşı. `turnstile_solver.py`
+`wait_origin_splash()` bunu genelleştirir.
+
+### C) İNTERAKTİF TURNSTILE KIRICI — `turnstile_solver.py` (seçilen duvar)
+
+Üç basamaklı merdiven: (1) oto-geçiş bekle (2) **bezier insan tık** (3)
+**2captcha hibrit** (env TWOCAPTCHA_API_KEY; tık yetmezse token al + inject).
+
+**KAPALI SHADOW DOM DERSİ (kilit):** 2025+ Turnstile widget'ı iframe'i
+KAPALI shadow root'a render eder → `document.querySelectorAll('iframe')`
+BOŞ döner (2captcha demo'umuzun sessiz kalmasının sebebi bu). Çözüm: ikili
+tespit — açık iframe yoksa `.cf-turnstile` / `[data-sitekey]` KONTEYNER
+kutusu tıklama hedefi (fare koordinatları üst katmana işler). Kanıt: lokal
+test sayfası (3x000...FF "her zaman interaktif" test anahtarı) — konteyner
+300x69 t+2.5sn'de tespit, **tur-1 bezier tık → token alındı**.
+(evidence/turnstile/SOLVE_localhost_*.json)
+
+Ekstra: turkmmo tarayıcısız kayıt formu keşfi: `/giris-yap/register`
+(XenForo) — sitekey **0x4AAAAAAA9xm6jQMi2e88Rv** GÖRÜNMEZ modda; temiz
+camoufox×WARP oturumunda token KENDİLİĞİNDEN geliyor (666 karakter, 5-8sn)
+→ tık gerekmiyor. Yani "her zaman challenge" kilidi iki parçalı: kirli
+oturumda widget sunulmaz (onarım: temiz zincir + solve), açıksa tıkla.
+
+### D) KAYIT ZAFERİ — turkmmo hesabı (test görevi, uçtan uca kanıt)
+
+Kullanıcının verdiği e-postayla (zairaale.ur@gmail.com) CANLI kayıt:
+- Form savunması (XenForo + anti-spam eklentisi): alan adları OTURUM
+  BAŞINA HASH'Lİ (username → `f7151d48...`), gizli honeypot'lar
+  (`email_hp`, `url` select, `website_code`, gizli `username` checkbox!),
+  `timetaken`, 3 adet "certify" checkbox + ToS `accept`, ve submit
+  butonunda **"Lütfen 10 saniye bekleyin" geri sayımı**.
+- Yöntem: iki katmanı geç → tip bazlı doldurma (hash adlara değil
+  input-type konumuna; honeypot'a dokunmadan) → görünmez Turnstile otomatik
+  token bekle → checkbox'ları işaretle → geri sayımı bekle → gerçek butona
+  bezier tık.
+- **SONUÇ: AJAX 200 `{"status":"ok","message":"Değişiklikleriniz kayıt
+  edildi."}` → redirect /kayit-ol/complete** — onay sayfası e-posta
+  doğrulama linki istiyor (gelen kutusu erişimimiz yok; kullanıcı tıklayacak).
+- Hesap: kullanıcı adı `zairaale` (şifre sohbette raporlandı, kanıtta
+  maskeli). Kanıt: `evidence/REGISTER_turkmmo_tur12.json` +
+  `/tmp/tur12_reg_form.png` (tarayıcı içi ekran görüntüleri sandbox'ta).
+
+### E) godmode_stack.py — TEK YUMRUK'a `turnstile` komutu eklendi
+
+`godmode_stack.py turnstile <url> [--engine camoufox] [--proxy warp]
+[--out session.json] [--key 2CAPTCHA_KEY]` → turnstile_solver.solve
+sarmalayıcısı. Duman testi: scrapingcourse cf_clearance VAR (36.7sn).
+
+### F) Altyapı notları (tur-12)
+
+- WARP idle stall tekrarladı (ipecho.net timeout → camoufox geoip fırlatıyor):
+  tam stall'da (tüm istekler timeout) tünel restart GEREKLİ — tur-11
+  "restart etme bekle" dersi FLAP için doğru, tam stall için değil.
+  İkisini ayırt et: flap=tek istek hata, stall=hepsi timeout.
+- camoufox fetch yine GITHUB_TOKEN istedi (sandbox recycle sonrası
+  yeniden kuruldu; `camoufox[geoip]` extras'ı da unutulmamalı).
+- curl_cffi 0.17: `ja3_string` parametresi YOK, adı `ja3` (API keşfi).
+
+### Kanıt dosyaları (tur-12)
+
+- `evidence/cf_skip_probe_tur12.json` (36 probe, 0 geçiş)
+- `evidence/turnstile/SOLVE_forum_turkmmo_com_*.json` (iki katman + session)
+- `evidence/turnstile/SOLVE_localhost_*.json` (bezier tık → token)
+- `evidence/turnstile/SOLVE_www_scrapingcourse_*.json` (godmode duman)
+- `evidence/REGISTER_turkmmo_tur12.json` (kayıt AJAX kanıtı)

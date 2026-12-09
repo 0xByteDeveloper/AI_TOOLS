@@ -293,6 +293,22 @@ def cmd_request(args):
 
 
 # ==========================================================================
+# 5b) TURNSTILE — interaktif CF Turnstile kırıcı (tur-12; tek yumruk komutu)
+# ==========================================================================
+# Merdiven: 1) oto-geçiş bekle  2) bezier insan tık (konteyner/iframe ikili
+# tespit — 2025+ Turnstile kapalı shadow DOM'a render ediyor)  3) 2captcha
+# hibrit (TWOCAPTCHA_API_KEY). Origin splash (wssplashchk tarzı) dansı dahil,
+# session.json çıktısı request_stealth get --session uyumlu.
+
+def cmd_turnstile(args):
+    import turnstile_solver as ts
+    R = ts.solve(args.url, engine=args.engine, proxy=args.proxy,
+                 out=args.out, timeout=args.timeout,
+                 want_click=not args.no_click, key=args.key)
+    return 0 if R.get("ok") else 1
+
+
+# ==========================================================================
 # 6) CFMATRİX — motor × zincir × canlı CF hedefleri (kanıtlı liste üretir)
 # ==========================================================================
 
@@ -416,6 +432,17 @@ def main():
     a.add_argument("--no-solve", action="store_true")
     a.add_argument("--no-humanize", action="store_true")
     a.set_defaults(fn=cmd_cfmatrix)
+
+    a = sub.add_parser("turnstile", help="interaktif Turnstile kırıcı "
+                                        "(tur-12: bezier tık + 2captcha hibrit)")
+    a.add_argument("url")
+    a.add_argument("--engine", default="camoufox")
+    a.add_argument("--proxy", default="warp")
+    a.add_argument("--out", default=None, help="session.json çıktısı")
+    a.add_argument("--timeout", type=int, default=90)
+    a.add_argument("--no-click", action="store_true")
+    a.add_argument("--key", default=os.environ.get("TWOCAPTCHA_API_KEY"))
+    a.set_defaults(fn=cmd_turnstile)
 
     sub.add_parser("status").set_defaults(fn=cmd_status)
     sub.add_parser("manifest").set_defaults(fn=cmd_manifest)
