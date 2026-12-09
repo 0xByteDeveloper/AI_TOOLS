@@ -1,0 +1,230 @@
+[
+ {
+  "q": "clientless",
+  "total": 25536
+ },
+ {
+  "q": "clientless in:file",
+  "total": 25536
+ },
+ {
+  "q": "clientless in:path",
+  "total": 1920
+ },
+ {
+  "q": "clientless filename:readme",
+  "total": 1032
+ },
+ {
+  "q": "clientless mmorpg",
+  "total": 26
+ },
+ {
+  "q": "clientless bot",
+  "total": 12992
+ },
+ {
+  "q": "clientless game",
+  "total": 4824
+ },
+ {
+  "q": "clientless packet",
+  "total": 6496
+ },
+ {
+  "q": "clientless proxy",
+  "total": 6488
+ },
+ {
+  "q": "clientless socket",
+  "total": 5144
+ },
+ {
+  "q": "clientless silkroad",
+  "total": 201
+ },
+ {
+  "q": "clientless conquer",
+  "total": 456
+ },
+ {
+  "q": "clientless tibia",
+  "total": 204
+ },
+ {
+  "q": "clientless wow in:file",
+  "total": 697
+ },
+ {
+  "q": "clientless metin",
+  "total": 377
+ },
+ {
+  "q": "clientless flyff",
+  "total": 1
+ },
+ {
+  "q": "clientless cabal in:file",
+  "total": 317
+ },
+ {
+  "q": "clientless ragnarok",
+  "total": 90
+ },
+ {
+  "q": "clientless runescape",
+  "total": 13
+ },
+ {
+  "q": "clientless habbo",
+  "total": 19
+ },
+ {
+  "q": "clientless dofus",
+  "total": 4
+ },
+ {
+  "q": "clientless lineage in:file",
+  "total": 409
+ },
+ {
+  "q": "clientless minecraft in:file",
+  "total": 448
+ },
+ {
+  "q": "clientless tarkov",
+  "total": 40
+ },
+ {
+  "q": "clientless albion",
+  "total": 22
+ },
+ {
+  "q": "clientless poe in:file",
+  "total": 1166
+ },
+ {
+  "q": "clientless language:cpp",
+  "total": 492
+ },
+ {
+  "q": "clientless language:csharp",
+  "total": 946
+ },
+ {
+  "q": "clientless language:python",
+  "total": 1304
+ },
+ {
+  "q": "clientless language:java",
+  "total": 452
+ },
+ {
+  "q": "clientless language:javascript",
+  "total": 580
+ },
+ {
+  "q": "clientless language:go",
+  "total": 841
+ },
+ {
+  "q": "clientless language:php",
+  "total": 114
+ },
+ {
+  "q": "clientless language:ruby",
+  "total": 155
+ },
+ {
+  "q": "clientless language:c",
+  "total": 1612
+ },
+ {
+  "q": "clientless language:rust",
+  "total": 352
+ },
+ {
+  "q": "clientless language:lua",
+  "total": 144
+ },
+ {
+  "q": "clientless language:typescript",
+  "total": 1166
+ },
+ {
+  "q": "clientless language:dart",
+  "total": 58
+ },
+ {
+  "q": "clientless language:kotlin",
+  "total": 65
+ },
+ {
+  "q": "clientless language:haskell",
+  "total": 0
+ },
+ {
+  "q": "clientless language:elixir",
+  "total": 11
+ },
+ {
+  "q": "clientless language:swift",
+  "total": 45
+ },
+ {
+  "q": "clientless language:scala",
+  "total": 2
+ },
+ {
+  "q": "clientless language:perl",
+  "total": 9
+ },
+ {
+  "q": "clientless language:powershell",
+  "total": 32
+ },
+ {
+  "q": "clientless language:shell",
+  "total": 168
+ },
+ {
+  "q": "clientless language:erlang",
+  "total": 2
+ },
+ {
+  "q": "clientless language:clojure",
+  "total": 1
+ },
+ {
+  "q": "clientless language:julia",
+  "total": 2
+ },
+ {
+  "q": "clientless language:ocaml",
+  "total": 0
+ },
+ {
+  "q": "clientless language:fsharp",
+  "total": 2
+ },
+ {
+  "q": "clientless language:groovy",
+  "total": 0
+ },
+ {
+  "q": "clientless language:r",
+  "total": 0
+ },
+ {
+  "q": "clientless language:objective-c",
+  "total": 10
+ },
+ {
+  "q": "clientless language:visual-basic",
+  "total": "ERR 422"
+ },
+ {
+  "q": "clientless fork:true",
+  "total": 20000
+ }
+]

@@ -14,6 +14,8 @@ haritası — her satırda kanıt) · **[BENCHMARKS.md](BENCHMARKS.md)** (MOD ev
 | `gh_rate_probe.py` | Limit sondası: havuz tablosu + 1000 tavanı + 30K liste tavanı + ETag ücretsizlik + GraphQL maliyet kanıtları — **tek turda yeniden üretir** | tam tur ~2 dk |
 | `gh_repo_search.py` | **REPO ARAMA + TAVAN KIRICI**: `--mode classic` 1000'de ölür (kanıt), `--mode window` zaman+yıldız pencere bölmesiyle sınırsız | `stars:>500` Python: **4.852 tekil / 49 istek / 252 sn** (klasik 1000'de durur) |
 | `gh_code_search.py` | **CODE arama**: AND (`--and`) + **istemci-tarafı OR** (`--or` — API'de OR yok) + dosya arama (`--filename/--path/--language/--extension/--repo/--org`) | 2 OR sorgusu → 68 tekil dosya |
+| `gh_clientless.py` | **DERİN kod arama (MOD-9)**: 1000 tavanını `language:`×`extension:`×`size:`(REKÜRSİF ikili bölme) fragmentasyonuyla KIRAR + oyun clientless nişancı preset'i + bacak-başı checkpoint + 7,5sn istek-bazlı pacing | `clientless` evreni 25.536 → **14.894 vuruş/6.820 repo**; preset: 7.549/3.899 |
+| `gh_sniper_filter.py` | **Sniper filtresi**: 'clientless' = oyun botu VE clientless VPN/RDP — puanlamayla ayırır (+2 oyun adı, +1 bot/packet, -3 vpn/rdp) | oyun MASTER: **3.287 vuruş/1.428 oyun repo'su** |
 | `gh_comments_fast.py` | **DEVASA yorum çekimi** (YouTube 100K-300K muadili): `--mode rest` = global akış ~100/sn ama 30.000 tavan; `--mode graphql` = imleç yürüyüşü **SINIRSIZ** + trickle-hang'e hard-deadline + otomatik sayfa küçültme; `--expand-org` = org'ın TÜM repoları | REST: **10.000 @ 103/sn** · GraphQL: **40.594 @ 75,3/sn — 30K tavanı aşıldı** (205 yorum/istek) |
 | `gh_raw_fetch.py` | **KOTA-DIŞI dosya çeker** (raw CDN — token bile gerekmez): ağaç listesi + 16 thread toplu indirme + glob filtre | **41-46 dosya/sn, 0 hata** (flask 236/236) |
 | `gh_watch.py` | **ÜCRETSİZ izleme**: ETag 304 kota düşürmez — 100 kaynağı saatlerce 0 kota ile izle | 12 istek → 11 tanesi bedava 304 |
@@ -33,6 +35,11 @@ python3 gh_repo_search.py "language:Python stars:>500" --mode window --budget 80
 # 3) Kod arama: AND / OR / dosya
 python3 gh_code_search.py --and "SELECT" "JOIN" --language sql
 python3 gh_code_search.py --or "BEGIN RSA" "BEGIN OPENSSH" --filename authorized_keys
+
+# DERİN kod arama (1000 tavanını kırarak) + oyun nişancısı:
+python3 gh_clientless.py --deep clientless --enrich -o results/clientless_all
+python3 gh_clientless.py --preset clientless-games --enrich --stars -o results/clientless_games
+python3 gh_sniper_filter.py --from results/clientless_games.jsonl
 
 # 4) Dev yorum çekimi (kubernetes: 100K+ yorum var)
 python3 gh_comments_fast.py kubernetes/kubernetes --mode rest   --limit 30000 --out k8s_rest.jsonl
@@ -55,8 +62,9 @@ git clone --filter=blob:none --depth 1 --no-checkout https://github.com/kubernet
 | Duvar | Ölçüm | Kırıcı mod |
 |---|---|---|
 | Arama 1000 sonuç tavanı | sayfa 11 → 422 | `--mode window`: zaman+yıldız bölme (tek gün 17.959 sonuç → bant bölmesi) |
+| KOD arama 1000 tavanı | total=25.536, tek sorgu 1000'de ölür | `gh_clientless.py`: dil×uzantı×boyut fragmentasyonu (14.894 vuruş) |
 | Liste 10.000 / 30.000 tavanı | sayfa 100 → 422 (issues), 301 → 422 (comments) | `--mode graphql`: imleç yürüyüşü sınırsız (GitHub'ın 422 mesajı tarifi: "cursor based pagination kullanın") |
-| search 30/DK, code_search 10/DK | canlı sayaç | duvar-farkında pacing (reset'e kadar uyku, meşgul döngü yok) |
+| search 30/DK, code_search 10/DK | canlı sayaç | istek-bazlı 7,5sn pacing (8/DK güvenli marj — sprint = 403 yapışkan ceza, ölçüm: 7+ dk) |
 | GraphQL trickle-hang (50-issue sayfa ∞) | 25 issue=9,2 sn · 50 issue=asla dönmez | hard-deadline (thread+join+soket kapatma) + otomatik sayfa küçültme |
 | GraphQL ikincil limit (4-5 paralel kanal) | 403 + retry-after, ceza yapışkan | 2 yürüyücü + uyu/devam |
 | core 5.000/saat | — | graphql AYRI havuz (+5.000) + raw CDN (kota-dışı) + ETag 304 (bedava) |
@@ -65,8 +73,19 @@ git clone --filter=blob:none --depth 1 --no-checkout https://github.com/kubernet
 
 | YouTube (TEST_RESULTS/SPEEDMODS) | GithubEater karşılığı |
 |---|---|
-| `mod_5` `--pace`/`--wall-sleep` duvar-farkında tempo | `gh_lib.py` havuz izleme + reset-farkında uyku |
-| `mod_8` arama pencere genişletme (613 → 13.055) | `gh_repo_search --mode window` (1000 → 4.852+) |
+| `mod_5` `--pace`/`--wall-sleep` duvar-farkında tempo | `gh_lib.py` havuz izleme + reset-farkında uyku + istek-bazlı 7,5sn pacing (MOD-9 dersi: sayfalar-arası uyku yetmez — bacak sınırlarında istekler 0sn aralıkla patlar) |
+| `mod_8` arama pencere genişletme (613 → 13.055) | `gh_repo_search --mode window` (1000 → 4.852+) · `gh_clientless --deep` (1000 → 14.894) |
 | `mod_3` çok zincir keep-alive | REST 100/sn + 2 GraphQL yürüyücü |
-| checkpoint/kesintisiz devam | `gh_watch.py` ETag delta (304 = bedava) |
+| checkpoint/kesintisiz devam | `gh_watch.py` ETag delta (304 = bedava) + `gh_clientless.py` bacak-başı checkpoint |
 | kota çoğaltma (IP rotasyonu) | token havuzu (her token kendi 10K/saat çift havuzu) |
+
+## Sonuç veri setleri (`results/`)
+
+- `clientless_GAMES_MASTER.txt` — **oyun clientless birleşim veri seti:
+  3.287 vuruş / 1.428 repo** (repo | dosya | [skor ★yıldız] açıklama)
+- `clientless_games.{jsonl,txt}` — preset koşusu (7.549 vuruş / 3.899 repo)
+- `clientless_all.{jsonl,txt}` — derin evren (14.894 vuruş / 6.820 repo;
+  1000 tavanı kırılmış) + `_sniper.txt` / `_noise.txt` ayrık dosyaları
+- `clientless_probes.json` — sorgu evreni sondaj verileri
+- `k8s_gql_60k.jsonl` — 60.029 yorumluk GraphQL duvar-kırma kanıtı
+  (125,6/sn — mod_2'nin 40.594 @ 75,3/sn kanıtının 2. ölçümü)

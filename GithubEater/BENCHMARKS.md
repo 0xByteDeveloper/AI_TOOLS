@@ -20,6 +20,7 @@ limit kanıtlarının tamamı [GITHUB_LIMITS.md](GITHUB_LIMITS.md)'de.
 | `mod_6` | **Ücretsiz izleme** | `gh_watch.py` | ETag 304 koşullu istek — değişmeyen kaynak kota düşürmez | **12 istek → 11 tanesi bedava 304** (yalnız 1 gerçek değişiklik kota yaktı) | §6 |
 | `mod_7` | **Token havuzu** | `gh_lib.py` (`GH_TOKENS="t1,t2,..."`) | Her token kendi 5.000+5.000/saat çift havuzunu açar; token tükenince uymak yerine bütçesi olan tokene round-robin geçiş; havuz izleme token başına | N token = **N kat kota** (doğrusal; YouTube `mod_7` IP-rotasyonu muadili) | §7 |
 | `mod_8` | **git partial-clone** | `git clone --filter=blob:none --depth 1 --no-checkout` (reçete: GITHUB_LIMITS §5b) | git protokolü — api.github.com'a hiç dokunmaz; blob'lar tembel/isteğe bağlı | kubernetes **32.119 dosyalık ağaç: 1,3 sn · 1,5 MB** (API ağacı ya da 32K raw isteği ≈ 11,5 dk yerine) | §8 |
+| `mod_9` | **Derin kod arama + sniper** | `gh_clientless.py` + `gh_sniper_filter.py`: `language:`×`extension:`×`size:`(REKÜRSİF ikili bölme) fragmentasyon + oyun-adı OR bacakları + readme kanalı + bacak-başı checkpoint + istek-bazlı 7,5sn pacing | `clientless` evreni 25.536 dosya → **14.894 vuruş / 6.820 repo** (tek sorgu 1000'de ölür); oyun sniper: **3.287 vuruş / 1.428 oyun repo'su**; k8s GraphQL 2. kanıt: **60.029 @ 125,6/sn** | §9 |
 
 **Evrim özeti:** mod_1 klasik hız (100/sn) verir ama 30K'da ölür; mod_2 aynı
 hız civarında (75/sn) SİNİRSIZ derinlik + ayrı havuz ile gelir — ikisi PARALEL
@@ -89,6 +90,13 @@ $ gh_comments_fast.py kubernetes/kubernetes --mode graphql --limit 40000
   (düzeltmesiz koşuda 58/sn'ye düşüyordu — üstel bekleme zehri).
 - deadline_kill=0 bu koşuda (502-shrink, trickle başlamadan önledi); hard-deadline
   yine de savunma hattı olarak duruyor (§0 trickle kanıtı).
+
+**2. bağımsız ölçüm (mod_9 oturumu, 2026-12-09 akşam):** 25-issue güvenli
+sayfa boyutu + 60+ yorumlu issue'lar için catch-up sorguları ile
+**60.029 yorum / 478 sn = 125,6/sn** — 30K tavanının tam 2 katı, durduran
+GitHub değil `--limit 60000`'imiz (`results/k8s_gql_60k.jsonl`, 42 MB,
+323 istek, 0 hard-timeout, 0 ikincil uyku). Sayfa boyutunun 25'e
+sabitlenmesi trickle riskini baştan elemiş; hız 75,3 → 125,6/sn'ye çıktı.
 
 ## §3 — Arama tavan kırma (mod_3)
 
@@ -178,3 +186,70 @@ $ git clone --filter=blob:none --depth 1 https://github.com/pallets/flask.git
 **Not:** birleşik hız bir tahmindir (iki kanalın ayrı ölçümlerinden);
 tek-süreç birleşik koşu yazılmadı — istenirse `gh_comments_fast.py`'e
 `--mode dual` eklenir, mimari hazır (Sink zaten ortak).
+
+---
+
+## §9 — Derin kod arama + clientless sniper (mod_9 kanıtları)
+
+### §9.1 Sorgu evreni sondajı (`results/clientless_probes.json`)
+
+| Sorgu | total_count | Not |
+|---|---|---|
+| `clientless` | **25.536** | tam evren (tek sorgu = 1000'de ölür) |
+| `clientless filename:readme` | 1.032 | proje KENDİNİ tanıtıyor kanalı |
+| `clientless bot` | 12.992 | oyun DIŞI gürültü ağırlıklı |
+| `clientless game` | 4.824 | bağlam bacağı |
+| `clientless mmorpg` | **26** | lazer keskinlik (ama dar) |
+| `clientless sro` | 1.916 | Silkroad — tavan aşımı → kırılıyor |
+| `clientless l2` | 4.976 | Lineage 2 — tavan aşımı |
+| `clientless new world` | 5.416 | tavan aşımı |
+| dil dilimleri | cpp 492 · csharp 1.068 · **python 1.304** · **c 1.612** · **ts 1.166** · go 985 … | fragmentasyon eksenleri |
+
+### §9.2 MOD-9 fragmentasyon — tavan kırma kanıtı (`gh_clientless.py --deep clientless`)
+- **14.894 benzersiz (repo,path) vuruşu — 6.820 benzersiz repo** (~2 saat,
+  387 istek, `results/clientless_all.jsonl` 8,7 MB) — tek sorgunun
+  **1000**'ine karşı **14,9× derinlik**; uzantı karışımı: c=2.177 ·
+  md=1.673 · py=1.518 · ts=1.311 · cs=962 · go=945…
+- Eksen zinciri: `language:` (44 dil) → `extension:` → `size:` REKÜRSİF
+  ikili bölme (ölçüm: markdown.md 8KB+ dilimi 2.452'ydi; sabit aralık
+  1.452'sini kaybediyordu → ikili bölme tamanına iner)
+- **Ölçülen YENİ DERS — aynı-boyut fork kümesi:** c.c 37.501-38.438B
+  aralığında bile 1.039 sonuç; aynı dosyanın binlerce kopyası boyut
+  ekseninden ASLA ayrılamaz → 512B tabanında kabul (evrenin kalan
+  ~%42'si böyle kümelerde)
+
+### §9.3 Preset koşusu — `--preset clientless-games`
+- 23 oyun-adı bacağı (OR-birleşim) + 2 bağlam bacağı + readme kanalı:
+  **7.549 vuruş / 3.899 repo** (~26 dk, ~210 istek)
+- 8 bacak 1000 tavanını aştı → her biri otomatik `language:` kırılımına
+  girdi (sro 1.920 · l2 4.976 · new world 5.416 · mu 3.004 · poe 1.170 ·
+  game 4.824 · conquer · cabal)
+- Bağlam bacağının **%92'si** oyun bacaklarında zaten vardı
+  (`game` 4.824 → yalnız 368 yeni) — nişancı bacak setinin kapsama
+  kanıtı
+- Zenginleştirme: 2.451/3.899 repo açıklaması arama yanıtına GÖMÜLÜ
+  (0 istek) + 600 README raw CDN'den (0 kota) + yıldızlar core'dan
+
+### §9.4 Sniper filtresi — oyun botu vs clientless VPN (`gh_sniper_filter.py`)
+"clientless" GitHub'da İKİ evrede yaşar: oyun botu VE uzak-erişim
+(clientless VPN/RDP — tarayıcıdan erişim). Puanlama: oyun adı/mmorpg
+=+2, bot/packet=+1, vpn/rdp/gateway=-3:
+
+- Preset koşusu: **2.112 oyun vuruşu / 895 oyun repo'su** (685 güçlü
+  işaretli); 5.437 gürültü vuruşu ayrı dosyada
+- Derin koşu: 2.195 vuruş / 891 repo
+- **MASTER BİRLEŞİM** (`results/clientless_GAMES_MASTER.txt`):
+  **3.287 oyun vuruşu / 1.428 oyun repo'su** — satır biçimi:
+  `github.com/o/r | github.com/o/r/path/dosya | [S3 ★155] açıklama`
+- Tepe örnekler: WoWChat (clientless WoW Discord botu ★155),
+  mc_aiplayer (Minecraft AI oyuncu ★142), DarkEmu (Silkroad
+  emülatörü), xBot-WinForms (vSRO bot), SilkroadSecurityJS
+
+### §9.5 code_search pacing dersi (canlı ölçülen)
+- 10/DK havuzuna sprint → **403 + yapışkan Retry-After**; ölçülen en
+  uzun ceza **7+ dk**; ceza kutusunda erken istek cezayı YENİLİYOR
+- Sayfalar-arası uyku YETMEZ: bacak/silime sınırlarında istekler
+  0sn aralıkla patlar → **İSTEK BAZLI küresel pacing** gerekli
+- 6,0sn = tam 10/DK → pencere taşması yine duvara çarptırır;
+  **7,5sn = 8/DK güvenli marj = cezasız sürekli akış** (koşu boyunca
+  41 ikincil uyku eksiksik uyundu, 0 kilitlenme)

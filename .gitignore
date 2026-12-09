@@ -5,3 +5,4 @@ hola_session.json
 yandex_token.txt
 *.ovpn
 cpp/bin/
+GithubEater/results/ckpt_*.json

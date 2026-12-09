@@ -157,6 +157,32 @@ büyütme. Kırılganlık kanıtlandı; çözüm ölçüldü.
   API'de **istemci-tarafı OR** = terim başına sorgu + client union
   (`gh_code_search.py --or`, ölçüm: 68 tekil dosya 2 sorgudan).
 
+### 8b) code_search İKİNCİL LİMİTİ — pacing dersi (canlı, 2026-12-09 akşam koşusu)
+
+- 10/DK havuzuna **sprint** (ardışık hızlı istek) → **403 + Retry-After**;
+  ceza **YAPIŞKAN**: ceza kutusunda erken istek cezayı YENİLİYOR (ölçülen en
+  uzun ceza **7+ dk**; /rate_limit uçtan bakınca birincil havuz 10/10 DOLU
+  görünür — ikincil ceza orada GÖRÜNMEZ, ayrı mekanizma!)
+- Sayfalar-arası uyku YETMEZ: bacak/silime sınırlarında istekler 0sn aralıkla
+  patlar (1 sayfalık bacak = 0 uyku) → **İSTEK BAZLI küresel pacing** gerekli
+- 6,0sn = tam 10/DK → pencere taşması yine duvara çarptırır; **7,5sn =
+  8/DK güvenli marj = cezasız sürekli akış** (`gh_clientless.py`
+  `CODE_SEARCH_PACE`, koşu boyunca 41 ikincil uyku eksiksik uyundu, 0 kilitlenme)
+
+### 8c) KOD ARAMA 1000 TAVANINI KIRMA — fragmentasyon ekseni ve SINIRI (canlı)
+
+- Kod aramada tarih niteleyicisi (`created:`/`pushed:`) YOK → repo aramanın
+  pencere yöntemi uygulanamaz; eksenler: `language:` × `extension:` ×
+  `size:` (byte aralığı)
+- **REKÜRSİF ikili bölme şart:** sabit boyut aralığı 1000+ kalanda Kayıp
+  veriyor (ölçüm: markdown.md 8KB+ dilimi 2.452 → sabit aralık 1.452
+  kaybediyordu; ikili bölme 512B tabanına kadar iner)
+- **SINIR — aynı-boyut fork kümesi:** c.c 37.501-38.438B aralığında bile
+  1.039 sonuç (aynı dosyanın binlerce kopyası) — boyut ekseninden ASLA
+  ayrılamaz → tavanın kalıcı olduğu dilim kalır
+- Sonuç: `clientless` (total 25.536) → **14.894 vuruş / 6.820 repo**
+  (`gh_clientless.py --deep`, 387 istek, ~2 saat)
+
 ## 9) GÜNLÜK TAVAN TAHMİNİ (hesap)
 
 Tek token, tek saatte teorik çatı: core 5.000 + graphql 5.000 = **10.000
@@ -169,6 +195,8 @@ ama liste tavanı 30.000/repository (§3) → **gerçek derinlik yalnız GraphQL
 | Görev | Doğru kanal | Neden |
 |---|---|---|
 | Repo arama, 1000+ sonuç | `gh_repo_search --mode window` | 1000 tavanı pencere bölmesiyle kırılır (§2) |
+| Kod arama, 1000+ / TAM evren | `gh_clientless.py --deep` | dil×uzantı×boyut fragmentasyonu (§8c) |
+| Oyun clientless avı | `gh_clientless.py --preset clientless-games` + `gh_sniper_filter.py` | oyun-adı bacakları + readme kanalı + puanlama (§8b, BENCHMARKS §9) |
 | Kod arama AND | `gh_code_search --and` | tek sorgu, AND doğal |
 | Kod arama OR | `gh_code_search --or` | API'de OR yok → istemci union (§8) |
 | Yorum ≤30K | `gh_comments_fast --mode rest` | ~100/sn, basit |

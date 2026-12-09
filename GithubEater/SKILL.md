@@ -3,13 +3,18 @@ ad: GithubEater
 aciklama: >-
   GitHub'da uç modlarla veri çekme skill'i: repo arama (1000 sonuç tavanını
   ZAMAN+YILDIZ PENCERE BÖLMESİYLE KIRAN motor — kanıt: 4.852 tekil/49 istek),
-  kod arama (AND + istemci-tarafı OR + dosya arama), DEVASA issue/PR yorum
-  çekimi (REST ~100/sn ama 30.000 liste tavanı; GraphQL imleç yürüyüşü SINIRSIZ
-  + trickle-hang'e hard-deadline + otomatik sayfa küçültme; org'ın tüm
-  repoları), kota-dışı raw CDN dosya indirme (41-46 dosya/sn, token'sız),
-  ETag 304 ücretsiz değişiklik izleme. Tüm duvarlar canlı ölçüldü
-  (GITHUB_LIMITS.md) ve MOD'landı (BENCHMARKS.md). Sıfır bağımlılık.
-sürüm: 1.0.0
+  kod arama (AND + istemci-tarafı OR + dosya arama), DERİN kod arama
+  (1000 tavanını language×extension×size fragmentasyonuyla KIRAN motor —
+  kanıt: clientless evreni 25.536 dosyadan 14.894 vuruş/6.820 repo),
+  oyun clientless nişancı preset'i + sniper filtresi (oyun botu vs
+  clientless VPN), DEVASA issue/PR yorum çekimi (REST ~100/sn ama 30.000
+  liste tavanı; GraphQL imleç yürüyüşü SINIRSIZ + trickle-hang'e
+  hard-deadline + otomatik sayfa küçültme; org'ın tüm repoları), kota-dışı
+  raw CDN dosya indirme (41-46 dosya/sn, token'sız), ETag 304 ücretsiz
+  değişiklik izleme, token havuzu (N token = N kat kota). Tüm duvarlar
+  canlı ölçüldü (GITHUB_LIMITS.md) ve MOD'landı (BENCHMARKS.md).
+  Sıfır bağımlılık.
+sürüm: 1.2.0
 ---
 
 # SKILL — GithubEater (ajan talimatı)
@@ -20,6 +25,11 @@ sürüm: 1.0.0
   → `gh_repo_search.py --mode window` (klasik mod 1000'de ölür)
 - **Kod içinde arama** istiyorsa (terimler AND, birden çok terim OR, dosya
   adı/dil/uzantı filtresi) → `gh_code_search.py`
+- Kod aramada **1000+ sonuç / TAM evren** istiyorsa → `gh_clientless.py
+  --deep <terim>` (üç eksenli fragmentasyon + checkpoint)
+- **Oyun/MMORPG clientless** projeleri avlamak istiyorsa → `gh_clientless.py
+  --preset clientless-games --enrich --stars` sonra `gh_sniper_filter.py`
+  (oyun botu vs clientless VPN ayrımı)
 - Bir repo/org'un **issue/PR yorumlarını** çekmek istiyorsa (10K, 100K+)
   → `gh_comments_fast.py` (≤30K: `--mode rest`; daha fazlası/TÜMÜ: `--mode graphql`)
 - Repo **dosyalarını toplu indirmek** istiyorsa (kota yakmadan) → `gh_raw_fetch.py`
@@ -45,6 +55,13 @@ python3 gh_repo_search.py "topic:llm language:Rust" --mode window --start 2019-0
 python3 gh_code_search.py --and "SELECT" "JOIN" --language sql
 python3 gh_code_search.py --or "BEGIN RSA PRIVATE KEY" "BEGIN OPENSSH PRIVATE KEY" --filename authorized_keys
 python3 gh_code_search.py "def connect" --filename client.py --language python
+
+# DERİN KOD ARAMA — 1000 tavanını KIRAN fragmentasyon (MOD-9)
+python3 gh_clientless.py --deep clientless --enrich -o results/clientless_all
+# oyun/MMORPG clientless nişancısı (MOD-9 preset):
+python3 gh_clientless.py --preset clientless-games --enrich --stars -o results/clientless_games
+# oyun botu vs clientless VPN ayrımı (sniper puanlama):
+python3 gh_sniper_filter.py --from results/clientless_games.jsonl
 
 # DEV YORUM (YouTube 100K-300K yorum muadili)
 python3 gh_comments_fast.py kubernetes/kubernetes --mode rest --limit 30000 --out y.jsonl
