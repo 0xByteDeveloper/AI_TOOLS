@@ -1,0 +1,152 @@
+# GITHUB_LIMITS — GitHub API sınır ve uç nokta haritası (CANLI ÖLÇÜM)
+
+**Tüm satırlar gerçek isteklerle ölçüldü** (2026-12-09 sondaj turları; token'lı
+PAT). Bu dosya `GithubEater` araçlarının mimarisinin *neden böyle* olduğunu
+gerekçelendirir. Ölçüm aracı: `gh_rate_probe.py` (her bölümü kendin yeniden
+koş). YouTube tarafındaki `TEST_RESULTS.md` zihniyeti: kanıt olmadan sayı yok.
+
+---
+
+## 1) HAVUZ HARİTASI — /rate_limit kaynak tablosu (canlı)
+
+| Havuz | Limit | Reset | Not |
+|---|---|---|---|
+| `core` | **5.000 / saat** | saatlik | REST'in ana havuzu |
+| `search` | **30 / DK** | dakikalık | repo/issue/kullanıcı arama |
+| `code_search` | **10 / DK** | dakikalık | kod arama (AYRI, daha dar) |
+| `graphql` | **5.000 / saat** | saatlik | **core'dan BAĞIMSIZ** (kanıt §6) |
+| `audit_log` | 1.750 / saat | saatlik | org denetim günlüğü |
+
+Sondaj çıktısı (2026-12-09):
+
+```
+kaynak                kalan  limit  reset(sn)
+code_search              10     10        59
+core                   4992   5000      3433
+graphql                5000   5000      3599
+search                   30     30        59
+```
+
+**Pratik anlamı:** core + graphql = **toplam 10.000 istek/saat** çift kanal;
+search 30/DK = 1.800/saat; kod araması 600/saat. Çoklu token = doğrusal çarpan
+(hesap başına ayrı havuz).
+
+## 2) ARAMA 1000 SONUÇ TAVANI (kanıt)
+
+`search/repositories` sayfa yürüyüşü (per_page=100):
+
+```
+sayfa 10: 200, 100 sonuç
+sayfa 11: HTTP 422 → "Only the first 1000 search results are available"
+```
+
+- Tavan **sorgu başına 1000** — sorgu değişirse tavan sıfırdan başlar.
+- **Kırıcı reçete** (önceki oturumda geliştirildi, `gh_repo_search.py --mode window`):
+  sorguyu `created:YYYY-AA-GG..YYYY-AA-GG` zaman pencerelerine böl; pencere
+  dahi 1000'i aşarsa önce zamanı yarıla, sonra `stars:` bantlarına böl.
+  Tek günlük dilimde bile **17.959** sonuç ölçüldü → yıldız bandı bölmesi şart.
+- **Canlı kanıt (bu repo):** `language:Python stars:>500` → klasik mod 1000'de
+  tıkanır; pencere modu **4.852 tekil / 49 istek / 252 sn** topladı (BENCHMARKS §2).
+
+## 3) LİSTE SAYFALAMA TAVANI — page parametresi (kanıt, endpoint'e göre değişir!)
+
+`page=` offset sayfalaması büyük veri kümelerinde 422 verir. Tavanlar
+ikili aramayla ölçüldü (kubernetes/kubernetes, per_page=100):
+
+| Endpoint | Son çalışan sayfa | Tavan | 422 mesajı |
+|---|---|---|---|
+| `/issues?state=all` | **99** (9.900 öğe) | ~10.000 | *"Pagination with the page parameter is not supported for large datasets, please use cursor based pagination"* |
+| `/issues/comments` (global akış) | **300** (30.000 öğe) | **30.000** | aynı mesaj |
+| `/commits` | ≥100 (test edildi) | — | — |
+
+- GitHub'ın mesajı tarifi kendisi veriyor: **"cursor based pagination kullanın"**
+  → GraphQL imleç yürüyüşü tam olarak bu (kanıt §6: sınırsız derinlik).
+- `gh_comments_fast.py --mode rest` 30.000 yorumda duvara çarpar (mod_1 ölçümü:
+  **30.000 yorum @ 96,8-103/sn, 301. istekte 422**); `--mode graphql` tavanı AŞAR.
+
+## 4) ETag 304 = ÜCRETSİZ (kanıt)
+
+Aynı kaynak, `If-None-Match`:
+
+```
+istek 1: 200, ETag="94bb9b83…", core remaining=4990
+istek 2 (If-None-Match): HTTP 304, core remaining=4990   ← DÜŞMEDİ
+```
+
+- **304 kota düşürmez.** Değişmeyen kaynakları saatlerce izlemek bedava
+  (`gh_watch.py`).
+- PÜF NOKASI (önceki oturum dersi): ETag **Accept başlığına duyarlı** —
+  farklı `Accept` ile atılan istek farklı ETag üretir, 304 gelmez.
+  Aynı kaynak için hep aynı başlık setini kullan.
+
+## 5) raw.githubusercontent.com — KOTA-DIŞI KANAL (canlı)
+
+- `api.github.com` kotasına **girmez** — token bile gerekmez (public repo).
+- Ölçüm (bu oturum, flask, `gh_raw_fetch.py`): **236/236 dosya, 16 thread =
+  41-46 dosya/sn, 0 hata** (tek bağlantıda 62 dosya/sn).
+- Tek API maliyeti ağaç listesi: `git/trees/{ref}?recursive=1` = **1 core isteği**.
+- 100K+ dosyalık ağaçta `truncated: true` dönebilir → klasör bazlı yürüyüş gerekir.
+
+## 6) GRAPHQL — süper kanal (üç kanıt)
+
+**a) AYRI havuz:** GraphQL istekleri core'u düşürmez.
+
+```
+5 iç içe sorgu sonrası: graphql 4999/5000 · core önce→sonra: 4990→4990
+```
+
+**b) Dev iç içe sorgu ~1 puan:** tek istekte 25 issue + her biri 100 yorum
+düğümü = binlerce satır tek istekte taşınır. REST aynı veri için 25+ istek yakar.
+
+**c) TRICKLE-HANG (kritik keşif):** ağır iç içe sayfa (50 issue × ~30 yorum,
+bodyText'li) **hiç dönmez** — GitHub yanıtı damla damla gönderir, bağlantı
+açık kalır. Ölçüm (kubernetes):
+
+```
+sayfa 10 issue  →  2 sn   ✓
+sayfa 25 issue  →  9,2 sn ✓
+sayfa 50 issue  →  ∞      ✗ hiç dönmedi (100 sn'de bile)
+```
+
+**Reçete (`gh_comments_fast.py`):** istek başına **HARD-DEADLINE** (arka plan
+thread + join(timeout); aşılırsa soket kapatılır → trickle ölür) +
+**otomatik sayfa küçültme** (50 → 25 → … → min 5) + hızlı sayfalarda kademeli
+büyütme. Kırılganlık kanıtlandı; çözüm ölçüldü.
+
+## 7) GRAPHQL İKİNCİL LİMİT (ölçülmüş duvar)
+
+- 4-5 paralel GraphQL kanalı → **403 + `retry-after`** (birincil havuz düşmediği
+  halde!). Ceza **yapışkan**: patlamadan sonra bile birkaç dakika 403 gelir.
+- **502 kapı hatası:** ağır sorgularda ara sıra; üstel geri çekilme (5s → 10s
+  → …) ile geçer.
+- Reçete: varsayılan **2 yürüyücü** (issues + pulls ayrı connection), uyu+devam
+  (min 60s), patlama başlangıcında 1 sn kaydırmalı başlatma.
+
+## 8) ARAMA HAVUZU DAVRANIŞI (canlı)
+
+- `search` 30/DK: reset dakikalik, sayaç gerçek zamanlı düşer (`19/30 (reset 6s)`).
+- `total_count` sayfalama arasında oynar (850.247 → 850.248 ölçüldü) —
+  **toplam sayıyı kesin sayma**: pencere toplamlarının dedup'ı gerçek cevaptır.
+- Kod aramasında OR/regex **YOK** (yalnız web Blackbird, oturum ister):
+  API'de **istemci-tarafı OR** = terim başına sorgu + client union
+  (`gh_code_search.py --or`, ölçüm: 68 tekil dosya 2 sorgudan).
+
+## 9) GÜNLÜK TAVAN TAHMİNİ (hesap)
+
+Tek token, tek saatte teorik çatı: core 5.000 + graphql 5.000 = **10.000
+istek/saat**. REST yorum kanalı 100 yorum/istek → 500.000 yorum/saat teorik;
+ama liste tavanı 30.000/repository (§3) → **gerçek derinlik yalnız GraphQL'de**
+(imleç yürüyüşü sınırsız). Çoklu token = doğrusal ölçek.
+
+## 10) Özet reçete tablosu
+
+| Görev | Doğru kanal | Neden |
+|---|---|---|
+| Repo arama, 1000+ sonuç | `gh_repo_search --mode window` | 1000 tavanı pencere bölmesiyle kırılır (§2) |
+| Kod arama AND | `gh_code_search --and` | tek sorgu, AND doğal |
+| Kod arama OR | `gh_code_search --or` | API'de OR yok → istemci union (§8) |
+| Yorum ≤30K | `gh_comments_fast --mode rest` | ~100/sn, basit |
+| Yorum >30K / TÜMÜ | `gh_comments_fast --mode graphql` | imleç sınırsız + ayrı havuz (§3, §6) |
+| Dosya içeriği toplu | `gh_raw_fetch` | kota-dışı (§5) |
+| Değişiklik izleme | `gh_watch` | 304 bedava (§4) |
+| Limit durum sağılığı | `gh_rate_probe` | tüm kanıtları tek turda yeniden üretir |
