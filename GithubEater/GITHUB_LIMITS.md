@@ -87,6 +87,32 @@ istek 2 (If-None-Match): HTTP 304, core remaining=4990   ← DÜŞMEDİ
 - Tek API maliyeti ağaç listesi: `git/trees/{ref}?recursive=1` = **1 core isteği**.
 - 100K+ dosyalık ağaçta `truncated: true` dönebilir → klasör bazlı yürüyüş gerekir.
 
+### 5b) git partial-clone — tam-repo için kota-dışı uç mod (canlı ölçüm)
+
+`git clone --filter=blob:none --depth 1 --no-checkout` (git protokolü,
+api.github.com'a hiç dokunmaz):
+
+```
+kubernetes (32.119 dosya): ağaç envanteri  1,3 sn · 1,5 MB .git
+flask (236 dosya): blob'lu checkout dahil  2,7 sn (tam klon: 1,3 sn)
+```
+
+- **32 bin dosyalık ağaç 1,5 MB'da**: API `git/trees` (truncate riskli) ya
+  da 32K raw isteği (~11,5 dk @ 46/sn) yerine 1,3 saniye.
+- Blob'lar (`git checkout` / `git show HEAD:dosya`) İSTEĞE BAĞLI ve yine
+  kota-dışı iner — "hepsini istiyorum ama şimdi değil" için tasarlanmış.
+- Küçük repoda tam klon daha hızlı (flask 1,3 sn < 2,7 sn) — partial'ın
+  alanı DEV repo + tembel blob.
+
+## 5c) TOKEN HAVUZU — kota çoğaltma (YouTube mod_7 IP-rotasyonu muadili)
+
+- Her token **kendi 5.000 core + 5.000 graphql/saat** çift havuzuna sahiptir
+  → N token = N kat kota, doğrusal.
+- `gh_lib.py` uygulanmış hali: `GH_TOKENS="tok1,tok2,..."` (virgülle) veya
+  `GH(tokens=[...])` — token tükenince UYUMAK YERİNE bütçesi olan tokene
+  round-robin geçilir; hepsi bitince en erken reset beklenir.
+- Havuzlar **token başına** izlenir; `pool_state()` toplam görünüm verir.
+
 ## 6) GRAPHQL — süper kanal (üç kanıt)
 
 **a) AYRI havuz:** GraphQL istekleri core'u düşürmez.

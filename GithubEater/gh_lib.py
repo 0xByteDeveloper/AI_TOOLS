@@ -73,25 +73,43 @@ def _conn_for(host):
 
 
 class GH:
-    """GitHub istemcisi: havuz-farkında rate-limit + geri çekilme + ETag + hard-deadline."""
+    """GitHub istemcisi: havuz-farkında rate-limit + TOKEN HAVUZU + geri çekilme + ETag + hard-deadline.
 
-    def __init__(self, token=None, log=None, max_retry=8):
-        self.token = token or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    TOKEN HAVUZU (YouTube mod_7 IP-rotasyonu muadili): her token kendi
+    5.000+5.000/saat çift havuzuna sahiptir → N token = N kat kota.
+    Token tükenince UYUMAK YERİNE bütçesi olan sonraki tokene geçilir.
+    Kaynaklar: --token (tek) · GH_TOKENS (virgülle ayrılmış) · GITHUB_TOKEN.
+    """
+
+    def __init__(self, token=None, tokens=None, log=None, max_retry=8):
+        toks = list(tokens) if tokens else []
+        if not toks:
+            env_multi = os.environ.get("GH_TOKENS", "")
+            if env_multi.strip():
+                toks = [t.strip() for t in env_multi.split(",") if t.strip()]
+        single = token or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+        if single and single not in toks:
+            toks.append(single)
+        self.tokens = toks or [None]  # anonim = tek 'None' elemanı
+        self.token = self.tokens[0]
         self.log = log or (lambda *a: None)
         self.max_retry = max_retry
         self.lock = threading.Lock()
-        # havuz -> {"remaining": int|None, "limit": int|None, "reset": epoch|None}
-        self.pools = {}
+        self._ti = 0  # round-robin imleç
+        # token başına havuz haritası: pools[token_idx][havuz] = {remaining, limit, reset}
+        self._pools = [{} for _ in self.tokens]
         # ikincil limit sayaçları (kanıt/istatistik için)
         self.stats = {"rest_403_wait": 0, "gql_403_wait": 0, "backoff_502": 0,
-                     "deadline_kill": 0, "etag_304": 0, "requests": 0}
+                     "deadline_kill": 0, "etag_304": 0, "requests": 0,
+                     "token_rotate": 0}
 
     # ------------------------------------------------------------- başlıklar
 
-    def _headers(self, accept="application/vnd.github+json", etag=None, raw=False):
+    def _headers(self, accept="application/vnd.github+json", etag=None, raw=False, token=None):
         h = {"User-Agent": _UA, "Accept": accept}
-        if self.token:
-            h["Authorization"] = "Bearer " + self.token
+        tok = token or self.token
+        if tok:
+            h["Authorization"] = "Bearer " + tok
         if raw:
             h.pop("X-GitHub-Api-Version", None)
             h.pop("Accept", None)
@@ -103,15 +121,15 @@ class GH:
 
     # ------------------------------------------------------------- havuzlar
 
-    def _absorb(self, pool, hdrs):
-        """x-ratelimit-* başlıklarını havuza yaz (başlık anahtarları küçük harfe normalize)."""
+    def _absorb(self, ti, pool, hdrs):
+        """x-ratelimit-* başlıklarını token-in havuzuna yaz (anahtarlar küçük harfe normalize)."""
         rem = hdrs.get("x-ratelimit-remaining")
         lim = hdrs.get("x-ratelimit-limit")
         rst = hdrs.get("x-ratelimit-reset")
         if rem is None:
             return
         with self.lock:
-            p = self.pools.setdefault(pool, {})
+            p = self._pools[ti].setdefault(pool, {})
             try:
                 p["remaining"] = int(rem)
                 p["limit"] = int(lim) if lim else p.get("limit")
@@ -119,25 +137,53 @@ class GH:
             except (TypeError, ValueError):
                 pass
 
-    def _pool_wait(self, pool):
-        """Havuz tükendiyse reset zamanına kadar UYU (meşgul döngü yok)."""
+    def _pick(self, pool):
+        """Bu havuzda bütçesi olan token seç (round-robin); token bitti → ROTASYON (uyku değil).
+        Hepsi tükendiyse en erken reset'e kadar uyu ve round-robin'den devam et."""
         while True:
             with self.lock:
-                p = self.pools.get(pool)
-            if not p or p.get("remaining") is None or p["remaining"] > 0 or p.get("reset") is None:
-                return
-            now = time.time()
-            sleep_s = p["reset"] - now + 2.0
+                n = len(self.tokens)
+                for k in range(n):
+                    ti = (self._ti + k) % n
+                    p = self._pools[ti].get(pool)
+                    if not p or p.get("remaining") is None or p["remaining"] > 0:
+                        if ti != self._ti and n > 1:
+                            self.stats["token_rotate"] += 1
+                            self.log(f"[token rotasyonu: #{self._ti}→#{ti} ({pool} bütçesi vardı)]")
+                        self._ti = ti
+                        return ti
+                # hepsi tükendi: en erken reset'i bekle
+                resets = [self._pools[i][pool].get("reset") for i in range(n)
+                          if self._pools[i].get(pool) and self._pools[i][pool].get("reset")]
+                if not resets:
+                    return self._ti
+                sleep_s = min(resets) - time.time() + 2.0
             if sleep_s > 0:
-                self.log(f"[pool:{pool} tükendi — reset'e kadar {sleep_s:.0f}s uyu]")
+                self.log(f"[pool:{pool} TÜM tokenller tükendi — reset'e kadar {sleep_s:.0f}s uyu]")
                 time.sleep(min(sleep_s, 3600))
             else:
-                return
+                return self._ti
 
     def pool_state(self, pool="core"):
+        """Tüm tokenlerin TOPLAM görünümü (görüntüleme için)."""
         with self.lock:
-            p = dict(self.pools.get(pool) or {})
-        return p
+            rem = lim = 0
+            resets = []
+            known = False
+            for tp in self._pools:
+                p = tp.get(pool)
+                if p and p.get("remaining") is not None:
+                    known = True
+                    rem += p["remaining"]
+                    lim += p.get("limit") or 0
+                    if p.get("reset"):
+                        resets.append(p["reset"])
+        if not known:
+            return {}
+        out = {"remaining": rem, "limit": lim}
+        if resets:
+            out["reset"] = min(resets)
+        return out
 
     # ------------------------------------------------------------- ham istek
 
@@ -203,24 +249,19 @@ class GH:
           - 422 sayfalama tavanı vb. → çağıran bilir; biz yine döndürürüz.
         """
         payload = json.dumps(body).encode() if body is not None else None
-        if payload is not None:
-            headers = self._headers(accept, etag)
-            headers["Content-Type"] = "application/json"
-        else:
-            headers = self._headers(accept, etag)
 
         retry = 0
         while True:
-            self._pool_wait(pool)
+            ti = self._pick(pool)
+            headers = self._headers(accept, etag, token=self.tokens[ti])
+            if payload is not None:
+                headers["Content-Type"] = "application/json"
             fn = lambda: self._raw_request(API_HOST, method, path, headers, payload)  # noqa: E731
             status, hdrs, data = self._with_deadline(fn, deadline)
             # başlık anahtarlarını küçük harfe normalize et (https sunucusu karışık gönderir)
             hdrs = {k.lower(): v for k, v in hdrs.items()}
             self.stats["requests"] += 1
-            if pool == "core" and "x-ratelimit-remaining" in hdrs and "search" not in path:
-                self._absorb(pool, hdrs)
-            else:
-                self._absorb(pool, hdrs)
+            self._absorb(ti, pool, hdrs)
 
             if status == 304:
                 self.stats["etag_304"] += 1
@@ -272,17 +313,17 @@ class GH:
         sayfa aynı veriyi kotasız ve uykusuz taşır).
         """
         body = json.dumps({"query": query, "variables": variables or {}}).encode()
-        headers = self._headers("application/json")
-        headers["Content-Type"] = "application/json"
 
         retry = 0
         while True:
-            self._pool_wait("graphql")
+            ti = self._pick("graphql")
+            headers = self._headers("application/json", token=self.tokens[ti])
+            headers["Content-Type"] = "application/json"
             fn = lambda: self._raw_request(API_HOST, "POST", "/graphql", headers, body)  # noqa: E731
             status, hdrs, data = self._with_deadline(fn, deadline)
             hdrs = {k.lower(): v for k, v in hdrs.items()}
             self.stats["requests"] += 1
-            self._absorb("graphql", hdrs)
+            self._absorb(ti, "graphql", hdrs)
 
             if status == 200 and data:
                 try:

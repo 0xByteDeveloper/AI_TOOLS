@@ -42,6 +42,12 @@ python3 gh_comments_fast.py --expand-org kubernetes --mode graphql --limit 10000
 # 5) Kota-dışı dosya indirme + ücretsiz izleme
 python3 gh_raw_fetch.py pallets/flask --include "*.py" --threads 16
 python3 gh_watch.py repos/pallets/flask/releases --interval 30 --loop
+
+# 6) EKSTREM MODLAR
+export GH_TOKENS="ghp_token1,ghp_token2,ghp_token3"   # token havuzu: N kat kota,
+python3 gh_comments_fast.py kubernetes/kubernetes --mode graphql --limit 100000  # rotasyon otomatik
+git clone --filter=blob:none --depth 1 --no-checkout https://github.com/kubernetes/kubernetes.git
+# → 32.119 dosyalık ağaç envanteri 1,3 sn / 1,5 MB'da, kota 0 (reçete: GITHUB_LIMITS §5b)
 ```
 
 ## Duvar haritası (özet — tamamı GITHUB_LIMITS.md'de kanıtlı)

@@ -18,6 +18,8 @@ limit kanıtlarının tamamı [GITHUB_LIMITS.md](GITHUB_LIMITS.md)'de.
 | `mod_4` | **Kod arama OR** | `gh_code_search.py --or` | API'de OR yok (yalnız web Blackbird'de, oturum ister) → terim başına sorgu + **istemci-tarafı union/dedupe**; pacing code_search 10/DK'ya duvar-farkında | 2 OR sorgusu ("BEGIN RSA" / "BEGIN OPENSSH" × authorized_keys) → **68 tekil dosya** | §4 |
 | `mod_5` | **Kota-dışı dosya** | `gh_raw_fetch.py` | raw CDN kanalı: api.github.com kotasına girmez, token gerekmez; ağaç = 1 API isteği + 16 thread ham indirme | **41-46 dosya/sn, 0 hata** (flask 236/236; önceki oturum: tek bağlantı 62/sn) | §5 |
 | `mod_6` | **Ücretsiz izleme** | `gh_watch.py` | ETag 304 koşullu istek — değişmeyen kaynak kota düşürmez | **12 istek → 11 tanesi bedava 304** (yalnız 1 gerçek değişiklik kota yaktı) | §6 |
+| `mod_7` | **Token havuzu** | `gh_lib.py` (`GH_TOKENS="t1,t2,..."`) | Her token kendi 5.000+5.000/saat çift havuzunu açar; token tükenince uymak yerine bütçesi olan tokene round-robin geçiş; havuz izleme token başına | N token = **N kat kota** (doğrusal; YouTube `mod_7` IP-rotasyonu muadili) | §7 |
+| `mod_8` | **git partial-clone** | `git clone --filter=blob:none --depth 1 --no-checkout` (reçete: GITHUB_LIMITS §5b) | git protokolü — api.github.com'a hiç dokunmaz; blob'lar tembel/isteğe bağlı | kubernetes **32.119 dosyalık ağaç: 1,3 sn · 1,5 MB** (API ağacı ya da 32K raw isteği ≈ 11,5 dk yerine) | §8 |
 
 **Evrim özeti:** mod_1 klasik hız (100/sn) verir ama 30K'da ölür; mod_2 aynı
 hız civarında (75/sn) SİNİRSIZ derinlik + ayrı havuz ile gelir — ikisi PARALEL
@@ -140,6 +142,27 @@ $ gh_watch.py repos/pallets/flask/releases --interval 10 --loop
 - Ders: ETag istekleri AYNI Accept başlığıyla atılmalı (farklı başlık = farklı
   ETag = 304 gelmez).
 
+## §7 — Token havuzu (mod_7)
+
+- `GH_TOKENS="tok1,tok2,..."` → her istek bütçesi olan tokene round-robin;
+  token tükenince UYUMAK YERİNE rotasyon (kod yolu 2 token'la canlı
+  doğrulandı; bütçe tükenmesi rotasyonu yalnız gerçek çoklu token'da ateşlenir).
+- Havuzlar token başına izlenir; `pool_state()` toplamı gösterir
+  (2-token doğrulaması: `core toplam 2439/5000` birleşik görünüm).
+- Ölçek yasası doğrusal: N token = N × 10.000 istek/saat (core+graphql).
+
+## §8 — git partial-clone (mod_8)
+
+```
+$ git clone --filter=blob:none --depth 1 --no-checkout https://github.com/kubernetes/kubernetes.git
+  1,3 sn · .git = 1,5 MB · git ls-tree -r HEAD → 32.119 dosya
+$ git clone --filter=blob:none --depth 1 https://github.com/pallets/flask.git
+  2,7 sn (236 dosya checkout dahil — blob'lar tembel indi; tam klon 1,3 sn)
+```
+
+- **Ne zaman kazanır:** dev repo ağaç envanteri (32K dosya = 1,3 sn, kota 0)
+  ve "tüm içerik ama tembel" senaryoları. Küçük repoda tam klon daha hızlı.
+
 ---
 
 ## Birleşik teori (ölçülmüş parçalardan hesap)
@@ -149,7 +172,8 @@ $ gh_watch.py repos/pallets/flask/releases --interval 10 --loop
 | REST yorum akışı | core 5.000/sa | 97-103/sn | ~500K yorum/saat teorik, ama **repo başına 30.000 tavan** |
 | GraphQL iç içe | graphql 5.000/sa (AYRI) | 75/sn | ~270K yorum/saat, **tavan yok** (imleç) |
 | İkisi paralel | iki havuz birden | ~170-180/sn (ölçülen parçaların toplamı) | 500K+/saat birleşik |
-| + token havuzu | her token +10K istek/sa | doğrusal | YouTube `mod_7` IP-rotasyonu muadili |
+| + token havuzu (mod_7) | her token +10K istek/sa | doğrusal | N token = N × 500K+/saat |
+| + raw/partial-clone (mod_5/8) | kota-dışı | 41-46 dosya/sn · ağaç 1,3 sn | ∞ (API kotası dışı) |
 
 **Not:** birleşik hız bir tahmindir (iki kanalın ayrı ölçümlerinden);
 tek-süreç birleşik koşu yazılmadı — istenirse `gh_comments_fast.py`'e
