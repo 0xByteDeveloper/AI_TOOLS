@@ -1,0 +1,165 @@
+{
+ "total_processed": 100000,
+ "ok": 99642,
+ "status": {
+  "ok": 99642,
+  "dead": 358
+ },
+ "lines_analyzed": 2041315836,
+ "code_bytes": 87896279104,
+ "code_files": 9364333,
+ "files": 19581254,
+ "download_mb": 298818.2,
+ "analyze_cpu_s": 34624.0,
+ "technique_matrix": {
+  "preprocess": 2131898,
+  "seg_chars": 1166861,
+  "ml_torch": 1015602,
+  "ml_train": 808179,
+  "cv_threshold": 589935,
+  "b64_blob": 567052,
+  "stealth": 486718,
+  "http_client": 375616,
+  "api_server": 239227,
+  "browser_auto": 148194,
+  "cloudflare": 113024,
+  "cnn_model": 111285,
+  "cv_geometry": 103723,
+  "audio_captcha": 73941,
+  "ocr_onnx": 63726,
+  "recaptcha": 40788,
+  "cv_grayscale": 33276,
+  "ml_tf": 31285,
+  "cv_morphology": 17763,
+  "cv_contour": 16473,
+  "hcaptcha": 15034,
+  "geetest": 11511,
+  "antibot_waf": 11200,
+  "ocr_tesseract": 10080,
+  "ocr_paddle": 9168,
+  "solver_api": 8809,
+  "funcaptcha": 2235,
+  "ocr_dddd": 2001,
+  "cv_template": 1725,
+  "ocr_easyocr": 1223
+ },
+ "technique_repos": {
+  "cloudflare": 7278,
+  "preprocess": 43977,
+  "browser_auto": 8316,
+  "ocr_dddd": 190,
+  "cv_geometry": 14324,
+  "ocr_tesseract": 896,
+  "b64_blob": 32252,
+  "ml_train": 28972,
+  "cv_threshold": 27383,
+  "cv_grayscale": 5474,
+  "stealth": 28452,
+  "ocr_onnx": 2193,
+  "http_client": 20351,
+  "seg_chars": 29272,
+  "api_server": 15817,
+  "audio_captcha": 6376,
+  "recaptcha": 2363,
+  "hcaptcha": 1533,
+  "funcaptcha": 212,
+  "geetest": 409,
+  "antibot_waf": 1429,
+  "ml_torch": 6072,
+  "ocr_paddle": 576,
+  "cnn_model": 3313,
+  "cv_contour": 1881,
+  "cv_template": 336,
+  "cv_morphology": 1672,
+  "ocr_easyocr": 111,
+  "ml_tf": 1339,
+  "solver_api": 598
+ },
+ "top_deps": [
+  "@types/node",
+  "typescript",
+  "@vitejs",
+  "numpy",
+  "@types/react",
+  "@types/react-dom",
+  "react",
+  "vite",
+  "eslint",
+  "dotenv",
+  "react-dom",
+  "fastapi",
+  "axios",
+  "requests",
+  "@vitejs/plugin-react",
+  "pil",
+  "@vitejs/plugin-vue",
+  "httpx",
+  "pydantic",
+  "vue",
+  "pytest",
+  "autoprefixer",
+  "tailwindcss",
+  "dev",
+  "pandas",
+  "express",
+  "matplotlib",
+  "ast",
+  "lucide-react",
+  "playwright"
+ ],
+ "langs": {
+  "js": 1787152,
+  "py": 1723878,
+  "ts": 1314480,
+  "java": 1217522,
+  "php": 612834,
+  "go": 501979,
+  "c": 475224,
+  "tsx": 401567,
+  "vue": 295250,
+  "cpp": 191909
+ },
+ "top10_repos": [
+  [
+   "hudalilsabrina/cf-solver-audio",
+   868.6
+  ],
+  [
+   "valerok/scrapper-tool",
+   574.4
+  ],
+  [
+   "lisll/drama-dossier",
+   552.4
+  ],
+  [
+   "prodigalgal/any2api",
+   547.0
+  ],
+  [
+   "zhengguofu/zxtextai",
+   515.8
+  ],
+  [
+   "stemnic/sas_regbot",
+   515.3
+  ],
+  [
+   "atum246/decaptcha",
+   514.6
+  ],
+  [
+   "niketkumardheeryan/ml-capsule",
+   501.3
+  ],
+  [
+   "dacrypt/openquery",
+   497.5
+  ],
+  [
+   "captchakraken/captchakraken",
+   493.7
+  ]
+ ],
+ "snippets_kept": 25961
+}

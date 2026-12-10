@@ -62,6 +62,8 @@ sürüm: 1.6.0
 | Kod içinde arama | `gh_code_search.py` / `gh_clientless.py --deep` | (MOD-8/9, değişmedi) |
 | Yorum çekimi | `gh_comments_fast.py` | REST ~100/sn · GraphQL sınırsız |
 | Toplu dosya indirme | `gh_raw_fetch.py` | 62 dosya/sn · tek repo |
+| **100K'larca repo İNDİR+ANALİZ** (tek komut, satır satır) | `gh_hardcore.py --sample 100000 --workers 24` | **14,2 repo/sn · 289,5K satır/sn sürekli** (2 çekirdek; 100K repo ≈ 2 saat) |
+| MD koleksiyonundan havuz çıkarma | `gh_hardcore.py --phase ingest` | 26 MD / 130 MB / 13,5 sn → 969K repo |
 
 **Keşif hızının 3 katmanı (MOD-13 kanıtı):** ① GraphQL search 1 puan/istek
 (REST 30/DK havuzuna dokunmaz) = 500K repo/sa/token keşif bütçesi;
@@ -115,6 +117,13 @@ python3 gh_watch.py repos/pallets/flask/releases --interval 30 --loop
 # BÜYÜK DOSYA (çok bağlantılı, 4,4×) + BLOK-FALLBACK VPN (MOD-10/11)
 python3 gh_parallel_fetch.py <release-asset-url> -t 8
 GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_repo_search.py "..." --mode window
+
+# HARDCORE_EAT — 100 BİNLERCE repo İNDİR + satır satır ANALİZ + projeye kat (MOD-14)
+python3 gh_hardcore.py -o results/hardcore_captcha --sample 100000 --workers 24
+#   ↳ tek komut: MD havuzu → 100K seç → indir → analiz → katalog+CAPTCHA_COZUCU
+python3 gh_hardcore.py --phase run --smoke 100 -o results/hardcore_captcha   # hız testi
+python3 gh_hardcore.py --phase run -o results/hardcore_captcha              # kaldığı yerden
+python3 gh_hardcore.py --phase report -o results/hardcore_captcha           # sadece rapor
 ```
 
 ## Dikkat edilecekler (ölçülmüş duvarlar — GITHUB_LIMITS.md)
@@ -148,6 +157,19 @@ GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_repo_search.py "..." --mode window
    tamamen AYRI kapılardır — birbirini etkilemez.
 9. **README sondajı keep-alive olmalı** (MOD-13): urllib istek başına yeni
    TLS açar (41 repo/sn) — RawProber kalıcı bağlantıyla 776/sn (18,8×).
+10. **sre mega-alternasyon tuzağı (MOD-14 kanıtı):** N pattern'i TEK regex
+   `(?:a|b|…×40)`'de birleştirmek sre motorunda her pozisyonda tüm dalları
+   denetler — 4,7 MB dosyada 11,2 sn (30 ayrı findall 1,23 sn = 9× DAHA
+   HIZLI). Kesin çözüm: pattern'leri DÜZ LITERAL listesine çevir + her birini
+   `str.count()` ile say (SIMD/memchr) → aynı iş 0,31 sn (**36×**).
+11. **Kesik tarball = çöp DEĞİL, veri (MOD-14):** boyut tavanına takılan
+   tarball'ı atmak yerine indirilen kısmı analiz et — `tarfile r|gz` akış
+   modu üye üye okur, akış sonundaki ReadError'da şimdiye kadarki TÜM
+   dosyalar zaten sayılmıştır. 12 MB tavan + kısmi analiz = sıfır bayt israf
+   (100K repoda 298,8 GB'nın tamamı analize döndü).
+12. **Çok süreç = hız DEĞİL (MOD-14 kanıtı):** codeload per-IP ~43-47 MB/sn
+   tavanı + 2 çekirdek CPU'da 2 paralel süreç (24+24w) 13,0 repo/sn — tek
+   sürecin 16,1'inin ALTINDA. Ölçek IP/token havuzuyla gelir, süreç çoğaltmakla değil.
 
 ## Ölçümler
 

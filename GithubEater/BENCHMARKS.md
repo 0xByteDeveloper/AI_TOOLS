@@ -25,6 +25,7 @@ limit kanıtlarının tamamı [GITHUB_LIMITS.md](GITHUB_LIMITS.md)'de.
 | `mod_11` | **Blok-fallback VPN merdiveni** | `GH_PROXY` (`gh_lib.py` + `gh_parallel_fetch.py`): GitHub IP-bloklarında Net_VPN'in tarayıcısız VPN'lerine (WARP socks5h / Opera http) otomatik geçiş | API: WARP 200 OK (+3,2sn ilk, **+0,2sn keep-alive**) · dosya yağmuru WARP: **21 dosya/sn** · paralel indirme WARP: **1,9 MB/sn** (tek akış VPN'de 0,3) | §11 |
 | `mod_12` | **TURBO repo çekici** | `gh_turbo.py`: GraphQL search **1 puan/istek** (search havuzuna dokunmaz!) × 100 repo/istek × 8 paralel keep-alive walker × stars:→created: özyinelemeli bölme × skaler-alan keşfi (birleşik alan 2× yavaşlatır) + kota-dışı readme sondası | **21.266 repo / 150 sn = 141,8 repo/sn · 0 hata** (eski preset 2,5/sn = **56,7×**); oyun ailesi 26 dk → **60 sn** | §12 |
 | `mod_13` | **TURBO-MAX: tavan haritası + yağmur v2** | `gh_turbo.py`: **otomatik işçi geri-çekilmesi** (403 ikincil limitte 8'e) · **token havuzu** (GH_TOKENS: N × 142/sn) · **README yağmuru v2** (RawProber keep-alive: 776/sn sondaj) · **--rain** tek-komut keşif+İNDİRME · ikinci geçiş (sahte-404 kurtarma) | keşif tavanı KANITLANDI: 8w=141,8/sn (12w=115, 16w=125 — 403 retry-after=60) · patlama 24w=**266/sn** (ilk 60sn) · sondaj **41,4→776,7/sn = 18,8×** · uçtan uca **21.278 repo + 309 MB README / 470 sn** (2,1×, 3 komut→1) | §13 |
+| `mod_14` | **HARDCORE_EAT: 100K repo satır satır** | `gh_hardcore.py`: MD koleksiyonu→havuz (ingest) · codeload tarball ×24 keep-alive (0 API puanı) · **SIMD str.count analiz motoru** (30 teknik; sre mega-alternasyon tuzağı çözüldü: 36×) · **kısmi analiz** (kesik tarball = sıfır israf) · crash-safe resume · katalog+CAPTCHA_COZUCU sentez | **100.000 repo / ~2 saat** · **14,2 repo/sn · 289.485 satır/sn · 42,8 MB/sn** · 2,04 G satır · 87,9 GB kod · 25.961 snippet · **0 hata (%99,6 canlı)** | §14 |
 
 **Evrim özeti:** mod_1 klasik hız (100/sn) verir ama 30K'da ölür; mod_2 aynı
 hız civarında (75/sn) SİNİRSIZ derinlik + ayrı havuz ile gelir — ikisi PARALEL
@@ -508,3 +509,88 @@ GH_TOKENS="tok1 tok2 tok3" python3 gh_turbo.py --q "..." --workers 48
 | README indir. (sürekli) | 62 dosya/sn | 85-97 (128t güvenilir) · 513 (256t kısa) | 1,4-8,3× |
 | Uçtan uca (keşif+sondaj+İNDİR) | ~1.005 sn / 3 komut | **470 sn / 1 komut** | **2,1×** |
 | Çok token | (yok) | N × 142/sn + N × 500K repo/sa | doğrusal |
+
+## §14 — HARDCORE_EAT: 100.000 repo indir + satır satır analiz (mod_14 — `gh_hardcore.py`, 2026-12-10)
+
+Görev: `REPO_COLLECTION_AI/CAPTCHA_COZ` klasöründeki 26 MD (~130 MB) içindeki
+~1M repo'dan 100.000'i seç, HEPSİNİ indirip kaynak kodunu satır satır analiz et,
+yöntemleri ölç, kendi projemize (CAPTCHA_COZUCU) kat. 2 çekirdek / 4 GB sandbox.
+
+```bash
+python3 gh_hardcore.py -o results/hardcore_captcha --sample 100000 --workers 24
+# tek komut: ingest (MD→havuz) → run (indir+analiz) → report (katalog+proje)
+```
+
+### §14.1 Ana ölçüm (100.000 repo, canlı koşu)
+
+| Metrik | Ölçüm |
+|---|---|
+| INGEST: 26 MD / 130 MB paralel raw indirme | **13,5 sn** → 969.053 benzersiz repo (~3,8K dupe elendi) |
+| Örneklem (seed=42) | 100.000 repo seçildi |
+| RUN: kesintisiz son segment | **98.483 repo / 6.930 sn = 14,2 repo/sn sürekli** |
+| İndirme bant genişliği | **42,8 MB/sn** (codeload, 0 API puanı, keep-alive ×24) |
+| Toplam indirme | **298,8 GB** tarball (12 MB tavan + kısmi analiz) |
+| SATIR SATIR analiz | **2.041.315.836 satır (2,04 G) toplam** · son segment 2,01 G / 6.930 sn = **289.485 satır/sn sürekli** |
+| Kod hacmi | **87,9 GB kod · 9,36M kod dosyası · 19,6M dosya** |
+| Başarı | **99.642 ok (%99,6) · 358 ölü (%0,4) · 0 hata** |
+| Analiz CPU | 34.624 sn = 9,6 CPU-saat (2 çekirdek) |
+| Sıralı taban çizgisi (1 worker) | 1,1 repo/sn → **paralel 24 worker = 12,9×** |
+| Çıktı | 25.961 snippet + teknik matrisi + ALGORITMA_KATALOGU.md + CAPTCHA_COZUCU/ |
+
+### §14.2 Analiz motoru hız merdiveni (hepsi aynı repo üzerinde ölçüldü)
+
+`000-ctrl/usb-mic-audio` (154.809 satır, 7,3 MB kod) — analiz süresi:
+
+| Yaklaşım | süre | kat |
+|---|---|---|
+| 30 pattern ayrı `re.findall` × dosya | 1,23 sn (yalnız teknik taraması) | 1× |
+| **30 pattern TEK mega-regex** (SRE alternasyonu) | **11,08 sn** | **0,11× — 9× YAVAŞLAMA** |
+| **Düz literal + `str.count` (SIMD memchr)** | **0,31 sn** (üye tarama dahil) | **36×** |
+
+**Ders 1 (SRE alternasyon tuzağı):** pattern'leri tek regex'te birleştirmek
+`(?:a|b|c|…×40)` sre motorunda her karakter pozisyonunda TÜM dalları denetir —
+literal'lerin hız avantajı yok olur. Düz literal listesiyle `str.count` ise
+CPU'da SIMD/memchr ile GB/sn tara → ~100 anahtar kelime × 1 MB dosya ≈ 20 ms.
+
+### §14.3 Kısmi analiz: kesik tarball'dan sıfır israf
+
+12 MB tavana takılan repo ESKİDEN çöpe atılıyordu (24 MB'e kadar indirip at →
+bant genişliğinin ~%60'ı israf). Yeni: kesik gzip akışı `tarfile r|gz` akış
+modunda ÜYE ÜYE okunur; akışın sonundaki ReadError'da şimdiye kadarki tüm
+dosyalar ZATEN sayılmıştır → **298,8 GB'nın tamamı analize dönüştü** (test:
+43,9 MB'lık repo'nun ilk 12,6 MB'ı → 418.786 satır + 6 teknik + puan 127,9).
+
+### §14.4 Çok süreç ≠ hız (ölçüldü)
+
+| Yapı | repo/sn |
+|---|---|
+| Tek süreç, 24 worker | **16,1** (600'lük duman testi) |
+| İki süreç, 24+24 worker (ayrı GIL) | **13,0** toplam — DAHA YAVAŞ |
+| Tek süreç, 32 worker | 9,4-13 |
+
+Duvarlar: codeload per-IP ~43-47 MB/sn + 2 çekirdek CPU (16 repo/sn'de analiz
+~2,4 sn CPU/sn üretir). Ölçek istiyorsan süreç değil IP/token havuzu ekle.
+
+### §14.5 Buluntular (100K repo evreninden)
+
+- **Teknik dağılımı** (repo %): preprocess 44,1 · b64_blob 32,4 · seg_chars 29,4 ·
+  ml_train 29,1 · stealth 28,6 · cv_threshold 27,5 · cloudflare 7,3 · audio 6,4 ·
+  cnn_model 3,3 · recaptcha 2,4 · ocr_onnx 2,2 · hcaptcha 1,5
+- **Diller** (kod dosyası): js 1,79M · py 1,72M · ts 1,31M · java 1,22M · php 0,61M
+- **En yaygın OCR motoru**: onnx (2.193 repo) > tesseract (896) > dddd (190)
+- **Top repo** (puan): hudalilsabrina/cf-solver-audio 868,6 · valerok/scrapper-tool
+  574,4 · lisll/drama-dossier 552,4 · prodigalgal/any2api 547,0
+- **Çıktılar**: `results/hardcore_captcha/` → `technique_matrix.tsv`,
+  `top_repos.tsv` (1.000), `hardcore_report.json`, `repos.ndjson` (59 MB,
+  100K satır), `snippets.ndjson` (26K snippet), `CAPTCHA_COZUCU/` (katalog +
+  harvest 131 gerçek çözücü kodu + ölçüme göre üretilmiş src/ iskeleti)
+
+### §14.6 mod_14 özet
+
+| Boyut | mod_14 sonucu |
+|---|---|
+| Evren | 969K repo havuzu → 100K örneklem |
+| Uçtan uca | **100.000 repo / ~2 saat / 298,8 GB / 0 API puanı** (2 çekirdek) |
+| Analiz | 2,04 G satır · 87,9 GB kod · 30 teknik × repo matrisi |
+| Hız | 14,2 repo/sn · 289,5K satır/sn · 42,8 MB/sn sürekli |
+| Sentez | CAPTCHA_COZUCU projesi (ölçülmüş mimari + hasat kod) |

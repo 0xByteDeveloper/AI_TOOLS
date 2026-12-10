@@ -24,6 +24,7 @@ haritası — her satırda kanıt) · **[BENCHMARKS.md](BENCHMARKS.md)** (MOD ev
 | `gh_parallel_fetch.py` | **ÇOK BAĞLANTILI indirme (MOD-10)**: HTTP Range × N thread tek büyük dosya için; release asset + raw CDN'de 0 kota | **119,8 MB/sn (8 bağlantı)** — tek akışın 4,4 katı (ölçüm: MDM'den de hızlı) |
 | `gh_lib.py` **GH_PROXY** | **BLOK-FALLBACK (MOD-11)**: `GH_PROXY=socks5h://…` (WARP) veya `http://…` (Opera) → GithubEater'in TÜM araçları tek değişkenle Net_VPN'in tarayıcısız VPN'lerinden çalışır | API 200 OK VPN'den · yağmuru **21 dosya/sn** · paralel indirme **1,9 MB/sn** |
 | `gh_turbo.py` | **TURBO-MAX REPO ÇEKİCİ (MOD-12/13)**: GraphQL search 1 puan/istek × 100 repo × N paralel walker × özyinelemeli stars:/created: bölme; **otomatik işçi geri-çekilmesi** (403 ikincil limitte 8'e iner) · **token havuzu** (GH_TOKENS: N token = N × 142/sn) · **README yağmuru v2** (keep-alive: 776/sn sondaj, 18,8×) · **--rain** (keşif+README İNDİRME tek komut) + oyun filtresi | **keşif 141,8 repo/sn sürekli** (tek token tavanı, kanıtlı) · patlama 266/sn · uçtan uca **21.278 repo + 309 MB README / 470 sn** (eski akışın 2,1×'i, 3 komut yerine 1) |
+| `gh_hardcore.py` | **HARDCORE_EAT (MOD-14)**: MD koleksiyonundan havuz çıkarır (969K/13,5sn) → N paralel codeload tarball (0 API puanı, keep-alive) → bellekte satır satır analiz (30 teknik SIMD str.count + fonksiyon/snippet hasadı + puanlama) → katalog + CAPTCHA_COZUCU projesi sentezler; **kısmi analiz** (12 MB tavanda kesik tarball'ın indirilen kısmı değerlendirilir — sıfır israf); crash-safe resume | **100.000 repo / ~2 saat** · **14,2 repo/sn · 289,5K satır/sn · 42,8 MB/sn sürekli** · 2,04 G satır · 87,9 GB kod · 25.961 snippet · 0 hata (%99,6 canlı) |
 | `gh_combo_probe.py` | **Kombinasyon kesinlik sondası**: aday sorguların oyun yüzdesini ölçer (TIER-A: %100) | 35 sorgu / 6,4 dk — `clientless l2` %0,6, `tibia` %13 ölçüldü |
 | `gh_frag_probe.py` | **Fragman sondası**: `text-match+json` ile vuruşun DOSYA İÇERİĞİNDEKİ bağlamını çeker (elle denetim kanıtı) | 41 sorgu, 1.100+ satır kanıt |
 | `gh_combo_audit.py` | **Kesinlik denetimi**: elle onaylı oyun listesi + ekosistem/bağlam kuralları → sorgu başına oyun % tablosu | 625 repo elle denetlendi (226 oyun kararı) |
@@ -46,6 +47,14 @@ python3 gh_turbo.py --q "language:Python stars:>500" -o results/py500      # 21K
 python3 gh_turbo.py --q "language:Python stars:>500" --workers 8 --rain -o results/py500_rain  # + README'ler İNDİR (309 MB / 470 sn)
 python3 gh_turbo.py --preset clientless-games --game-filter -o results/oyun  # oyun ailesi ~51 sn
 GH_TOKENS="tok1 tok2" python3 gh_turbo.py --q "..." --workers 16 -o results/n   # N token = N × 142/sn
+
+# 2-HARDCORE) 100 BİNLERCE repoyu İNDİR + satır satır ANALİZ et + projeye kat (MOD-14):
+python3 gh_hardcore.py -o results/hardcore_captcha --sample 100000 --workers 24
+#   ↳ tek komut: 26 MD→969K havuz → 100K seç → indir → analiz → katalog+proje
+#   ↳ ölçüm: 100.000 repo / ~2 saat / 2,04 G satır / 298,8 GB / 0 API puanı (2 çekirdek)
+python3 gh_hardcore.py --phase run --smoke 100 -o results/hardcore_captcha       # hız testi
+python3 gh_hardcore.py --phase report -o results/hardcore_captcha                # sadece rapor
+python3 gh_hardcore.py --phase run -o results/hardcore_captcha                    # kaldığı yerden
 
 # 3) Kod arama: AND / OR / dosya
 python3 gh_code_search.py --and "SELECT" "JOIN" --language sql
