@@ -1,0 +1,1788 @@
+[clientless aion] AdobeDocs/primetime.it-IT
+  desc: -
+  frag: Tutti i problemi che appaiono su queste piattaforme saranno risolti nel miglior modo possibile dal team di autentic ~ ## Requisiti dei dispositivi per le implementazioni senza client (REST) {#general_
+
+[clientless aion] Alberto-00/WannaHack
+  desc: -
+  frag: id: 'wifi-pmkid-crack', name: 'PMKID → Crack (clientless)', short: 'pmkid', ~ cmdRef: 'wifi-hcxdumptool-pmkid', verify: 'Compaiono righe con `[PMKID:...]` accanto all’ESSID vulnerabile.' }, { i
+
+[clientless aion] Ap0dexMe0/Firmware-Z
+  desc: Python Tool for Downloading Firmware
+  frag: | AIOnDeCService | 2023-09-19 | [1.0.385.0 (2029110)](https://d1s31zyz7dcc2d.cloudfront.prod.ota-cloudfront.net/595 ~ | Ott Sso Companion App | 2020-02-16 | [1.0 (5010)](https://d1s31zyz7dcc2d.cloudfr
+
+[clientless aion] CiscoSteve42/Notes
+  desc: -
+  frag: ### Chef Overview * [Chef](https://www.chef.io/) uses the client/server model or the clientless model to perform th
+
+[clientless aion] Daniel-Tomov/Daniel-Tomov.github.io
+  desc: -
+  frag: <ul class="text-left"> <li class="fade-400-steps">Made software to provision Proxmox virtual machines on a Proxmox  ~ <h3>MTA Database Administration</h3> <img class="item-img" src="/images/mtaDatabas
+
+[clientless aion] EvxnXu/typing-platformer-game
+  desc: -
+  frag: shigellas|810 shiggaion|810 shikarring|810 ~ Clydebank|830 clientless|830 clientship|830
+
+[clientless aion] Haspaker/anagram.tips
+  desc: A website for finding and creating anagrams in six different languages. 
+  frag: cleverness clientless clientship ~ maintopman Maiongkong maisonette
+
+[clientless aion] Insight-Sogang-Univ/insight-14th
+  desc: -
+  frag: typonymal,TYPONYMAL aion,AION punily,PUNILY ~ errantia,ERRANTIA clientless,CLIENTLESS sanballat,SANBALLAT
+
+[clientless aion] JomaSilva/Finale-master
+  desc: -
+  frag: state_stall = 0 last_state_alive = state_alive //SAFETY NET for the canmove freeze: canmove has NO restore path ins
+
+[clientless aion] Lexy26/Progetto_Lab_Reti
+  desc: Laboratorio Reti 22-23 - UniPi
+  frag: cleverness clientless clientship ~ maintopman maiongkong maisonette
+
+[clientless aion] Nathan5471/typeconomy
+  desc: -
+  frag: cleverness clientless clientship ~ maintopman Maiongkong maisonette
+
+[clientless aion] PacktPublishing/Mastering-Palo-Alto-Networks
+  desc: Mastering Palo Alto Networks, published by Packt
+  frag: flow_stp_drop info STP packet dropped flow_svpn_ck_cache_update_msg_recv info Flow msg: clientless-vpn ck cache upd ~ log_wf_av_cnt info Number of wildfire-virus logs log_wqe_alloc_failure warn Number
+
+[clientless aion] PacktPublishing/Mastering-Palo-Alto-Networks-Third-Edition
+  desc: Mastering Palo Alto Networks, Third Edition_published by Packt
+  frag: flow_stp_drop info STP packet dropped flow_svpn_ck_cache_update_msg_recv info Flow msg: clientless-vpn ck cache upd ~ log_wf_av_cnt info Number of wildfire-virus logs log_wqe_alloc_failure warn Number
+
+[clientless aion] Pajdzik/EzPassword-Words
+  desc: -
+  frag: clickbaity clientless clientlike ~ intraileal intraionic intraislet
+
+[clientless aion] Pro-me3us/raven_firmware
+  desc: Amazon FireTV 2nd gen Cube Firmware & Stock Apps. Official Cloud Front direct links only 
+  frag: | AIOnDeCService | 2023-09-19 | [1.0.385.0 (2029110)](https://d1s31zyz7dcc2d.cloudfront.prod.ota-cloudfront.net/595 ~ | Ott Sso Companion App | 2020-02-16 | [1.0 (5010)](https://d1s31zyz7dcc2d.cloudfr
+
+[clientless aion] Replade23/Worlde-Laboratorio-3-Unipi-
+  desc: Una versione di Worlde scritta in Java per un progetto universitario
+  frag: cleverness clientless clientship ~ maintopman maiongkong maisonette
+
+[clientless aion] Sbriinz/Progetto-WORLDE
+  desc: Progetto del corso di Laboratorio di Reti - A.A. 2022/23
+  frag: cleverness clientless clientship ~ maintopman maiongkong maisonette
+
+[clientless aion] TMaTTeO99/Progetto_Reti
+  desc: -
+  frag: cleverness clientless clientship ~ maintopman maiongkong maisonette
+
+[clientless aion] YanKolev/LLM_Local_Linux_Memos
+  desc: -
+  frag: - Benefits: open source, free to use, runs on Linux, Windows, macOS and Solaris, provides teleportaion-live migrati ~ - It uses the client/server model or the clientless model to perform the configura
+
+[clientless aion] amitkaps/recommendation
+  desc: Recommendation System using ML and DL
+  frag: 15787023,Norvig's Python programs to practice or demonstrate skills,937,federicoponzi 15185416,Optimizing web serve ~ 14275805,The Horror in the Standard Library,830,aw1621107 15389727,Guacamole ? A c
+
+[clientless aion] arihant2math/cargo-csc-dicts
+  desc: -
+  frag: cliental clientless clift ~ yummies zabaione zabaiones
+
+[clientless aion] athampy-vcc/AJ-s-Personal-Repos
+  desc: For personal testing and reference
+  frag: C:\Users\ajin.thampy\OneDrive - Volvo Cars\Volvo docs\Backup files>curl -X GET "https://func-app-cf-reporting-01.az
+
+[clientless aion] averagesecurityguy/prometheus
+  desc: Prometheus Firewall Analyzer
+  frag: +------------------------------+---------------+---------------+---------------+---------------+---------------+--- ~ Send Client Alert is NOT Enabled Send Clientless Notification Alert is Enabled Mes
+
+[clientless aion] blinkenlights/polychrome
+  desc: Blinkenlights Polychrome light and sound installation in Mildenberg, Germany
+  frag: CLEVERNESS CLIENTLESS CLIENTSHIP ~ MAINTOPMAN MAIONGKONG MAISONETTE
+
+[clientless aion] dtechspace/ics-asset-management
+  desc: -
+  frag: <keyword>snapgear:</keyword><!-- SnapGear 500, 600 and 700 Series Secure Gateway Applicance --> <keyword>symantec:c ~ <keyword>ca:business_intelligence</keyword> <!-- Enterprise reporting infrastructu
+
+[clientless aion] eelanpy/eelan-apps
+  desc: -
+  frag: cleverness clientless clientship ~ maintopman maiongkong maisonette
+
+[clientless aion] gltyx/type-conomy
+  desc: -
+  frag: cleverness clientless clientship ~ maintopman Maiongkong maisonette
+
+[clientless aion] johnsfarrell/rgbit
+  desc: Restore color to grayscale images
+  frag: ### Clientless and Serverless Colorization ~ - [x] API endpoint for getting total images colorized - [x] EC2 instance optimiztaion or downgrade - [x] HEIC/HEIF 
+
+[clientless aion] jonhuth/clearfeed
+  desc: -
+  frag: RuinarX AIOnlineJourney DavidBuildsAI ~ DevMatch1 ClientlessCopy raju_khunt
+
+[clientless aion] jplesperance/jplesperance.github.io
+  desc: -
+  frag: * [Hacking WEP via a Client](https://lesperance.io/hacking-wep-via-client) - Published on 4/23/20 * [Hacking Client ~ ### Fragmentaion Attack
+
+[clientless aion] jyotidabass/Recommendation-system
+  desc: -
+  frag: 15787023,Norvig's Python programs to practice or demonstrate skills,937,federicoponzi 15185416,Optimizing web serve ~ 14275805,The Horror in the Standard Library,830,aw1621107 15389727,Guacamole ? A c
+
+[clientless aion] kensnyder/blossom-solver
+  desc: Bots to solve Blossom puzzles to compare to your own performance
+  frag: apotropaic apotropaion apotropous ~ clienteles clientless climaciaceae
+
+[clientless aion] lachlanchen/ImagizedLanguageModel
+  desc: Imagized Language Model (ILM)
+  frag: ine-pro *h₃reǵ- 135 address, adroit, Alaric, anorectic, archbishopric, archival, aright, arrect, arrector, bishopri ~ ine-pro *gʰer- 18 Christmas tree, cohortative, dehort, exhort, exhortation, exhort
+
+[clientless aion] michead/Asteroids
+  desc: AI-related Game Jam Project
+  frag: lithophone clientless subreption ~ anemophile maiongkong siliculous
+
+[clientless aion] ml-brasil/discover-github-data
+  desc: Github repositories dataset and extraction app.
+  frag: 00002,00001,0000043,"anishsneh/learnings" 00002,00001,0000043,"Dehravor/Clientless" 00002,00001,0000043,"AugierLe42 ~ 00002,00001,0000041,"Alex987965/Expandable-Listview" 00002,00001,0000041,"lorenzo-
+
+[clientless aion] open-cli-collective/Retune
+  desc: -
+  frag: id: 2, uri: "spotify:track:4SaYK1xomZ5jAIOnqClQsV".into(), name: "Next track".into(), ~ #[tokio::test] async fn clientless_spotify_failure_keeps_queue_for_later_file_selection() { let playback = Playb
+
+[clientless aion] piyushpathak03/Recommendation-systems
+  desc: Recommendation Systems This is a workshop on using Machine Learning and Deep Learning Tech
+  frag: 15787023,Norvig's Python programs to practice or demonstrate skills,937,federicoponzi 15185416,Optimizing web serve ~ 14275805,The Horror in the Standard Library,830,aw1621107 15389727,Guacamole ? A c
+
+[clientless aion] ruy1su/DataMining-Project
+  desc: Twitter project with topic: Stock Prediction with Neural Network, SVM, etc.
+  frag: 0;0;@apple __ ain minha nossaaa *_________________________*;@apple; 0;0;RipCode Enables Clientless Adobe Flash Vide ~ 0;0;RT @dealsplus Retweet this to win a new Apple Product today. Don't forget to f
+
+[clientless aion] sho-luv/hashstat
+  desc: Tool to analyze NTDS hashes and passwords
+  frag: $NT$518655d0bce5ec6c5e7f0df5d47101eb:bestare $NT$3c7b9e5be0c3746ced016083e284f253:clientless $NT$cb7021d9b7ac246455 ~ $NT$5422a0f54910bd32818977b701aa2b3d:moony $NT$3ee0e6d000880c51204e75b1c3b89eef:ap
+
+[clientless aion] sillypari/SWCLI
+  desc: -
+  frag: | `/capture deauth` | Capture while sending confirmed deauth frames | | `/capture pmkid` | Attempt clientless PMKID ~ Documentaion/ Project notes and long-form guides Test/ Script-style probe checks
+
+[clientless aion] streetsidesoftware/cspell-dicts
+  desc: Various cspell dictionaries
+  frag: cliental clientless clift ~ yummies zabaione zabaiones
+
+[clientless aion] tamnd/hn-daily-index
+  desc: Daily archive of the top 10 Hacker News stories, organized by date
+  frag: 4. [Simplicity: A New Language for Blockchains [pdf]](https://blockstream.com/simplicity.pdf) (blockstream.com) - 3 ~ 4. [Google and Facebook Have Failed Us](https://www.theatlantic.com/amp/article/54
+
+[clientless aion] the-chenergy/wordy_witch
+  desc: -
+  frag: cliental clientless clift ~ yummies zabaione zabaiones
+
+[clientless aion] theejung/ITTJ
+  desc: -
+  frag: apple iphone 4.0 os release date, iphone 4.0 4g release date, features, & ipad ...: cnm news network apple's newes. ~ @adamtreed coupled with a blank stare into space while i contemplate life and eat 
+
+[clientless aion] vchennapalli/Quora-question-pairs
+  desc: -
+  frag: rewardme clientless underhandedness ~ nationbuilder converstaion mallaya
+
+[clientless aion] vmelamed5/VpasModule
+  desc: A simplified PowerShell module to interact with CyberArk Web Services (REST API)
+  frag: [Parameter(Mandatory=$false,ParameterSetName='Set1',ValueFromPipelineByPropertyName=$true)] [ValidateSet('EPVUser', ~ # lLCdNjFjakTSE+hkC9F5ty1uxOoQ2ZkfI5WM4WXA3ZHcNHB4V42zi7Jk3ktEnkSd # ViVxM6rduXW0j
+
+[clientless albion] abhijangda/DacapoInputSets
+  desc: -
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless albion] cos/ReLooper-evaluation-suite
+  desc: -
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless albion] cos/evaluation-lusearch
+  desc: -
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless albion] gapran/db_utils
+  desc: Database utilities for the GPA project
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless albion] kevin0756/Parallel_Algorithms
+  desc: Graph algorithms simulated sequentially and Parallelly using Parallel Task's Parallel Iter
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless albion] leeewee/dacapobench4pta
+  desc: Dacapo benchmarks adjusted for pointer analysis
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless albion] pgadient/VulnerabilityDBInvestigations
+  desc: -
+  frag: 2,Cloud 2,Clientless 2,ClickOnce ~ 2,AllMyGuests 2,Albion 2,Alarm
+
+[clientless albion] richwill28/hippodrome
+  desc: -
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless albion] wmsxwdsh/rime-ciku
+  desc: rime，我收集的词库、码表。
+  frag: oxford albion grange ~ arithmetic clientless aristocrat
+
+[clientless albion] yangxi/tailorbench
+  desc: -
+  frag: nonadmitted clientless sleeveband ~ hendecasyllabic Albion maddish
+
+[clientless cabal] DannyCheng711/Cpp-Algorithm-Exercises
+  desc: A collection of C++ exercises implementing backtracking algorithms
+  frag: CAB CABAL CABALISM ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless cabal] DavidMorano/exptools
+  desc: AT&T Experimental-Tools distribution
+  frag: cabaho cabal cabala ~ clientele clientless clientry
+
+[clientless cabal] FeLiNa22/Imperial-C-Exam-Solutions
+  desc: -
+  frag: CAB CABAL CABALISM ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless cabal] KUP9752/c-past-paper-questions
+  desc: Imperial College C past Papers pre-2022
+  frag: CAB CABAL CABALISM ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless cabal] Nathan5471/typeconomy
+  desc: -
+  frag: cabalassou cabalistic cabdriving ~ cleverness clientless clientship
+
+[clientless cabal] Nix-Drone/mergequeue-github
+  desc: -
+  frag: cabaho cabal corruptibilities ~ captors clientless captress
+
+[clientless cabal] OliverKillane/C-Past-Papers
+  desc: The C programming test past papers I attempted prior to the C lexis exam (Imperial College
+  frag: CAB CABAL CABALISM ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless cabal] Peace-Ray/Code-Word
+  desc: Android code-breaking game
+  frag: cabalistic caballeros cablegrams ~ clienteles clientless clingstone
+
+[clientless cabal] Renata1995/CDT
+  desc: Find letters that form words in the puzzle
+  frag: CABALISTIC CABALLEROS CABDRIVERS ~ CLIENTELES CLIENTLESS CLIMAXLESS
+
+[clientless cabal] Ronny12301/Wordament-Solver-en-es
+  desc: Solves the Microsoft Wordament game. GUI made in JavaFX. Con soporte para partidas en Ingl
+  frag: cabaho cabal cabala ~ clienteles clientless clientry
+
+[clientless cabal] SynchronetBBS/sbbs
+  desc: Mirror of gitlab.synchro.net/sbbs (don't submit pull requests here)
+  frag: cab cabal cabala ~ clienteles clientless clients
+
+[clientless cabal] alfonsog0/enigmas
+  desc: -
+  frag: CAB CABAL CABALISM ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless cabal] aopell/DiscordBot
+  desc: A bot for discord written using Discord.NET
+  frag: cabaho cabal cabala ~ clienteles clientless clientry
+
+[clientless cabal] basvandorst/where-is-satoshi
+  desc: Stylometric analysis of Satoshi & comparison of Satoshi with 75,000+ authors
+  frag: As usual, this is an Open Meeting on US Soil, and everyone's invited. The Cypherpunks Secret Cabal Meeting starts a ~ Neoteris is one of the pioneers, and Aventail and some others are players. The int
+
+[clientless cabal] bcionescu/vraja
+  desc: Vraja (vra-ya) is a spellchecker written in C.
+  frag: czar cabal cabby ~ clienteles clientless climaxless
+
+[clientless cabal] belthesar/cvs-synchronet-xtrn
+  desc: -
+  frag: cab cabal cabala ~ clienteles clientless clients
+
+[clientless cabal] blinkenlights/polychrome
+  desc: Blinkenlights Polychrome light and sound installation in Mildenberg, Germany
+  frag: CABALASSOU CABALISTIC CABDRIVING ~ CLEVERNESS CLIENTLESS CLIENTSHIP
+
+[clientless cabal] fdmarcin/benerator-cumberpy
+  desc: A Ben Cumberbatch-like name generator written in Python
+  frag: caballos cabals cabana ~ clienteles clientless clientry
+
+[clientless cabal] itsasko/advanced_algorithms
+  desc: advanced algorithms assignments
+  frag: cab cabal cabala ~ clienteles clientless clients
+
+[clientless cabal] jfarnsworth95/mfl
+  desc: -
+  frag: CABALISTIC CABALLEROS CABDRIVERS ~ CLIENTELES CLIENTLESS CLIMAXLESS
+
+[clientless cabal] merge-demo/mergequeue
+  desc: -
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-bazel
+  desc: Bazel powered parallel merge queue
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-buck
+  desc: Buck2 demo of Merge Queue parallelism
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-dd
+  desc: -
+  frag: crape cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-github
+  desc: -
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-graph
+  desc: -
+  frag: cabaho cabal callow ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-nx
+  desc: -
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-oa
+  desc: -
+  frag: crape cabal condylarthrous ~ cyclopoid clientless cubehead
+
+[clientless cabal] merge-demo/mergequeue-sd
+  desc: -
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-st
+  desc: Pointing to staging
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-turborepo
+  desc: MergeQueue powered by turborepo for parallel queues
+  frag: cabaho cabal 1 condylarthrous 1 ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-uv
+  desc: UV powered parallel Merge Queue
+  frag: cabaho cabal condylarthrous ~ cyclopoid clientless cellulate
+
+[clientless cabal] merge-demo/mergequeue-wf
+  desc: -
+  frag: cabaho cabal condylarthrous ~ catheter clientless chukkas
+
+[clientless cabal] michaelrendier/PtolemyDesktop
+  desc: Using my Monad: Virtual Action Potential MonadIn formation Propagation model ( https://git
+  frag: cabaho cabal cabala ~ clienteles clientless clientry
+
+[clientless cabal] michead/Asteroids
+  desc: AI-related Game Jam Project
+  frag: florimania cabalistic curstfully ~ lithophone clientless subreption
+
+[clientless cabal] mosop/string_inflection
+  desc: Yet another Crystal library for string inflection.
+  frag: "byssinoses" => {cut: 2, tail: ["is", "IS"]}, "caballing" => {cut: 0, tail: ["", ""]}, "cabling" => {cut: 0, tail:  ~ "cliches" => {cut: 1, tail: ["", ""]}, "clientless" => {cut: 0, tail: ["", ""]}, "
+
+[clientless cabal] mouwaficbdr/CryptoForensic-Python
+  desc: Ce projet met en œuvre des techniques de cryptanalyse, des heuristiques d'identification s
+  frag: cabaho cabal cabala ~ clienteles clientless clientry
+
+[clientless cabal] ryangithubaccount/anagrams
+  desc: Website with anagrams game
+  frag: czar cabal cabby ~ clienteles clientless climaxless
+
+[clientless cabal] streetsidesoftware/cspell-dicts
+  desc: Various cspell dictionaries
+  frag: caballed caballing cabbaged ~ cliental clientless clift
+
+[clientless cabal] strozfriedberg/lightgrep
+  desc: Command-line utility for multipattern search using liblightgrep
+  frag: externally clientless hypocupremic ~ glutaminase cabala salpingo
+
+[clientless cabal] technonium/ai-wrapped
+  desc: Your year with AI, Spotify Wrapped style. Run npx make-ai-wrapped.
+  frag: cab cabal cabalism ~ cliented clientless clientship
+
+[clientless cabal] thurn/ghost
+  desc: The word game Ghost as an Android application
+  frag: cabaho cabal cabala ~ clientele clientless clientry
+
+[clientless cabal] tranhuudang/US-Pronunciation
+  desc: -
+  frag: Caba Cabal Cabala ~ Clienteles Clientless Clients
+
+[clientless cabal] uxduck/c-past-questions
+  desc: C past papers at Imperial, including spec and instruction.
+  frag: CAB CABAL CABALISM ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless conquer] 0ct0sec/M5PORKCHOP
+  desc: ON NO! Someone put an RPG in a packet sniffer
+  frag: const char* PHRASES_CHALLENGE_COMPLETE[] = { "THREE TRIALS CONQUERED", "PIG IS PLEASED", ~ "pmkid nicked proper", "clientless hash bruv", "rsn ie proper pwned",
+
+[clientless conquer] DannyCheng711/Cpp-Algorithm-Exercises
+  desc: A collection of C++ exercises implementing backtracking algorithms
+  frag: CLIENTAL CLIENTLESS CLIENTS ~ CONNOTE CONQUER CONQUERABLE
+
+[clientless conquer] DavidMorano/exptools
+  desc: AT&T Experimental-Tools distribution
+  frag: clientele clientless clientry ~ conquedle conquer conquerable
+
+[clientless conquer] FeLiNa22/Imperial-C-Exam-Solutions
+  desc: -
+  frag: CLIENTAL CLIENTLESS CLIENTS ~ CONNOTE CONQUER CONQUERABLE
+
+[clientless conquer] Fudge/infowars
+  desc: Transcripts of the Alex Jones Show
+  frag: [02:30:29.159 --> 02:30:36.500] So we're finding out within days as they find out what's going on, and they underst ~ [03:30:59.969 --> 03:31:01.309] People think it was like the people of England. [0
+
+[clientless conquer] Joana-Cabral/CVSS_Prediction
+  desc: -
+  frag: Devid clientless BS-Client ~ CHAP conquer-once dotPeek
+
+[clientless conquer] Nix-Drone/mergequeue-github
+  desc: -
+  frag: captors clientless captress ~ conquedle conquer chetrums
+
+[clientless conquer] OliverKillane/C-Past-Papers
+  desc: The C programming test past papers I attempted prior to the C lexis exam (Imperial College
+  frag: CLIENTAL CLIENTLESS CLIENTS ~ CONNOTE CONQUER CONQUERABLE
+
+[clientless conquer] Ronny12301/Wordament-Solver-en-es
+  desc: Solves the Microsoft Wordament game. GUI made in JavaFX. Con soporte para partidas en Ingl
+  frag: clienteles clientless clientry ~ conquedle conquer conquerable
+
+[clientless conquer] SynchronetBBS/sbbs
+  desc: Mirror of gitlab.synchro.net/sbbs (don't submit pull requests here)
+  frag: clienteles clientless clients ~ conominees conquer conquered
+
+[clientless conquer] andriksantos/keebox
+  desc: Welcome to KEEBOX LIST™, a carefully curated collection of essential resources for develop
+  frag: - [xdot](https://github.com/jrfonseca/xdot.py) - Interactive viewer for graphs written in Graphviz's dot language.  ~ - [VeloView](https://github.com/Kitware/VeloView) - Performs real-time visualizati
+
+[clientless conquer] aopell/DiscordBot
+  desc: A bot for discord written using Discord.NET
+  frag: clienteles clientless clientry ~ conquedle conquer conquerable
+
+[clientless conquer] bcionescu/vraja
+  desc: Vraja (vra-ya) is a spellchecker written in C.
+  frag: conoids conquer consent ~ clienteles clientless climaxless
+
+[clientless conquer] blinkenlights/polychrome
+  desc: Blinkenlights Polychrome light and sound installation in Mildenberg, Germany
+  frag: CLEVERNESS CLIENTLESS CLIENTSHIP ~ CONORHINUS CONQUERESS CONQUERING
+
+[clientless conquer] fdmarcin/benerator-cumberpy
+  desc: A Ben Cumberbatch-like name generator written in Python
+  frag: clienteles clientless clientry ~ conquedle conquer conquerable
+
+[clientless conquer] kaandgnsh/use-this-instead
+  desc: 12,000+ open-source apps: 593 hand-picked alternatives to paid software (incl. reverse-eng
+  frag: | ngrok | [**zrok**](https://github.com/openziti/zrok) | Zero-trust public and private sharing tunnels. | 4.8k | Ap ~ | PlayStation 3 hardware | [**RPCS3**](https://github.com/RPCS3/rpcs3) | PlayStati
+
+[clientless conquer] merge-demo/mergequeue-bazel
+  desc: Bazel powered parallel merge queue
+  frag: comoid conquer charmeuse ~ cyclopoid clientless cellulate
+
+[clientless conquer] merge-demo/mergequeue-st
+  desc: Pointing to staging
+  frag: cloakrooms conquer caterwaul ~ cyclopoid clientless cellulate
+
+[clientless conquer] ml-brasil/discover-github-data
+  desc: Github repositories dataset and extraction app.
+  frag: 00002,00001,0000043,"anishsneh/learnings" 00002,00001,0000043,"Dehravor/Clientless" 00002,00001,0000043,"AugierLe42 ~ 00002,00001,0000037,"sbillaudelle/htm-hardware" 00002,00001,0000037,"michel94/crow
+
+[clientless conquer] mouwaficbdr/CryptoForensic-Python
+  desc: Ce projet met en œuvre des techniques de cryptanalyse, des heuristiques d'identification s
+  frag: clienteles clientless clientry ~ conquedle conquer conquerable
+
+[clientless conquer] rlwilliamson-dev/azure-resume
+  desc: Cloud Resume Challenge on Azure, taken well past the spec: Bicep IaC, pytest-gated GitHub 
+  frag: | 49 | `ip-protocols-and-tunnelling` | working | 1.4 | The packet has a header inside another header | ICMP and wha ~ | 64 | `name-resolution-tools` | working | 5.5 | The name resolves on your machine
+
+[clientless conquer] ryangithubaccount/anagrams
+  desc: Website with anagrams game
+  frag: conoids conquer consent ~ clienteles clientless climaxless
+
+[clientless conquer] strozfriedberg/lightgrep
+  desc: Command-line utility for multipattern search using liblightgrep
+  frag: scleroiritis conquer listlessness ~ abrogations clientless hardly
+
+[clientless conquer] technonium/ai-wrapped
+  desc: Your year with AI, Spotify Wrapped style. Run npx make-ai-wrapped.
+  frag: cliented clientless clientship ~ connotation conquer conquerable
+
+[clientless conquer] theowenyoung/testtrack
+  desc: -
+  frag: * [xdot (⭐753)](https://github.com/jrfonseca/xdot.py) - Interactive viewer for graphs written in Graphviz's dot lan ~ * [VeloView (⭐290)](https://github.com/Kitware/VeloView) - Performs real-time visu
+
+[clientless conquer] thurn/ghost
+  desc: The word game Ghost as an Android application
+  frag: clientele clientless clientry ~ conquedle conquer conquerable
+
+[clientless conquer] tranhuudang/US-Pronunciation
+  desc: -
+  frag: Clienteles Clientless Clients ~ Conoy Conquer Conquerable
+
+[clientless conquer] uxduck/c-past-questions
+  desc: C past papers at Imperial, including spec and instruction.
+  frag: CLIENTAL CLIENTLESS CLIENTS ~ CONNOTE CONQUER CONQUERABLE
+
+[clientless conquer] victorursan/DSAProject
+  desc: DSAProject
+  frag: clienteles clientless clients ~ conoids conquer conquerable
+
+[clientless dofus] eric-erki/arl
+  desc: lists of most popular repositories for most favoured programming languages (according to S
+  frag: | 8 | 1 | 0 | 2 years ago | [lol-mastery-manager-new-client](https://github.com/dewster/lol-mastery-manager-new-cli ~ | 8 | 2 | 0 | 4 months ago | [Dark-Souls-100-Percent-Tracker](https://github.com/K
+
+[clientless dofus] willdoescode/top-repos
+  desc: Top repos for a variety of languages downloader for zephyr.
+  frag: | 8 | 1 | 0 | 3 years ago | [lol-mastery-manager-new-client](https://github.com/dewster/lol-mastery-manager-new-cli ~ | 8 | 8 | 1 | 4 years ago | [ProxyExe](https://github.com/scipag/ProxyExe)/860 | L
+
+[clientless edx] Echobob/awesome-all
+  desc: All projects in the topic awesome scraped by See Urchin and post-processed by Firm.Watch A
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] Joana-Cabral/CVSS_Prediction
+  desc: -
+  frag: zzzphp Clientless RHEL ~ Grav edX EcoStruxureª
+
+[clientless edx] Moekyawaung-cyber/Useful-websites
+  desc: Useful websites 
+  frag: - [Open Culture](https://www.openculture.com/) - Website providing free cultural and educational media, including c ~ - [Asciinema](https://asciinema.org/) - Record and share your terminal sessions wi
+
+[clientless edx] Pactor/AOBuddy20
+  desc: -
+  frag: namespace AOSharp.Clientless.Common; ~ var ecx = BitConverter.ToUInt32(a1, a1i); var edx = BitConverter.ToUInt32(a1, a1i + 4); var a2_4 = BitConverter.ToU
+
+[clientless edx] Tombarr/open-source-words
+  desc: Visualization of the most frequent words used in open source projects
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] Virtastic/d2-web
+  desc: Play Diablo II: Lord of Destruction in your browser — the 1.13c engine reimplemented in C+
+  frag: // MCP_JOINGAME (0x04) request body: request_id(u16), then name / password as null-terminated // strings (d2-client ~ // opcode: >= 0x1A is dropped, and so is an opcode whose table slot is null. A dis
+
+[clientless edx] apache/www-site
+  desc: The ASF Website
+  frag: <div class="panel panel-default" id="commons-text"><div class="panel-heading" role="tab" id="unreg_ch_added_commons ~ <div class="panel panel-default" id="geronimo"><div class="panel-heading" role="ta
+
+[clientless edx] asifurrouf/AwesomeNess
+  desc: Locust.io Awesomeness is here
+  frag: * [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ * [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] awesomerank/awesomerank.github.io
+  desc: AwesomeRank pages
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] bbauska/Awesome-Selfhosted
+  desc: -
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] bgoonz/awesome-4-new-developers
+  desc: Top repos for new developers all in one place
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] bgoonz/searchAwesome
+  desc: -
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] casjay/awesome
+  desc: Awesome lists!!!!
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] eric-erki/awesome-selfhosted
+  desc: A list of Free Software network services and web applications which can be hosted locally.
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] eric-erki/awesome-selfhosted123
+  desc: A list of Free Software network services and web applications which can be hosted locally.
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] frostdev-ops/kiln
+  desc: Mod framework and launcher for Enshrouded
+  frag: when `kiln.players` live ownership records cannot be read. Clientless diagnostic entities keep the reflected path;  ~ - FNV-1a of the reference (`0x40720`), GetBuffType (`0x933700`); an unknown buff l
+
+[clientless edx] haiiiiiyun/awesome-selfhosted-cn
+  desc: 可以在本地搭建的网络服务和 Web 应用列表。
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] haytastan2023/awesome-Self_Hosted_Servers
+  desc: Resources on Self hosted Server instead of using AWS, GCP, Azure
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] hvdthong/RepoExtractor
+  desc: -
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] kaandgnsh/use-this-instead
+  desc: 12,000+ open-source apps: 593 hand-picked alternatives to paid software (incl. reverse-eng
+  frag: | ngrok | [**zrok**](https://github.com/openziti/zrok) | Zero-trust public and private sharing tunnels. | 4.8k | Ap ~ | Simplify3D, Ultimaker Cura Enterprise | [**PrusaSlicer**](https://github.com/pru
+
+[clientless edx] leviwheatcroft/selfhosted-awesome-unlist
+  desc: repository of selfhosted and sysadmin projects
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] noxstream/SelfHosted
+  desc: This is a list of Free Software network services and web applications which can be hosted 
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] oyqyvera/Self-hosted-app
+  desc: his is a list of Free Software network services and web applications which can be hosted l
+  frag: * [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ * [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] paulveillard/cybersecurity-self-hosted
+  desc: A collection of awesome framework, libraries, learning tutorials, videos, webcasts, techni
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Chamilo LMS](https://chamilo.org/) - Chamilo LMS allows you to create a virtual
+
+[clientless edx] phodal/growth-api-awesome
+  desc: A API of Awesome Projects
+  frag: * [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ * [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless edx] procangroup/xblock-clover
+  desc: -
+  frag: 3. Once the VM is created, you can access your (linux or windows) desktop from anywhere and using any device over t ~ 1. You should first create an Edx account. Enter in the `Public Username` Field th
+
+[clientless edx] psi29a/d2decomped
+  desc: Diablo 2: Decomped
+  frag: 1,500 frames / 60 s at 25 fps, runs `FUN_00558b90` then `FUN_00542ac0` for acts `0..4` with ECX = game, EDX = act;  ~ Names: the community's (d2-clientless, D2MOO), each checked against its handler fr
+
+[clientless edx] rwsturm/awesome-selfhosted
+  desc: -
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Chamilo LMS](https://chamilo.org/chamilo-lms/) - Chamilo LMS allows you to crea
+
+[clientless filename:readme bot game] 0ct0sec/M5PORKCHOP
+  desc: ON NO! Someone put an RPG in a packet sniffer
+  frag: - EAPOL handshake extraction (M1-M4, validates sequence) - PMKID hunting: clientless attack sweep across all APs. a ~ YOU DIED but we tried again. the gameplay loop of firmware development.
+
+[clientless filename:readme bot game] Haxxnet/Compose-Examples
+  desc: Various Docker Compose examples of selfhosted FOSS and proprietary projects.
+  frag: - [Headscale](examples/headscale) - An open source, self-hosted implementation of the Tailscale control server. - [ ~ Multiplayer game servers, browser games and utilities for managing game servers.
+
+[clientless filename:readme bot game] Isonimus/adversary
+  desc: Red-team wireless pentesting firmware for the ESP32. Audit WiFi, BLE, IR, Sub-GHz, 2.4 GHz
+  frag: - **Packet Sniffer** - Raw 802.11 frame capture with channel hopping and filtering. - **Handshake Capture** - WPA/W ~ The capture strategy (Deauth / PMKID / Both) is set on the Auto Hunt config form: 
+
+[clientless filename:readme bot game] JuanPabloDiaz/freeForGeeks
+  desc: Stop searching, start building. Free resources for developers. 🚀 Backup demo: https://free
+  frag: - [Lidarr](https://lidarr.audio) is a music collection manager for Usenet and BitTorrent users. [3.3k stars](https: ~ - [SQL Practice](https://www.sql-practice.com) is an SQL playground for you to pra
+
+[clientless filename:readme bot game] TAbdiukov/CISSP-mnemonics
+  desc: Set of CISSP memory devices
+  frag: * Client-based – Stateful * Clientless – Stateless ~ ![Labyrinth for Knowledge Systems' illustration](https://thumbs.dreamstime.com/l/maze-labyrinth-game-puzzle-colorin
+
+[clientless filename:readme bot game] TheLustriVA/portainer-templates-Nov-2022-collection
+  desc: A collection of 488 templates for Portainer v2.0 sourced from various repositories
+  frag: A clientless remote desktop gateway. ~ [Doplarr](https://github.com/kiranshila/Doplarr) is an *arr request bot for Discord.'
+
+[clientless filename:readme bot game] aldoborrero/hashi-homelab
+  desc: Hashicorp Homelab is a collection of nomad recipes related to several Open Source projects
+  frag: - [Grafana](https://github.com/grafana/grafana): The open and composable observability and data visualization platf ~ - [Readarr](https://readarr.com/): Readarr is a ebook collection manager for Usene
+
+[clientless filename:readme bot game] alexbelgium/hassio-addons
+  desc: My homeassistant addons
+  frag: &#10003; ![image](https://api.iconify.design/mdi/bitcoin.svg) [Binance Trading Bot](binance-trading-bot/) : Automat ~ &#10003; ![image](https://api.iconify.design/mdi/lan.svg) [Guacamole Client](guaca
+
+[clientless filename:readme bot game] angry-tony/A-collection-of-OSS-tools
+  desc: -
+  frag: * [Haste / hastebin](https://github.com/seejohnrun/haste-server) - Open source pastebin alternative for sharing cod ~ * [ConnectBot](https://play.google.com/store/apps/details?id=org.connectbot&hl=en)
+
+[clientless filename:readme bot game] antoinesylvia/Autoplex-Cluster
+  desc: Repo is for a bare metal Kubernetes (k3s) multi-arch cluster, comprised of old Thinkpad la
+  frag: Guacamole: Clientless remote desktop gateway. It supports standard protocols like VNC, RDP, and SSH. We call it cli ~ Notifiarr: Enables content requests from Media Bot in your Discord Server. It also
+
+[clientless filename:readme bot game] bad-antics/nullsec
+  desc: 💀 NullSec — Offensive Security Framework | 200+ tools, AI lab, mesh net, WiFi Pineapple, F
+  frag: | **PacketSniffer** | Protocol-aware packet capture | | **PMKIDCapture** | Clientless PMKID hash capture | | **Reap ~ | **NetParasite** | Bandwidth hog to slow target network | | **NumberCracker** | H
+
+[clientless filename:readme bot game] bgoonz/awesome-4-new-developers
+  desc: Top repos for new developers all in one place
+  frag: - [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth) - The Battle for Wesnoth is an Open Source, turn-bas ~ - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 we
+
+[clientless filename:readme bot game] haiiiiiyun/awesome-selfhosted-cn
+  desc: 可以在本地搭建的网络服务和 Web 应用列表。
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Grafana](http://grafana.org/) - An open source dashboard for data visualization
+
+[clientless filename:readme bot game] jaenster/jaenster
+  desc: -
+  frag: |-|-| | [**redivivus**](https://github.com/jaenster/redivivus) ⭐99 | Diablo II 1.14d decompiled back into C++ sourc
+
+[clientless filename:readme bot game] paulveillard/cybersecurity-self-hosted
+  desc: A collection of awesome framework, libraries, learning tutorials, videos, webcasts, techni
+  frag: - [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth) - The Battle for Wesnoth is an Open Source, turn-bas ~ - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 we
+
+[clientless filename:readme bot game] raj98chaudharii/free-for-developers
+  desc: Welcome to FreebieFinder, your ultimate online directory for discovering an extensive arra
+  frag: * [Getscreen.me](https://getscreen.me) — Free for 2 devices, no limits on the number and duration of sessions * [Ap ~ ## Game Development
+
+[clientless filename:readme bot game] runtipi/runtipi-appstore
+  desc: Official Runtipi AppStore. Apps and updates live here!
+  frag: | <img src="apps/grocy/metadata/logo.jpg" width="32"> | [Grocy](https://github.com/grocy/grocy) | ERP beyond your f ~ | <img src="apps/linkwarden/metadata/logo.jpg" width="32"> | [Linkwarden](https://
+
+[clientless filename:readme bot game] rwsturm/awesome-selfhosted
+  desc: -
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Grafana](http://grafana.org/) - An open source dashboard for data visualization
+
+[clientless filename:readme bot game] smdocs/mylinks
+  desc: -
+  frag: * [FileZilla](https://filezilla-project.org/) - The best GUI file transfer client, supports scp -- **WARNING** save ~ * [Gource](https://github.com/acaudwell/Gource) - Software version control visuali
+
+[clientless filename:readme bot game] sutoiku/puffin
+  desc: Serverless HTAP cloud data platform powered by Arrow × DuckDB × Iceberg
+  frag: ## Beliefs - Nothing beats [SQL](https://en.wikipedia.org/wiki/SQL) because nothing can beat [maths](https://en.wik
+
+[clientless filename:readme bot game] tamnd/hn-daily-index
+  desc: Daily archive of the top 10 Hacker News stories, organized by date
+  frag: 3. [NY Times releases military surplus gear data on GitHub](https://github.com/TheUpshot/Military-Surplus-Gear) (gi ~ 1. [Screenshot URL tracking and niki-bot](https://mig5.net/content/awesome-screens
+
+[clientless filename:readme bot game] thomasgroch/awesome-stars
+  desc: -
+  frag: - [pwosparkle](https://github.com/Silv3rPRO/pwosparkle) - A free, open-source and advanced bot for Pokémon World On ~ - [awesome-dotfiles](https://github.com/webpro/awesome-dotfiles) - A curated list 
+
+[clientless filename:readme bot game] willdoescode/top-repos
+  desc: Top repos for a variety of languages downloader for zephyr.
+  frag: | 16 | 7 | 2 | 3 years ago | [Z80_NavigationBar](https://github.com/kernelENREK/Z80_NavigationBar)/412 | Navigation ~ | 8 | 8 | 1 | 4 years ago | [ProxyExe](https://github.com/scipag/ProxyExe)/860 | L
+
+[clientless filename:readme bot game] xiaoxuansu/agentbeats-lambda-phase2-quietchaos
+  desc: -
+  frag: As AI agents gain autonomy and take on sensitive tasks, current security testing methods fall short. The Agent Secu ~ **Green agents** orchestrate and manage evaluations of one or more purple agents b
+
+[clientless filename:readme mmorpg] eric-erki/arl
+  desc: lists of most popular repositories for most favoured programming languages (according to S
+  frag: | 20 | 10 | 0 | 6 months ago | [si0n-Source](https://github.com/iisp33dii/si0n-Source)/300 | Release of my vb.net c ~ | 8 | 2 | 0 | 4 months ago | [Dark-Souls-100-Percent-Tracker](https://github.com/K
+
+[clientless filename:readme mmorpg] willdoescode/top-repos
+  desc: Top repos for a variety of languages downloader for zephyr.
+  frag: | 20 | 3 | 1 | 1 year, 3 months ago | [WalkmanManager](https://github.com/guo40020/WalkmanManager)/318 | A easy-to- ~ | 8 | 8 | 1 | 4 years ago | [ProxyExe](https://github.com/scipag/ProxyExe)/860 | L
+
+[clientless habbo] FelippePaulo/DNSTest
+  desc: Test to check witch dns is best for bloquing pharming atacks 
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ gurl.com habbo.com habbo.no
+
+[clientless habbo] ItusShield/Shield-Master
+  desc: Based on ITUS 1.51 SP1 
+  frag: address=/click4viralsnapchat.net/10.10.10.11 address=/clientless.net/10.10.10.11 address=/cloob.com/10.10.10.11 ~ address=/gyggs.com/10.10.10.11 address=/habbo.ca/10.10.10.11 address=/habbo.com/10.10.
+
+[clientless habbo] chris-wood/fiblib
+  desc: A library with different FIB implementations
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ gurl.com habbo.com habbo.no
+
+[clientless habbo] dr11z3r/dr11z3r.github.io
+  desc: -
+  frag: "562117e0192f8b48905cc08a43bf9f0fa8c5a07a": { "pfn": "scripting\\O Habbo Dois! 26-03-2010_562117e0192f8b48905cc08a4 ~ "9ca9000154decdeb066a38a15e8846bf35590c99": { "pfn": "imgs\\clientless_9ca9000154d
+
+[clientless habbo] gahlberg/fit
+  desc: Firewall Inspection Tester (fit) 
+  frag: plugoo.com clientless.net myoms.net ~ iliketotallyloveit.com habbo.com.my 43things.com
+
+[clientless habbo] haijunq/fit
+  desc: -
+  frag: plugoo.com clientless.net myoms.net ~ iliketotallyloveit.com habbo.com.my 43things.com
+
+[clientless habbo] inveneo/hub-linux-ubuntu
+  desc: hub-linux-ubuntu
+  frag: clickcess.com clientless.net clife.de ~ haayal.co.il habbohotel.com habbohotel.fi
+
+[clientless habbo] kaungkyawkhant/fit_dashboard
+  desc: -
+  frag: plugoo.com clientless.net myoms.net ~ iliketotallyloveit.com habbo.com.my 43things.com
+
+[clientless habbo] ndtcoder/SafePC
+  desc: -
+  frag: classmates.com clientless.net clipclip.org ~ h-ct-m-fbx.fbsbx.com.online-metrix.net habbo.at habbo.be
+
+[clientless habbo] ratava/fit
+  desc: -
+  frag: plugoo.com clientless.net myoms.net ~ iliketotallyloveit.com habbo.com.my 43things.com
+
+[clientless habbo] sshibs/Network-Firewall
+  desc: CSULB CECS 478 (Computer Security Project) A network firewall to block malicious traffic o
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ gurl.com habbo.com habbo.no
+
+[clientless habbo] vpino/canaima-control-parental
+  desc: -
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ gurl.com habbo.com habbo.no
+
+[clientless hercules] Renata1995/CDT
+  desc: Find letters that form words in the puzzle
+  frag: CLIENTELES CLIENTLESS CLIMAXLESS ~ HERBIVORES HERCULESES HEREABOUTS
+
+[clientless hercules] VisualText/legacy
+  desc: Legacy code including vtcore and the windows version of VisualText
+  frag: _T("clawhammer"),_T("cleanliest"),_T("clearances"),_T("clearstory"),_T("clearwings"),_T("clematises"),_T("clemencie ~ _T("henpecking"),_T("hepatizing"),_T("hepatocyte"),_T("hepatomata"),_T("heptachlor
+
+[clientless hercules] XiaomingX/Java-Security-Research-Notes
+  desc: 本项目是一个综合性的 Java 安全漏洞研究资源库，涵盖了多个知名组件和框架的安全漏洞研究、POC 代码和利用技术。项目内容包括但不限于：  RCE (远程代码执行): 反序列化、
+  frag: swaciweb.eoc.dlr.de gp-clientless.gsoc.dlr.de pc00a2.pa.op.dlr.de ~ sites.pb.dlr.de hercules.caf.dlr.de ptid-eab-prd-telemetry.intra.dlr.de
+
+[clientless hercules] aladin-2000/ProjetDeStageBackend
+  desc: -
+  frag: <Key>citadel</Key> <Value>citadel:ux:-,citadel:hercules:-,citadel:webcit:-,citadel:ux:5.90,citadel:ux:5.91,citadel: ~ <Key>symantec</Key> <Value>symantec:automated_support_assistant:-,symantec:backupe
+
+[clientless hercules] attente12/NetSec-testing
+  desc: -
+  frag: Hentai@Home httpd Hercules mainframe emulator http config Hermes pop3d ~ Kerberized rsh Kerio Clientless SSL-VPN Kerio Connect imapd
+
+[clientless hercules] cdutboy928/notes
+  desc: learning notes
+  frag: > Its because you're not in range of any Routers which broadcast the PMK just as zerobeat has told you. > This atta ~ https://www.newegg.com/Product/Product.aspx?Item=N82E16811192442 Rosewill 1600W Mo
+
+[clientless hercules] christofs/sentlens
+  desc: Sentence length in corpora of literary texts. 
+  frag: successful pictures represented man with no more expression in his face than a barber's block, and the strongest yo ~ the most ill-paid, was everywhere seen; the law in both branches was filled with b
+
+[clientless hercules] dtechspace/ics-asset-management
+  desc: -
+  frag: <keyword>snapgear:</keyword><!-- SnapGear 500, 600 and 700 Series Secure Gateway Applicance --> <keyword>symantec:c ~ <keyword>cisofy:lynsis</keyword> <!-- Security Auditing tool for Unix based system
+
+[clientless hercules] glassCodeBender/bbs
+  desc: This repository is deprecated.
+  frag: "HRDSERIALPORTSVR.EXE" -> "hrdserialportsvr.exe is a Remote belonging to HRD Serial Port Server from Simon Brown, H ~ "ICSLSERVER.DLL" -> "icslserver.dll is a Runtime Engine SuiteLink Component belong
+
+[clientless hercules] jackcrane/xword
+  desc: -
+  frag: A82. Inaccurate animal doctor? ~ ALLWETVET A85. Tasks for Hercules ~ LABORS A86. Aversion to slang, say ~ PURISM ~ D15. Broadcasting ~ ONAIR D16. Clientless talent finder? ~ DOWNANDOUTSCOUT D17. Two-t
+
+[clientless hercules] jfarnsworth95/mfl
+  desc: -
+  frag: CLIENTELES CLIENTLESS CLIMAXLESS ~ HERBIVORES HERCULESES HEREABOUTS
+
+[clientless hercules] kensnyder/blossom-solver
+  desc: Bots to solve Blossom puzzles to compare to your own performance
+  frag: clienteles clientless climaciaceae ~ herborizer herculeses herebefore
+
+[clientless hercules] nStangl/HandyQuorumDB
+  desc: Distributed KV store inspired by DynamoDB
+  frag: Slavonicize clientless apteral ~ wasted Hercules coupon
+
+[clientless hercules] rix4uni/BugBountyData
+  desc: List of Public Bug Bounty and Responsible Disclosure Programs
+  frag: swaciweb.eoc.dlr.de gp-clientless.gsoc.dlr.de pc00a2.pa.op.dlr.de ~ sites.pb.dlr.de hercules.caf.dlr.de ptid-eab-prd-telemetry.intra.dlr.de
+
+[clientless hercules] streetsidesoftware/cspell-dicts
+  desc: Various cspell dictionaries
+  frag: cliental clientless clift ~ herbless herculeses herdman
+
+[clientless hercules] strozfriedberg/lightgrep
+  desc: Command-line utility for multipattern search using liblightgrep
+  frag: externally clientless hypocupremic ~ redrafting hercules driveways
+
+[clientless hercules] tylerneylon/knuth-taocp
+  desc: Algorithms and coding problems from Knuth's The Art of Computer Programming.
+  frag: vocatively clientless newsdealer ~ pasteurize herculeses supershows
+
+[clientless hercules] wmsxwdsh/rime-ciku
+  desc: rime，我收集的词库、码表。
+  frag: endorsed hercules reexport ~ arithmetic clientless aristocrat
+
+[clientless l2j] ArchiveTeam/mediafire-items
+  desc: Managing items for mediafire-grab.
+  frag: id:7gao6ntik39377f id:7gaql2jdb7za847 id:7gawqxbtpf7gyhc ~ id:clarionlive404 id:clientless id:clubgospel
+
+[clientless l2j] IsaFG/demisto-mirror
+  desc: -
+  frag: description: str = None, group: str = None, user_type: str = None, profile: str = None, surfing_quota_policy: str = ~ # If using a custom port (e.g. when GlobalProtect Clientless and management are en
+
+[clientless l2j] KevinRexFromDk/MRK-Data_Public
+  desc: -
+  frag: <globalprotect-clientless-apps>enable</globalprotect-clientless-apps> <globalprotect-clientless-app-groups>enable</ ~ AwIDuDAnBgNVHSUEIDAeBggrBgEFBQcDAQYIKwYBBQUHAwIGCCsGAQUFBwMFMAkG A1UdIwQCMAAwHQYDV
+
+[clientless l2j] Lockyc/agentmux
+  desc: A configurable tmux launcher for agent sessions. Define your AI agents — or any CLI — in T
+  frag: # OS-provided rather than dependencies to install, so this adds none (the repo's # runtime deps stay toml2json + jq ~ # Row 4 is live in SUMMARY mode (that is the point) and must NOT flip the # mode f
+
+[clientless l2j] TeamStarWolf/TeamStarWolf
+  desc: An open cybersecurity reference library for the community: references, how-to guides, and 
+  frag: | WPA/WPA2 Handshake | PMKID / hccapx format | 22000 / 2500 | Wi-Fi pre-shared key cracking | | WPA-PMKID | `WPA*01 ~ pfx2john cert.pfx > pfx.hash # PKCS#12 certificate signal2john.py signal_db > sign
+
+[clientless l2j] attente12/NetSec-testing
+  desc: -
+  frag: Kerberized rsh Kerio Clientless SSL-VPN Kerio Connect imapd ~ L-Soft HDMail smtpd L2J Lineage II game server L2J loginserver
+
+[clientless l2j] binnicordova/Portal_Cautivo.sophos_and_Javascript
+  desc: Portal_Cautivo.sophos_and_Javascript
+  frag: const random = require('random') var xmlParser = require('xml2json') var request = require('request') ~ url += '<AccessTimePolicy>' + user.accessTime + '</AccessTimePolicy><DataTransferPolicy>' + user
+
+[clientless l2j] erzsebetnagykave-gif/crown-exploit
+  desc: -
+  frag: "extrabacon": "Telecom", "clientless": "Governo", "ironport": "Telecom", ~ "statistik": "Varejo", "l2j": "Varejo", "lama": "Varejo",
+
+[clientless l2j] inveneo/hub-linux-ubuntu
+  desc: hub-linux-ubuntu
+  frag: clickcess.com clientless.net clife.de ~ l-rs.org l2j.free.fr l3uonk.com
+
+[clientless l2j] modit/AnalyticsApp
+  desc: -
+  frag: clientLESS: { files: watchFiles.clientCSS, ~ }, html2js: { dev: {
+
+[clientless l2j] monadexio/meanadex
+  desc: Mootee is an amazing tshirt service
+  frag: }, less: { files: [ watchFiles.clientLESS ], tasks: ['less', 'csslint', 'concat:css'] },
+
+[clientless l2j] pgadient/VulnerabilityDBInvestigations
+  desc: -
+  frag: 1,LAN 1,L2J 1,"Kylix," ~ 1,Cloning 1,Clientless 1,Chocolate
+
+[clientless l2j] pmuellrgitoff/integrations
+  desc: -
+  frag: "group": { "name": "Clientless Open Group" }, ~ "bytes": 0, "community_id": "1:rWQJGdqTu4ERAOCXL2JYQ16npW4=", "packets": 0,
+
+[clientless l2j] ssc-oscar/dev-migration
+  desc: Characterize developer migration among software ecosystems
+  frag: _OpusVL-AppKit-Schema-AppKitAuthDB perlancar_perl-Complete-Riap-Clientless doherty_Lingua-Boolean ~ dagolden_Simulation-Sensitivity hatz48_perl2js itnode_DBIx-Class-DeploymentAdapter
+
+[clientless metin] 0xAwali/UnkeyInput
+  desc: -
+  frag: X-Feature Clientless-Mode Zs-Aka-Acl ~ Config-Dir Metinternalreferenceid Foundry-Reset-Mode
+
+[clientless metin] Ali7Zeynalli/SRCS
+  desc: -
+  frag: "title": "Tasarım Gereği Güvenli", "desc": "Port 636'da LDAPS (SSL) kullanır. Şifreler düz metin olarak saklanmaz.  ~ "docker_ready": "Docker Hazır", "clientless": "İstemcisiz Mimari", "multi_platform
+
+[clientless metin] Joana-Cabral/CVSS_Prediction
+  desc: -
+  frag: zzzphp Clientless RHEL ~ mitigates Metinfo dialogs
+
+[clientless metin] Way19LLC/Campaign-Studio
+  desc: -
+  frag: |---|---|---| | **Seedance 2.0** | **Birincil / ana** video üretim provider'ı. Sinematik sahne görüntüsü üretiminde ~ |---|---|---| | **ElevenLabs** | Metin-konuşma (TTS) seslendirme adayı. | **Entegr
+
+[clientless metin] chushuai/wscan
+  desc:  Wscan is a web security scanner that focuses on web security, dedicated to making web sec
+  frag: - response.body.bcontains(b"images/guacamole-logo") - ( response.body.bcontains(b"guacamole - clientless remote des ~ - response.body.bcontains(b"<title>MeterSphere") - response.body.bcontains(b"conte
+
+[clientless metin] hdbreaker/on-site-pentest-cheat-sheet
+  desc: -
+  frag: . In other Terminal: . crackmapexec 192.168.0.104 -u {USERNAME} -p {PASSWORD} -M metinject –o LHOST={LOCAL_IP} LPOR ~ . Cracking a Clientless WEP . Hear data of one specific network:
+
+[clientless metin] streetsidesoftware/cspell-dicts
+  desc: Various cspell dictionaries
+  frag: cliental clientless clift ~ helmed helmeting helming
+
+[clientless metin] strozfriedberg/lightgrep
+  desc: Command-line utility for multipattern search using liblightgrep
+  frag: discharge emetine respectable ~ abrogations clientless hardly
+
+[clientless mmorpg] eric-erki/arl
+  desc: lists of most popular repositories for most favoured programming languages (according to S
+  frag: | 20 | 10 | 0 | 6 months ago | [si0n-Source](https://github.com/iisp33dii/si0n-Source)/300 | Release of my vb.net c ~ | 8 | 2 | 0 | 4 months ago | [Dark-Souls-100-Percent-Tracker](https://github.com/K
+
+[clientless mmorpg] gled0n/Frequency-Analysis-WebApp
+  desc: Simple Python web application to identify the latest trends in system and network security
+  frag: Demand can use less expensive and less trusted clouds to minimize costs. This is facilitated by the clientless secu ~ an important clue to identifying bots. Consequently, we use real- world MMORPG (“L
+
+[clientless mmorpg] huhusmang/AI-Search-Paper
+  desc: Through LLM's semantic understanding capabilities, help users quickly filter out papers th
+  frag: "title": "You are a Game Bot!: Uncovering Game Bots in MMORPGs via Self-similarity in the Wild", "abstract": "Game  ~ "title": "CDN-on-Demand: An affordable DDoS Defense via Untrusted Clouds", "abstra
+
+[clientless mmorpg] willdoescode/top-repos
+  desc: Top repos for a variety of languages downloader for zephyr.
+  frag: | 20 | 3 | 1 | 1 year, 3 months ago | [WalkmanManager](https://github.com/guo40020/WalkmanManager)/318 | A easy-to- ~ | 8 | 8 | 1 | 4 years ago | [ProxyExe](https://github.com/scipag/ProxyExe)/860 | L
+
+[clientless mmorpg] wmsxwdsh/rime-ciku
+  desc: rime，我收集的词库、码表。
+  frag: export mmorpg friday ~ arithmetic clientless aristocrat
+
+[clientless mu online] AgentFlocks/flocks
+  desc: Flocks is an agentic SecOps platform.
+  frag: ### 2.2 PMKID Attack (Clientless) ~ # Online brute force (11,000 possible PINs) reaver -i wlan0mon -b AA:BB:CC:DD:EE:FF -vv
+
+[clientless mu online] ArtiomL/f5networks
+  desc: :octocat: This project is dedicated to developing and sharing useful code for various F5 p
+  frag: **WebSafe** Clientless Application-level Encryption, Phishing and Pharming Detection, Advanced Fraud and Transactio ~ Free online training (you'll need to create a free account): https://university.f5
+
+[clientless mu online] DO-SAY-GO/tdf
+  desc: TDF: capture web pages as portable archives for research and evidence
+  frag: ### Do I need to download something? Yes. But....If you like **22120**, you might love the clientless hosted versio
+
+[clientless mu online] Encod3d-Sec/TORCH
+  desc: Karpathy LLM based claude harness for PenetrationTesting / Bugbounty using obsidian
+  frag: ## WPA/WPA2 PSK - PMKID clientless attack ~ ```bash # online PIN brute force reaver -i wlan0mon -b 00:C0:CA:78:B1:37 -c 9 -f -N -vv
+
+[clientless mu online] Isonimus/wifi-sapper
+  desc: Autonomous handshake hunter for the ESP-32.
+  frag: reject(new Error(`timed out waiting for ${pattern}`)); }, timeoutMs); const waiter = { onLine: (line) => { if (!pat
+
+[clientless mu online] JuanPabloDiaz/freeForGeeks
+  desc: Stop searching, start building. Free resources for developers. 🚀 Backup demo: https://free
+  frag: - [Lidarr](https://lidarr.audio) is a music collection manager for Usenet and BitTorrent users. [3.3k stars](https: ~ - [Raw githubusercontent](https://raw.githubusercontent.com) is a tool to get the 
+
+[clientless mu online] Onii-Mediaworks/mesh-infinity
+  desc: -
+  frag: /// Defaults to the OS-conventional user data directory: /// Linux → ~/.local/share/mesh-infinity-clientless/ /// m ~ // and edit the file. let mut cfg = ClientlessConfig::default(); cfg.ensure_webui_
+
+[clientless mu online] PaloAltoNetworks/iron-skillet
+  desc: IronSkillet is a set of day-one configuration templates for PAN-OS to enable alignment wit
+  frag: # management interface configuration - may be skipped if already online set deviceconfig system hostname {{ FW_NAME ~ set deviceconfig system update-schedule global-protect-datafile recurring hourly a
+
+[clientless mu online] PiotrDabkowski/ask.fm
+  desc: My old ask.fm bot 
+  frag: def get_online_time(self): return time.time()-self.login_time ~ if __name__ == '__main__': import clientless_liker clientless_liker.Client = Client
+
+[clientless mu online] PlanB-Network/bitcoin-educational-content
+  desc: The open-source content repository for Plan ₿ Academy — Bitcoin education in every languag
+  frag: - **Interface Web (Admin Console)**: accessible at [https://login.tailscale.com](https://login.tailscale.com), this ~ That said, Tor has the advantage of being decentralized and "out of the box" on Um
+
+[clientless mu online] TAbdiukov/CISSP-mnemonics
+  desc: Set of CISSP memory devices
+  frag: * Client-based – Stateful * Clientless – Stateless ~ No source is perfect, including this one. Everyone makes mistakes, and I witnessed several contradicting opinions o
+
+[clientless mu online] Velocidex/velociraptor-docs
+  desc: Documentation site for Velociraptor
+  frag: ## Clientless collections ~ When the virtual client is running, the server sees it as a normal online client. You can: - Browse its filesystem 
+
+[clientless mu online] alsyundawy/PnetLab-v8
+  desc: Enterprise network virtualization & emulation platform on Ubuntu 26.04 LTS (Resolute). Tur
+  frag: | `pnetlab-docker` | Containerized node driver, image management, and topology bridge integration. | | `pnetlab-gua ~ | :---------------------------------- | :----: | :--------------------------------
+
+[clientless mu online] apache/guacamole-website
+  desc: The source and content of the public website of the Apache Guacamole project.
+  frag: <p>We call it <em>clientless</em> because no plugins or client software are required.</p> ~ <h2>Built on a well-documented API</h2> <p>Apache Guacamole is built on its own stack of core APIs which are
+
+[clientless mu online] apache/www-site
+  desc: The ASF Website
+  frag: <div class="panel panel-default" id="geronimo"><div class="panel-heading" role="tab" id="unreg_gh0"><h4 class="pane ~ <div class="panel panel-default" id="spark"><div class="panel-heading" role="tab" 
+
+[clientless mu online] buybitart/cyclepatrol
+  desc: Bash tool for on-foot Wi-Fi security checks in a loop, with evidence reports. (re-invented
+  frag: printf '# live_verified: yes (online association during wpa_brute)\n' >>"$path" 2>/dev/null || true log_attempt "$b ~ local _src="4 way handshake" [[ "$cm" == "pmkid" ]] && _src="PMKID (clientless)" c
+
+[clientless mu online] divisionseven/opencode-mesh
+  desc: The missing agent-to-agent messenger for OpenCode.
+  frag: wire leg dialed v1-only routes that v2 servers never serve, so resolution missed and the clientless claimer deferre ~ - Message any OpenCode session on the same machine, across repos and terminals. No
+
+[clientless mu online] dkstiler/wireguard-mistborn
+  desc: -
+  frag: - [Jellyfin](https://jellyfin.org): The Free Media Software System. - [Tor](https://www.torproject.org): The Onion 
+
+[clientless mu online] dwyl/imgup
+  desc: 🌅 Effortless image uploads to AWS S3 with automatic resizing including REST API.
+  frag: ## 8. A note when deploying online ~ For this, we are going to be a **clientless file upload page** (to demonstrate this other scenario). This page will
+
+[clientless mu online] e2sy/jailbreak-archives
+  desc: A structured, versioned archive of adversarial prompt engineering techniques against Large
+  frag: | reverse engineering | IDA/Ghidra/x64dbg/kernel-debug; unpacking, deobfuscation, anti-debug defeat, offset hunting ~ - **Wireless (wireless-attacks).** WPA/WEP handshake, PMKID, deauth, rogue AP, BLE
+
+[clientless mu online] eMVee-NL/MindMap
+  desc: This is a collection of some of mine mindmaps abount pentesting created with Obsidian.
+  frag: {"type":"group","id":"6d910cb171d614f6","x":-580,"y":1360,"width":4619,"height":640,"color":"2","label":"WPA2"}, {" ~ {"type":"text","text":"Brute Force Attack","id":"bf4a15b40e802ce9","x":-409,"y":-5
+
+[clientless mu online] enghitalo/vanilla
+  desc: Vanilla Web Ecosystem
+  frag: `on_worker_start` arms clientless background watches (e.g. a periodic timerfd that refreshes per-worker state with  ~ (set `VANILLA_WORKERS` under `taskset`, a cpuset or a CPU-capped container: `nr_cp
+
+[clientless mu online] garagehq/nightcrawler
+  desc: Local AI powered red teamer on a phone
+  frag: def _restart_services_for_online(): """Restart agent + llama-server after WiFi connects.""" ~ Alternates between: - hcxdumptool (3 min) — PMKID attack + clientless auth, no clients needed - airodump-n
+
+[clientless mu online] gemilepus/Toolbox
+  desc: Toolbox for my work
+  frag: [qBittorrent](https://www.qbittorrent.org/) | Windows | The qBittorrent project aims to provide an open-source soft ~ ---- | ---- | ---- [timeanddate](https://www.timeanddate.com/date/weeknumber.html)
+
+[clientless mu online] goldmonkey21/doxer
+  desc: Stylometric Data Mining Library with a focus on identifying Satoshi Nakamoto as a case stu
+  frag: Haha! They should be ready to start shipping... in 2 weeks! Could be another DDoS then. I think I read they were ha
+
+[clientless mu online] haiiiiiyun/awesome-selfhosted-cn
+  desc: 可以在本地搭建的网络服务和 Web 应用列表。
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Openmeetings](https://openmeetings.apache.org/index.html). ([Source Code](https
+
+[clientless mu online] homelabos/homelabos
+  desc: Unofficial GitHub mirror of HomelabOS (Don't issue PRs to this repo).
+  frag: - Added Duplicati - Free backup software to store encrypted backups online. For Windows, macOS and Linux - Added Dr ~ #### [seat](./software/seat) EVE Online Auth
+
+[clientless mu online] hqw700/ScrcpyOverWebRTC
+  desc: A high-performance, web-based Android remote control solution powered by scrcpy and WebRTC
+  frag: - **v0.4.5 Update**: Added a remote UI layout inspector and online assistance, device renaming, card orientation se ~ - **Ultra-Low Latency & High Performance**: Zero-copy stream parsing + hardware-le
+
+[clientless mu online] interchange/interchange
+  desc: Interchange ecommerce framework
+  frag: Charges, authorizes, captures, credits, and voids transactions through CyberSource's SOAP "Simple Order API" (a SOA ~ - A CyberSource merchant account with a transaction key generated from the online 
+
+[clientless mu online] momenbasel/AutoWIFI
+  desc: Wireless penetration testing framework. Automates WPA/WPA2/WEP/WPS attacks - recon to expl
+  frag: | Fragmentation | WEP | Keystream recovery through fragmented packets | | ChopChop | WEP | KoreK chopchop keystream
+
+[clientless mu online] nu11secur1ty/w1f1t3kAl1
+  desc: w1f1t3kAl1
+  frag: ### Attack Methods * **[PMKID hash capture](https://hashcat.net/forum/thread-7717.html)** - Fast, clientless WPA/WP ~ * **WPS Pixie-Dust Attack** - Offline WPS PIN recovery (enabled by default, force 
+
+[clientless mu online] paulveillard/cybersecurity-self-hosted
+  desc: A collection of awesome framework, libraries, learning tutorials, videos, webcasts, techni
+  frag: - [Local Food Nodes](https://localfoodnodes.org/) - Your open source platform for peoples driven local food markets ~ - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 we
+
+[clientless mu online] rix4uni/BugBountyData
+  desc: List of Public Bug Bounty and Responsible Disclosure Programs
+  frag: clientless-sjc1.uberinternal.com clientless.uberinternal.com clients.dc.dev.uberinternal.com ~ oneops.uberinternal.com online-2.dc.dev.uberinternal.com online-ordering-staging.uberinternal.com
+
+[clientless mu online] runrig-coop/the-runrig-plan
+  desc: The Runrig Plan is a living document that describes the main design principles of the soci
+  frag: server is distinguished as authoritative over the others. Typically, they are still thought of as clientless or "he ~ For example, if a farmer already has an online store that works well for them and 
+
+[clientless mu online] runtipi/runtipi-appstore
+  desc: Official Runtipi AppStore. Apps and updates live here!
+  frag: We call it clientless because no plugins or client software are required. ~ Apache Guacamole is built on its own stack of core APIs which are thoroughly documented, including basic tutorials 
+
+[clientless mu online] rwsturm/awesome-selfhosted
+  desc: -
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Openmeetings](https://openmeetings.apache.org/index.html). ([Source Code](https
+
+[clientless mu online] s4vitar/s4vitar.github.io
+  desc: Página web personal. Artículos sobre ciberseguridad, CTFs e investigaciones.
+  frag: Para el eCommerce, la banca en línea o los servicios gubernamentales online esto tendría consecuencias fatales. En  ~ #### Clientless PKMID Attack
+
+[clientless mu online] stefanache/MFP-ANAF-RO
+  desc: linked of  Romanian fiscal authority(MFP-ANAF-GOV-RO)
+  frag: - [***Magic Transit***](https://developers.cloudflare.com/reference-architecture/architectures/magic-transit/)(**DD ~ Pentru aceia dintre voi care doresc sa experimenteze ***serverless***, este recoma
+
+[clientless mu online] zingolabs/zaino
+  desc: Zaino is an indexer for the Zcash blockchain implemented in Rust.
+  frag: cargo nextest run # packages/*, no live validator cd live-tests && ztest run -p clientless -p e2e # both live parti ~ If you believe you have discovered a security issue, and it is time sensitive, ple
+
+[clientless oasis] 0xAwali/UnkeyInput
+  desc: -
+  frag: Http-Test-Something-Anything X-Oasis-Version X-Application ~ X-Feature Clientless-Mode Zs-Aka-Acl
+
+[clientless oasis] CloudSecurityOfficeHours/csoh.org
+  desc: Cloud Security Office Hours
+  frag: <li><strong>Twingate</strong> - modern ZTNA with strong developer experience.</li> <li><strong>Zentry</strong> - cl ~ <li><strong>Proofpoint → Varonis</strong> - announced October 2026 and expected to
+
+[clientless oasis] Cloudflare-Mining/Cloudflare-Datamining
+  desc: Public datamining for all things Cloudflare
+  frag: }, "response": "{\n \"success\": true,\n \"errors\": [],\n \"messages\": [],\n \"result\": {\n \"id\": \"f174e90a-f ~ { "title": "Add the Clientless Web Isolation application", "description": "Adds th
+
+[clientless oasis] Echobob/awesome-all
+  desc: All projects in the topic awesome scraped by See Urchin and post-processed by Firm.Watch A
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://github.com/usevolition/volition) - Opinionated open-source ta
+
+[clientless oasis] Joana-Cabral/CVSS_Prediction
+  desc: -
+  frag: Devid clientless BS-Client ~ Git-style OASIS Screensavercc
+
+[clientless oasis] SpaceTrucker2196/sloth
+  desc: Passive terminal network monitor for Linux in C99 — never injects, never scans. Dozens of 
+  frag: * ATT&CK technique. */ /* ONVIF camera announced itself over unauthenticated WS-Discovery — OASIS WS-Discovery 1.1  ~ /* one station's association requests answered by >= harvest.min_bssids M1s it lef
+
+[clientless oasis] Tombarr/open-source-words
+  desc: Visualization of the most frequent words used in open source projects
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] UoM-Data-Science-Platforms/sde-skills
+  desc: Competency Framework for Research Technical Professionals working with Secure Data Environ
+  frag: | **OAuth 2.0 / OIDC** | Standard | `satre-spec` | [IETF RFC 6749 / OpenID Spec](https://openid.net/connect/) | Man ~ | **HashiCorp Vault** | Tool | `cncf-radar` | [HashiCorp Vault Documentation](http
+
+[clientless oasis] Vasileios-Mavroeidis/semantic-stix-vulnerability
+  desc: A repository for commonly used FACTS in order to avoid needless duplication. A CVE enumera
+  frag: [ {"@id": "http://docs.oasis-open.org/tac/ns/stix-cve#CVE-2012-2474", "@type": ["http://www.w3.org/2002/07/owl#Name ~ [ {"@id": "http://docs.oasis-open.org/tac/ns/stix-cve#CVE-2013-5515", "@type": ["h
+
+[clientless oasis] XiaomingX/Java-Security-Research-Notes
+  desc: 本项目是一个综合性的 Java 安全漏洞研究资源库，涵盖了多个知名组件和框架的安全漏洞研究、POC 代码和利用技术。项目内容包括但不限于：  RCE (远程代码执行): 反序列化、
+  frag: clientless.casden.fr bench.credit-conso-ppweb.ppr.casden.fr front.casden.fr ~ icg-ppr.casden.fr oasisv2-apps-admin.casden.fr apiprivategateway.rec.casden.fr
+
+[clientless oasis] apache/www-site
+  desc: The ASF Website
+  frag: <div class="panel panel-default" id="geronimo"><div class="panel-heading" role="tab" id="unreg_gh0"><h4 class="pane ~ <div class="panel-group" id="unreg_u" role="tablist" aria-multiselectable="true"> 
+
+[clientless oasis] asifurrouf/AwesomeNess
+  desc: Locust.io Awesomeness is here
+  frag: * [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ * [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] awakecoding/openspecs
+  desc: Microsoft Open Specifications Windows Protocols Skill
+  frag: [Organization for the Advancement of Structured Information Standards (OASIS)](http://go.microsoft.com/fwlink/?Link ~ [Trusted Computing Group, Trusted Network Connect](http://go.microsoft.com/fwlink/
+
+[clientless oasis] awesomerank/awesomerank.github.io
+  desc: AwesomeRank pages
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] bbauska/Awesome-Selfhosted
+  desc: -
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://github.com/usevolition/volition) - Opinionated open-source ta
+
+[clientless oasis] brianjmiller/interchange_ep
+  desc: EP configured IC
+  frag: Simple) to a 64-bit version. However, because this is actually the SOAP clientless toolkit wrapped to impersonate S ~ CYBS_VERSION => $opt->{api_version}, WSSE_NSURI => 'http://docs.oasis-open.org/wss
+
+[clientless oasis] casjay/awesome
+  desc: Awesome lists!!!!
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] cloudflare/mcp
+  desc: MCP server for the Cloudflare API
+  frag: "urn:oasis:names:tc:SAML:2.0:attrname-format:basic", "urn:oasis:names:tc:SAML:2.0:attrname-format:uri" ], ~ }, "use_clientless_isolation_app_launcher_url": { "type": "boolean"
+
+[clientless oasis] dmmulroy/distilled-lua
+  desc: Lua API clients for 115 providers, generated from Distilled's Smithy models. Pure Lua with
+  frag: "urn:oasis:names:tc:SAML:2.0:attrname-format:basic", "urn:oasis:names:tc:SAML:2.0:attrname-format:uri", }, ~ }, { name = "use_clientless_isolation_app_launcher_url", schema = S.boolean, nullable = tru
+
+[clientless oasis] dominicusin/dominicusin.github.io
+  desc: Domini's site
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] eric-erki/awesome-selfhosted
+  desc: A list of Free Software network services and web applications which can be hosted locally.
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://github.com/usevolition/volition) - Opinionated open-source ta
+
+[clientless oasis] eric-erki/awesome-selfhosted123
+  desc: A list of Free Software network services and web applications which can be hosted locally.
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://github.com/usevolition/volition) - Opinionated open-source ta
+
+[clientless oasis] gopala-kr/code-rush-101
+  desc: -
+  frag: * [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ * [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] haiiiiiyun/awesome-selfhosted-cn
+  desc: 可以在本地搭建的网络服务和 Web 应用列表。
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Tracks](http://www.getontracks.org/) - A web-based application to help you impl
+
+[clientless oasis] haytastan2023/awesome-Self_Hosted_Servers
+  desc: Resources on Self hosted Server instead of using AWS, GCP, Azure
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://github.com/usevolition/volition) - Opinionated open-source ta
+
+[clientless oasis] hvdthong/RepoExtractor
+  desc: -
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] indexofknowledge/iok
+  desc: Index of Knowledge
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://github.com/usevolition/volition) - Opinionated open-source ta
+
+[clientless oasis] interchange/interchange
+  desc: Interchange ecommerce framework
+  frag: Simple) to a 64-bit version. However, because this is actually the SOAP clientless toolkit wrapped to impersonate S ~ CYBS_VERSION => $opt->{api_version}, WSSE_NSURI => 'http://docs.oasis-open.org/wss
+
+[clientless oasis] kyclark/metagenomics-book
+  desc: Example code from metagenomics book (https://www.gitbook.com/book/kyclark/metagenomics/det
+  frag: "\"855\" = abuseful, acanthus, acronych, aerodyne, akamatsu, akinesis, algidity, alkylate, altrices, amazedly, ambu ~ "\"972\" = accessory, acropolis, acutiator, adderwort, adrostral, aerocurve, afflu
+
+[clientless oasis] leviwheatcroft/selfhosted-awesome-unlist
+  desc: repository of selfhosted and sysadmin projects
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://github.com/usevolition/volition) - Opinionated open-source ta
+
+[clientless oasis] mosop/string_inflection
+  desc: Yet another Crystal library for string inflection.
+  frag: "clench" => {cut: 0, tail: ["es", "ES"]}, "clientless" => {cut: 0, tail: ["", ""]}, "climaxless" => {cut: 0, tail:  ~ "oarless" => {cut: 0, tail: ["", ""]}, "oasis" => {cut: 2, tail: ["es", "ES"]}, "o
+
+[clientless oasis] noxstream/SelfHosted
+  desc: This is a list of Free Software network services and web applications which can be hosted 
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] oyqyvera/Self-hosted-app
+  desc: his is a list of Free Software network services and web applications which can be hosted l
+  frag: * [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ * [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] phodal/growth-api-awesome
+  desc: A API of Awesome Projects
+  frag: * [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ * [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] rix4uni/BugBountyData
+  desc: List of Public Bug Bounty and Responsible Disclosure Programs
+  frag: clientless.casden.fr bench.credit-conso-ppweb.ppr.casden.fr front.casden.fr ~ icg-ppr.casden.fr oasisv2-apps-admin.casden.fr apiprivategateway.rec.casden.fr
+
+[clientless oasis] rwsturm/awesome-selfhosted
+  desc: -
+  frag: * [GateOne](https://github.com/liftoff/GateOne/) - Gate One is an HTML5 web-based terminal emulator and SSH client. ~ * [Tracks](http://www.getontracks.org/) - A web-based application to help you impl
+
+[clientless oasis] shayshab/zero_trust
+  desc: -
+  frag: "destination": "https://app.example.com/saml/acs", "authnContextClassRef": "urn:oasis:names:tc:SAML:2.0:ac:classes: ~ ], "clientless_apps": [], "common_apps_dto": [],
+
+[clientless oasis] sho-luv/hashstat
+  desc: Tool to analyze NTDS hashes and passwords
+  frag: $NT$518655d0bce5ec6c5e7f0df5d47101eb:bestare $NT$3c7b9e5be0c3746ced016083e284f253:clientless $NT$cb7021d9b7ac246455 ~ $NT$90bad847bb55f4fed3af7d7fabb5116f:coachbuilder $NT$5aa7eaf299969bcce71d230a4b76
+
+[clientless oasis] swamp-club/swamp-extensions
+  desc: This repo is a mirror of https://git.swamp-club.com/swamp-club/swamp-extensions/
+  frag: "urn:oasis:names:tc:SAML:2.0:attrname-format:basic", "urn:oasis:names:tc:SAML:2.0:attrname-format:uri", ]).optional ~ tags: z.array(z.string()).optional(), use_clientless_isolation_app_launcher_url: z
+
+[clientless oasis] tcr/markdown-corpus
+  desc: Many markdown files taken from around github
+  frag: - [GateOne](http://liftoffsoftware.com/Products/GateOne) - Gate One is an HTML5 web-based terminal emulator and SSH ~ - [Volition](https://www.usevolition.com) - Opinionated open-source task managemen
+
+[clientless oasis] technonium/ai-wrapped
+  desc: Your year with AI, Spotify Wrapped style. Run npx make-ai-wrapped.
+  frag: cliented clientless clientship ~ nutshell oasis oast
+
+[clientless oasis] tedneward/Research
+  desc: A digital garden of my notes and thoughts around all sorts of areas, but primarily technol
+  frag: * [Groovy](/languages/jvm/groovy): a dynamically-typed programming language for the JVM. * [Guacamole](http://guaca ~ * juneau-rest-client A universal REST client API for interacting with Juneau or 3r
+
+[clientless oasis] wilsonmar/wilsonmar.github.io
+  desc: :us: Repository for https://wilsonmar.github.io
+  frag: However, Apache has done away with plugins or client software required by creating its <a target="_blank" href="htt ~ Static code analysis tool vendors have begun using the SARIF (Static Analysis Resu
+
+[clientless oasis] zhenjl/rsaconf
+  desc: Analyzing Security Trends Using RSA Exhibitor Descriptions
+  frag: Cryptsoft is an OASIS Foundational Sponsor, SNIA and SSIF Voting Member. For over a decade, enterprises have turned ~ FireEye has invented a purpose-built, virtual machine-based security platform that
+
+[clientless osrs] xunholy/promptzero
+  desc: AI operated Flipper Zero
+  frag: // builder — WPA*01*pmkid*ap*sta*essid***; removes the hcxpcapngtool // shell-out for the clientless-PMKID case. An ~ // v0.411.0 added uds_encode (UDS / ISO 14229 message builder — inverse of // uds_
+
+[clientless otclient] Mesh-America/mesh-america-quake-repeater
+  desc: A MeshCore-compatible firmware that adds earthquake sensor support to some RAKWireless boa
+  frag: // fail isSlotReady() or its setup and be passed over, leaving a higher index // activated -- so bounding by the ca
+
+[clientless otclient] jwwsjlm/douyinLive
+  desc: 抖音弹幕抓取
+  frag: } if clients, _, ok := room.snapshotClientsForMonitor(oldMonitor); ok || len(clients) != 0 { t.Fatalf("retired moni ~ if !ok { t.Fatal("clientless room did not retire its old session generation") }
+
+[clientless otclient] lobsterbs/Zeolite
+  desc: -
+  frag: it("recaptures a clientless ROOT top-level load with a decodable referrer while the gate is fully disarmed, and fol ~ expect(resp.headers.get("location")).toBe("/"); windowClients = [shellClient(ORIGI
+
+[clientless otclient] orbs-network/spot-ui
+  desc: -
+  frag: // A later clientless watch retains this client's opt-out policy without emitting history events. const bindTrackin ~ const client: SpotClient = Object.freeze({ partner,
+
+[clientless otclient] rondreas/modo-stubs
+  desc: stubs for Modo lx built-in module
+  frag: selection functions; the global selection subtype is considered separate from the other subtypes, while the clientl ~ def CreateSlot(self, size: int, client: object.ThreadSlotClient) -> object.ThreadS
+
+[clientless otclient] sower-proxy/sower
+  desc: Sower is a cross-platform intelligent transparent proxy solution.
+  frag: func TestStatsSnapshotClientsAggregate(t *testing.T) { s := newTestStats(t) ~ } sort.Slice(want, func(i, j int) bool { return clientLess(want[i], want[j]) }) want = want[:clientsTopN]
+
+[clientless phbot] ml-brasil/discover-github-data
+  desc: Github repositories dataset and extraction app.
+  frag: 00002,00001,0000045,"bae-unidev/rbaas-server" 00002,00001,0000045,"Nepherius/Nephbot" 00002,00001,0000045,"dhadka/O ~ 00002,00001,0000043,"anishsneh/learnings" 00002,00001,0000043,"Dehravor/Clientless
+
+[clientless ragnarok] Steamhallow-13/Steamhallow-13
+  desc: Steamhallow 13 - A prototype ground-up fantasy codebase; based on /tg/station.
+  frag: in turn can fish other lobstrosities and so on. - balance: Stop clientless lobstrosities from fishing the lavaland  ~ carlarctg: - rscadd: Added three new DM maps - Ragnarok, Lattice Battles, Species 
+
+[clientless ragnarok] llevier/vigrid
+  desc: Vigrid is a Cyber Range redesign of the GNS3 tool able to virtualize almost any physical d
+  frag: A simple functionnal web server provides clientless access to virtual devices consoles (telnet or graphical) withou ~ Name 'Vigrid' refers to the Ragnarok battleground, ultimate battle of the Gods (no
+
+[clientless ragnarok] lxyeternal/IntelliRadar
+  desc: IntelliRadar is an intelligent system leveraging LLM and Chain-of-Thought techniques to co
+  frag: Firewall users’ names, usernames, the encrypted form of the passwords, and the salted SHA256 hash of the administra ~ In a new report issued by Sophos today, we learn that just hours after Sophos push
+
+[clientless ragnarok] mrhardlint/HardWIFI
+  desc: Is wifi
+  frag: 8) run_ragnarok exit 0 ~ echo -e "${GREEN}1)${NC} WPA Handshake (Classic - Requires clients)" echo -e "${GREEN}2)${NC} PMKID Attack (Modern 
+
+[clientless ragnarok] wmsxwdsh/rime-ciku
+  desc: rime，我收集的词库、码表。
+  frag: lakeland ragnarok SCORPION ~ arithmetic clientless aristocrat
+
+[clientless rsps] cogsys-io/BERTAgent-SOM
+  desc: BERTAgent SOM
+  frag: - clientlogic - clientless - clienteles ~ - rrp - rrsps - rrc
+
+[clientless rsps] dvmrry/zscaler-skill
+  desc: An agentic skill for reasoning about the Zscaler portfolio — policy precedence, wildcard s
+  frag: "live": { "command": "zscalerctl zpa clientless-session-protection-policy-rules list" }, ~ "userMetadata": {}, "userSpSigningCertId": {} }
+
+[clientless rsps] haarchri/zpa-go-client
+  desc: unofficial go SDK client for Zscaler ZPA from swagger definition generated
+  frag: | bypassType | string| `string` | | | | | | clientlessApps | [][BAAppDto](#b-a-app-dto)| `[]*BAAppDto` | | | | | |  ~ | userMetadata | [ServiceProvider](#service-provider)| `ServiceProvider` | | | | |
+
+[clientless rsps] zepryspet/gozscaler
+  desc: -
+  frag: //Creating empty objects. Only appending existing references //Removing Clientless apps since it's not supported by ~ } `json:"userMetadata,omitempty"` UserSpSigningCertID string `json:"userSpSigningC
+
+[clientless runescape] inveneo/hub-linux-ubuntu
+  desc: hub-linux-ubuntu
+  frag: clickcess.com clientless.net clife.de ~ runerage.freefronthost.com runescapecommunity.com runfast.pytalhost.com
+
+[clientless runescape] wmsxwdsh/rime-ciku
+  desc: rime，我收集的词库、码表。
+  frag: attentive runescape attention ~ arithmetic clientless aristocrat
+
+[clientless silkroad] vchennapalli/Quora-question-pairs
+  desc: -
+  frag: grabpanda silkroad secondry ~ rewardme clientless underhandedness
+
+[clientless sro] HernanFdz/stageman
+  desc: -
+  frag: /// written where it is used: the two sources are not interchangeable, and /// getting the combination wrong is sil
+
+[clientless sro] corsairdev/corsair
+  desc: Connect your users to their apps
+  frag: security_report: z.boolean().optional(), show_individual_networks: z.boolean().optional(), source: z .enum(['all', 
+
+[clientless sro] divisionseven/opencode-mesh
+  desc: The missing agent-to-agent messenger for OpenCode.
+  frag: continue; } if (!canInject) { await pollClientlessRow(row, { c, reg, ownerId, clientShape, outbox }); continue; } c
+
+[clientless sro] namecheap/ilc
+  desc: Enterprise-ready framework for Micro Frontends composition into SPA with SSR & i18n suppor
+  frag: const previousRoute = this.getPrevRoute(); const slotKindPrev = previousRoute.slots[slotName] && previousRoute.slot ~ const wasActive = this.#activeApps.prev[slotName] === appName; const isClientless 
+
+[clientless sro] wamurti/RagEvaluator
+  desc: -
+  frag: The setting in Manage agent status in the following queues specifies if the logon/logoff should apply to service qu
+
+[clientless tarkov] BunnyStation/BunnyStation13
+  desc: -
+  frag: - bugfix: Fixed shotgun meteorslugs not displacing airlocks. - bugfix: dchat clogging of clientless mobs is gone -  ~ 2021-08-29: AlinaStarkova: - bugfix: Disposals will no longer spit out trash into 
+
+[clientless tarkov] FFY-HIT/graphdns
+  desc: -
+  frag: arqueohistoria.com,12,13,1.0833333333333333 clientless.net,13,14,1.0769230769230769 4j65.com,14,13,0.92857142857142 ~ clithub.com,16,15,0.9375 andreitarkovsky.com,16,15,0.9375 albissolamarina.org,15,1
+
+[clientless tarkov] araguaci/github-trending
+  desc: Tracking the most popular Github repos, update daily(Python version)
+  frag: |[IEvangelist/blazor-azure-openai](https://github.com/IEvangelist/blazor-azure-openai) | 94 | |[the-hideout/TarkovM ~ |[thinktecture/blazor-wasm-grpc-code-first](https://github.com/thinktecture/blazor
+
+[clientless tarkov] kyzylmonteiro/reddit-foundthepost
+  desc: Reproducible public Reddit collection for r/foundthepost content analysis
+  frag: | [r/Tamponstringwnsfw](https://www.reddit.com/r/Tamponstringwnsfw/) | 3 | SEXUAL_NSFW_NAME_MATCH | REVIEW | Sexual ~ | [r/chubbygirlsgonewildx](https://www.reddit.com/r/chubbygirlsgonewildx/) | 2 | S
+
+[clientless tarkov] vchennapalli/Quora-question-pairs
+  desc: -
+  frag: rewardme clientless underhandedness ~ unicefs tarkov guiter
+
+[clientless tibia] DannyCheng711/Cpp-Algorithm-Exercises
+  desc: A collection of C++ exercises implementing backtracking algorithms
+  frag: ANTIATOM ANTIBIAS ANTIBLACK ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless tibia] DavidMorano/exptools
+  desc: AT&T Experimental-Tools distribution
+  frag: caudotibial caudotibialis Caughnawaga ~ clientele clientless clientry
+
+[clientless tibia] FeLiNa22/Imperial-C-Exam-Solutions
+  desc: -
+  frag: ANTIATOM ANTIBIAS ANTIBLACK ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless tibia] Haspaker/anagram.tips
+  desc: A website for finding and creating anagrams in six different languages. 
+  frag: cleverness clientless clientship ~ iliospinal iliotibial illaborate
+
+[clientless tibia] Insight-Sogang-Univ/insight-14th
+  desc: -
+  frag: capryl,CAPRYL tibial,TIBIAL sheik,SHEIK ~ errantia,ERRANTIA clientless,CLIENTLESS sanballat,SANBALLAT
+
+[clientless tibia] Lexy26/Progetto_Lab_Reti
+  desc: Laboratorio Reti 22-23 - UniPi
+  frag: cleverness clientless clientship ~ iliospinal iliotibial illaborate
+
+[clientless tibia] Nathan5471/typeconomy
+  desc: -
+  frag: cleverness clientless clientship ~ iliospinal iliotibial illaborate
+
+[clientless tibia] Nix-Drone/mergequeue-github
+  desc: -
+  frag: calcaneoscaphoid calcaneotibial calcaneum ~ captors clientless captress
+
+[clientless tibia] OliverKillane/C-Past-Papers
+  desc: The C programming test past papers I attempted prior to the C lexis exam (Imperial College
+  frag: ANTIATOM ANTIBIAS ANTIBLACK ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless tibia] Peace-Ray/Code-Word
+  desc: Android code-breaking game
+  frag: clienteles clientless clinandria ~ iliolumbar iliotibial illaqueate
+
+[clientless tibia] Ronny12301/Wordament-Solver-en-es
+  desc: Solves the Microsoft Wordament game. GUI made in JavaFX. Con soporte para partidas en Ingl
+  frag: caudolateral caudotibial cauf ~ clienteles clientless clientry
+
+[clientless tibia] Sapium59/fduph24
+  desc: -
+  frag: cliental clientless cliffier ~ tiaraed tibial ticked
+
+[clientless tibia] TMaTTeO99/Progetto_Reti
+  desc: -
+  frag: cleverness clientless clientship ~ iliospinal iliotibial illaborate
+
+[clientless tibia] aopell/DiscordBot
+  desc: A bot for discord written using Discord.NET
+  frag: caudotibial caudotibialis cauf ~ clienteles clientless clientry
+
+[clientless tibia] arihant2math/cargo-csc-dicts
+  desc: -
+  frag: cliental clientless clift ~ tiaraed tibias tickings
+
+[clientless tibia] blinkenlights/polychrome
+  desc: Blinkenlights Polychrome light and sound installation in Mildenberg, Germany
+  frag: CLEVERNESS CLIENTLESS CLIENTSHIP ~ ILIOSPINAL ILIOTIBIAL ILLABORATE
+
+[clientless tibia] chihsuan/search-engine
+  desc: A search-engine for document searching
+  frag: needs plenty of extra data. The third streaming type is Clientless Streaming. With this streaming type, users play  ~ asymmetrical gait pattern [1]. For example, unilateral transtibial amputees genera
+
+[clientless tibia] divinity76/blackdproxy.net_archive
+  desc: mini (incomplete) archive of blackdproxy.net forum
+  frag: <div class="post"><div class="posttop"><div class="username">PsychoBoy</div><div class="date">09-29-2016, 11:26</di ~ <div class="post"><div class="posttop"><div class="username">blackd</div><div clas
+
+[clientless tibia] eelanpy/eelan-apps
+  desc: -
+  frag: cleverness clientless clientship ~ iliospinal iliotibial illaborate
+
+[clientless tibia] eliasjpr/params-test-app
+  desc: -
+  frag: "clench" => {cut: 0, tail: ["es", "ES"]}, "clientless" => {cut: 0, tail: ["", ""]}, "climaxless" => {cut: 0, tail:  ~ "thyrsus" => {cut: 2, tail: ["i", "I"]}, "tibia" => {cut: 0, tail: ["e", "E"]}, "t
+
+[clientless tibia] fdmarcin/benerator-cumberpy
+  desc: A Ben Cumberbatch-like name generator written in Python
+  frag: caudotibial caudotibialis caufle ~ clienteles clientless clientry
+
+[clientless tibia] gltyx/type-conomy
+  desc: -
+  frag: cleverness clientless clientship ~ iliospinal iliotibial illaborate
+
+[clientless tibia] i-am-logger/pr4xis
+  desc: Axiomatic intelligence. Doing the right thing, provably.
+  frag: clergywomen clergywoman PluralNoun clientless clientless PluralNoun cliffhung cliffhang PastTense ~ thyrsi thyrsus PluralNoun tibiae tibia PluralNoun ticked tic PastTense
+
+[clientless tibia] kensnyder/blossom-solver
+  desc: Bots to solve Blossom puzzles to compare to your own performance
+  frag: clienteles clientless climaciaceae ~ iliospinal iliotibial ilixanthin
+
+[clientless tibia] merge-demo/mergequeue-bazel
+  desc: Bazel powered parallel merge queue
+  frag: counterpace calcaneotibial calamumi ~ cyclopoid clientless cellulate
+
+[clientless tibia] merge-demo/mergequeue-st
+  desc: Pointing to staging
+  frag: counteraction calcaneotibial calamumi ~ cyclopoid clientless cellulate
+
+[clientless tibia] merge-demo/mergequeue-wf
+  desc: -
+  frag: compilation calcaneotibial 1 calamumi ~ catheter clientless chukkas
+
+[clientless tibia] michead/Asteroids
+  desc: AI-related Game Jam Project
+  frag: lithophone clientless subreption ~ beautyship pubotibial underriver
+
+[clientless tibia] mosop/string_inflection
+  desc: Yet another Crystal library for string inflection.
+  frag: "clench" => {cut: 0, tail: ["es", "ES"]}, "clientless" => {cut: 0, tail: ["", ""]}, "climaxless" => {cut: 0, tail:  ~ "thyrsus" => {cut: 2, tail: ["i", "I"]}, "tibia" => {cut: 0, tail: ["e", "E"]}, "t
+
+[clientless tibia] mosop/string_inflection-ruby
+  desc: A yet another Ruby library for string inflection.
+  frag: "clench" => [0, "es", "ES"], "clientless" => [0, "", ""], "climaxless" => [0, "", ""], ~ "thyrsus" => [2, "i", "I"], "tibia" => [0, "e", "E"], "tich" => [0, "es", "ES"],
+
+[clientless tibia] mouwaficbdr/CryptoForensic-Python
+  desc: Ce projet met en œuvre des techniques de cryptanalyse, des heuristiques d'identification s
+  frag: caudotibial caudotibialis cauf ~ clienteles clientless clientry
+
+[clientless tibia] pankona/strongest-mashimashi
+  desc: Generate a sentence for strong password
+  frag: "clienteled", "clientless", "cliffed", ~ "tibetan", "tibial", "ticketed",
+
+[clientless tibia] pgadient/VulnerabilityDBInvestigations
+  desc: -
+  frag: 2,Toolbar 2,Tibia 2,TEMPLATE_DIR ~ 1,Coat 1,Clientless 1,Client-IP
+
+[clientless tibia] ssc-oscar/dev-migration
+  desc: Characterize developer migration among software ecosystems
+  frag: _OpusVL-AppKit-Schema-AppKitAuthDB perlancar_perl-Complete-Riap-Clientless doherty_Lingua-Boolean ~ melo_Convert-ModHex athreef_Game-Tibia-Packet FGasper_p5-Crypt-RSA-Parse
+
+[clientless tibia] streetsidesoftware/cspell-dicts
+  desc: Various cspell dictionaries
+  frag: cliental clientless clift ~ tiaraed tibias tickings
+
+[clientless tibia] strozfriedberg/lightgrep
+  desc: Command-line utility for multipattern search using liblightgrep
+  frag: externally clientless hypocupremic ~ prostatolith tibialis wheezy
+
+[clientless tibia] the-chenergy/wordy_witch
+  desc: -
+  frag: cliental clientless clift ~ tiaraed tibias tickings
+
+[clientless tibia] thurn/ghost
+  desc: The word game Ghost as an Android application
+  frag: caudotibial caudotibialis Caughnawaga ~ clientele clientless clientry
+
+[clientless tibia] uxduck/c-past-questions
+  desc: C past papers at Imperial, including spec and instruction.
+  frag: ANTIATOM ANTIBIAS ANTIBLACK ~ CLIENTAL CLIENTLESS CLIENTS
+
+[clientless tibia] wmsxwdsh/rime-ciku
+  desc: rime，我收集的词库、码表。
+  frag: liver tibia holes ~ arithmetic clientless aristocrat
+
+[clientless trinitycore] attente12/NetSec-testing
+  desc: -
+  frag: Kerberized rsh Kerio Clientless SSL-VPN Kerio Connect imapd ~ Trillian identd TrinityCore game server remote admin Tripp Lite PowerAlert telnetd
+
+[clientless trinitycore] ml-brasil/discover-github-data
+  desc: Github repositories dataset and extraction app.
+  frag: 00002,00001,0000043,"anishsneh/learnings" 00002,00001,0000043,"Dehravor/Clientless" 00002,00001,0000043,"AugierLe42 ~ 00002,00001,0000040,"BruceZCQ/JFinal-ext2" 00002,00001,0000040,"Intel/TrinityCore"
+
+[clientless vsro] DrEVILish/pi9696
+  desc: Hardware control implementation of an Raspberry Pi multichannel audio recorder with screen
+  frag: if elapsed := time.Since(start); elapsed > 5*time.Second { t.Fatalf("clientless broadcast took %s", elapsed) } ~ // rotations run concurrently and must not be reported as a data race. func TestLoginTo
+
+[clientless vsro] ducksoup-sro/plugins
+  desc: -
+  frag: using PacketLibrary.Handler; using PacketLibrary.VSRO188.Agent.Server; using Serilog; ~ namespace ClientlessLogin;
+
+[clientless vsro] pgadient/VulnerabilityDBInvestigations
+  desc: -
+  frag: 1,Coat 1,Clientless 1,Clearswift ~ 1,CVSTrac 1,CVSROOT 1,CVS
+
+[clientless world of warcraft] ArchiveTeam/mediafire-items
+  desc: Managing items for mediafire-grab.
+  frag: http://www.mediafire.com/file/7fnns78nw7ygqf1/gtm.js http://www.mediafire.com/file/7fnns78nw7ygqf1/Warcraft_Stormwi ~ https://www.mediafire.com/file/7g43s8rra645bpe http://www.mediafire.com/file/7g45a
+
+[clientless world of warcraft] EvxnXu/typing-platformer-game
+  desc: -
+  frag: wantonlike|820 warcrafts|820 warlikely|820 ~ Clydebank|830 clientless|830 clientship|830
+
+[clientless world of warcraft] FelippePaulo/DNSTest
+  desc: Test to check witch dns is best for bloquing pharming atacks 
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ forums.whirlpool.net.au forums.worldofwar.com forums.worldofwar.net
+
+[clientless world of warcraft] Insight-Sogang-Univ/insight-14th
+  desc: -
+  frag: tinni,TINNI oxyphonia,OXYPHONIA errantia,ERRANTIA clientless,CLIENTLESS sanballat,SANBALLAT straiten,STRAITEN sturt
+
+[clientless world of warcraft] Insight-Sogang-Univ/insight-15th
+  desc: 26년도 상반기 14기, 15기 활동 레포입니다.
+  frag: tinni,TINNI oxyphonia,OXYPHONIA errantia,ERRANTIA clientless,CLIENTLESS sanballat,SANBALLAT straiten,STRAITEN sturt
+
+[clientless world of warcraft] ItusShield/Shield-Master
+  desc: Based on ITUS 1.51 SP1 
+  frag: address=/click4viralsnapchat.net/10.10.10.11 address=/clientless.net/10.10.10.11 address=/cloob.com/10.10.10.11 ~ address=/forums.whirlpool.net.au/10.10.10.11 address=/forums.worldofwarcraft.com/10.10
+
+[clientless world of warcraft] JesseWeinstein/sourceforge-items-cache
+  desc: Collection of metadata about sf.net projects
+  frag: {"_id": "4cd219c61be1ce33f6000a62", "categories": {"audience": [], "database": [], "developmentstatus": [], "enviro
+
+[clientless world of warcraft] arihant2math/cargo-csc-dicts
+  desc: -
+  frag: cliental clientless clift ~ wapping warcraft warcrafts
+
+[clientless world of warcraft] attente12/NetSec-testing
+  desc: -
+  frag: Kerberized rsh Kerio Clientless SSL-VPN Kerio Connect imapd ~ World of Padman game server World of Warcraft authserver World of Warcraft game server
+
+[clientless world of warcraft] chris-wood/fiblib
+  desc: A library with different FIB implementations
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ forums.whirlpool.net.au forums.worldofwar.com forums.worldofwar.net
+
+[clientless world of warcraft] eric-erki/arl
+  desc: lists of most popular repositories for most favoured programming languages (according to S
+  frag: | 19 | 12 | 1 | 2 years ago | [VB.NET](https://github.com/narekye/VB.NET)/315 | 🌐 In this repository included usefu ~ | 8 | 2 | 0 | 4 months ago | [Dark-Souls-100-Percent-Tracker](https://github.com/K
+
+[clientless world of warcraft] gamingnews5/awesome-opus-5.5-games
+  desc: 3031 source-verified AI-built games from 2724 repos, attributed to GPT-6 Astra, GPT-6.1 So
+  frag: }, "readme": "# wow-addon-workspace\n\nThe Claude Code setup I use to write and maintain my World of Warcraft addon ~ "1 - Login & Game Source/GameServer/ClanNtsHandler.cpp", "1 - Login & Game Source/
+
+[clientless world of warcraft] inveneo/hub-linux-ubuntu
+  desc: hub-linux-ubuntu
+  frag: drdsh.com dream-of-tigerclan.de dreamchat.com ~ terraristik-talk.de terrarium-world.de terremoto.ca
+
+[clientless world of warcraft] six2dez/OneListForAll
+  desc: Rockyou for web fuzzing
+  frag: access-list global_access extended permit icmp any any echo-reply access-list global_access extended permit ip 192.
+
+[clientless world of warcraft] sshibs/Network-Firewall
+  desc: CSULB CECS 478 (Computer Security Project) A network firewall to block malicious traffic o
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ forums.whirlpool.net.au forums.worldofwar.com forums.worldofwar.net
+
+[clientless world of warcraft] streetsidesoftware/cspell-dicts
+  desc: Various cspell dictionaries
+  frag: cliental clientless clift ~ wapping warcraft warcrafts
+
+[clientless world of warcraft] the-chenergy/wordy_witch
+  desc: -
+  frag: cliental clientless clift ~ wapping warcraft warcrafts
+
+[clientless world of warcraft] vpino/canaima-control-parental
+  desc: -
+  frag: clearchat.com clientless.net clothesfreeforums.com ~ forums.whirlpool.net.au forums.worldofwar.com forums.worldofwar.net
+
+[clientless world of warcraft] willdoescode/top-repos
+  desc: Top repos for a variety of languages downloader for zephyr.
+  frag: | 25 | 1 | 5 | a month ago | [MSBuild.SDK.SystemWeb](https://github.com/CZEMacLeod/MSBuild.SDK.SystemWeb)/266 | Thi ~ | 8 | 8 | 1 | 4 years ago | [ProxyExe](https://github.com/scipag/ProxyExe)/860 | L
+
+[clientless world of warcraft] wmsxwdsh/rime-ciku
+  desc: rime，我收集的词库、码表。
+  frag: naturals warcraft magnolia ~ arithmetic clientless aristocrat
+
+[clientless wow] 0xAwali/UnkeyInput
+  desc: -
+  frag: X-Acquia-Cookie-Value X-Wow-Stage-Bdev Showconsole ~ X-Feature Clientless-Mode Zs-Aka-Acl
+
+[clientless wow] Acanguven/HFL-Remastered
+  desc: -
+  frag: </div> </div> <hr> <div class="media wow fadeInRight"> <h3>Clientless Queing System</h3> <div class="media-body med
+
+[clientless wow] Cloudflare-Mining/Cloudflare-Datamining
+  desc: Public datamining for all things Cloudflare
+  frag: "https://blog.cloudflare.com/introducing-circl", "https://blog.cloudflare.com/introducing-clientless-web-isolation- ~ "https://blog.cloudflare.com/working-with-those-who-protect-human-rights-around-th
+
+[clientless wow] Fudge/infowars
+  desc: Transcripts of the Alex Jones Show
+  frag: [02:49:19.680 --> 02:49:20.559] Thanks for never giving up. [02:49:20.799 --> 02:49:22.159] Wow, why does it break  ~ [02:53:02.000 --> 02:53:05.280] A lot of people say these things like Epstein didn
+
+[clientless wow] PiotrDabkowski/ask.fm
+  desc: My old ask.fm bot 
+  frag: #req = mechanize.Request(url, data) #req.add_header("User-Agent", "Mozilla/5.0 (Windows NT 6.1; WOW64; rv:26.0) Gec ~ if __name__ == '__main__': import clientless_liker clientless_liker.Client = Clien
+
+[clientless wow] basvandorst/where-is-satoshi
+  desc: Stylometric analysis of Satoshi & comparison of Satoshi with 75,000+ authors
+  frag: Neoteris is one of the pioneers, and Aventail and some others are players. The intention is that you can get "clien ~ - Some teenage hacker who got annoyed at some other teenage hacker because they go
+
+[clientless wow] destroytoday/2016.destroytoday.com
+  desc: destroytoday.com (2016)
+  frag: - body: |- Typically, I would’ve stuck to the plan of going clientless, but Casper is an enticing client—I simply c ~ - body: |- The final design immediately felt more like a webpage than any of the p
+
+[clientless wow] e2sy/jailbreak-archives
+  desc: A structured, versioned archive of adversarial prompt engineering techniques against Large
+  frag: - **Windows internals & implant craft (malware-dev / malware-coding).** PE structure and loading, section mapping,  ~ - **Wireless (wireless-attacks).** WPA/WEP handshake, PMKID, deauth, rogue AP, BLE
+
+[clientless wow] elastic/integrations
+  desc: -
+  frag: <30>device="SFW" date=2016-12-02 time=18:50:20 timezone="GMT" device_name="SFVUNL" device_id=C01001K234RXPA1 log_id ~ <30>device="SFW" date=2020-05-19 time=17:20:29 timezone="IST" device_name="XG230" 
+
+[clientless wow] eric-erki/arl
+  desc: lists of most popular repositories for most favoured programming languages (according to S
+  frag: | 8 | 2 | 0 | 4 months ago | [Dark-Souls-100-Percent-Tracker](https://github.com/Kahmul/Dark-Souls-100-Percent-Trac ~ | 7 | 3 | 6 | 4 years ago | [GH2SAP](https://github.com/Fablab-Sevilla/GH2SAP)/790
+
+[clientless wow] goldmonkey21/doxer
+  desc: Stylometric Data Mining Library with a focus on identifying Satoshi Nakamoto as a case stu
+  frag: Haha! They should be ready to start shipping... in 2 weeks! Could be another DDoS then. I think I read they were ha
+
+[clientless wow] jakub-m/bulletin
+  desc: Attention-frugal custom tech feed aggregator that comes on Fridays.
+  frag: Drew Wilson is back! It&#39;s been more than a decade since Adam and Drew have spoken and wow, Drew has been busy.  ~ Take a Network Break! We start with a Red Alert for SAP NetWeaver’s Visual Compose
+
+[clientless wow] ml-brasil/discover-github-data
+  desc: Github repositories dataset and extraction app.
+  frag: 00002,00001,0000043,"anishsneh/learnings" 00002,00001,0000043,"Dehravor/Clientless" 00002,00001,0000043,"AugierLe42 ~ 00002,00001,0000038,"JaimeBeneytez/dotFiles" 00002,00001,0000038,"hurricup/WoW-EPG
+
+[clientless wow] niradler/mishmesh
+  desc: SaaS tunnel platform for exposing private networks (ngrok / Cloudflare Tunnel style), in G
+  frag: Recommended order (lowest lift / highest reuse first): 1. **Control-plane seams** — `Endpoint.method`, `Connector` 
+
+[clientless wow] opsxcq/mirror-milw0rm
+  desc: Milw0rm website's mirror ! For old time's sake !
+  frag: <td class="style14" nowrap="nowrap" width="62">2009-01-29</td> <td nowrap="nowrap" width="375"><a href="/exploits/7 ~ <TD nowrap="nowrap" width=40 align=left>35361</TD><TD nowrap="nowrap" width=9 vali
+
+[clientless wow] s4vitar/s4vitar.github.io
+  desc: Página web personal. Artículos sobre ciberseguridad, CTFs e investigaciones.
+  frag: - [spoofMe](https://github.com/s4vitar/spoofMe) (Programa ideal para el Spoofing de llamadas y mensajería instantán ~ K2ffT7EoJ8j02MZPV+DwsNmmsXli64Q2jw2OaRqT3lEZjJzRPd8EFumkLj0bHISb NOKjiyxljLw1aHHEN
+
+[clientless wow] silversword411/GRC_SecurityNow_Files
+  desc: -
+  frag: And then there's one final company, Iovation, which provides device tagging through something called LSO, Local Sha ~ LEO: Wow.
+
+[clientless wow] sjmaharjan/emotion_flow
+  desc: -
+  frag: borrow his own figure) was nearly becalmed. The divorce mill grinds slowly in June. It is the month of Cupid and Hy ~ yet. Let us approach the subject with the caution that should have been used in th
+
+[clientless wow] streetsidesoftware/cspell-dicts
+  desc: Various cspell dictionaries
+  frag: cliental clientless clift ~ woundingly wowsers wrackful
+
+[clientless wow] strozfriedberg/lightgrep
+  desc: Command-line utility for multipattern search using liblightgrep
+  frag: abrogations clientless hardly ~ carotenes wowed ludicrous
+
+[clientless wow] technonium/ai-wrapped
+  desc: Your year with AI, Spotify Wrapped style. Run npx make-ai-wrapped.
+  frag: cliented clientless clientship ~ woven wow wrap
+
+[clientless wow] tedunderwood/fiction
+  desc: Project on the history of genre.
+  frag: enemy 3 wow 1 sorrowfully 2 ~ straight 12 clientless 1 refusing 1
+
+[clientless wow] theejung/ITTJ
+  desc: -
+  frag: @adamtreed coupled with a blank stare into space while i contemplate life and eat this apple and i believe you're r ~ rt @dealsplus hey! retweet this to win a new apple product today. don't forget to 
+
+[clientless wow] vargasjr-dev/mycadet-temp
+  desc: Temporary mirror of vellum-ai/vellum-assistant for the Cadet rebrand
+  frag: * throws, never blocks or alters the surface-action flow (a failure is logged * and swallowed). Shared by the show- ~ const caps = ctx.channelCapabilities; // Live non-dynamic channels reject unsuppor
+
+[clientless wow] vellum-ai/vellum-assistant
+  desc: An AI Assistant that’s easy to setup, does your work 24/7, knows your preferences and gets
+  frag: // Show-timing moments (`first_wow_executed`) record the instant the surface // renders — a display-only result/`wo ~ // An app surface only renders on a connected client that supports dynamic // UI. 
+
+[clientless wow] willdoescode/top-repos
+  desc: Top repos for a variety of languages downloader for zephyr.
+  frag: | 8 | 8 | 1 | 4 years ago | [ProxyExe](https://github.com/scipag/ProxyExe)/860 | Launch a Windows EXE file with thi ~ | 7 | 0 | 0 | 7 years ago | [CGBenchmark](https://github.com/KevJLaw/CGBenchmark)/
+
+[clientless wow] xeor/sn-links
+  desc: Links grabbed from SecurityNow transcripts
+  frag: And then there's one final company, Iovation, which provides device tagging through something called LSO, Local Sha ~ LEO: Wow.
+

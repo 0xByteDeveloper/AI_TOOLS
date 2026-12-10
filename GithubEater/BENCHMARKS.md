@@ -21,6 +21,7 @@ limit kanıtlarının tamamı [GITHUB_LIMITS.md](GITHUB_LIMITS.md)'de.
 | `mod_7` | **Token havuzu** | `gh_lib.py` (`GH_TOKENS="t1,t2,..."`) | Her token kendi 5.000+5.000/saat çift havuzunu açar; token tükenince uymak yerine bütçesi olan tokene round-robin geçiş; havuz izleme token başına | N token = **N kat kota** (doğrusal; YouTube `mod_7` IP-rotasyonu muadili) | §7 |
 | `mod_8` | **git partial-clone** | `git clone --filter=blob:none --depth 1 --no-checkout` (reçete: GITHUB_LIMITS §5b) | git protokolü — api.github.com'a hiç dokunmaz; blob'lar tembel/isteğe bağlı | kubernetes **32.119 dosyalık ağaç: 1,3 sn · 1,5 MB** (API ağacı ya da 32K raw isteği ≈ 11,5 dk yerine) | §8 |
 | `mod_9` | **Derin kod arama + sniper** | `gh_clientless.py` + `gh_sniper_filter.py`: `language:`×`extension:`×`size:`(REKÜRSİF ikili bölme) fragmentasyon + oyun-adı OR bacakları + readme kanalı + bacak-başı checkpoint + istek-bazlı 7,5sn pacing | `clientless` evreni 25.536 dosya → **14.894 vuruş / 6.820 repo** (tek sorgu 1000'de ölür); oyun sniper: **3.287 vuruş / 1.428 oyun repo'su**; k8s GraphQL 2. kanıt: **60.029 @ 125,6/sn** | §9 |
+| `mod_10` | **Çok bağlantılı indirme** | `gh_parallel_fetch.py` (HTTP Range × N thread, pwrite-tarzı parça yazma) + misterdownloadmanager CLI incelemesi | 106 MB release asset: **119,8 MB/sn (8 bağlantı)** vs tek akış 27,3 — **4,4×**; 0 kota (release/raw CDN API dışı) | §10 |
 
 **Evrim özeti:** mod_1 klasik hız (100/sn) verir ama 30K'da ölür; mod_2 aynı
 hız civarında (75/sn) SİNİRSIZ derinlik + ayrı havuz ile gelir — ikisi PARALEL
@@ -253,3 +254,54 @@ tek-süreç birleşik koşu yazılmadı — istenirse `gh_comments_fast.py`'e
 - 6,0sn = tam 10/DK → pencere taşması yine duvara çarptırır;
   **7,5sn = 8/DK güvenli marj = cezasız sürekli akış** (koşu boyunca
   41 ikincil uyku eksiksik uyundu, 0 kilitlenme)
+
+## §10 — Hızlı indirme (mod_10 kanıtları)
+
+### §10.1 Denek: misterdownloadmanager (kullanıcı önerisi)
+
+`anefzaoui/misterdownloadmanager` (MDM v0.5.2, Rust + egui, "IDM'den hızlı"):
+tar.gz 21,4 MB @ 9,7 MB/sn (tek akış) indirildi, **headless CLI çalışıyor**
+(`misterdownloadmanager-cli get <url> -o <hedef> -c <bağlantı>`; `--cli`
+modunda GUI hiç açılmıyor — "no window, no instance, no crash log").
+Özellikler: 1-128 bağlantı, `--mirror` (aynı dosyanın ÇOK adresten
+paralel çekimi), proxy/DNS/network-adapter seçimi, bütçe-farkında.
+MDM kendi iddiasını doğruladı: 8 bağlantı tek akışın 3,9 katı.
+
+### §10.2 İndirme matrisi (106,3 MB release asset, objects.githubusercontent.com)
+
+| Yöntem | Bağlantı | Süre | Hız | ×tek akış |
+|---|---|---|---|---|
+| curl tek akış | 1 | 3,89 sn | 27,3 MB/sn | 1,0× |
+| misterdownloadmanager | 8 | 1,01 sn | **105,7 MB/sn** | **3,9×** |
+| misterdownloadmanager | 16 | 1,51 sn | 70,6 MB/sn | 2,6× |
+| misterdownloadmanager | 64 | 2,01 sn | 52,9 MB/sn | 1,9× |
+| **gh_parallel_fetch.py** | **8** | **0,89 sn** | **119,8 MB/sn** | **4,4×** |
+| gh_parallel_fetch.py | 16 | 1,29 sn | 82,3 MB/sn | 3,0× |
+
+- Bütünlük: üç yöntemin de md5'i **birebir aynı** (tek akış = MDM = bizimki).
+- **8 bağlantı = GitHub CDN şeker noktası**: 16/64/128'de hız DÜŞÜYOR
+  (bağlantı başına IP kısıtlaması). 20,8 MB küçük dosyada: curl 34 MB/sn,
+  MDM-8 41 MB/sn — küçük dosyada parça kurulum maliyeti farkı kapanıyor.
+- **Bizim aracımız MDM'den %13 hızlı ve 40 MB'lık tek ikilik** (Rust
+  çalışma zamanı + GUI kütüphaneleri yok): `python3 gh_parallel_fetch.py <url> -t 8`.
+
+### §10.3 Hangi URL hangi hız? (Range desteği ölçümü)
+
+| Kanal | Range? | En hızlı yol |
+|---|---|---|
+| raw.githubusercontent.com | ✓ bytes | çok bağlantılı range (mod_10) — ama dosya başına 41-46/sn zaten yeter (mod_5) |
+| release asset CDN (objects.githubusercontent.com) | ✓ bytes | **çok bağlantılı range — 119,8 MB/sn (ölçüm)** |
+| codeload.github.com (repo tarball/zipball) | ✗ yok (chunked) | tek akışa mahkum (~27 MB/sn ölçüm) — hız istiyorsan `git clone --filter` |
+| git protokolü (clone) | — | partial-clone: 32K dosya ağacı 1,3 sn (mod_8) |
+
+### §10.4 İtalyan usulü hızlı repo indirme reçetesi
+
+1. **Tek büyük dosya** (release asset, LFS, büyük blob) →
+   `gh_parallel_fetch.py <url> -t 8` (4,4× ölçümü; API kotası YAKMAZ).
+2. **Tüm repo içeriği** → `git clone --filter=blob:none --depth 1`
+   (ağaç 1,3 sn; bloblar tembel — mod_8).
+3. **Dosya yağmuru** → `gh_raw_fetch.py` (16 thread, 41-46 dosya/sn, 0 kota).
+4. **Tarball** → codeload tek akış (~27 MB/sn; range yok).
+5. MDM kullanılacaksa: `misterdownloadmanager-cli get <url> -c 8 --mirror <url2>`
+   (aynı dosya başka aynadan parça çeker — GitHub içi faydasız, harici
+   aynalarda anlamlı).

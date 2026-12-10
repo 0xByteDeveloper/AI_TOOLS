@@ -7,7 +7,9 @@ için **kırıcı mod** kodlandı. Sıfır bağımlılık (yalnız python3 stdli
 
 Dokümanlar: **[GITHUB_LIMITS.md](GITHUB_LIMITS.md)** (canlı ölçülmüş sınır/endpoint
 haritası — her satırda kanıt) · **[BENCHMARKS.md](BENCHMARKS.md)** (MOD evrim
-çizelgesi + ölçülmüş hızlar) · **[SKILL.md](SKILL.md)** (ajan talimatı)
+çizelgesi + ölçülmüş hızlar) · **[CLIENTLESS_SNIPER.md](CLIENTLESS_SNIPER.md)**
+(oyun clientless nişancı rehberi: %100 oyun garantili sorgular + tuzaklar) ·
+**[SKILL.md](SKILL.md)** (ajan talimatı)
 
 | Araç | Ne yapar | Ölçülmüş hız |
 |---|---|---|
@@ -19,6 +21,11 @@ haritası — her satırda kanıt) · **[BENCHMARKS.md](BENCHMARKS.md)** (MOD ev
 | `gh_comments_fast.py` | **DEVASA yorum çekimi** (YouTube 100K-300K muadili): `--mode rest` = global akış ~100/sn ama 30.000 tavan; `--mode graphql` = imleç yürüyüşü **SINIRSIZ** + trickle-hang'e hard-deadline + otomatik sayfa küçültme; `--expand-org` = org'ın TÜM repoları | REST: **10.000 @ 103/sn** · GraphQL: **40.594 @ 75,3/sn — 30K tavanı aşıldı** (205 yorum/istek) |
 | `gh_raw_fetch.py` | **KOTA-DIŞI dosya çeker** (raw CDN — token bile gerekmez): ağaç listesi + 16 thread toplu indirme + glob filtre | **41-46 dosya/sn, 0 hata** (flask 236/236) |
 | `gh_watch.py` | **ÜCRETSİZ izleme**: ETag 304 kota düşürmez — 100 kaynağı saatlerce 0 kota ile izle | 12 istek → 11 tanesi bedava 304 |
+| `gh_parallel_fetch.py` | **ÇOK BAĞLANTILI indirme (MOD-10)**: HTTP Range × N thread tek büyük dosya için; release asset + raw CDN'de 0 kota | **119,8 MB/sn (8 bağlantı)** — tek akışın 4,4 katı (ölçüm: MDM'den de hızlı) |
+| `gh_combo_probe.py` | **Kombinasyon kesinlik sondası**: aday sorguların oyun yüzdesini ölçer (TIER-A: %100) | 35 sorgu / 6,4 dk — `clientless l2` %0,6, `tibia` %13 ölçüldü |
+| `gh_frag_probe.py` | **Fragman sondası**: `text-match+json` ile vuruşun DOSYA İÇERİĞİNDEKİ bağlamını çeker (elle denetim kanıtı) | 41 sorgu, 1.100+ satır kanıt |
+| `gh_combo_audit.py` | **Kesinlik denetimi**: elle onaylı oyun listesi + ekosistem/bağlam kuralları → sorgu başına oyun % tablosu | 625 repo elle denetlendi (226 oyun kararı) |
+| `gh_repos_readme.py` | **repo+readme TEK SATIR listesi**: sniper çıktısını repo başına indirger, README yolunu raw CDN HEAD sondasıyla ücretsiz bulur | 1.428 repo → 1.278 README bulundu (0 kota) |
 
 ## Hızlı başlangıç
 
@@ -49,6 +56,14 @@ python3 gh_comments_fast.py --expand-org kubernetes --mode graphql --limit 10000
 # 5) Kota-dışı dosya indirme + ücretsiz izleme
 python3 gh_raw_fetch.py pallets/flask --include "*.py" --threads 16
 python3 gh_watch.py repos/pallets/flask/releases --interval 30 --loop
+
+# 5b) Büyük dosyayı 4,4× hızla indir (çok bağlantılı range; misterdownloadmanager'dan hızlı)
+python3 gh_parallel_fetch.py <release-asset-url> -t 8
+
+# 5c) Oyun clientless AVI: %100 oyun sorguları + readme listesi (CLIENTLESS_SNIPER.md)
+python3 gh_frag_probe.py -q "clientless joymax" "clientless rsbot" "clientless silkroadsecurity"
+python3 gh_combo_audit.py                          # oyun % tablosu
+python3 gh_repos_readme.py                         # repo | readme | açıklama (tek satır/repo)
 
 # 6) EKSTREM MODLAR
 export GH_TOKENS="ghp_token1,ghp_token2,ghp_token3"   # token havuzu: N kat kota,
@@ -87,5 +102,10 @@ git clone --filter=blob:none --depth 1 --no-checkout https://github.com/kubernet
 - `clientless_all.{jsonl,txt}` — derin evren (14.894 vuruş / 6.820 repo;
   1000 tavanı kırılmış) + `_sniper.txt` / `_noise.txt` ayrık dosyaları
 - `clientless_probes.json` — sorgu evreni sondaj verileri
+- `clientless_GAMES_REPOS.txt` — **repo başına TEK SATIR: repo | README |
+  [skor ★yıldız] açıklama** (1.428 satır; readme yolu raw CDN'den ücretsiz)
+- `combo_audit.json` / `frag_probe.jsonl` / `manual_adjudication.json` —
+  kesinlik ölçümü: 40 sorgu, 625 repo elle denetimi (TIER-A kanıtları:
+  joymax/rsbot/silkroadsecurity/azerothcore/d2bs/oasisbot/xigncode %100)
 - `k8s_gql_60k.jsonl` — 60.029 yorumluk GraphQL duvar-kırma kanıtı
   (125,6/sn — mod_2'nin 40.594 @ 75,3/sn kanıtının 2. ölçümü)

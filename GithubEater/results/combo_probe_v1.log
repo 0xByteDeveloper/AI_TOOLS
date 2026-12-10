@@ -1,0 +1,79 @@
+KOMBİNASYON KESİNLİK SONDASI — 35 sorgu, sorgu başına ≤200 vuruş
+  clientless mmorpg                             total=26     repo=17   oyun_strong= 23.5% any= 29.4%  [GÜRÜLTÜ]
+      noise örn: aiforsec/MalKG, willdoescode/top-repos, eric-erki/arl
+  clientless silkroad                           total=207    repo=57   oyun_strong= 77.2% any= 84.2%  [yakın]
+      noise örn: utku1676/swiftness, haiitsystem/BNIT, cirosantilli/expired-domain-names-by-day-2006
+  clientless sro                                total=1888   repo=137  oyun_strong= 23.4% any= 39.4%  [GÜRÜLTÜ]
+      noise örn: librenms/librenms, awesome-selfhosted/awesome-selfhosted, divisionseven/opencode-mesh
+  clientless joymax                             total=24     repo=16   oyun_strong= 81.2% any= 93.8%  [yakın]
+      noise örn: utku1676/swiftness
+  clientless darkemu                            total=1      repo=1    oyun_strong=100.0% any=100.0%  [TIER-A]
+  clientless phbot                              total=27     repo=14   oyun_strong= 64.3% any= 85.7%  [GÜRÜLTÜ]
+      noise örn: phambavinh/accounts, ml-brasil/discover-github-data
+  clientless l2                                 total=4976   repo=174  oyun_strong=  0.6% any= 10.3%  [GÜRÜLTÜ]
+      noise örn: awesome-selfhosted/awesome-selfhosted, squid-cache/squid, fastos/fastsocket
+  clientless l2j                                total=36     repo=25   oyun_strong=  0.0% any= 20.0%  [GÜRÜLTÜ]
+      noise örn: gobysec/GobyVuls, inveneo/hub-linux-ubuntu, monadexio/meanadex
+  clientless lineage                            total=412    repo=139  oyun_strong=  2.9% any= 17.3%  [GÜRÜLTÜ]
+      noise örn: NousResearch/hermes-agent, deepflywheel/pressay, microsoft/FluidFramework
+  clientless mu online                          total=2992   repo=161  oyun_strong=  3.7% any= 19.9%  [GÜRÜLTÜ]
+      noise örn: sutoiku/puffin, awesome-selfhosted/awesome-selfhosted, Isonimus/wifi-sapper
+  clientless muonline                           total=0      repo=0    oyun_strong=  0.0% any=  0.0%  [GÜRÜLTÜ]
+  clientless conquer                            total=453    repo=137  oyun_strong=  0.0% any= 30.7%  [GÜRÜLTÜ]
+      noise örn: strozfriedberg/lightgrep, webmastersmith/WGU_Cloud_Computing, mthcht/awesome-lists
+  clientless tibia                              total=219    repo=117  oyun_strong=  7.7% any= 31.6%  [GÜRÜLTÜ]
+      noise örn: JZZQuant/scrapStackExchange, tresvitae/OTS_Poland, strozfriedberg/lightgrep
+  clientless otclient                           total=89     repo=21   oyun_strong=  4.8% any= 38.1%  [GÜRÜLTÜ]
+      noise örn: tresvitae/OTS_Poland, Ja-Sa-La/League-Account-Manager, pocketgeek/tak-engine
+  clientless metin                              total=377    repo=98   oyun_strong=  5.1% any= 17.3%  [GÜRÜLTÜ]
+      noise örn: ExpLangcn/NucleiTP, projectdiscovery/nuclei-templates, yyhuni/xingrin
+  clientless ragnarok                           total=90     repo=68   oyun_strong=  0.0% any=  2.9%  [GÜRÜLTÜ]
+      noise örn: tgstation/tgstation, AndenDev/ROClientless, llevier/vigrid
+  clientless runescape                          total=13     repo=11   oyun_strong=  0.0% any= 18.2%  [GÜRÜLTÜ]
+      noise örn: kennethyork/Single-RSC, samcm/zulrah-rl, tripleys/NR-CL
+  clientless osrs                               total=3      repo=3    oyun_strong=  0.0% any= 33.3%  [GÜRÜLTÜ]
+      noise örn: Igorowitz12/TOB-Trainer-2025, xunholy/promptzero
+  clientless rsbot                              total=147    repo=12   oyun_strong= 58.3% any= 75.0%  [GÜRÜLTÜ]
+      noise örn: lduarte-io/Variorum, JZZQuant/scrapStackExchange, detain/php-dup-finder
+  clientless habbo                              total=19     repo=18   oyun_strong= 16.7% any= 16.7%  [GÜRÜLTÜ]
+      noise örn: ItusShield/Shield-Master, sshibs/Network-Firewall, chris-wood/fiblib
+  clientless dofus                              total=4      repo=3    oyun_strong=  0.0% any=  0.0%  [GÜRÜLTÜ]
+      noise örn: willdoescode/top-repos, eric-erki/arl, JZZQuant/scrapStackExchange
+  clientless tarkov                             total=40     repo=40   oyun_strong=  0.0% any=  2.5%  [GÜRÜLTÜ]
+      noise örn: andyjphu/blockifyml, Skyrat-SS13/Skyrat-tg, araguaci/github-trending
+  clientless albion                             total=22     repo=13   oyun_strong=  0.0% any=  7.7%  [GÜRÜLTÜ]
+      noise örn: sdancer/xigncode, aiforsec/MalKG, leeewee/dacapobench4pta
+  clientless wow                                total=719    repo=149  oyun_strong=  4.7% any= 18.8%  [GÜRÜLTÜ]
+      noise örn: ParadiseSS13/Paradise, windymindy/innkeeper, lejana8771/chatty
+  clientless world of warcraft                  total=59     repo=45   oyun_strong= 11.1% any= 33.3%  [GÜRÜLTÜ]
+      noise örn: averagesecurityguy/prometheus, Nightprince/Clientless, windymindy/innkeeper
+  clientless aion                               total=128    repo=112  oyun_strong=  0.9% any= 25.0%  [GÜRÜLTÜ]
+      noise örn: averagesecurityguy/prometheus, PacktPublishing/Mastering-Palo-Alto-Networks, johnsfarrell/rgbit
+  clientless cabal                              total=320    repo=146  oyun_strong=  0.0% any= 25.3%  [GÜRÜLTÜ]
+      noise örn: NixOS/nixpkgs, strozfriedberg/lightgrep, bcionescu/vraja
+  clientless flyff                              total=1      repo=1    oyun_strong=  0.0% any=  0.0%  [GÜRÜLTÜ]
+      noise örn: JZZQuant/scrapStackExchange
+  clientless kal online                         total=663    repo=168  oyun_strong=  0.6% any= 24.4%  [GÜRÜLTÜ]
+      noise örn: awesome-selfhosted/awesome-selfhosted, rmusser01/Infosec_Reference, SimpleHomelab/Deployrr
+  clientless filename:readme mmorpg             total=5      repo=5    oyun_strong= 40.0% any= 40.0%  [GÜRÜLTÜ]
+      noise örn: willdoescode/top-repos, eric-erki/arl, bfoleylv1/selfhosted-done
+  clientless filename:readme silkroad           total=8      repo=8    oyun_strong= 62.5% any=100.0%  [GÜRÜLTÜ]
+  clientless filename:readme bot game           total=295    repo=153  oyun_strong=  5.9% any= 28.8%  [GÜRÜLTÜ]
+      noise örn: awesome-selfhosted/awesome-selfhosted, Haxxnet/Compose-Examples, sutoiku/puffin
+  clientless bot                                total=12928  repo=163  oyun_strong=  6.1% any= 38.7%  [GÜRÜLTÜ]
+      noise örn: awesome-selfhosted/awesome-selfhosted, trickest/cve, sutoiku/puffin
+  clientless proxy                              total=6408   repo=162  oyun_strong=  4.9% any= 14.2%  [GÜRÜLTÜ]
+      noise örn: sower-proxy/sower, sutoiku/puffin, awesome-selfhosted/awesome-selfhosted
+  clientless vpn                                total=9296   repo=142  oyun_strong=  0.0% any=  9.2%  [GÜRÜLTÜ]
+      noise örn: manuelandreaskuhn/arpi-isms, pulibrary/pul-it-handbook, trickest/cve
+
+== ÖZET: 6.4 dk, 35 istek ==
+  TIER-A (≥%95 oyun-kesin): 1 sorgu
+    clientless darkemu                            1 repo
+Traceback (most recent call last):
+  File "/home/z/my-project/AI_TOOLS/GithubEater/gh_combo_probe.py", line 154, in <module>
+    main()
+  File "/home/z/my-project/AI_TOOLS/GithubEater/gh_combo_probe.py", line 142, in main
+    print("  yakın (%75-95): %d sorgu" % len(near))
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+ValueError: unsupported format character '-' (0x2d) at index 12
