@@ -696,7 +696,7 @@ def main():
                     help="README yağmuru thread sayısı (ölçülen tatlı nokta: "
                          "128 = sürekli GÜVENİLİR 85-97 repo/sn GET · 256 = "
                          "kısa örneklemde 513/sn ama 20K+ sürekli akışta CDN "
-                         "reddeder → %78 düşüş)")
+                         "reddeder → 78%% düşüş)")
     ap.add_argument("--rain", action="store_true",
                     help="bulunan README'leri kota-dışı GET ile İNDİR "
                          "(<out>_rain/ klasörüne)")
