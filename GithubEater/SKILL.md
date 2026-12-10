@@ -16,7 +16,7 @@ aciklama: >-
   VPN'lerinden çalışma). Tüm duvarlar canlı ölçüldü (GITHUB_LIMITS.md)
   ve MOD'landı (BENCHMARKS.md). Sıfır bağımlılık (socks5 proxy için
   isteğe bağlı pysocks).
-sürüm: 1.4.0
+sürüm: 1.5.0
 ---
 
 # SKILL — GithubEater (ajan talimatı)
@@ -24,7 +24,9 @@ sürüm: 1.4.0
 ## Ne zaman kullan
 
 - Kullanıcı GitHub'da **repo aramak** istiyorsa (ve sonuç sayısı >1000 olabilirse)
-  → `gh_repo_search.py --mode window` (klasik mod 1000'de ölür)
+  → önce `gh_turbo.py --q "..."` (MOD-12: 141,8 repo/sn, 0 hata; GraphQL
+  search 1 puan/istek — search havuzuna dokunmaz). Yavaş REST kanalı
+  (`gh_repo_search.py --mode window`) yalnız turbo yetmezse.
 - **Kod içinde arama** istiyorsa (terimler AND, birden çok terim OR, dosya
   adı/dil/uzantı filtresi) → `gh_code_search.py`
 - Kod aramada **1000+ sonuç / TAM evren** istiyorsa → `gh_clientless.py
@@ -54,9 +56,11 @@ python3 gh_rate_probe.py      # önce duvarları kendin ölç (~2 dk, kanıtlar 
 ## Komut desenleri
 
 ```bash
-# REPO ARAMA — tavan kırıcı
+# REPO ARAMA — TURBO (MOD-12: 141,8 repo/sn ölçüm; eski preset 2,5/sn)
+python3 gh_turbo.py --q "language:Python stars:>500" -o results/py500
+python3 gh_turbo.py --preset clientless-games --game-filter -o results/oyun
+# yavaş yol (REST pencere modu):
 python3 gh_repo_search.py "language:Python stars:>500" --mode window --budget 80
-python3 gh_repo_search.py "topic:llm language:Rust" --mode window --start 2019-01-01
 
 # KOD ARAMA
 python3 gh_code_search.py --and "SELECT" "JOIN" --language sql

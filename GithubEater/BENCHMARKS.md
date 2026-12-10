@@ -23,6 +23,7 @@ limit kanıtlarının tamamı [GITHUB_LIMITS.md](GITHUB_LIMITS.md)'de.
 | `mod_9` | **Derin kod arama + sniper** | `gh_clientless.py` + `gh_sniper_filter.py`: `language:`×`extension:`×`size:`(REKÜRSİF ikili bölme) fragmentasyon + oyun-adı OR bacakları + readme kanalı + bacak-başı checkpoint + istek-bazlı 7,5sn pacing | `clientless` evreni 25.536 dosya → **14.894 vuruş / 6.820 repo** (tek sorgu 1000'de ölür); oyun sniper: **3.287 vuruş / 1.428 oyun repo'su**; k8s GraphQL 2. kanıt: **60.029 @ 125,6/sn** | §9 |
 | `mod_10` | **Çok bağlantılı indirme** | `gh_parallel_fetch.py` (HTTP Range × N thread, pwrite-tarzı parça yazma) + misterdownloadmanager CLI incelemesi | 106 MB release asset: **119,8 MB/sn (8 bağlantı)** vs tek akış 27,3 — **4,4×**; 0 kota (release/raw CDN API dışı) | §10 |
 | `mod_11` | **Blok-fallback VPN merdiveni** | `GH_PROXY` (`gh_lib.py` + `gh_parallel_fetch.py`): GitHub IP-bloklarında Net_VPN'in tarayıcısız VPN'lerine (WARP socks5h / Opera http) otomatik geçiş | API: WARP 200 OK (+3,2sn ilk, **+0,2sn keep-alive**) · dosya yağmuru WARP: **21 dosya/sn** · paralel indirme WARP: **1,9 MB/sn** (tek akış VPN'de 0,3) | §11 |
+| `mod_12` | **TURBO repo çekici** | `gh_turbo.py`: GraphQL search **1 puan/istek** (search havuzuna dokunmaz!) × 100 repo/istek × 8 paralel keep-alive walker × stars:→created: özyinelemeli bölme × skaler-alan keşfi (birleşik alan 2× yavaşlatır) + kota-dışı readme sondası | **21.266 repo / 150 sn = 141,8 repo/sn · 0 hata** (eski preset 2,5/sn = **56,7×**); oyun ailesi 26 dk → **60 sn** | §12 |
 
 **Evrim özeti:** mod_1 klasik hız (100/sn) verir ama 30K'da ölür; mod_2 aynı
 hız civarında (75/sn) SİNİRSIZ derinlik + ayrı havuz ile gelir — ikisi PARALEL
@@ -367,3 +368,57 @@ python3 hola_vpn.py serve 18086 us && GH_PROXY=http://127.0.0.1:18086 ...
 6. En hızlı → en yavaş merdiven: **doğrudan → (blok) → WARP keep-alive →
    Opera → Hola**. Yağmur/indirme hızı VPN'de düşer ama 8 bağlantılı mod
    kaybın büyük kısmını geri alır (0,3 → 1,9 MB/sn).
+
+## §12 — TURBO repo çekici (mod_12 — `gh_turbo.py`, 2026-12-10 MVP)
+
+**PROBLEM:** repo keşfi code_search 10/DK pacing'e sıkışık — preset koşusu
+3.899 repo / ~26 dk (~2,5 repo/sn). AŞIRI YAVAŞ.
+
+**ÇÖZÜM — 3 canlı ölçülmüş keşif birleşti:**
+
+1. **GraphQL `search` 1 PUAN/istek** (ölçüm: rateLimit.cost=1, 100 repo/istek;
+   search 30/DK havuzuna HİÇ dokunmaz!) → graphql havuzu 5.000/sa =
+   **teorik 500.000 repo/sa** keşif bütçesi (token başına; N token = N kat).
+2. **N paralel keep-alive walker** (8 worker ölçümü: ucuz sorguda
+   12/12 OK, ~124 repo/sn; ağır sorguda 8 worker yarışı düzeltmesi şart).
+3. **stars:→created: özyinelemeli bölme** (mod_3 tekniği GraphQL'den;
+   çift stars: niteleyicisi GitHub'da HATA — aralık KESİŞTİRME şart).
+
+### §12.1 Ölçülen koşular
+
+| Koşu | Sonuç | Hız |
+|---|---|---|
+| `language:Python stars:>500` (evren ~23,9K) | **21.266 tekil repo / 253 istek / 253 puan / 150 sn · 0 HATA** | **141,8 repo/sn** |
+| `--preset clientless-games` (30 bacak + readme + oyun filtresi) | 757 repo (96%'ında readme) + 113 oyun işaretli / 60 sn | 12,7 repo/sn (evren küçük) |
+| 8-worker hız sondası (ucuz sorgu) | 48/48 OK · 1,4sn/istek | ~124 repo/sn kanıt |
+
+**Kıyas:** eski preset 2,5 repo/sn → turbo **141,8 repo/sn = 56,7×**
+(büyük evren); oyun ailesi 26 dk → **60 sn**.
+
+### §12.2 MVP'de ölçülen 4 DERS (hata→düzeltme döngüsü)
+
+1. **Alan maliyeti (EN KRİTİK):** birleşik alanlar (defaultBranchRef,
+   topics, language) pencere sorgusunda sunucu maliyetini İKİYE KATLAR
+   (ölçüm: 4,0s → 8,9s) ve 10sn+ sorgular kenarda ÖLDÜRÜLÜR (262 bağlantı
+   sıfırlaması!). ÇARE: keşif yalnız SKALER taşır
+   (nameWithOwner+stars+description) → 0 hata. README dalı zaten
+   main/master/HEAD ham sondasıyla bulunur (kota-dışı) — birleşik alan
+   ŞART DEĞİL.
+2. **Açlık yarışı:** bölme yapacak worker çalışırken kuyruk boş görünür →
+   erken çıkan worker'lar işlemciyi 1-2 workera düşürür (ölçüm: 81sn/istek!
+   ). ÇARE: `get(timeout=15)` + inflflight sayacı — uçuş varken çıkma.
+3. **Çift stars: niteleyicisi:** bölme, tabanın stars: alanına İKİNCİ
+   stars: ekler → GitHub HATA → bacaklar düştü (8 hata). ÇARE: aralıkları
+   sayısal çözümle + KESİŞTİR (501..999 gibi tek niteleyici).
+4. **`in:readme` tam-metin pahalı:** geniş terim ~9sn/sayfa (sunucu
+   taraması); oyun-adı bacakları ucuz (0,5-2sn) — geniş bacağı presetten
+   çıkar, bacak-bacak paralel koy.
+
+### §12.3 Ölçek yasası (ölçülen parçalardan)
+
+- Tek token: 5.000 puan/sa ÷ 1 puan = 5.000 istek/sa × 100 repo =
+  **500.000 repo/sa tavan** (graphql havuzu); pratik ölçüm 141,8 repo/sn
+  = 510K/sa bandında ✓.
+- N token (mod_7): N × 500K repo/sa.
+- Raw CDN zenginleştirme (readme/başka dosyalar) kota-dışı, paralel.
+- `--with-rest`: REST search kanalı (30/DK AYRI havuz) paralel eklenebilir.
