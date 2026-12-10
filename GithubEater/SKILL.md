@@ -10,13 +10,17 @@ aciklama: >-
   clientless VPN), DEVASA issue/PR yorum çekimi (REST ~100/sn ama 30.000
   liste tavanı; GraphQL imleç yürüyüşü SINIRSIZ + trickle-hang'e
   hard-deadline + otomatik sayfa küçültme; org'ın tüm repoları), kota-dışı
-  raw CDN dosya indirme (41-46 dosya/sn, token'sız), ETag 304 ücretsiz
-  değişiklik izleme, token havuzu (N token = N kat kota), çok bağlantılı
-  indirme (119,8 MB/sn) ve GH_PROXY blok-fallback (WARP/Opera tarayıcısız
-  VPN'lerinden çalışma). Tüm duvarlar canlı ölçüldü (GITHUB_LIMITS.md)
-  ve MOD'landı (BENCHMARKS.md). Sıfır bağımlılık (socks5 proxy için
-  isteğe bağlı pysocks).
-sürüm: 1.5.0
+  raw CDN dosya indirme (keep-alive README yağmuru: 776 repo/sn sondaj,
+  18,8×; --rain ile keşif+indirme TEK komutta 21.278 repo + 309 MB /
+  470 sn), keşif tavanı haritalandı (tek token sürekli 141,8 repo/sn —
+  403 ikincil limit kanıtı; kısa evren patlaması 266/sn; otomatik
+  işçi geri-çekilmesi; N token = N × 142/sn GH_TOKENS havuzu), ETag 304
+  ücretsiz değişiklik izleme, çok bağlantılı indirme (119,8 MB/sn) ve
+  GH_PROXY blok-fallback (WARP/Opera tarayıcısız VPN'lerinden çalışma).
+  Tüm duvarlar canlı ölçüldü (GITHUB_LIMITS.md) ve MOD'landı
+  (BENCHMARKS.md). Sıfır bağımlılık (socks5 proxy için isteğe bağlı
+  pysocks).
+sürüm: 1.6.0
 ---
 
 # SKILL — GithubEater (ajan talimatı)
@@ -24,9 +28,9 @@ sürüm: 1.5.0
 ## Ne zaman kullan
 
 - Kullanıcı GitHub'da **repo aramak** istiyorsa (ve sonuç sayısı >1000 olabilirse)
-  → önce `gh_turbo.py --q "..."` (MOD-12: 141,8 repo/sn, 0 hata; GraphQL
-  search 1 puan/istek — search havuzuna dokunmaz). Yavaş REST kanalı
-  (`gh_repo_search.py --mode window`) yalnız turbo yetmezse.
+  → önce `gh_turbo.py --q "..."` (MOD-13: tek token sürekli 141,8 repo/sn;
+  kısa evren patlaması 266/sn). Yavaş REST kanalı (`gh_repo_search.py
+  --mode window`) yalnız turbo yetmezse.
 - **Kod içinde arama** istiyorsa (terimler AND, birden çok terim OR, dosya
   adı/dil/uzantı filtresi) → `gh_code_search.py`
 - Kod aramada **1000+ sonuç / TAM evren** istiyorsa → `gh_clientless.py
@@ -46,6 +50,25 @@ sürüm: 1.5.0
   `http://127.0.0.1:18080`). VPN kota tükenişini ÇÖZMEZ (kota token'a
   bağlı) — yalnız IP-bazlı blokları aşar
 
+## HIZ SEÇİM TABLOSU (hangi mod ne kadar hızlı — hepsi canlı ölçüm)
+
+| İstenen | Komut | Ölçülen hız |
+|---|---|---|
+| En hızlı repo KEŞFİ (büyük evren, tek token) | `gh_turbo.py --q "..." --workers 8` | **141,8 repo/sn sürekli** (tek token tavanı) |
+| Kısa evren PATLAMASI | `gh_turbo.py --q "..." --workers 16` (otomatik geri-çekilme) | 266 repo/sn ilk ~60 sn |
+| N kat hızlı keşif (N token varsa) | `GH_TOKENS="t1 t2 .." gh_turbo.py --q "..." --workers N*8` | N × 141,8 repo/sn |
+| Repo + README'iyle birlikte İNDİR | `gh_turbo.py --q "..." --rain` | 21.278 repo + 309 MB README / 470 sn · TEK komut |
+| Sadece README URL'leri | `gh_turbo.py --q "..."` (readme v2 otomatik) | sondaj 776 repo/sn (2K dilim) |
+| Kod içinde arama | `gh_code_search.py` / `gh_clientless.py --deep` | (MOD-8/9, değişmedi) |
+| Yorum çekimi | `gh_comments_fast.py` | REST ~100/sn · GraphQL sınırsız |
+| Toplu dosya indirme | `gh_raw_fetch.py` | 62 dosya/sn · tek repo |
+
+**Keşif hızının 3 katmanı (MOD-13 kanıtı):** ① GraphQL search 1 puan/istek
+(REST 30/DK havuzuna dokunmaz) = 500K repo/sa/token keşif bütçesi;
+② worker'lar gecikmeyi paralel katlar AMA ~9-16 eşzamanlı aramada GitHub
+403 ikincil limiti (retry-after=60) duvarı iner — 12/16 worker ölçümde
+141,8'den YAVAŞ; ③ duvarı aşmanın tek yolu token havuzu (GH_TOKENS).
+
 ## Kurulum (sıfır bağımlılık)
 
 ```bash
@@ -56,9 +79,13 @@ python3 gh_rate_probe.py      # önce duvarları kendin ölç (~2 dk, kanıtlar 
 ## Komut desenleri
 
 ```bash
-# REPO ARAMA — TURBO (MOD-12: 141,8 repo/sn ölçüm; eski preset 2,5/sn)
+# REPO ARAMA — TURBO-MAX (MOD-13; MOD-12 keşfi + yağmur v2 + token havuzu)
 python3 gh_turbo.py --q "language:Python stars:>500" -o results/py500
+# uçtan uca TEK komut: keşif + 21.155 README indirme (309 MB / 470 sn):
+python3 gh_turbo.py --q "language:Python stars:>500" --workers 8 --rain -o results/py500_rain
 python3 gh_turbo.py --preset clientless-games --game-filter -o results/oyun
+# N token = N × 142/sn keşif (GH_TOKENS veya --tokens-file, satır başına 1):
+GH_TOKENS="tok1 tok2" python3 gh_turbo.py --q "..." --workers 16 -o results/n
 # yavaş yol (REST pencere modu):
 python3 gh_repo_search.py "language:Python stars:>500" --mode window --budget 80
 
@@ -108,6 +135,19 @@ GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_repo_search.py "..." --mode window
    vs secondary (kötüye kullanım; başlıklar YALAN söyler — `remaining: 0`
    derken gerçek havuz dolu olabilir). gh_lib ikincil 403'ü havuza YAZMAZ;
    blok sürüyorsa GH_PROXY VPN kademesine geç.
+7. **Worker sayısını büyütmek keşfi HIZLANDIRMAZ (MOD-13 kanıtı):** 12/16
+   worker, 8 worker'dan YAVAŞ ölçüldü (115/125 vs 141,8 repo/sn) — GitHub
+   403 ikincil limiti (retry-after=60) ceza süresiyle kazancı yer. Araç
+   otomatik geri-çekilir (403 → işçi hedefi 8'e); BÜYÜK evrende bilerek
+   `--workers 8` ver. Üstü: token havuzu (GH_TOKENS) — N × bağımsız limit.
+8. **raw CDN yumuşak kısması IP bazlıdır ve SAHTE 404 döndürür**
+   (MOD-13): ~100K+ sürekli istek sonrası hız 221 → 56 repo/sn, bulunma
+   %99 → %55. 429/403 dönmez (hist yalnız {200,404}). Çare kodda: ikinci
+   geçiş (soğuma + yeniden). 256 thread yalnız KISA örneklemde (513/sn);
+   sürekli akışta 128 güvenilir. GitHub arama havuzu (30/DK) ve raw CDN
+   tamamen AYRI kapılardır — birbirini etkilemez.
+9. **README sondajı keep-alive olmalı** (MOD-13): urllib istek başına yeni
+   TLS açar (41 repo/sn) — RawProber kalıcı bağlantıyla 776/sn (18,8×).
 
 ## Ölçümler
 

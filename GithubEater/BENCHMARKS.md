@@ -24,6 +24,7 @@ limit kanıtlarının tamamı [GITHUB_LIMITS.md](GITHUB_LIMITS.md)'de.
 | `mod_10` | **Çok bağlantılı indirme** | `gh_parallel_fetch.py` (HTTP Range × N thread, pwrite-tarzı parça yazma) + misterdownloadmanager CLI incelemesi | 106 MB release asset: **119,8 MB/sn (8 bağlantı)** vs tek akış 27,3 — **4,4×**; 0 kota (release/raw CDN API dışı) | §10 |
 | `mod_11` | **Blok-fallback VPN merdiveni** | `GH_PROXY` (`gh_lib.py` + `gh_parallel_fetch.py`): GitHub IP-bloklarında Net_VPN'in tarayıcısız VPN'lerine (WARP socks5h / Opera http) otomatik geçiş | API: WARP 200 OK (+3,2sn ilk, **+0,2sn keep-alive**) · dosya yağmuru WARP: **21 dosya/sn** · paralel indirme WARP: **1,9 MB/sn** (tek akış VPN'de 0,3) | §11 |
 | `mod_12` | **TURBO repo çekici** | `gh_turbo.py`: GraphQL search **1 puan/istek** (search havuzuna dokunmaz!) × 100 repo/istek × 8 paralel keep-alive walker × stars:→created: özyinelemeli bölme × skaler-alan keşfi (birleşik alan 2× yavaşlatır) + kota-dışı readme sondası | **21.266 repo / 150 sn = 141,8 repo/sn · 0 hata** (eski preset 2,5/sn = **56,7×**); oyun ailesi 26 dk → **60 sn** | §12 |
+| `mod_13` | **TURBO-MAX: tavan haritası + yağmur v2** | `gh_turbo.py`: **otomatik işçi geri-çekilmesi** (403 ikincil limitte 8'e) · **token havuzu** (GH_TOKENS: N × 142/sn) · **README yağmuru v2** (RawProber keep-alive: 776/sn sondaj) · **--rain** tek-komut keşif+İNDİRME · ikinci geçiş (sahte-404 kurtarma) | keşif tavanı KANITLANDI: 8w=141,8/sn (12w=115, 16w=125 — 403 retry-after=60) · patlama 24w=**266/sn** (ilk 60sn) · sondaj **41,4→776,7/sn = 18,8×** · uçtan uca **21.278 repo + 309 MB README / 470 sn** (2,1×, 3 komut→1) | §13 |
 
 **Evrim özeti:** mod_1 klasik hız (100/sn) verir ama 30K'da ölür; mod_2 aynı
 hız civarında (75/sn) SİNİRSIZ derinlik + ayrı havuz ile gelir — ikisi PARALEL
@@ -422,3 +423,88 @@ python3 hola_vpn.py serve 18086 us && GH_PROXY=http://127.0.0.1:18086 ...
 - N token (mod_7): N × 500K repo/sa.
 - Raw CDN zenginleştirme (readme/başka dosyalar) kota-dışı, paralel.
 - `--with-rest`: REST search kanalı (30/DK AYRI havuz) paralel eklenebilir.
+
+## §13 — TURBO-MAX: tavan haritası + README yağmuru v2 (mod_13 — `gh_turbo.py`, 2026-12-10)
+
+**SORU:** "daha da hızlısını yapabilir miyiz?" — mod_12 (141,8 repo/sn) nerede
+tıkanır, nerede gerçekten hızlanır? Cevap iki duvar + iki katlanma:
+
+### §13.1 Keşif tavanı: GitHub'ın İKİNCİL limiti (kanıtlı ölçüm)
+
+Worker ölçek eğrisi (py500 evreni: 21.278 repo / 253 istek / 253 puan,
+hepsi 0 veri kaybı — kota değil, ikincil limit bağlar):
+
+| Worker | repo/sn | süre | 403 uyuma | not |
+|---|---|---|---|---|
+| **8 (mod_12)** | **141,8** | 150 sn | **0** | hâlâ EN İYİ sürekli yapılandırma |
+| 12 | 115,0 | 185 sn | 12 | 403 ceza süresi kazancı yener |
+| 16 | 125,2 | 170 sn | 16 | — |
+| 16 + oto. geri-çekilme | 133,0 | 160 sn | →8 | patla sonra 8'e otur |
+| 24 | **266** (ilk 60 sn) | — | çok | 15.979 repo/60 sn sonra duvar |
+
+**Duvarın kanıtı (yakalanan başlık):** `HTTP 403 · retry-after: 60 ·
+x-ratelimit-remaining: <yok>` — primary kota değil, ABUSE tespiti.
+GraphQL search 1 puan/istek yakar (253/5.000) → engel kota değil
+İKİNCİL limit: ~9-16 eşzamanlı arama isteği / ~2 istek/sn sürekli.
+
+**Mühendislik sonucu (kodda):** OTOMATİK GERİ-ÇEKİLME — 403 görünce hedef
+işçi sayısı yarıya iner (taban 8) → küçük evren PATLAR (24w: 266/sn),
+büyük evren 8'e OTUR (141,8/sn). Üstü yalnız token havuzuyla aşılır:
+N token = N × bağımsız ikincil limit = N × ~142 repo/sn.
+
+### §13.2 README yağmuru v2: 18,8× (urllib → keep-alive)
+
+DERS: eski sondaj her istekte YENİ TLS el sıkışması yapar (~0,3-0,5 sn).
+`RawProber` thread başına KALICI bağlantı taşır (ölçüm: 0,015-0,035 sn/adet).
+
+| Koşu | Eski | v2 | Hız |
+|---|---|---|---|
+| top-2000 HEAD sondajı | 41,4 repo/sn (64t) | **776,7 repo/sn** (128t) | **18,8×** |
+| karar uyumu (A/B) | 1986/2000 | 1986/2000 | birebir |
+| 5K dilim HEAD (orta kuyruk, soğuk IP) | — | 221 repo/sn · %99 | — |
+| GET+İNDİRME 2K dilim | 62 dosya/sn | 97 (128t) · **513 (256t)** · 461 (512t) | 1,6-8,3× |
+
+Tatlı noktalar: HEAD sondajı 128 thread; GET indirme kısa örneklemde 256
+(513 repo/sn), sürekli akışta 128 (~85-97 repo/sn güvenilir).
+
+### §13.3 Yeni duvar: raw CDN YUMUŞAK KISMASI (IP bazlı, sahte 404!)
+
+Aynı IP'den ~500K+ raw isteği (4 koşu) sonrası: hız 221 → 56 repo/sn'ye
+düştü VE bulunma %99 → %55'e çöktü — SAHTE 404'ler (429/403 dönmez,
+durum histogramı yalnız {200, 404}). Dakikalar içinde gevşer (kanıt:
+soğumuş 5K dilim taze sondajda %99 · 221 repo/sn; 200 repo sıralı %99).
+
+**ÇARE (kodda):** İKİNCİ GEÇİŞ — bulunamayanlar toplanır, uyarlamalı
+soğuma (5-30sn), 32 thread'le yeniden denenir. Oyun presetinde +26
+kurtarma (699 → 725/757); README fazı 18 sn → 10,6 sn.
+
+### §13.4 Uçtan uca: 3 komut → 1 komut = 2,1×
+
+`gh_turbo.py --q "language:Python stars:>500" --rain` (tek komut):
+**21.278 repo keşif + 21.155 README İNDİRİLDİ (309,2 MB) / 470 sn**
+
+| Akış | süre | komut |
+|---|---|---|
+| mod_12 keşif (150sn) + eski sondaj (~514sn) + gh_raw_fetch indirme (~341sn) | ~1.005 sn | 3 |
+| **mod_13 tek boru hattı** | **470 sn** | **1** |
+
+### §13.5 Ölçek yolu (token havuzu — kod hazır)
+
+```bash
+GH_TOKENS="tok1 tok2 tok3" python3 gh_turbo.py --q "..." --workers 48
+```
+- N token = N × 5.000 puan/sa graphql = **N × 500K repo/sa** keşif bütçesi
+- N × bağımsız ikincil limit = **N × ~142 repo/sn** sürekli keşif
+- worker'lar slotları round-robin paylaşır (`per_token` istatistiğiyle
+  görünür); aynı token iki slot açmaz (kotası aynı — dedup).
+
+### §13.6 mod_13 özet tablosu
+
+| Faz | mod_12 | mod_13 | kazanç |
+|---|---|---|---|
+| Keşif (sürekli, tek token) | 141,8 repo/sn | 141,8 (tavan kanıtıyla) | duvar haritalandı |
+| Keşif (kısa evren patlaması) | — | 266 repo/sn (24w, ilk 60sn) | +87% |
+| README sondajı | 41,4 | **776,7** (2K dilim) / 221 (5K orta kuyruk) | **18,8×** |
+| README indir. (sürekli) | 62 dosya/sn | 85-97 (128t güvenilir) · 513 (256t kısa) | 1,4-8,3× |
+| Uçtan uca (keşif+sondaj+İNDİR) | ~1.005 sn / 3 komut | **470 sn / 1 komut** | **2,1×** |
+| Çok token | (yok) | N × 142/sn + N × 500K repo/sa | doğrusal |

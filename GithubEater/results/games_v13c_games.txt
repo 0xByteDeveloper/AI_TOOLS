@@ -1,0 +1,113 @@
+https://github.com/Ly0n/awesome-robotic-tooling | https://github.com/Ly0n/awesome-robotic-tooling/blob/HEAD/README.md | [★3940] Tooling for professional robotic development in C++ and Python with a touch of ROS, autonomous driving and aerospace.
+https://github.com/henrikpersson/potatis | https://github.com/henrikpersson/potatis/blob/HEAD/README.md | [★675] 🥔 MOS-6502 and NES emulator in Rust (SDL/WebAssembly/Android/Embedded/Cloud)
+https://github.com/fjaros/wowchat | https://github.com/fjaros/wowchat/blob/HEAD/README.md | [★155] WoWChat is a clientless Discord integration chat bot for old versions of World of Warcraft.
+https://github.com/modio/modio-unity-legacy | https://github.com/modio/modio-unity-legacy/blob/HEAD/README.md | [★70] Unity Plugin for integrating mod.io - a modding API for game developers
+https://github.com/0mdi/lol-clientless-bot | https://github.com/0mdi/lol-clientless-bot/blob/HEAD/README.md | [★47] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/jaenster/d2-dedicated-server | https://github.com/jaenster/d2-dedicated-server/blob/HEAD/README.md | [★39] Self-hosted, cloud-native Diablo II dedicated game server + Battle.net realm in Zig — a modern PvPGN replacement. Seven engines (1.06b … 1.13c) on the game's own DLLs, 1.14d via wine, and a wine-free native build. Postgres/Redis, Docker & Kubernetes.
+https://github.com/Teravibes/L2-Living-Worlds | https://github.com/Teravibes/L2-Living-Worlds/blob/HEAD/README.md | [★31] Interlude: Living World - an offline/solo Lineage 2 server
+https://github.com/hardcpp/wow-clientless | https://github.com/hardcpp/wow-clientless | [★28] Client less bot for World Of Warcraft
+https://github.com/alsyundawy/PnetLab-v8 | https://github.com/alsyundawy/PnetLab-v8/blob/HEAD/README.md | [★27] Enterprise network virtualization & emulation platform on Ubuntu 26.04 LTS (Resolute). Turn-key OVA, ISO, and Proxmox VE 8+ deployment guide.
+https://github.com/dkuwahara/OmegaBot | https://github.com/dkuwahara/OmegaBot/blob/HEAD/README.md | [★26] Clientless Diablo II Bot
+https://github.com/JellyBitz/xBot-WinForms | https://github.com/JellyBitz/xBot-WinForms/blob/HEAD/README.md | [★25] A simple but elegant bot for Silkroad Online! (vSRO1.188)
+https://github.com/MacieGx/mt2-clientless | https://github.com/MacieGx/mt2-clientless/blob/HEAD/README.md | [★17] A clientless bot for Metin2 private servers with automated shop scanning, item purchasing, and database integration.
+https://github.com/Anonymous2/Clientless | https://github.com/Anonymous2/Clientless/blob/HEAD/README.md | [★14] A World of Warcraft client emulator for Cataclysm 4.3.4 private servers based on TrinityCore.
+https://github.com/rotmg-network/realmlib | https://github.com/rotmg-network/realmlib/blob/HEAD/readme.md | [★11] A networking library for RotMG written in TypeScript. Built to be used in other projects such as bots or proxies.
+https://github.com/hatz2/nosbazar | https://github.com/hatz2/nosbazar/blob/HEAD/README.md | [★10] Online bazar search for the MMORPG Nostale
+https://github.com/Rutherther/NosSmooth | https://github.com/Rutherther/NosSmooth/blob/HEAD/README.md | [★10] Nostale bot library written in C#. May describe the current state of the game/character from packets. Multiple sources available for capturing the packets from running game.
+https://github.com/BinaryNinjas/Rogue-of-Diablo-v2 | https://github.com/BinaryNinjas/Rogue-of-Diablo-v2/blob/HEAD/README.md | [★10]  A clientless, fast, unlimited MCP battle.net namebot for Diablo 2. Get the names you want!
+https://github.com/EmirAzaiez/SilkroadSecurityJS | https://github.com/EmirAzaiez/SilkroadSecurityJS/blob/HEAD/README.md | [★8] 
+https://github.com/Jadd/MoogleBot | https://github.com/Jadd/MoogleBot/blob/HEAD/README.md | [★8] Clientless Final Fantasy XIV: ARR Bot
+https://github.com/GorlikItsMe/nosbot.js | https://github.com/GorlikItsMe/nosbot.js/blob/HEAD/README.md | [★8] Node.js library for building clientless Nostale Bot
+https://github.com/erikmoch/HabboBOT | https://github.com/erikmoch/HabboBOT/blob/HEAD/README.md | [★7] Habbo BOT (.NET 7) - Outdated
+https://github.com/shalzuth/SaBOTender | https://github.com/shalzuth/SaBOTender/blob/HEAD/README.md | [★7] FFXIV Clientless
+https://github.com/Psyproxine/Last-Chaos-Clientless-Bot | https://github.com/Psyproxine/Last-Chaos-Clientless-Bot | [★6] A headless client emulator the game Last Chaos Online
+https://github.com/BinaryNinjas/Starcraft-Game-Announcer | https://github.com/BinaryNinjas/Starcraft-Game-Announcer/blob/HEAD/README.md | [★6] A clientless Battle.net Bot for classic BNET servers that notifies you when specific games you want to play are created on Starcraft, Diablo 2, & Warcraft 3.
+https://github.com/devlyresh/Habbo-Bot | https://github.com/devlyresh/Habbo-Bot/blob/HEAD/README.md | [★5] Reverse Engineered Habbo AIR client built with Python 
+https://github.com/Zeroeh/Clientless | https://github.com/Zeroeh/Clientless/blob/HEAD/README.md | [★5] A RotMG clientless bot, written in Rust
+https://github.com/fatrolls/KalOnline-Clientless-Bot | https://github.com/fatrolls/KalOnline-Clientless-Bot/blob/HEAD/README.md | [★5] Kalonline clientless bot for private servers
+https://github.com/Zeroeh/bots | https://github.com/Zeroeh/bots/blob/HEAD/README.md | [★4] RotMG Clientless bot written in Go
+https://github.com/toddw123/Bot | https://github.com/toddw123/Bot/blob/HEAD/README.md | [★4] Small project to create a clientless xenimus bot
+https://github.com/XianLabs/DragonNestClientless | https://github.com/XianLabs/DragonNestClientless/blob/HEAD/README.md | [★3] Client-network emulator for DragonNest MMORPG. C#.
+https://github.com/Shahrukh-Sheikh-ROS2/Robotics | https://github.com/Shahrukh-Sheikh-ROS2/Robotics/blob/HEAD/README.md | [★3] Practice
+https://github.com/dbdxnuliba/awesome-robotic-tooling | https://github.com/dbdxnuliba/awesome-robotic-tooling/blob/HEAD/README.md | [★3] 
+https://github.com/Infobesity/sparta-clb | https://github.com/Infobesity/sparta-clb/blob/HEAD/README.md | [★3] A clientless bot for MapleStory Europe.
+https://github.com/Theoretical/Entry | https://github.com/Theoretical/Entry | [★3] C++ clientless bot for League of Legends <= 4.20.
+https://github.com/RomainM4/Nostale-Clientless-WebController | https://github.com/RomainM4/Nostale-Clientless-WebController/blob/HEAD/README.md | [★3] Nostale Clientless WebController is an application built with .NET Core 8. The main objective is to offer a flexible and scalable way to interact with Nostale game servers without needing a traditional game client, leveraging modern backend technologies and container orchestration.
+https://github.com/hayalpc/sro-clientless | https://github.com/hayalpc/sro-clientless | [★3] It is a simple clientless login script
+https://github.com/eric-erki/awesome-robotic-tooling | https://github.com/eric-erki/awesome-robotic-tooling/blob/HEAD/README.md | [★3] Robotic resources and tools for professional robotic development with ROS in C++ and Python.
+https://github.com/aomarabdelaziz/NexBot | https://github.com/aomarabdelaziz/NexBot/blob/HEAD/README.md | [★2] 
+https://github.com/Zendevve/GuildCord | https://github.com/Zendevve/GuildCord/blob/HEAD/README.md | [★2] Clientless World of Warcraft (Vanilla 1.12.1, TBC 2.4.3, WotLK 3.3.5a, Cataclysm 4.3.4, MoP 5.4.8) <-> Discord chat relay bot, written in Rust.
+https://github.com/beholder-rpa/WoWChat.Net | https://github.com/beholder-rpa/WoWChat.Net/blob/HEAD/README.md | [★2] WoWChat is a clientless integration chat bot library for old versions of World of Warcraft built with dotNet
+https://github.com/ChrisLambert03/homelab | https://github.com/ChrisLambert03/homelab/blob/HEAD/README.md | [★2] Declarative hybrid infrastructure: HA K3s, KubeVirt VMs, dual-directory identity (AD/Entra ID), ArgoCD GitOps, L2 VXLAN networking, and Security Information and Event Management (SIEM) ingesting logs into Elasticsearch.
+https://github.com/ouguochong/ruby-clb | https://github.com/ouguochong/ruby-clb/blob/HEAD/README.md | [★2] A lua-scriptable clientless bot for MapleStory Europe.
+https://github.com/Moreface/AlphaBot | https://github.com/Moreface/AlphaBot/blob/HEAD/README | [★2] Clientless bot for Diablo 2 in C#
+https://github.com/a7t0fwa7/GranadoEspadaEmulator | https://github.com/a7t0fwa7/GranadoEspadaEmulator/blob/HEAD/README.md | [★2] Clientless Bot/Network Client Emulator for Granado Espada, written in C#
+https://github.com/canekremdura/metin2-tr-clientless-market-search | https://github.com/canekremdura/metin2-tr-clientless-market-search/blob/HEAD/README.md | [★2] Python clientless toolkit for Metin2 TR with CH1 server selection and market search.
+https://github.com/Xijezu/XChat | https://github.com/Xijezu/XChat/blob/HEAD/README.md | [★2] A simple clientless chat emulator for rappelz.
+https://github.com/SushruthRao/bitheroes-botting-framework | https://github.com/SushruthRao/bitheroes-botting-framework/blob/HEAD/README.md | [★2] 
+https://github.com/RealDelirus/RemoteBotConnector | https://github.com/RealDelirus/RemoteBotConnector/blob/HEAD/README.md | [★1] A tool that redirects incomming connections to open PhBot instances
+https://github.com/windymindy/innkeeper | https://github.com/windymindy/innkeeper/blob/HEAD/README.md | [★1] wowchat for ascension rust port.
+https://github.com/Bennylavaa/wowchat-epoch | https://github.com/Bennylavaa/wowchat-epoch/blob/HEAD/README.md | [★1] 
+https://github.com/MorenoLand/Moreno.WowHeadless | https://github.com/MorenoLand/Moreno.WowHeadless/blob/HEAD/README.md | [★1] WoWChat is a clientless Discord integration chat bot for old versions of World of Warcraft.
+https://github.com/Gleb-Stasuyk/l2start-server | https://github.com/Gleb-Stasuyk/l2start-server/blob/HEAD/README.md | [★1] l2start-server
+https://github.com/duaa1985/Robotics1 | https://github.com/duaa1985/Robotics1/blob/HEAD/README.md | [★1] 
+https://github.com/ouguochong/DragonNest-CLB | https://github.com/ouguochong/DragonNest-CLB/blob/HEAD/README.md | [★1] A clientless bot for DragonNest.
+https://github.com/zarut/ClientlessBot | https://github.com/zarut/ClientlessBot/blob/HEAD/README.md | [★1] Old clientless bot for xiah rebirth
+https://github.com/TheSupremeOreos/CLB | https://github.com/TheSupremeOreos/CLB/blob/HEAD/README.md | [★1] Clientless Bot
+https://github.com/d3nd3/sof-gpt | https://github.com/d3nd3/sof-gpt/blob/HEAD/README.md | [★1] chatgpt api integrated into clientless bot
+https://github.com/eddydavinchi/LeagueOfBots | https://github.com/eddydavinchi/LeagueOfBots | [★1] League of Legends Custom Clientless bot
+https://github.com/Zeroeh/LuckyPwnd | https://github.com/Zeroeh/LuckyPwnd/blob/HEAD/README.md | [★1] A clientless bot for an app called "Lucky Day"
+https://github.com/VTSTech/d2-opensource-server | https://github.com/VTSTech/d2-opensource-server/blob/HEAD/README.md | [★1] An open-source Diablo II closed realm: the d2linux game server (native Linux, no Wine) plus realmd (Battle.net login, realm and character database) on redis + PostgreSQL.
+https://github.com/lmeullibre/corner-cloud | https://github.com/lmeullibre/corner-cloud/blob/HEAD/README.md | [★1] Cloud Gaming from the Corner shop
+https://github.com/subsky/WMulti | https://github.com/subsky/WMulti/blob/HEAD/README.md | [★1] wow clientless client
+https://github.com/gabz0r/ChiefCraft | https://github.com/gabz0r/ChiefCraft | [★1] Minecraft Clientless tool
+https://github.com/ottobunge/ro-bots | https://github.com/ottobunge/ro-bots/blob/HEAD/README.md | [★0] 
+https://github.com/samurai22k/VSRO-Admin-Tool | https://github.com/samurai22k/VSRO-Admin-Tool/blob/HEAD/README.md | [★0] Vsro admin tool 
+https://github.com/Juma1988/sbot_manager | https://github.com/Juma1988/sbot_manager/blob/HEAD/README.md | [★0] 
+https://github.com/AlaaEldinTarek/CSBot | https://github.com/AlaaEldinTarek/CSBot/blob/HEAD/README.md | [★0] 
+https://github.com/emil19ro/-RSBot-NycterMoon | https://github.com/emil19ro/-RSBot-NycterMoon/blob/HEAD/README.md | [★0] 
+https://github.com/longhorntv/RSBot | https://github.com/longhorntv/RSBot/blob/HEAD/README.md | [★0] 
+https://github.com/DanhNgoc20296/botpk | https://github.com/DanhNgoc20296/botpk/blob/HEAD/README.md | [★0] 
+https://github.com/funforgiven/sroster | https://github.com/funforgiven/sroster/blob/HEAD/README.md | [★0] 
+https://github.com/furiouspiggy6/habbo-companion | https://github.com/furiouspiggy6/habbo-companion/blob/HEAD/README.md | [★0] 
+https://github.com/minused/TLast | https://github.com/minused/TLast/blob/HEAD/README.md | [★0] Ferramenta para controlar múltiplas contas simultaneamente (clientless) no jogo Habbo Hotel (versão minificada).
+https://github.com/BahamutxD/TWoW-Chat | https://github.com/BahamutxD/TWoW-Chat/blob/HEAD/README.md | [★0] 
+https://github.com/wittyphantom333/WotLK-Discord-Bot | https://github.com/wittyphantom333/WotLK-Discord-Bot/blob/HEAD/README.md | [★0] 
+https://github.com/GeneralA6/octo-wow-world-buff-status | https://github.com/GeneralA6/octo-wow-world-buff-status/blob/HEAD/README.md | [★0] 
+https://github.com/RekiemNetwork/L2-Phantom-AI-HighFive | https://github.com/RekiemNetwork/L2-Phantom-AI-HighFive/blob/HEAD/README.md | [★0] High Five (CT2.6) port of MiaCodeWEB's L2 Phantom AI — by Rekiem Games Network
+https://github.com/SergioChavezRangel/SL2Utilities-master | https://github.com/SergioChavezRangel/SL2Utilities-master/blob/HEAD/README.md | [★0] rearrange structure
+https://github.com/zhy007a/awesome-robotic-tooling | https://github.com/zhy007a/awesome-robotic-tooling/blob/HEAD/README.md | [★0] Tooling for professional robotic development in C++ and Python with a touch of ROS, autonomous driving and aerospace: https://freerobotics.tools/
+https://github.com/enhansome/enhansome-robotic-tooling | https://github.com/enhansome/enhansome-robotic-tooling/blob/HEAD/README.md | [★0] 
+https://github.com/67-6f-64/libmsclb2 | https://github.com/67-6f-64/libmsclb2/blob/HEAD/README.md | [★0] A class library containing the essential functionality for a MapleStory Clientless Bot (CLB) in C#.
+https://github.com/Derleyvolt/clientless-bot | https://github.com/Derleyvolt/clientless-bot/blob/HEAD/README.md | [★0] clientless-bot framework
+https://github.com/Macer36/Clientless | https://github.com/Macer36/Clientless | [★0] Clientless bot
+https://github.com/tripleys/RotMG-Bot | https://github.com/tripleys/RotMG-Bot | [★0] RotMG Clientless Bot
+https://github.com/Sophie-Williams/ETbot | https://github.com/Sophie-Williams/ETbot | [★0] a clientless bot for cubeworld
+https://github.com/weedindeed/ClientLessBot | https://github.com/weedindeed/ClientLessBot | [★0] Endless online client-less bot.
+https://github.com/Autarch-s/Metin2-Clientless-Bot | https://github.com/Autarch-s/Metin2-Clientless-Bot/blob/HEAD/README.md | [★0] 
+https://github.com/Miscelanous/HabboBOT | https://github.com/Miscelanous/HabboBOT | [★0] fix de otro sourcecode de clientless habbo
+https://github.com/Psyproxine/Last-Chaos-Clietntless-Bot | https://github.com/Psyproxine/Last-Chaos-Clietntless-Bot | [★0] A clientless (headless) client emulation for game Last Chaos Online.
+https://github.com/1281471k19/0mdi | https://github.com/1281471k19/0mdi | [★0] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/Claurt072/0mdi | https://github.com/Claurt072/0mdi/blob/HEAD/README.md | [★0] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/zhaohuan0b/0mdi | https://github.com/zhaohuan0b/0mdi | [★0] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/BaySthene/sro-bot | https://github.com/BaySthene/sro-bot | [★0] Silkroad Online clientless bot — kendi telemetri çekirdeği (.NET). Motor OasisBot; bu depo motorun yapmadıklarını ölçer ve üstüne yazar.
+https://github.com/sparkdigo/ChallengerBot | https://github.com/sparkdigo/ChallengerBot/blob/HEAD/README.md | [★0] 
+https://github.com/lividjoker/bankbot | https://github.com/lividjoker/bankbot/blob/HEAD/README.md | [★0] 
+https://github.com/metaleiser/bot_recipe | https://github.com/metaleiser/bot_recipe/blob/HEAD/README.md | [★0] 
+https://github.com/0xhandle/gmrgame-clientless | https://github.com/0xhandle/gmrgame-clientless/blob/HEAD/README.md | [★0] GmrGame Clientless
+https://github.com/aycandurak96-droid/PySRO | https://github.com/aycandurak96-droid/PySRO/blob/HEAD/README.md | [★0] Clientless login
+https://github.com/sroviet/UnknownClientless | https://github.com/sroviet/UnknownClientless/blob/HEAD/README.md | [★0] 
+https://github.com/meobeo113/xClientlessChecker | https://github.com/meobeo113/xClientlessChecker | [★0] PhBot plugin for checking Clientless state of character
+https://github.com/tdbgo/imagetiles-minecraft-plugin | https://github.com/tdbgo/imagetiles-minecraft-plugin/blob/HEAD/README.md | [★0] Packet-only tiled image displays for Bukkit-compatible Minecraft servers.
+https://github.com/mujtbabbas/awesome-selfhosted | https://github.com/mujtbabbas/awesome-selfhosted/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted on your own servers. Enhanced standalone edition based on awesome-selfhosted/awesome-selfhosted @ 121b4eb. v1.0.0 baseline, v1.1.0 enhancements (About/changelog, CI, Dependabot). Original: https://github.com/awesome-selfhosted/awesome-selfhosted
+https://github.com/yassenes/SRO_MultiUser_Clientless | https://github.com/yassenes/SRO_MultiUser_Clientless | [★0] Silkroad Online Clientless / Multi-user / Tested on more than 5000
+https://github.com/hawkeye116477/playnite-amazon-clientless-plugin | https://github.com/hawkeye116477/playnite-amazon-clientless-plugin/blob/HEAD/README.md | [★0] Amazon Games clientless library integration for Playnite 11+.
+https://github.com/michel405/Metin2Clientless-test | https://github.com/michel405/Metin2Clientless-test | [★0] 
+https://github.com/HarryCarter1998/Hytale-QA-Automation-Portfolio | https://github.com/HarryCarter1998/Hytale-QA-Automation-Portfolio/blob/HEAD/README.md | [★0] Headless Hytale server test harness, simulated player bots, offline UI/model validators and CI gates from Contested Realms
+https://github.com/Lolihateschool2/Prox | https://github.com/Lolihateschool2/Prox/blob/HEAD/README.md | [★0] smh
+https://github.com/webSRO/H | https://github.com/webSRO/H/blob/HEAD/README.md | [★0] LTS
+https://github.com/GGamer11247/stemtesterandformulas | https://github.com/GGamer11247/stemtesterandformulas/blob/HEAD/README.md | [★0] 
+https://github.com/gamersquadz/thebibble | https://github.com/gamersquadz/thebibble/blob/HEAD/README.md | [★0] 
+https://github.com/Michael251366209/holyunblocker | https://github.com/Michael251366209/holyunblocker/blob/HEAD/README.md | [★0] 
+https://github.com/hayul236/Comptia-Security-Plus | https://github.com/hayul236/Comptia-Security-Plus/blob/HEAD/README.md | [★0] Comptia-Security+ Notes
+https://github.com/DoggyGamesShow123/e | https://github.com/DoggyGamesShow123/e/blob/HEAD/README.md | [★0] 

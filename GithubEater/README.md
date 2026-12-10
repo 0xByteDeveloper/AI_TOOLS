@@ -23,7 +23,7 @@ haritası — her satırda kanıt) · **[BENCHMARKS.md](BENCHMARKS.md)** (MOD ev
 | `gh_watch.py` | **ÜCRETSİZ izleme**: ETag 304 kota düşürmez — 100 kaynağı saatlerce 0 kota ile izle | 12 istek → 11 tanesi bedava 304 |
 | `gh_parallel_fetch.py` | **ÇOK BAĞLANTILI indirme (MOD-10)**: HTTP Range × N thread tek büyük dosya için; release asset + raw CDN'de 0 kota | **119,8 MB/sn (8 bağlantı)** — tek akışın 4,4 katı (ölçüm: MDM'den de hızlı) |
 | `gh_lib.py` **GH_PROXY** | **BLOK-FALLBACK (MOD-11)**: `GH_PROXY=socks5h://…` (WARP) veya `http://…` (Opera) → GithubEater'in TÜM araçları tek değişkenle Net_VPN'in tarayıcısız VPN'lerinden çalışır | API 200 OK VPN'den · yağmuru **21 dosya/sn** · paralel indirme **1,9 MB/sn** |
-| `gh_turbo.py` | **TURBO REPO ÇEKİCİ (MOD-12)**: GraphQL search 1 puan/istek × 100 repo × 8 paralel walker × özyinelemeli stars:/created: bölme — preset/tek-sorgu, oyun filtresi + kota-dışı readme | **21.266 repo / 150 sn = 141,8 repo/sn · 0 hata** (eski preset 2,5/sn = **56,7×**) |
+| `gh_turbo.py` | **TURBO-MAX REPO ÇEKİCİ (MOD-12/13)**: GraphQL search 1 puan/istek × 100 repo × N paralel walker × özyinelemeli stars:/created: bölme; **otomatik işçi geri-çekilmesi** (403 ikincil limitte 8'e iner) · **token havuzu** (GH_TOKENS: N token = N × 142/sn) · **README yağmuru v2** (keep-alive: 776/sn sondaj, 18,8×) · **--rain** (keşif+README İNDİRME tek komut) + oyun filtresi | **keşif 141,8 repo/sn sürekli** (tek token tavanı, kanıtlı) · patlama 266/sn · uçtan uca **21.278 repo + 309 MB README / 470 sn** (eski akışın 2,1×'i, 3 komut yerine 1) |
 | `gh_combo_probe.py` | **Kombinasyon kesinlik sondası**: aday sorguların oyun yüzdesini ölçer (TIER-A: %100) | 35 sorgu / 6,4 dk — `clientless l2` %0,6, `tibia` %13 ölçüldü |
 | `gh_frag_probe.py` | **Fragman sondası**: `text-match+json` ile vuruşun DOSYA İÇERİĞİNDEKİ bağlamını çeker (elle denetim kanıtı) | 41 sorgu, 1.100+ satır kanıt |
 | `gh_combo_audit.py` | **Kesinlik denetimi**: elle onaylı oyun listesi + ekosistem/bağlam kuralları → sorgu başına oyun % tablosu | 625 repo elle denetlendi (226 oyun kararı) |
@@ -41,9 +41,11 @@ python3 gh_rate_probe.py
 python3 gh_repo_search.py "language:Python stars:>500" --mode classic
 python3 gh_repo_search.py "language:Python stars:>500" --mode window --budget 80
 
-# 2-TURBO) AŞIRI HIZLI repo çekimi (MOD-12 — 141,8 repo/sn, 0 kota sorunmaz):
+# 2-TURBO) AŞIRI HIZLI repo çekimi (MOD-13 — 141,8 repo/sn sürekli / 266 patlama):
 python3 gh_turbo.py --q "language:Python stars:>500" -o results/py500      # 21K repo ~2,5 dk
-python3 gh_turbo.py --preset clientless-games --game-filter -o results/oyun  # oyun ailesi 60 sn
+python3 gh_turbo.py --q "language:Python stars:>500" --workers 8 --rain -o results/py500_rain  # + README'ler İNDİR (309 MB / 470 sn)
+python3 gh_turbo.py --preset clientless-games --game-filter -o results/oyun  # oyun ailesi ~51 sn
+GH_TOKENS="tok1 tok2" python3 gh_turbo.py --q "..." --workers 16 -o results/n   # N token = N × 142/sn
 
 # 3) Kod arama: AND / OR / dosya
 python3 gh_code_search.py --and "SELECT" "JOIN" --language sql
@@ -93,8 +95,9 @@ git clone --filter=blob:none --depth 1 --no-checkout https://github.com/kubernet
 | Liste 10.000 / 30.000 tavanı | sayfa 100 → 422 (issues), 301 → 422 (comments) | `--mode graphql`: imleç yürüyüşü sınırsız (GitHub'ın 422 mesajı tarifi: "cursor based pagination kullanın") |
 | search 30/DK, code_search 10/DK | canlı sayaç | istek-bazlı 7,5sn pacing (8/DK güvenli marj — sprint = 403 yapışkan ceza, ölçüm: 7+ dk) |
 | GraphQL trickle-hang (50-issue sayfa ∞) | 25 issue=9,2 sn · 50 issue=asla dönmez | hard-deadline (thread+join+soket kapatma) + otomatik sayfa küçültme |
-| GraphQL ikincil limit (4-5 paralel kanal) | 403 + retry-after, ceza yapışkan | 2 yürüyücü + uyu/devam |
+| GraphQL ikincil limit (4-5 paralel kanal) | 403 + retry-after, ceza yapışkan | 2 yürüyücü + uyu/devam; MOD-13: keşifte 12/16 worker 8'den YAVAŞ (115/125 vs 141,8/sn) → otomatik geri-çekilme (403'te işçi 8'e) |
 | core 5.000/saat | — | graphql AYRI havuz (+5.000) + raw CDN (kota-dışı) + ETag 304 (bedava) |
+| raw CDN yumuşak kısması (IP bazlı, MOD-13) | ~100K+ istek/IP → hız 221→56/sn, bulunma %99→%55 **SAHTE 404** | ikinci geçiş (soğuma + yeniden) kodda otomatik; sürekli akışta 128 thread |
 
 ## YouTube_Video ile aynı aile
 

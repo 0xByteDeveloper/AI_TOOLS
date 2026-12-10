@@ -113,6 +113,24 @@ flask (236 dosya): blob'lu checkout dahil  2,7 sn (tam klon: 1,3 sn)
   round-robin geçilir; hepsi bitince en erken reset beklenir.
 - Havuzlar **token başına** izlenir; `pool_state()` toplam görünüm verir.
 
+### 5d) raw CDN yumuşak kısması — IP bazlı, SAHTE 404 (MOD-13 canlı ölçüm)
+
+- **Duvar:** tek IP'den ~100K+ sürekli raw isteği sonrası hız **221 → 56
+  repo/sn**'ye düşer VE bulunma **%99 → %55**'e çöker — 429/403 DÖNMEZ,
+  durum histogramı yalnız {200, 404}: **sahte 404'ler**. Kota kanalıyla
+  ilgisizdir (IP bazlı); dakikalar içinde gevşer (kanıt: soğumuş 5K dilim
+  taze sondajda %99 / 221 repo/sn).
+- **Tatlı noktalar (ölçüm):** HEAD sondaj 128 thread; GET indirme kısa
+  örneklemde 256 (513 repo/sn), sürekli akışta 128 (85-97, güvenilir).
+  256 thread 20K+ sürekli akışta düşürür (%78 bulunma).
+- **Çare (gh_turbo'da otomatik):** ikinci geçiş — bulunamayanlar uyarlamalı
+  soğuma (5-30sn) sonrası 32 thread'le yeniden (oyun presetinde +26 kurtarma).
+- **Keep-alive şart:** urllib istek başına yeni TLS açar (41 repo/sn);
+  kalıcı bağlantı 776 repo/sn sondaj (18,8×) — `RawProber` (MOD-13).
+- `HEAD` dal referansı geçerlidir (`/owner/repo/HEAD/README.md` → 200):
+  varsayılan dalı bilmeden tek atış — [main, master, HEAD] sırası yerine
+  HEAD önce → en kötü durum 24 deneme yerine 8.
+
 ## 6) GRAPHQL — süper kanal (üç kanıt)
 
 **a) AYRI havuz:** GraphQL istekleri core'u düşürmez.

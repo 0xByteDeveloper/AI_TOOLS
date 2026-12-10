@@ -1,0 +1,757 @@
+https://github.com/awesome-selfhosted/awesome-selfhosted | https://github.com/awesome-selfhosted/awesome-selfhosted/blob/HEAD/README.md | [★344869] A list of Free Software network services and web applications which can be hosted on your own servers
+https://github.com/mikeroyal/Self-Hosting-Guide | https://github.com/mikeroyal/Self-Hosting-Guide/blob/HEAD/README.md | [★23782] Self-Hosting Guide. Learn all about  locally hosting (on premises & private web servers) and managing software applications by yourself or your organization. Including Cloud, LLMs, WireGuard, Automation, Home Assistant, and Networking.
+https://github.com/Haxxnet/Compose-Examples | https://github.com/Haxxnet/Compose-Examples/blob/HEAD/README.md | [★7418] Various Docker Compose examples of selfhosted FOSS and proprietary projects.
+https://github.com/BrowserBox/BrowserBox | https://github.com/BrowserBox/BrowserBox/blob/HEAD/README.md | [★3941] Self-hosted remote browser isolation (RBI) that runs Chromium on your servers and streams sessions to any web browser. Commercial; 14-day evaluation.
+https://github.com/Ly0n/awesome-robotic-tooling | https://github.com/Ly0n/awesome-robotic-tooling/blob/HEAD/README.md | [★3940] Tooling for professional robotic development in C++ and Python with a touch of ROS, autonomous driving and aerospace.
+https://github.com/alexbelgium/hassio-addons | https://github.com/alexbelgium/hassio-addons/blob/HEAD/README.md | [★2673] My homeassistant addons
+https://github.com/atakanaltok/awesome-useful-websites | https://github.com/atakanaltok/awesome-useful-websites/blob/HEAD/README.md | [★1337] Hand-curated list of awesome and useful websites
+https://github.com/owulveryck/goMarkableStream | https://github.com/owulveryck/goMarkableStream/blob/HEAD/README.md | [★764] Stream your reMarkable screen to any browser - no hacks, no dependencies, just install and go
+https://github.com/henrikpersson/potatis | https://github.com/henrikpersson/potatis/blob/HEAD/README.md | [★675] 🥔 MOS-6502 and NES emulator in Rust (SDL/WebAssembly/Android/Embedded/Cloud)
+https://github.com/haiiiiiyun/awesome-selfhosted-cn | https://github.com/haiiiiiyun/awesome-selfhosted-cn/blob/HEAD/README.md | [★540] 可以在本地搭建的网络服务和 Web 应用列表。
+https://github.com/runtipi/runtipi-appstore | https://github.com/runtipi/runtipi-appstore/blob/HEAD/README.md | [★505] Official Runtipi AppStore. Apps and updates live here!
+https://github.com/sutoiku/puffin | https://github.com/sutoiku/puffin/blob/HEAD/README.md | [★334] Serverless HTAP cloud data platform powered by Arrow × DuckDB × Iceberg
+https://github.com/SameerAlSahab/Hydra-ESP | https://github.com/SameerAlSahab/Hydra-ESP/blob/HEAD/README.md | [★277] HydraESP - A Wi-Fi and BT testing firmware for ESP32
+https://github.com/aldoborrero/hashi-homelab | https://github.com/aldoborrero/hashi-homelab/blob/HEAD/README.md | [★234] Hashicorp Homelab is a collection of nomad recipes related to several Open Source projects that I use on my own nomad + consul + vault + Intel Nuc cluster.
+https://github.com/blacha/diablo2 | https://github.com/blacha/diablo2/blob/HEAD/README.md | [★232] Utilities to work with diablo2, Clientless map rendering &  packet sniffing
+https://github.com/fjaros/wowchat | https://github.com/fjaros/wowchat/blob/HEAD/README.md | [★155] WoWChat is a clientless Discord integration chat bot for old versions of World of Warcraft.
+https://github.com/Correia-jpv/fucking-awesome-selfhosted | https://github.com/Correia-jpv/fucking-awesome-selfhosted/blob/HEAD/README.md | [★155] A list of Free Software network services and web applications which can be hosted on your own servers. With repository stars⭐ and forks🍴
+https://github.com/Kimi450/ubuntu-server | https://github.com/Kimi450/ubuntu-server/blob/HEAD/README.md | [★147] Setup an ubuntu server with ease.
+https://github.com/paulveillard/cybersecurity-self-hosted | https://github.com/paulveillard/cybersecurity-self-hosted/blob/HEAD/README.md | [★143] A collection of awesome framework, libraries, learning tutorials, videos, webcasts, technical resources and cool stuff about Self Hosting. 
+https://github.com/smolgrrr/awesome-umbrel | https://github.com/smolgrrr/awesome-umbrel/blob/HEAD/README.md | [★124] A curated list of community stores and apps on Umbrel
+https://github.com/TheLustriVA/portainer-templates-Nov-2022-collection | https://github.com/TheLustriVA/portainer-templates-Nov-2022-collection/blob/HEAD/README.md | [★118] A collection of 488 templates for Portainer v2.0 sourced from various repositories
+https://github.com/sanity-io/client | https://github.com/sanity-io/client/blob/HEAD/README.md | [★114] JavaScript client for retrieving, creating and patching data from Sanity.io
+https://github.com/bad-antics/nullsec-pineapple-suite | https://github.com/bad-antics/nullsec-pineapple-suite/blob/HEAD/README.md | [★108] 96+ WiFi Pineapple Pager payloads across 13 categories / Attack, Recon, Capture, Stealth, Interception, Exfiltration & more
+https://github.com/dwyl/imgup | https://github.com/dwyl/imgup/blob/HEAD/README.md | [★108] 🌅 Effortless image uploads to AWS S3 with automatic resizing including REST API.
+https://github.com/xAranaktu/FIFASquadFileDownloader | https://github.com/xAranaktu/FIFASquadFileDownloader/blob/HEAD/README.md | [★105] Clientless squadfile downloader
+https://github.com/glyptodon/guacamole-docker | https://github.com/glyptodon/guacamole-docker/blob/HEAD/README.md | [★97] Docker image for Guacamole - the clientless remote desktop gateway.
+https://github.com/pingequalab/5ghost-wifi-lab | https://github.com/pingequalab/5ghost-wifi-lab/blob/HEAD/README.md | [★88] Dual-band 2.4/5 GHz Wi-Fi research tool for the Flipper Zero, built on the Realtek RTL8720DN (BW16). Native Flipper app + preloaded board: 5 GHz scan, WPA handshake & clientless PMKID capture (beta), PMF/WPA3 detection, BLE recon with Find My & Flipper detection. Runs on Official/Momentum/Unleashed.
+https://github.com/anquanscan/sec-tools | https://github.com/anquanscan/sec-tools/blob/HEAD/README.md | [★86] 
+https://github.com/andif888/workfromhome-with-docker | https://github.com/andif888/workfromhome-with-docker/blob/HEAD/README.md | [★85] HTML5 based remote desktop gateway using Apache Guacamole and Traefik Reverse Proxy including AD authentication and 2-FA
+https://github.com/leogopal/free-dev-resources | https://github.com/leogopal/free-dev-resources/blob/HEAD/README.md | [★82] A list of free services, resources, tools, and apps for developers.
+https://github.com/blacktop/graboid | https://github.com/blacktop/graboid/blob/HEAD/README.md | [★80] Clientless Docker Image Downloader
+https://github.com/InvisiProxy/InvisiProxyLTS | https://github.com/InvisiProxy/InvisiProxyLTS/blob/HEAD/README.md | [★79] InvisiProxy LTS is a web proxy service (website) that helps you access websites that may be blocked by your network, government or policy all within your browser with no downloads. It does this securely and with additional privacy features. Browse Tor/Onion sites in any browser, hide browsing activity and bypass filters. (Star if you fork it!)
+https://github.com/JuanPabloDiaz/freeForGeeks | https://github.com/JuanPabloDiaz/freeForGeeks/blob/HEAD/README.md | [★71] Stop searching, start building. Free resources for developers. 🚀 Backup demo: https://freeforgeeks.netlify.app
+https://github.com/modio/modio-unity-legacy | https://github.com/modio/modio-unity-legacy/blob/HEAD/README.md | [★70] Unity Plugin for integrating mod.io - a modding API for game developers
+https://github.com/ahuacate/pve-homelab | https://github.com/ahuacate/pve-homelab/blob/HEAD/README.md | [★65] LXC Homelab Container Builds 
+https://github.com/shalzuth/BraveHaxvius | https://github.com/shalzuth/BraveHaxvius/blob/HEAD/README.md | [★52] Clientless FFBE
+https://github.com/nu11secur1ty/w1f1t3kAl1 | https://github.com/nu11secur1ty/w1f1t3kAl1/blob/HEAD/README.md | [★48] w1f1t3kAl1
+https://github.com/0xcbrk/computer-networking | https://github.com/0xcbrk/computer-networking/blob/HEAD/readme.md | [★47] A structured and beginner-friendly guide to the fundamentals of computer networking covering everything from IP addressing, subnetting, routing, and protocols to network security and troubleshooting.
+https://github.com/0mdi/lol-clientless-bot | https://github.com/0mdi/lol-clientless-bot/blob/HEAD/README.md | [★47] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/rwsturm/awesome-selfhosted | https://github.com/rwsturm/awesome-selfhosted/blob/HEAD/README.md | [★46] 
+https://github.com/tonysurfly/awesome-fde-tools | https://github.com/tonysurfly/awesome-fde-tools/blob/HEAD/README.md | [★45] 
+https://github.com/dkuwahara/D2NG | https://github.com/dkuwahara/D2NG/blob/HEAD/README.md | [★44] Next Gen Diablo 2 Clientless Library
+https://github.com/phodal/mopass | https://github.com/phodal/mopass/blob/HEAD/README.md | [★41] A OpenSource Clientless & Serverless Password Manager 
+https://github.com/jaenster/d2-dedicated-server | https://github.com/jaenster/d2-dedicated-server/blob/HEAD/README.md | [★39] Self-hosted, cloud-native Diablo II dedicated game server + Battle.net realm in Zig — a modern PvPGN replacement. Seven engines (1.06b … 1.13c) on the game's own DLLs, 1.14d via wine, and a wine-free native build. Postgres/Redis, Docker & Kubernetes.
+https://github.com/ProfessorManhattan/gas-station | https://github.com/ProfessorManhattan/gas-station/blob/HEAD/README.md | [★39] 🎉 An  Ansible  playbook that provisions your network with software from GitHub Awesome lists, developed with disaster recovery in mind ⛽🔥🤤 🐴
+https://github.com/noxstream/SelfHosted | https://github.com/noxstream/SelfHosted/blob/HEAD/README.md | [★37] This is a list of Free Software network services and web applications which can be hosted locally. Selfhosting is the process of locally hosting and managing applications instead of renting from SaaS providers. https://reddit.com/r/selfhosted
+https://github.com/andif888/workfromhome-with-inlets | https://github.com/andif888/workfromhome-with-inlets/blob/HEAD/README.md | [★36] HTML5 based remote desktop gateway using Apache Guacamole and inlets websocket reverse tunnel including AD authentication and 2-FA
+https://github.com/vangoghynot/FirmwareResources | https://github.com/vangoghynot/FirmwareResources/blob/HEAD/README.md | [★35] Firmware related resources
+https://github.com/angry-tony/A-collection-of-OSS-tools | https://github.com/angry-tony/A-collection-of-OSS-tools/blob/HEAD/README.md | [★34] 
+https://github.com/HyperionGray/opsechat | https://github.com/HyperionGray/opsechat/blob/HEAD/README.md | [★34] A clientless, safe, disposable chat service for safe and anonymous communication.
+https://github.com/M0M0Sec/MoMo | https://github.com/M0M0Sec/MoMo/blob/HEAD/README.md | [★34] 🎯 Pi 5 Wardriving & Wireless Pentest Platform / WiFi/BLE/SDR Attacks / WPA3 • Evil Twin • Karma • Evilginx / GPS Mapping / Cloud Cracking / Part of MoMo Ecosystem
+https://github.com/mattgruter/dockerfile-guacamole | https://github.com/mattgruter/dockerfile-guacamole/blob/HEAD/README.md | [★33] Docker images for Guacamole, the HTML5 Clientless Remote Desktop
+https://github.com/Teravibes/L2-Living-Worlds | https://github.com/Teravibes/L2-Living-Worlds/blob/HEAD/README.md | [★31] Interlude: Living World - an offline/solo Lineage 2 server
+https://github.com/MaliosDark/Sablina-Tamagotchi-ESP32 | https://github.com/MaliosDark/Sablina-Tamagotchi-ESP32/blob/HEAD/README.md | [★30] ESP32-S3 virtual pet with built-in WiFi security auditing, BLE peer interaction, Telegram control, and a full browser simulator.
+https://github.com/hardcpp/wow-clientless | https://github.com/hardcpp/wow-clientless | [★28] Client less bot for World Of Warcraft
+https://github.com/gonzoj/motoko | https://github.com/gonzoj/motoko/blob/HEAD/README | [★28] motoko is a plugin-based, clientless automation system for Diablo II.
+https://github.com/alsyundawy/PnetLab-v8 | https://github.com/alsyundawy/PnetLab-v8/blob/HEAD/README.md | [★27] Enterprise network virtualization & emulation platform on Ubuntu 26.04 LTS (Resolute). Turn-key OVA, ISO, and Proxmox VE 8+ deployment guide.
+https://github.com/dkuwahara/OmegaBot | https://github.com/dkuwahara/OmegaBot/blob/HEAD/README.md | [★26] Clientless Diablo II Bot
+https://github.com/llevier/vigrid | https://github.com/llevier/vigrid/blob/HEAD/README.md | [★25] Vigrid is a Cyber Range redesign of the GNS3 tool able to virtualize almost any physical device on many CPU. It is also able to virtualize entire networks not visible between them. Vigrid adds industrial cloning. clientless console accesses. snapshots. unlimited scalability. standalone or infrastructure and cloud designs.
+https://github.com/JellyBitz/xBot-WinForms | https://github.com/JellyBitz/xBot-WinForms/blob/HEAD/README.md | [★25] A simple but elegant bot for Silkroad Online! (vSRO1.188)
+https://github.com/jcageman/Diablo2Clientless1.09 | https://github.com/jcageman/Diablo2Clientless1.09/blob/HEAD/README.md | [★25] Next Gen Diablo 2 Clientless Library for version 1.09d
+https://github.com/shalzuth/TemSharp | https://github.com/shalzuth/TemSharp/blob/HEAD/README.md | [★24] Some mods for TemTem to make your life easier.
+https://github.com/TAbdiukov/CISSP-mnemonics | https://github.com/TAbdiukov/CISSP-mnemonics/blob/HEAD/README.md | [★24] Set of CISSP memory devices
+https://github.com/amibhai/wifi_down | https://github.com/amibhai/wifi_down/blob/HEAD/README.md | [★22] An automated, menu-driven WiFi security auditing framework with an end-to-end attack, cracking, and reporting pipeline.
+https://github.com/weter11/SteamFlow | https://github.com/weter11/SteamFlow/blob/HEAD/README.md | [★21] A custom, lightweight Steam launcher and client written in Rust.
+https://github.com/shalzuth/ff7ecapi | https://github.com/shalzuth/ff7ecapi/blob/HEAD/README.md | [★18] Datamining ff7 evercrisis - clientless api & dumper
+https://github.com/aw-junaid/self-hostable-services | https://github.com/aw-junaid/self-hostable-services/blob/HEAD/README.md | [★18] Explore free, self-hostable network services & web apps: email, file sharing, CMS, and more. Includes setup guides and Docker support for easy deployment.
+https://github.com/MacieGx/mt2-clientless | https://github.com/MacieGx/mt2-clientless/blob/HEAD/README.md | [★17] A clientless bot for Metin2 private servers with automated shop scanning, item purchasing, and database integration.
+https://github.com/eric-erki/awesome-selfhosted | https://github.com/eric-erki/awesome-selfhosted/blob/HEAD/README.md | [★16] A list of Free Software network services and web applications which can be hosted locally. Selfhosting is the process of hosting and managing applications instead of renting from Software-as-a-Service providers
+https://github.com/dorianprill/libd2 | https://github.com/dorianprill/libd2/blob/HEAD/README.md | [★15] A Diablo II library for core and simple client functionality, written in Rust for performance, safety and re-usability.
+https://github.com/Anonymous2/Clientless | https://github.com/Anonymous2/Clientless/blob/HEAD/README.md | [★14] A World of Warcraft client emulator for Cataclysm 4.3.4 private servers based on TrinityCore.
+https://github.com/Thomas-McKanna/awesome-cyber-range-list | https://github.com/Thomas-McKanna/awesome-cyber-range-list/blob/HEAD/README.md | [★14] A curated list of tools and technologies that support building Cyber Ranges
+https://github.com/cisagov/guacamole-composition | https://github.com/cisagov/guacamole-composition/blob/HEAD/README.md | [★14] Docker composition for Guacamole clientless remote desktop gateway
+https://github.com/oyqyvera/Self-hosted-app | https://github.com/oyqyvera/Self-hosted-app/blob/HEAD/README.md | [★14] his is a list of Free Software network services and web applications which can be hosted locally. Selfhosting is the process of locally hosting and managing applications instead of renting from SaaS providers.
+https://github.com/Dentrax/EasySSA | https://github.com/Dentrax/EasySSA/blob/HEAD/README.md | [★12] An EASY and ADVANCED extention to handle TCP/IP Packets [SecurityApi]
+https://github.com/jaenster/d2-clientless | https://github.com/jaenster/d2-clientless/blob/HEAD/README.md | [★12] Clientless Diablo II 1.14d Battle.net client (BNCS/MCP/BNFTP/D2GS) in Zig
+https://github.com/Roxeez/Moonlight | https://github.com/Roxeez/Moonlight/blob/HEAD/README.md | [★12] Moonlight is made for easily create .NET application for NosTale using an easy to use API.
+https://github.com/RajawatBanna/useful-docker-compose | https://github.com/RajawatBanna/useful-docker-compose/blob/HEAD/README.md | [★12] Everyday docker compose files
+https://github.com/rotmg-network/realmlib | https://github.com/rotmg-network/realmlib/blob/HEAD/readme.md | [★11] A networking library for RotMG written in TypeScript. Built to be used in other projects such as bots or proxies.
+https://github.com/hatz2/nosbazar | https://github.com/hatz2/nosbazar/blob/HEAD/README.md | [★10] Online bazar search for the MMORPG Nostale
+https://github.com/Rutherther/NosSmooth | https://github.com/Rutherther/NosSmooth/blob/HEAD/README.md | [★10] Nostale bot library written in C#. May describe the current state of the game/character from packets. Multiple sources available for capturing the packets from running game.
+https://github.com/toddw123/RotMG_Clientless | https://github.com/toddw123/RotMG_Clientless/blob/HEAD/README.md | [★10] Compatible with version X16.0.0
+https://github.com/BinaryNinjas/Rogue-of-Diablo-v2 | https://github.com/BinaryNinjas/Rogue-of-Diablo-v2/blob/HEAD/README.md | [★10]  A clientless, fast, unlimited MCP battle.net namebot for Diablo 2. Get the names you want!
+https://github.com/sunlei/awesome-stars | https://github.com/sunlei/awesome-stars/blob/HEAD/README.md | [★9] My GitHub stars.
+https://github.com/smdocs/mylinks | https://github.com/smdocs/mylinks/blob/HEAD/README.md | [★9] 
+https://github.com/EmirAzaiez/SilkroadSecurityJS | https://github.com/EmirAzaiez/SilkroadSecurityJS/blob/HEAD/README.md | [★8] 
+https://github.com/Jadd/MoogleBot | https://github.com/Jadd/MoogleBot/blob/HEAD/README.md | [★8] Clientless Final Fantasy XIV: ARR Bot
+https://github.com/GorlikItsMe/nosbot.js | https://github.com/GorlikItsMe/nosbot.js/blob/HEAD/README.md | [★8] Node.js library for building clientless Nostale Bot
+https://github.com/jmbrito01/pb-api | https://github.com/jmbrito01/pb-api/blob/HEAD/README.md | [★8] A PointBlank packet handler written in javascript
+https://github.com/johnneerdael/privateaccess-mcp | https://github.com/johnneerdael/privateaccess-mcp/blob/HEAD/README.md | [★8] 
+https://github.com/badchars/wifi-security-mcp-server | https://github.com/badchars/wifi-security-mcp-server/blob/HEAD/README.md | [★8] Full-spectrum wireless security MCP server — WiFi, Bluetooth, RF/SDR, NFC/RFID, Cellular/5G, IoT, MouseJack, air-gap, UWB, WIDS/WIPS, compliance. 34 tools, 9 knowledge bases.
+https://github.com/erikmoch/HabboBOT | https://github.com/erikmoch/HabboBOT/blob/HEAD/README.md | [★7] Habbo BOT (.NET 7) - Outdated
+https://github.com/shalzuth/SaBOTender | https://github.com/shalzuth/SaBOTender/blob/HEAD/README.md | [★7] FFXIV Clientless
+https://github.com/touhidshaikh/Wireless-Pentest-Cheatsheet | https://github.com/touhidshaikh/Wireless-Pentest-Cheatsheet/blob/HEAD/README.md | [★7] The Wireless Pentest cheat sheet was created to provide concise collection of high value information on specific wireless penetration testing topics. this will include Bluetooth, WiFi etc wireless technologies.
+https://github.com/Jamesits/webvpn-portal-skin-routeros | https://github.com/Jamesits/webvpn-portal-skin-routeros/blob/HEAD/README.md | [★7] RouterOS style Cisco Clientless SSL VPN / AnyConnect login portal.
+https://github.com/Moekyawaung-cyber/Useful-websites | https://github.com/Moekyawaung-cyber/Useful-websites/blob/HEAD/README.md | [★7] Useful websites 
+https://github.com/Psyproxine/Last-Chaos-Clientless-Bot | https://github.com/Psyproxine/Last-Chaos-Clientless-Bot | [★6] A headless client emulator the game Last Chaos Online
+https://github.com/BinaryNinjas/Starcraft-Game-Announcer | https://github.com/BinaryNinjas/Starcraft-Game-Announcer/blob/HEAD/README.md | [★6] A clientless Battle.net Bot for classic BNET servers that notifies you when specific games you want to play are created on Starcraft, Diablo 2, & Warcraft 3.
+https://github.com/Olivianik/awesome-selfhosted | https://github.com/Olivianik/awesome-selfhosted/blob/HEAD/README.md | [★6] 
+https://github.com/devlyresh/Habbo-Bot | https://github.com/devlyresh/Habbo-Bot/blob/HEAD/README.md | [★5] Reverse Engineered Habbo AIR client built with Python 
+https://github.com/20hajiyev/packet-tracer-skill | https://github.com/20hajiyev/packet-tracer-skill/blob/HEAD/README.md | [★5] 
+https://github.com/Zeroeh/Clientless | https://github.com/Zeroeh/Clientless/blob/HEAD/README.md | [★5] A RotMG clientless bot, written in Rust
+https://github.com/fatrolls/KalOnline-Clientless-Bot | https://github.com/fatrolls/KalOnline-Clientless-Bot/blob/HEAD/README.md | [★5] Kalonline clientless bot for private servers
+https://github.com/Yakayna/AOV-TCP | https://github.com/Yakayna/AOV-TCP/blob/HEAD/README.md | [★5] meh
+https://github.com/Orion07/clientless | https://github.com/Orion07/clientless | [★5] 
+https://github.com/MNFrankie/CCNA | https://github.com/MNFrankie/CCNA/blob/HEAD/README.md | [★5] Configuring the ASA,Configuring Clientless VPNs, Using the wired packet sniffer.
+https://github.com/r3dhun9/MaplePyCheat | https://github.com/r3dhun9/MaplePyCheat/blob/HEAD/README.md | [★5] Clientless cheat for MapleStory v113 (Taiwan) written in python3
+https://github.com/trevorjbennett/remote-desktop | https://github.com/trevorjbennett/remote-desktop/blob/HEAD/README.md | [★5] A clientless remote desktop application written in PureBasic and NodeJS
+https://github.com/kiruthick01/brute32 | https://github.com/kiruthick01/brute32/blob/HEAD/README.md | [★5] ESP32-S3 wireless attack platform — deauth, PMKID/handshake capture, evil twin + captive portal, on ESP-IDF 5.x
+https://github.com/raj98chaudharii/free-for-developers | https://github.com/raj98chaudharii/free-for-developers/blob/HEAD/README.md | [★5] Welcome to FreebieFinder, your ultimate online directory for discovering an extensive array of products and services that are completely free! From cutting-edge software tools and entertainment options, our platform curates and categorizes a vast selection of free resources.
+https://github.com/u4078974/awesome-selfhosted | https://github.com/u4078974/awesome-selfhosted/blob/HEAD/README.md | [★5] 
+https://github.com/anilcanboga/free-for-dev-tr | https://github.com/anilcanboga/free-for-dev-tr/blob/HEAD/README.md | [★4] Ücretsiz Geliştirici Araçları ve Hizmetleri
+https://github.com/Zeroeh/bots | https://github.com/Zeroeh/bots/blob/HEAD/README.md | [★4] RotMG Clientless bot written in Go
+https://github.com/toddw123/Bot | https://github.com/toddw123/Bot/blob/HEAD/README.md | [★4] Small project to create a clientless xenimus bot
+https://github.com/jaenster/d2-bnftp-archive | https://github.com/jaenster/d2-bnftp-archive/blob/HEAD/README.md | [★4] Archive of every file Blizzard's classic Battle.net servers serve over BNFTP
+https://github.com/Mich2334/Selfhosted | https://github.com/Mich2334/Selfhosted/blob/HEAD/README.md | [★4] This repository is perfect for enthusiasts of open-source and self-hosting who want to explore and deploy powerful software solutions while maintaining control over their data.
+https://github.com/deref/pier | https://github.com/deref/pier/blob/HEAD/README.md | [★4] A "clientless" implementation of HTTPie embedded in Go.
+https://github.com/gerjanvl/Quanta | https://github.com/gerjanvl/Quanta/blob/HEAD/README.md | [★4] Guacamole clientless remote desktop service
+https://github.com/acidvegas/irctun | https://github.com/acidvegas/irctun/blob/HEAD/README.md | [★4] Clientless IRC via netcat or telnet
+https://github.com/joelouf/security-lab | https://github.com/joelouf/security-lab/blob/HEAD/README.md | [★4] A cybersecurity environment built on Proxmox to simulate, detect, and respond to real-world security threats.
+https://github.com/eric-erki/awesome-selfhosted123 | https://github.com/eric-erki/awesome-selfhosted123/blob/HEAD/README.md | [★4] A list of Free Software network services and web applications which can be hosted locally. Selfhosting is the process of hosting and managing applications instead of renting from Software-as-a-Service providers 
+https://github.com/ADEDOTUN4U/https-github.com-ripienaar-free-for-dev | https://github.com/ADEDOTUN4U/https-github.com-ripienaar-free-for-dev/blob/HEAD/README.md | [★4] 
+https://github.com/XianLabs/DragonNestClientless | https://github.com/XianLabs/DragonNestClientless/blob/HEAD/README.md | [★3] Client-network emulator for DragonNest MMORPG. C#.
+https://github.com/sjsanc/network-plus | https://github.com/sjsanc/network-plus/blob/HEAD/README.md | [★3] Study notes for CompTIA Network+ 009.
+https://github.com/Shahrukh-Sheikh-ROS2/Robotics | https://github.com/Shahrukh-Sheikh-ROS2/Robotics/blob/HEAD/README.md | [★3] Practice
+https://github.com/dbdxnuliba/awesome-robotic-tooling | https://github.com/dbdxnuliba/awesome-robotic-tooling/blob/HEAD/README.md | [★3] 
+https://github.com/Infobesity/sparta-clb | https://github.com/Infobesity/sparta-clb/blob/HEAD/README.md | [★3] A clientless bot for MapleStory Europe.
+https://github.com/Theoretical/Entry | https://github.com/Theoretical/Entry | [★3] C++ clientless bot for League of Legends <= 4.20.
+https://github.com/RomainM4/Nostale-Clientless-WebController | https://github.com/RomainM4/Nostale-Clientless-WebController/blob/HEAD/README.md | [★3] Nostale Clientless WebController is an application built with .NET Core 8. The main objective is to offer a flexible and scalable way to interact with Nostale game servers without needing a traditional game client, leveraging modern backend technologies and container orchestration.
+https://github.com/roseeast/PawnTTS | https://github.com/roseeast/PawnTTS/blob/HEAD/README.md | [★3] Real-time clientless text-to-speech and 3D spatial voice streamer for SA-MP legacy plugins and native open.mp components.
+https://github.com/hayalpc/sro-clientless | https://github.com/hayalpc/sro-clientless | [★3] It is a simple clientless login script
+https://github.com/Uvacoder/abc-freefordev | https://github.com/Uvacoder/abc-freefordev/blob/HEAD/README.md | [★3] 
+https://github.com/u4078974/free-for-dev | https://github.com/u4078974/free-for-dev/blob/HEAD/README.md | [★3] 
+https://github.com/hongmaple0820/dsh-plugin-pack | https://github.com/hongmaple0820/dsh-plugin-pack/blob/HEAD/README.md | [★3] DeepSeek Harness: Everything is a Plugin.
+https://github.com/vaskokj/AwesomeList | https://github.com/vaskokj/AwesomeList | [★3] My list of curated "Awesome" software/links/packages
+https://github.com/eric-erki/awesome-robotic-tooling | https://github.com/eric-erki/awesome-robotic-tooling/blob/HEAD/README.md | [★3] Robotic resources and tools for professional robotic development with ROS in C++ and Python.
+https://github.com/PawseySC/vScheduler | https://github.com/PawseySC/vScheduler/blob/HEAD/README.md | [★3] vScheduler is an open-source Python-based scheduler for managing remote visualization sessions in HPC environments. It offers a modular backend for efficient resource allocation and integrates with web-based, clientless remote desktop protocol platforms like Apache Guacamole and Booking tools. Actively developed and open to community contributions.
+https://github.com/BotEkrem/echoputer | https://github.com/BotEkrem/echoputer/blob/HEAD/README.md | [★3] Mini OS for the M5Stack Cardputer ADV, in no_std Rust 🦀
+https://github.com/gemilepus/Toolbox | https://github.com/gemilepus/Toolbox/blob/HEAD/README.md | [★3] Toolbox for my work
+https://github.com/arphost-com/Stack-Manager | https://github.com/arphost-com/Stack-Manager/blob/HEAD/README.md | [★3] A robust Docker Compose Management utility with UI includes creation, update, and backups of docker compose projects.
+https://github.com/kennethyork/Single-RSC | https://github.com/kennethyork/Single-RSC/blob/HEAD/README.md | [★2] 
+https://github.com/aomarabdelaziz/NexBot | https://github.com/aomarabdelaziz/NexBot/blob/HEAD/README.md | [★2] 
+https://github.com/Zendevve/GuildCord | https://github.com/Zendevve/GuildCord/blob/HEAD/README.md | [★2] Clientless World of Warcraft (Vanilla 1.12.1, TBC 2.4.3, WotLK 3.3.5a, Cataclysm 4.3.4, MoP 5.4.8) <-> Discord chat relay bot, written in Rust.
+https://github.com/beholder-rpa/WoWChat.Net | https://github.com/beholder-rpa/WoWChat.Net/blob/HEAD/README.md | [★2] WoWChat is a clientless integration chat bot library for old versions of World of Warcraft built with dotNet
+https://github.com/ChrisLambert03/homelab | https://github.com/ChrisLambert03/homelab/blob/HEAD/README.md | [★2] Declarative hybrid infrastructure: HA K3s, KubeVirt VMs, dual-directory identity (AD/Entra ID), ArgoCD GitOps, L2 VXLAN networking, and Security Information and Event Management (SIEM) ingesting logs into Elasticsearch.
+https://github.com/ouguochong/ruby-clb | https://github.com/ouguochong/ruby-clb/blob/HEAD/README.md | [★2] A lua-scriptable clientless bot for MapleStory Europe.
+https://github.com/Moreface/AlphaBot | https://github.com/Moreface/AlphaBot/blob/HEAD/README | [★2] Clientless bot for Diablo 2 in C#
+https://github.com/a7t0fwa7/GranadoEspadaEmulator | https://github.com/a7t0fwa7/GranadoEspadaEmulator/blob/HEAD/README.md | [★2] Clientless Bot/Network Client Emulator for Granado Espada, written in C#
+https://github.com/canekremdura/metin2-tr-clientless-market-search | https://github.com/canekremdura/metin2-tr-clientless-market-search/blob/HEAD/README.md | [★2] Python clientless toolkit for Metin2 TR with CH1 server selection and market search.
+https://github.com/ishandutta2007/Awesome-Remote-Desktop-Software | https://github.com/ishandutta2007/Awesome-Remote-Desktop-Software/blob/HEAD/README.md | [★2] Top Remote Desktop Software (Opensource)  Star if you like it! 
+https://github.com/Xijezu/XChat | https://github.com/Xijezu/XChat/blob/HEAD/README.md | [★2] A simple clientless chat emulator for rappelz.
+https://github.com/VTSTech/d2-server-arm64 | https://github.com/VTSTech/d2-server-arm64/blob/HEAD/README.md | [★2] Private Bnet for D2VP 1.14d Source Port - Engineered for arm64 and Raspberry Pi
+https://github.com/Kuroine/tera-auth-ticket | https://github.com/Kuroine/tera-auth-ticket/blob/HEAD/README.md | [★2] 
+https://github.com/thomas-crane/n2 | https://github.com/thomas-crane/n2/blob/HEAD/readme.md | [★2] A collection of modules for building clientless applications for Realm of the Mad God.
+https://github.com/SushruthRao/bitheroes-botting-framework | https://github.com/SushruthRao/bitheroes-botting-framework/blob/HEAD/README.md | [★2] 
+https://github.com/janisstreib/swwv | https://github.com/janisstreib/swwv/blob/HEAD/README.md | [★2] Siegfried Wants Web VPN - a stupid and lightweight proof of concept "clientless Web VPN"-Server.
+https://github.com/AbdelmonemAwad/os-clientless | https://github.com/AbdelmonemAwad/os-clientless/blob/HEAD/README.md | [★2] OPNsense plugin: the members of one OPNsense group signed in to Apache Guacamole on a host of its own, from a browser with nothing to install, by the firewall's own authentication servers and a one-time password, behind os-caddy
+https://github.com/Arckmed/ddz0mbie | https://github.com/Arckmed/ddz0mbie/blob/HEAD/README.md | [★2] simple clientless connection for DDRace
+https://github.com/PatrickSantoZZ/Channelswitcher-CLI | https://github.com/PatrickSantoZZ/Channelswitcher-CLI/blob/HEAD/README.md | [★2] Channel switcher? yes? Clientless? YES!
+https://github.com/cybliminal/clientless-vpn-port-scanner | https://github.com/cybliminal/clientless-vpn-port-scanner/blob/HEAD/README.md | [★2] 
+https://github.com/bitfinity-nl/ansible-role-guacamole | https://github.com/bitfinity-nl/ansible-role-guacamole/blob/HEAD/README.md | [★2] Apache Guacamole is a clientless remote desktop gateway.
+https://github.com/bauxogeno/guacamole-arm64 | https://github.com/bauxogeno/guacamole-arm64/blob/HEAD/README.md | [★2] Apache Guacamole is a clientless remote desktop gateway. It supports standard protocols like VNC, RDP, and SSH.  We call it clientless because no plugins or client software are required.  Thanks to HTML5, once Guacamole is installed on a server, all you need to access your desktops is a web browser.
+https://github.com/ethpandaops/proofessoor | https://github.com/ethpandaops/proofessoor/blob/HEAD/README.md | [★2] A clientless requestor that asks zkboost to prove Ethereum execution blocks 
+https://github.com/adnanyangilic/Limited_free_tier_cloud_hosting_opportunities_from_companies | https://github.com/adnanyangilic/Limited_free_tier_cloud_hosting_opportunities_from_companies/blob/HEAD/README.md | [★2] 
+https://github.com/iwe3/Developers-resources-free | https://github.com/iwe3/Developers-resources-free/blob/HEAD/README.md | [★2] 
+https://github.com/Fast677/awesome-selfhosted | https://github.com/Fast677/awesome-selfhosted/blob/HEAD/README.md | [★2] A list of Free Software network services and web applications which can be hosted on your own servers
+https://github.com/Soum-ik/Ostad_Project | https://github.com/Soum-ik/Ostad_Project/blob/HEAD/README.md | [★2] api calling from postman
+https://github.com/ChristianE86423/test | https://github.com/ChristianE86423/test/blob/HEAD/README.md | [★2] 
+https://github.com/CindyJones9181676/awesome-useful-websites | https://github.com/CindyJones9181676/awesome-useful-websites/blob/HEAD/README.md | [★2] Forked from https://github.com/atakanaltok/awesome-useful-websites.git
+https://github.com/davidebelloni/my-links | https://github.com/davidebelloni/my-links/blob/HEAD/README.md | [★2] A collection of OSS tools and handy links
+https://github.com/jon-chun/jon-chun | https://github.com/jon-chun/jon-chun/blob/HEAD/README.md | [★2] Github Profile Header Text
+https://github.com/molcajete-dev/molcajete | https://github.com/molcajete-dev/molcajete/blob/HEAD/README.md | [★2] Apache Guacamole rewritten in Rust: guacd-compatible clientless remote desktop gateway (RDP, VNC, SSH) with a GPU-accelerated WebGL2/WebAssembly browser client
+https://github.com/yovico-ai/cyrano | https://github.com/yovico-ai/cyrano/blob/HEAD/README.md | [★2] Clientless SSL VPN: a Go proxy that rewrites HTML, JavaScript and CSS in flight so any browser reaches internal web apps with nothing installed (TypeScript browser runtime)
+https://github.com/zerorayhq/zeroray | https://github.com/zerorayhq/zeroray/blob/HEAD/README.md | [★2] Self-hosted, clientless zero-trust access gateway: web apps, RDP, VNC, SSH and telnet in the browser, with per-app policies, OIDC login and a verifiable audit log. AI-generated, AGPL-3.0. Inspired by publicly available information about other projects.
+https://github.com/louhisuo/docker-freac | https://github.com/louhisuo/docker-freac/blob/HEAD/README.md | [★2] Experimental docker container for free audio converter and CD ripper (fre:ac). Based on fre:ac appimage ('enzo1982/freac' i.e. https://www.freac.org) and 'linuxserver/docker-baseimage-guacgui' which provides clientless HTML5 remote desktop. Using 'oznu/docker-guacamole' is perhaps a future option.
+https://github.com/mawady/awesome-open-source-cs | https://github.com/mawady/awesome-open-source-cs/blob/HEAD/README.md | [★2] Curated awesome list of open-source & free repositories and tools for computer science
+https://github.com/fmow24lq/bef34 | https://github.com/fmow24lq/bef34/blob/HEAD/README.md | [★2] 
+https://github.com/vladmikron29/cvbcncgn | https://github.com/vladmikron29/cvbcncgn/blob/HEAD/README.md | [★2] 
+https://github.com/grisalepin93/mmmjghmg | https://github.com/grisalepin93/mmmjghmg/blob/HEAD/README.md | [★2] 
+https://github.com/mikrodinet/dev | https://github.com/mikrodinet/dev/blob/HEAD/README.md | [★2] 
+https://github.com/fmow24lq/3qrevccdc | https://github.com/fmow24lq/3qrevccdc/blob/HEAD/README.md | [★2] 
+https://github.com/rustammuhac/fsdfsdfd | https://github.com/rustammuhac/fsdfsdfd/blob/HEAD/README.md | [★2] 
+https://github.com/AndenDev/ROClientless | https://github.com/AndenDev/ROClientless/blob/HEAD/README.md | [★1] 
+https://github.com/RealDelirus/RemoteBotConnector | https://github.com/RealDelirus/RemoteBotConnector/blob/HEAD/README.md | [★1] A tool that redirects incomming connections to open PhBot instances
+https://github.com/windymindy/innkeeper | https://github.com/windymindy/innkeeper/blob/HEAD/README.md | [★1] wowchat for ascension rust port.
+https://github.com/Bennylavaa/wowchat-epoch | https://github.com/Bennylavaa/wowchat-epoch/blob/HEAD/README.md | [★1] 
+https://github.com/MorenoLand/Moreno.WowHeadless | https://github.com/MorenoLand/Moreno.WowHeadless/blob/HEAD/README.md | [★1] WoWChat is a clientless Discord integration chat bot for old versions of World of Warcraft.
+https://github.com/thypirate/sweet-webdev-resources | https://github.com/thypirate/sweet-webdev-resources/blob/HEAD/README.md | [★1] A collection of useful web development resources
+https://github.com/Gleb-Stasuyk/l2start-server | https://github.com/Gleb-Stasuyk/l2start-server/blob/HEAD/README.md | [★1] l2start-server
+https://github.com/fan1029/web_fingerprint | https://github.com/fan1029/web_fingerprint/blob/HEAD/README.md | [★1] web及端口指纹库
+https://github.com/matx104/matx104 | https://github.com/matx104/matx104/blob/HEAD/README.md | [★1] 
+https://github.com/kaandgnsh/use-this-instead | https://github.com/kaandgnsh/use-this-instead/blob/HEAD/README.md | [★1] 12,000+ open-source apps: 593 hand-picked alternatives to paid software (incl. reverse-engineered) plus a verified catalog. English + Türkçe.
+https://github.com/duaa1985/Robotics1 | https://github.com/duaa1985/Robotics1/blob/HEAD/README.md | [★1] 
+https://github.com/ouguochong/DragonNest-CLB | https://github.com/ouguochong/DragonNest-CLB/blob/HEAD/README.md | [★1] A clientless bot for DragonNest.
+https://github.com/zarut/ClientlessBot | https://github.com/zarut/ClientlessBot/blob/HEAD/README.md | [★1] Old clientless bot for xiah rebirth
+https://github.com/TheSupremeOreos/CLB | https://github.com/TheSupremeOreos/CLB/blob/HEAD/README.md | [★1] Clientless Bot
+https://github.com/d3nd3/sof-gpt | https://github.com/d3nd3/sof-gpt/blob/HEAD/README.md | [★1] chatgpt api integrated into clientless bot
+https://github.com/eddydavinchi/LeagueOfBots | https://github.com/eddydavinchi/LeagueOfBots | [★1] League of Legends Custom Clientless bot
+https://github.com/Zeroeh/LuckyPwnd | https://github.com/Zeroeh/LuckyPwnd/blob/HEAD/README.md | [★1] A clientless bot for an app called "Lucky Day"
+https://github.com/VTSTech/d2-opensource-server | https://github.com/VTSTech/d2-opensource-server/blob/HEAD/README.md | [★1] An open-source Diablo II closed realm: the d2linux game server (native Linux, no Wine) plus realmd (Battle.net login, realm and character database) on redis + PostgreSQL.
+https://github.com/TaleFactory/TaleKit | https://github.com/TaleFactory/TaleKit/blob/HEAD/README.md | [★1] Packet based library used for creating NosTale apps
+https://github.com/RomainM4/NosFarm | https://github.com/RomainM4/NosFarm/blob/HEAD/README.md | [★1] NosFarm is a project I started to simplify and automate the management of multiple Nostale accounts in a clientless way. While development is now paused, I want to share the core ideas behind the project, the structure, and the challenges I faced along the journey.
+https://github.com/arshma/Clientless-RotMG | https://github.com/arshma/Clientless-RotMG/blob/HEAD/README.md | [★1] A modular Realm of the Mad God client with GUI
+https://github.com/ishandutta2007/Awesome-Remote-Desktop-Screen-Sharing-Infrastructure | https://github.com/ishandutta2007/Awesome-Remote-Desktop-Screen-Sharing-Infrastructure/blob/HEAD/README.md | [★1] Top Remote Desktop Screen Sharing Infrastructure (Opensource)  Star if you like it! 
+https://github.com/jaenster/jaenster | https://github.com/jaenster/jaenster/blob/HEAD/README.md | [★1] 
+https://github.com/lmeullibre/corner-cloud | https://github.com/lmeullibre/corner-cloud/blob/HEAD/README.md | [★1] Cloud Gaming from the Corner shop
+https://github.com/karthik-mallavarapu/guaca-streamer | https://github.com/karthik-mallavarapu/guaca-streamer/blob/HEAD/README.md | [★1] Guacamole client application that can stream RDP/VNC sessions.
+https://github.com/swrlly/clientless | https://github.com/swrlly/clientless/blob/HEAD/README.md | [★1] headless client for RotMG Valor
+https://github.com/mesutd0nmez/kof-clientless.js | https://github.com/mesutd0nmez/kof-clientless.js | [★1] 
+https://github.com/subsky/WMulti | https://github.com/subsky/WMulti/blob/HEAD/README.md | [★1] wow clientless client
+https://github.com/gabz0r/ChiefCraft | https://github.com/gabz0r/ChiefCraft | [★1] Minecraft Clientless tool
+https://github.com/rayan-a-07/Clientless-SSL-VPN_ASA | https://github.com/rayan-a-07/Clientless-SSL-VPN_ASA/blob/HEAD/README.md | [★1] Web VPN avec ASA sur GNS3
+https://github.com/ProjectZeroDays/Most_Critical_CVEs_2021-2026 | https://github.com/ProjectZeroDays/Most_Critical_CVEs_2021-2026/blob/HEAD/README.md | [★1] Critical CVEs For Android, iOS, macOS, Windows, Linux, IoT, Smart Cameras, Smart TVs, Commercial & Military Drones, SCADA, PLC, Industrial Control, Commercial & Military Avionics, Military Drones & Tactical UAS, Military Vehicles & Armored Platforms, Military AI Systems, Commercial & Military Satellites, Nanotechnology and Bio-Cyber Interfaces.
+https://github.com/medalha01/OpenSource-Atlas | https://github.com/medalha01/OpenSource-Atlas/blob/HEAD/README.md | [★1] A curated atlas of 1,000+ open-source tools for infrastructure, DevOps, observability, security, data, AI, automation, networking, databases, developer platforms, and modern software architecture.
+https://github.com/developer3000S/free-for-dev | https://github.com/developer3000S/free-for-dev/blob/HEAD/README.md | [★1] 
+https://github.com/VITechspark/free-for-dev | https://github.com/VITechspark/free-for-dev/blob/HEAD/README.md | [★1] 
+https://github.com/RedaAmani/free-for-dev | https://github.com/RedaAmani/free-for-dev/blob/HEAD/README.md | [★1] 
+https://github.com/Dubby0610/dev_FREE | https://github.com/Dubby0610/dev_FREE/blob/HEAD/README.md | [★1] free-for-dev
+https://github.com/vanshchauhan21/Chakna- | https://github.com/vanshchauhan21/Chakna-/blob/HEAD/README.md | [★1] 
+https://github.com/pozzo-dev/Pozzo-Launcher | https://github.com/pozzo-dev/Pozzo-Launcher/blob/HEAD/README.md | [★1] 
+https://github.com/sk3y04/homelab-blueprint | https://github.com/sk3y04/homelab-blueprint/blob/HEAD/README.md | [★1] Self-hosted homelab services with Docker Compose, Nginx, Authelia 2FA
+https://github.com/HumayunShariarHimu/self-hostable-services | https://github.com/HumayunShariarHimu/self-hostable-services/blob/HEAD/README.md | [★1] A curated directory of self-hosted and privacy-friendly services
+https://github.com/3354193376/-111 | https://github.com/3354193376/-111/blob/HEAD/README.md | [★1] 托管服务器
+https://github.com/CryptoKingXavier/DeployVerse | https://github.com/CryptoKingXavier/DeployVerse/blob/HEAD/README.md | [★1] 
+https://github.com/jwulf/ghettohub-db | https://github.com/jwulf/ghettohub-db/blob/HEAD/README.md | [★1] The World's Least Web Scale JSON DB
+https://github.com/peter-lamantia/awesome-everything | https://github.com/peter-lamantia/awesome-everything/blob/HEAD/README.md | [★1] A list of websites I think are cool
+https://github.com/cihan-atas/Hacking-Cheatsheets | https://github.com/cihan-atas/Hacking-Cheatsheets/blob/HEAD/README.md | [★1] A comprehensive collection of penetration testing cheatsheets, guides, and tools.
+https://github.com/deadb4nd/VeloBox | https://github.com/deadb4nd/VeloBox/blob/HEAD/README.md | [★1] velo based hacking device
+https://github.com/gaoharimran29-glitch/computer-networking | https://github.com/gaoharimran29-glitch/computer-networking/blob/HEAD/README.md | [★1] 
+https://github.com/WellMaks/mc_server_clientless_connection | https://github.com/WellMaks/mc_server_clientless_connection | [★1] 
+https://github.com/maggiedang-CB/AdobePass-Clientless-Reference-App | https://github.com/maggiedang-CB/AdobePass-Clientless-Reference-App/blob/HEAD/README.md | [★1] https://nbcsports.atlassian.net/browse/LEAPP-4874
+https://github.com/phodal/mooa-app-online-build-demo | https://github.com/phodal/mooa-app-online-build-demo/blob/HEAD/README.md | [★1] A Online Build with GitHub Pages for ClientLess test.
+https://github.com/tripleys/bertcl | https://github.com/tripleys/bertcl/blob/HEAD/README.md | [★1] Realm of the Mad God Clientless Base made with Java
+https://github.com/1a1a11a/multitaskLauncher | https://github.com/1a1a11a/multitaskLauncher/blob/HEAD/README.md | [★1] a clientless tasks launcher to launch lots of tasks on different machines  
+https://github.com/willthelaw/guacamole-combined | https://github.com/willthelaw/guacamole-combined/blob/HEAD/README.md | [★1] Guacamole is a clientless remote desktop gateway. It supports standard protocols like VNC and RDP.
+https://github.com/devalaminbro/apache-guacamole-remote-access | https://github.com/devalaminbro/apache-guacamole-remote-access/blob/HEAD/README.md | [★1] Clientless Remote Desktop Gateway (RDP/SSH/VNC) setup using Apache Guacamole & Docker to manage infrastructure via a Web Browser.
+https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure | https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure/blob/HEAD/README.md | [★1] Top Virtual Desktop Infrastructure (VDI)  Star if you like it! 
+https://github.com/ishandutta2007/Awesome-Desktop-Operating-Systems-Web-Desktops | https://github.com/ishandutta2007/Awesome-Desktop-Operating-Systems-Web-Desktops/blob/HEAD/README.md | [★1] Top Desktop Operating Systems Web Desktops (Opensource)  Star if you like it! 
+https://github.com/zamentur/apps_poll | https://github.com/zamentur/apps_poll/blob/HEAD/README.md | [★1] 
+https://github.com/moloch--/Factorio-WaveDef-Enhanced | https://github.com/moloch--/Factorio-WaveDef-Enhanced/blob/HEAD/README.md | [★1] Enhanced options for Factorio Wave Defense 
+https://github.com/Xavialo13/Xavialo13.github.io | https://github.com/Xavialo13/Xavialo13.github.io/blob/HEAD/README.md | [★1] Holy Unblocker LTS is a web proxy service that helps you access websites that may be blocked by your network, government or policy all within your browser with no download or setup. It does this securely and with additional privacy features. Browse Tor/Onion sites in any browser, hide browsing activity and bypass filters. (Star if you fork it!)
+https://github.com/alvn2/wifite2-v2 | https://github.com/alvn2/wifite2-v2/blob/HEAD/README.md | [★1] 
+https://github.com/Dexdro/wifite2-advanced-enhancements | https://github.com/Dexdro/wifite2-advanced-enhancements/blob/HEAD/README.md | [★1] WIFITE2 ADVANCED ENHANCEMENTS ARE READY TO USE
+https://github.com/frdbxsv/networking-roadmap-redteam | https://github.com/frdbxsv/networking-roadmap-redteam/blob/HEAD/README.md | [★1] 
+https://github.com/AysadKozanoglu/selfhosted_links | https://github.com/AysadKozanoglu/selfhosted_links/blob/HEAD/README.md | [★1] 
+https://github.com/derviselisee/Enterprise-Security-and-Monitoring-Lab | https://github.com/derviselisee/Enterprise-Security-and-Monitoring-Lab/blob/HEAD/README.md | [★1] 
+https://github.com/kognomenome87/erwrewr | https://github.com/kognomenome87/erwrewr/blob/HEAD/README.md | [★1] 
+https://github.com/Manrajprojects/Comptia-security-cheetsheet | https://github.com/Manrajprojects/Comptia-security-cheetsheet/blob/HEAD/README.md | [★1] 
+https://github.com/MubashirBabar1/Self-Hosting-Project | https://github.com/MubashirBabar1/Self-Hosting-Project/blob/HEAD/README.md | [★1] A collection of awesome framework, libraries, learning tutorials, videos, webcasts, technical resources and cool stuff about Self Hosting.
+https://github.com/dangerouses/nlmj0-i | https://github.com/dangerouses/nlmj0-i/blob/HEAD/README.md | [★1] 
+https://github.com/viktormiktor30/vcbcvvc | https://github.com/viktormiktor30/vcbcvvc/blob/HEAD/README.md | [★1] 
+https://github.com/mineralnyjmihail/ddfsfcx | https://github.com/mineralnyjmihail/ddfsfcx/blob/HEAD/README.md | [★1] 
+https://github.com/aleksandrvang587/cvcxc | https://github.com/aleksandrvang587/cvcxc/blob/HEAD/README.md | [★1] 
+https://github.com/Uvacoder/test-free4dev | https://github.com/Uvacoder/test-free4dev/blob/HEAD/README.md | [★1] 
+https://github.com/wendroo121/fghhrthrt | https://github.com/wendroo121/fghhrthrt/blob/HEAD/README.md | [★1] 
+https://github.com/aroslavargon/rtetert | https://github.com/aroslavargon/rtetert/blob/HEAD/README.md | [★1] 
+https://github.com/dudosovsana/tyjtyjtree | https://github.com/dudosovsana/tyjtyjtree/blob/HEAD/README.md | [★1] 
+https://github.com/ottobunge/ro-bots | https://github.com/ottobunge/ro-bots/blob/HEAD/README.md | [★0] 
+https://github.com/Shadow7726/Wifi-Security-Vulnerabilities | https://github.com/Shadow7726/Wifi-Security-Vulnerabilities/blob/HEAD/README.md | [★0] 
+https://github.com/bfoleylv1/selfhosted-done | https://github.com/bfoleylv1/selfhosted-done/blob/HEAD/README.md | [★0] Verified Docker Compose + Swarm stacks for self-hosted services, with healthchecks, homepage labels, and GPU acceleration blocks
+https://github.com/0xhandle/rise-online-clientless | https://github.com/0xhandle/rise-online-clientless/blob/HEAD/README.md | [★0] Rise Online World Clientless
+https://github.com/0xByteDeveloper/AI_TOOLS | https://github.com/0xByteDeveloper/AI_TOOLS/blob/HEAD/README.md | [★0] 
+https://github.com/samurai22k/VSRO-Admin-Tool | https://github.com/samurai22k/VSRO-Admin-Tool/blob/HEAD/README.md | [★0] Vsro admin tool 
+https://github.com/Speedland123/Dictionary-paste | https://github.com/Speedland123/Dictionary-paste/blob/HEAD/README.md | [★0] 
+https://github.com/umaapoynacharl-glitch/word-listall | https://github.com/umaapoynacharl-glitch/word-listall/blob/HEAD/README.md | [★0] 
+https://github.com/Juma1988/sbot_manager | https://github.com/Juma1988/sbot_manager/blob/HEAD/README.md | [★0] 
+https://github.com/AlaaEldinTarek/CSBot | https://github.com/AlaaEldinTarek/CSBot/blob/HEAD/README.md | [★0] 
+https://github.com/emil19ro/-RSBot-NycterMoon | https://github.com/emil19ro/-RSBot-NycterMoon/blob/HEAD/README.md | [★0] 
+https://github.com/longhorntv/RSBot | https://github.com/longhorntv/RSBot/blob/HEAD/README.md | [★0] 
+https://github.com/DanhNgoc20296/botpk | https://github.com/DanhNgoc20296/botpk/blob/HEAD/README.md | [★0] 
+https://github.com/funforgiven/sroster | https://github.com/funforgiven/sroster/blob/HEAD/README.md | [★0] 
+https://github.com/furiouspiggy6/habbo-companion | https://github.com/furiouspiggy6/habbo-companion/blob/HEAD/README.md | [★0] 
+https://github.com/minused/TLast | https://github.com/minused/TLast/blob/HEAD/README.md | [★0] Ferramenta para controlar múltiplas contas simultaneamente (clientless) no jogo Habbo Hotel (versão minificada).
+https://github.com/Nightprince/Clientless | https://github.com/Nightprince/Clientless/blob/HEAD/README.md | [★0] 
+https://github.com/Bennylavaa/tester44 | https://github.com/Bennylavaa/tester44/blob/HEAD/README.md | [★0] 
+https://github.com/BahamutxD/TWoW-Chat | https://github.com/BahamutxD/TWoW-Chat/blob/HEAD/README.md | [★0] 
+https://github.com/wittyphantom333/WotLK-Discord-Bot | https://github.com/wittyphantom333/WotLK-Discord-Bot/blob/HEAD/README.md | [★0] 
+https://github.com/lejana8771/chatty | https://github.com/lejana8771/chatty/blob/HEAD/README.md | [★0] 
+https://github.com/GeneralA6/octo-wow-world-buff-status | https://github.com/GeneralA6/octo-wow-world-buff-status/blob/HEAD/README.md | [★0] 
+https://github.com/merlinepedra25/LINK-APPS-FULL-1 | https://github.com/merlinepedra25/LINK-APPS-FULL-1/blob/HEAD/README.md | [★0] 
+https://github.com/merlinepedra/LINK-APPS-FULL-1 | https://github.com/merlinepedra/LINK-APPS-FULL-1/blob/HEAD/README.md | [★0] 
+https://github.com/xenomorphtech/lux | https://github.com/xenomorphtech/lux/blob/HEAD/README.md | [★0] a friendly language
+https://github.com/RekiemNetwork/L2-Phantom-AI-HighFive | https://github.com/RekiemNetwork/L2-Phantom-AI-HighFive/blob/HEAD/README.md | [★0] High Five (CT2.6) port of MiaCodeWEB's L2 Phantom AI — by Rekiem Games Network
+https://github.com/SergioChavezRangel/SL2Utilities-master | https://github.com/SergioChavezRangel/SL2Utilities-master/blob/HEAD/README.md | [★0] rearrange structure
+https://github.com/Ian-Kimori/Virtual-Private-Networks | https://github.com/Ian-Kimori/Virtual-Private-Networks/blob/HEAD/README.md | [★0] 
+https://github.com/joos-network/firewall-nat-vpn | https://github.com/joos-network/firewall-nat-vpn/blob/HEAD/README.md | [★0] Firewall, NAT, VPN
+https://github.com/amnxlab/VoidPWN | https://github.com/amnxlab/VoidPWN/blob/HEAD/README.md | [★0] Ultimate Tactical Hardware C2. Real-time network surveillance, automated wireless disruption, and millisecond-latency intelligence persistence. Designed for field operations.
+https://github.com/mdrsk/Network_Security | https://github.com/mdrsk/Network_Security/blob/HEAD/readme.md | [★0] P1 project for WSEI
+https://github.com/priyankan-sharma/ubuntu-rdp-setup | https://github.com/priyankan-sharma/ubuntu-rdp-setup/blob/HEAD/README.md | [★0] 
+https://github.com/kadencartwright/cloudflare-ztna-lab | https://github.com/kadencartwright/cloudflare-ztna-lab/blob/HEAD/README.md | [★0] 
+https://github.com/K1llSofix/netlab | https://github.com/K1llSofix/netlab/blob/HEAD/README.md | [★0] 
+https://github.com/mstvalplyr69/_list_tools_networking | https://github.com/mstvalplyr69/_list_tools_networking/blob/HEAD/README.md | [★0] A comprehensive list of links and descriptions for networking tools
+https://github.com/tcminh1987/OpenSource-Network | https://github.com/tcminh1987/OpenSource-Network | [★0] 
+https://github.com/cristianoronaldovenom/CyberdeckV4 | https://github.com/cristianoronaldovenom/CyberdeckV4/blob/HEAD/README.md | [★0] 
+https://github.com/cristianoronaldovenom/Cyberdeckv2 | https://github.com/cristianoronaldovenom/Cyberdeckv2/blob/HEAD/README.md | [★0] 
+https://github.com/cristianoronaldovenom/cyberdeckv5 | https://github.com/cristianoronaldovenom/cyberdeckv5/blob/HEAD/README.md | [★0] 
+https://github.com/Parthadee/Telecom-Fundamental- | https://github.com/Parthadee/Telecom-Fundamental-/blob/HEAD/readme.md | [★0] 
+https://github.com/zapstiko/Wireless-Penetration-Testing | https://github.com/zapstiko/Wireless-Penetration-Testing/blob/HEAD/README.md | [★0] Wireless Penetration Testing: Assessment of wireless networks to identify security weaknesses in Wi-Fi configuration, authentication, encryption, access controls, rogue access points, and wireless protocols, with controlled testing to validate potential attack paths and recommend appropriate security improvements.
+https://github.com/eesvara5512/my-links | https://github.com/eesvara5512/my-links/blob/HEAD/README.md | [★0] 
+https://github.com/nitin-is-me/mcs22 | https://github.com/nitin-is-me/mcs22/blob/HEAD/README.md | [★0] 
+https://github.com/scibi2007-design/Readme | https://github.com/scibi2007-design/Readme/blob/HEAD/README.md | [★0] Notes
+https://github.com/zhy007a/awesome-robotic-tooling | https://github.com/zhy007a/awesome-robotic-tooling/blob/HEAD/README.md | [★0] Tooling for professional robotic development in C++ and Python with a touch of ROS, autonomous driving and aerospace: https://freerobotics.tools/
+https://github.com/timeoptimal/awesome-drone-tooling | https://github.com/timeoptimal/awesome-drone-tooling/blob/HEAD/README.md | [★0] 
+https://github.com/enhansome/enhansome-robotic-tooling | https://github.com/enhansome/enhansome-robotic-tooling/blob/HEAD/README.md | [★0] 
+https://github.com/67-6f-64/libmsclb2 | https://github.com/67-6f-64/libmsclb2/blob/HEAD/README.md | [★0] A class library containing the essential functionality for a MapleStory Clientless Bot (CLB) in C#.
+https://github.com/Derleyvolt/clientless-bot | https://github.com/Derleyvolt/clientless-bot/blob/HEAD/README.md | [★0] clientless-bot framework
+https://github.com/Macer36/Clientless | https://github.com/Macer36/Clientless | [★0] Clientless bot
+https://github.com/tripleys/RotMG-Bot | https://github.com/tripleys/RotMG-Bot | [★0] RotMG Clientless Bot
+https://github.com/Sophie-Williams/ETbot | https://github.com/Sophie-Williams/ETbot | [★0] a clientless bot for cubeworld
+https://github.com/weedindeed/ClientLessBot | https://github.com/weedindeed/ClientLessBot | [★0] Endless online client-less bot.
+https://github.com/Autarch-s/Metin2-Clientless-Bot | https://github.com/Autarch-s/Metin2-Clientless-Bot/blob/HEAD/README.md | [★0] 
+https://github.com/Miscelanous/HabboBOT | https://github.com/Miscelanous/HabboBOT | [★0] fix de otro sourcecode de clientless habbo
+https://github.com/Psyproxine/Last-Chaos-Clietntless-Bot | https://github.com/Psyproxine/Last-Chaos-Clietntless-Bot | [★0] A clientless (headless) client emulation for game Last Chaos Online.
+https://github.com/1281471k19/0mdi | https://github.com/1281471k19/0mdi | [★0] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/Claurt072/0mdi | https://github.com/Claurt072/0mdi/blob/HEAD/README.md | [★0] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/zhaohuan0b/0mdi | https://github.com/zhaohuan0b/0mdi | [★0] Clientless Bot for League of Legends < v4.20 + Control Panel
+https://github.com/BaySthene/sro-bot | https://github.com/BaySthene/sro-bot | [★0] Silkroad Online clientless bot — kendi telemetri çekirdeği (.NET). Motor OasisBot; bu depo motorun yapmadıklarını ölçer ve üstüne yazar.
+https://github.com/XPSec-Security/wifilab | https://github.com/XPSec-Security/wifilab/blob/HEAD/README.md | [★0] Laboratório offline para treinamento de wifi pentesting da XPSec Academy.
+https://github.com/JuanPabloDiaz/FreeForGeeks-jekyll | https://github.com/JuanPabloDiaz/FreeForGeeks-jekyll/blob/HEAD/README.md | [★0] Free resources for developers. Stop searching, start building.
+https://github.com/nholuongut/self-hosting-guide | https://github.com/nholuongut/self-hosting-guide/blob/HEAD/README.md | [★0] Self-Hosting Guide. Learn all about locally hosting (on premises & private web servers) and managing software applications by yourself or your organization. Including Cloud, LLMs, WireGuard, Automation, Home Assistant, and Networking.
+https://github.com/MD-Works/selfhosting | https://github.com/MD-Works/selfhosting/blob/HEAD/README.md | [★0] 
+https://github.com/enhansome/enhansome-Self-Hosting-Guide | https://github.com/enhansome/enhansome-Self-Hosting-Guide/blob/HEAD/README.md | [★0] 
+https://github.com/Bancelamine/Self-Hosting-Guide | https://github.com/Bancelamine/Self-Hosting-Guide/blob/HEAD/README.md | [★0] 
+https://github.com/zshmeta/Self-Hosting | https://github.com/zshmeta/Self-Hosting/blob/HEAD/README.md | [★0] Self-Hosting Guide. Learn all about  locally hosting (on premises & private web servers) and managing software applications by yourself or your organization. Including Cloud, WireGuard, Automation, Home Assistant, and Networking.
+https://github.com/De30/Self-Hosting-Guide | https://github.com/De30/Self-Hosting-Guide/blob/HEAD/README.md | [★0] 
+https://github.com/Gustavo-de-Lima-G-000-Akiko-Yuuuki/Guia-de-auto-hospedagem | https://github.com/Gustavo-de-Lima-G-000-Akiko-Yuuuki/Guia-de-auto-hospedagem/blob/HEAD/README.md | [★0]  guia de auto-hospedagem, abrangendo servidores locais, nuvem, LLMs, WireGuard, automação, assistente doméstico e redes.
+https://github.com/Alex42prk/shg | https://github.com/Alex42prk/shg/blob/HEAD/README.md | [★0] 
+https://github.com/amalms18/docpro22 | https://github.com/amalms18/docpro22/blob/HEAD/README.md | [★0] 
+https://github.com/Pactor/AOBuddy10 | https://github.com/Pactor/AOBuddy10/blob/HEAD/README.md | [★0] 
+https://github.com/sparkdigo/ChallengerBot | https://github.com/sparkdigo/ChallengerBot/blob/HEAD/README.md | [★0] 
+https://github.com/Levi4Chan/4MyEyesOnly | https://github.com/Levi4Chan/4MyEyesOnly/blob/HEAD/README.md | [★0] 
+https://github.com/mendescotta/awesome-diablo | https://github.com/mendescotta/awesome-diablo/blob/HEAD/README.md | [★0] A categorized collection of Diablo and Diablo II projects, tools, and resources.
+https://github.com/oDestroyeRo/opentrickster | https://github.com/oDestroyeRo/opentrickster/blob/HEAD/README.md | [★0] 
+https://github.com/snowyu/szutilpack | https://github.com/snowyu/szutilpack/blob/HEAD/README.md | [★0] 
+https://github.com/lividjoker/bankbot | https://github.com/lividjoker/bankbot/blob/HEAD/README.md | [★0] 
+https://github.com/aadithyaa9/aadithyaa9 | https://github.com/aadithyaa9/aadithyaa9/blob/HEAD/README.md | [★0] Config files for my GitHub profile.
+https://github.com/blorpstorp/Holy-Unblocker | https://github.com/blorpstorp/Holy-Unblocker/blob/HEAD/README.md | [★0] Holy Unblocker LTS is a web proxy service that helps you access websites that may be blocked by your network or policy extensions all within your browser with no download or setup. It does this securely and with additional privacy features. Browse Tor/Onion sites in any browser, hide browsing activity and bypass filters. (Star if you fork it!!!)
+https://github.com/ishandutta2007/Awesome-Desktop-As-A-Service | https://github.com/ishandutta2007/Awesome-Desktop-As-A-Service/blob/HEAD/README.md | [★0] Top Desktop As A Service (DaaS) (Opensource) 🌟 Star if you like it! 🌟
+https://github.com/TankObliterator/big-bear-universal-apps | https://github.com/TankObliterator/big-bear-universal-apps/blob/HEAD/README.md | [★0] 
+https://github.com/gazituncay/gazituncay | https://github.com/gazituncay/gazituncay/blob/HEAD/README.md | [★0] Profile README
+https://github.com/ishandutta2007/Awesome-Remote-Access | https://github.com/ishandutta2007/Awesome-Remote-Access/blob/HEAD/README.md | [★0] Top Remote Access (Opensource)  Star if you like it! 
+https://github.com/ishandutta2007/Awesome-Application-Streaming-Virtual-Desktop | https://github.com/ishandutta2007/Awesome-Application-Streaming-Virtual-Desktop/blob/HEAD/README.md | [★0] Top Application Streaming Virtual Desktop (Opensource)  Star if you like it! 
+https://github.com/metaleiser/bot_recipe | https://github.com/metaleiser/bot_recipe/blob/HEAD/README.md | [★0] 
+https://github.com/lz1287209575/NServer | https://github.com/lz1287209575/NServer/blob/HEAD/README.md | [★0] 
+https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure-Vdi-DaaS | https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure-Vdi-DaaS/blob/HEAD/README.md | [★0] Top Virtual Desktop Infrastructure Vdi DaaS (Opensource)  Star if you like it! 
+https://github.com/ishandutta2007/Awesome-Remote-Support-Access | https://github.com/ishandutta2007/Awesome-Remote-Support-Access/blob/HEAD/README.md | [★0] Top Remote Support Access (Opensource)  Star if you like it! 
+https://github.com/phodal/clientless | https://github.com/phodal/clientless/blob/HEAD/README.md | [★0] 
+https://github.com/dot1991/clientless | https://github.com/dot1991/clientless/blob/HEAD/README.md | [★0] headless client for RotMG valor
+https://github.com/Ahm3tDal/clientless | https://github.com/Ahm3tDal/clientless | [★0] 
+https://github.com/hyp3ri0n-ng/DeadDrop | https://github.com/hyp3ri0n-ng/DeadDrop/blob/HEAD/README.md | [★0] An in-memory messenger that uses Tor Browser for clientless, private messaging
+https://github.com/SanjeevKumarPandey/ClientlessLoginWebApp | https://github.com/SanjeevKumarPandey/ClientlessLoginWebApp/blob/HEAD/README.md | [★0] Clientless Sample App for end-to-end auth flow
+https://github.com/0xhandle/gmrgame-clientless | https://github.com/0xhandle/gmrgame-clientless/blob/HEAD/README.md | [★0] GmrGame Clientless
+https://github.com/aycandurak96-droid/PySRO | https://github.com/aycandurak96-droid/PySRO/blob/HEAD/README.md | [★0] Clientless login
+https://github.com/0xhandle/sexyko-clientless | https://github.com/0xhandle/sexyko-clientless/blob/HEAD/README.md | [★0] SexyKo Clientless
+https://github.com/0xhandle/ko4fun-clientless | https://github.com/0xhandle/ko4fun-clientless/blob/HEAD/README.md | [★0] Ko4Fun Clientless
+https://github.com/roseclientless-pixel/ClientlessMarketPilot | https://github.com/roseclientless-pixel/ClientlessMarketPilot | [★0] 
+https://github.com/llandsmeer/virtual-dom-remote-mount | https://github.com/llandsmeer/virtual-dom-remote-mount/blob/HEAD/README.md | [★0] Clientless virtual-dom
+https://github.com/tripleys/NR-CL | https://github.com/tripleys/NR-CL | [★0] Near-Reality Clientless
+https://github.com/0xhandle/revenger-clientless | https://github.com/0xhandle/revenger-clientless/blob/HEAD/README.md | [★0] Revenger Online Clientless
+https://github.com/cairnzoid/clientlesstest | https://github.com/cairnzoid/clientlesstest/blob/HEAD/README.md | [★0] for github pages test
+https://github.com/UkiOnna/ClientLesson | https://github.com/UkiOnna/ClientLesson | [★0] 
+https://github.com/TedAlden/clientless-chat | https://github.com/TedAlden/clientless-chat/blob/HEAD/README.md | [★0] A multi-user chat server using a custom TCP chat protocol. Connect using any generic TCP client such as Netcat. Written with Node.js.
+https://github.com/robertcarr/clientless.io | https://github.com/robertcarr/clientless.io | [★0] 
+https://github.com/cjchand/sensu-clientless-demo | https://github.com/cjchand/sensu-clientless-demo/blob/HEAD/README.md | [★0] 
+https://github.com/karshann/clientless_nos | https://github.com/karshann/clientless_nos | [★0] 
+https://github.com/rajmaskey/clientless-screenshare | https://github.com/rajmaskey/clientless-screenshare | [★0] used v0
+https://github.com/sroviet/UnknownClientless | https://github.com/sroviet/UnknownClientless/blob/HEAD/README.md | [★0] 
+https://github.com/amannn/clientless-graphql | https://github.com/amannn/clientless-graphql/blob/HEAD/README.md | [★0] 
+https://github.com/seemehou/Clientless_SSL_VPN | https://github.com/seemehou/Clientless_SSL_VPN/blob/HEAD/README.md | [★0] 
+https://github.com/Fawkex/Aliyun-DDNS-Clientless | https://github.com/Fawkex/Aliyun-DDNS-Clientless/blob/HEAD/README.md | [★0] 基于阿里云解析DNS、函数计算，无需安装任何客户端的的阿里云动态域名套件。
+https://github.com/meobeo113/xClientlessChecker | https://github.com/meobeo113/xClientlessChecker | [★0] PhBot plugin for checking Clientless state of character
+https://github.com/matosdiego/WirelessXPL-Forge | https://github.com/matosdiego/WirelessXPL-Forge/blob/HEAD/README.md | [★0] Wireless attack surface & lab orchestration — PCAP, Wi-Fi, BLE, AWDL, rogue AP, mesh, Bruce wardriving. pip: wirelessxpl. BSD-3-Clause.
+https://github.com/oso-gato/fedora-desktop | https://github.com/oso-gato/fedora-desktop/blob/HEAD/README.md | [★0] Headless remote-access desktop (xrdp + experimental GNOME/KDE Wayland) on the fedora-dev harness
+https://github.com/sebz213/ame | https://github.com/sebz213/ame/blob/HEAD/README.md | [★0] A design system with DTCG tokens compiled to CSS custom properties and TypeScript types, with a CI gate that rejects raw values.
+https://github.com/sauceboidk/dev | https://github.com/sauceboidk/dev/blob/HEAD/README.md | [★0] 
+https://github.com/Aw-Abdulladif/free-for-dev | https://github.com/Aw-Abdulladif/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/PizChy-WachidA/for-dev | https://github.com/PizChy-WachidA/for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/Pumpkinlelan/webset | https://github.com/Pumpkinlelan/webset/blob/HEAD/README.md | [★0] 私人网站开发
+https://github.com/PrakasRavichandran/free-for-dev | https://github.com/PrakasRavichandran/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/AngelinaShilina/rep2 | https://github.com/AngelinaShilina/rep2/blob/HEAD/README.md | [★0] 
+https://github.com/ProstoMegaKrut/Nedelia3 | https://github.com/ProstoMegaKrut/Nedelia3/blob/HEAD/README.md | [★0] 
+https://github.com/skinnypete65/free-for-dev | https://github.com/skinnypete65/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/Subzero941/44444 | https://github.com/Subzero941/44444/blob/HEAD/README.md | [★0] 
+https://github.com/dqminh2810/DEVOLOPER | https://github.com/dqminh2810/DEVOLOPER/blob/HEAD/README.md | [★0] Formulir Partner Aw group Channel
+https://github.com/Rocksteady39/blowing- | https://github.com/Rocksteady39/blowing-/blob/HEAD/README.md | [★0] 
+https://github.com/qualitydev33/free-for-dev | https://github.com/qualitydev33/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/wahyu9kdl/DEVOLOPER | https://github.com/wahyu9kdl/DEVOLOPER/blob/HEAD/README.md | [★0] 
+https://github.com/arrajane08/Efoo-development | https://github.com/arrajane08/Efoo-development/blob/HEAD/README.md | [★0] 
+https://github.com/Uvacoder/abc-free-webdev | https://github.com/Uvacoder/abc-free-webdev/blob/HEAD/README.md | [★0] 
+https://github.com/snifftiger/free-for-you | https://github.com/snifftiger/free-for-you/blob/HEAD/README.md | [★0] Life is short, a list of SaaS, PaaS and IaaS offerings that have free tiers of interest to enginners.
+https://github.com/chronos-nsb/free-for-dev | https://github.com/chronos-nsb/free-for-dev/blob/HEAD/README.md | [★0] ขุมทรัพย์ สำหรับมือสมัครเล่นอย่างฉัน
+https://github.com/shreyanshagarwalofficial/FREE-FOR-DEV | https://github.com/shreyanshagarwalofficial/FREE-FOR-DEV/blob/HEAD/README.md | [★0] 
+https://github.com/upadrastaharshavardhan/DEV_Genie | https://github.com/upadrastaharshavardhan/DEV_Genie/blob/HEAD/README.md | [★0] 
+https://github.com/PetrSoin/pr_3 | https://github.com/PetrSoin/pr_3/blob/HEAD/README.md | [★0] 
+https://github.com/Itay-Newman/free-apps | https://github.com/Itay-Newman/free-apps/blob/HEAD/README.md | [★0] 
+https://github.com/Saadbaldar/free-for-developers | https://github.com/Saadbaldar/free-for-developers/blob/HEAD/README.md | [★0] 
+https://github.com/zuhaibbutt786/saas-Iaas-Paas | https://github.com/zuhaibbutt786/saas-Iaas-Paas/blob/HEAD/README.md | [★0] 
+https://github.com/nobodyLai/free-for-dev | https://github.com/nobodyLai/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/LogicCats/trpp | https://github.com/LogicCats/trpp/blob/HEAD/README.md | [★0] 
+https://github.com/onepunchko/aweb | https://github.com/onepunchko/aweb/blob/HEAD/README.md | [★0] 
+https://github.com/yatankek/trppclone | https://github.com/yatankek/trppclone/blob/HEAD/README.md | [★0] 
+https://github.com/maxx-dev/free-for-dev-old | https://github.com/maxx-dev/free-for-dev-old/blob/HEAD/README.md | [★0] A list of SaaS, PaaS and IaaS offerings that have free tiers of interest to devops and infradev
+https://github.com/KentwareDemo/free-for-dev | https://github.com/KentwareDemo/free-for-dev/blob/HEAD/README.md | [★0] A list of SaaS, PaaS and IaaS offerings that have free tiers of interest to devops and infradev
+https://github.com/abdullahiabioye/assignmentclonerepo | https://github.com/abdullahiabioye/assignmentclonerepo/blob/HEAD/README.md | [★0] 
+https://github.com/ripien11aarf/free-for-dev | https://github.com/ripien11aarf/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/baudhik/dev_note_free_portals | https://github.com/baudhik/dev_note_free_portals/blob/HEAD/README.md | [★0] This is a list of software (SaaS, PaaS, IaaS, etc.) and other offerings with free developer tiers.
+https://github.com/BentBrains/free-for-dev | https://github.com/BentBrains/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/Uliana-hash/part2 | https://github.com/Uliana-hash/part2/blob/HEAD/README.md | [★0] 
+https://github.com/Kunal-sharma05/free-souce-for-developer | https://github.com/Kunal-sharma05/free-souce-for-developer/blob/HEAD/README.md | [★0] 
+https://github.com/shukla-divyanshu/free-for-dev | https://github.com/shukla-divyanshu/free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/Mromega10/Free-for-dev | https://github.com/Mromega10/Free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/TylerDurden120/monitoring_tools | https://github.com/TylerDurden120/monitoring_tools/blob/HEAD/README.md | [★0] 
+https://github.com/sherwood9826-nelson3/free-for-dev | https://github.com/sherwood9826-nelson3/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/wokiyun737rachelrandall/free-for-dev | https://github.com/wokiyun737rachelrandall/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/warren-cowans732c/free-for-dev | https://github.com/warren-cowans732c/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/peter8975-crabtreec/free-for-dev | https://github.com/peter8975-crabtreec/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/Darrell9vfv626s6iWooryswobs71wdard/free-for-dev | https://github.com/Darrell9vfv626s6iWooryswobs71wdard/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/2ZdtflKO8kPr65Ai/free-for-dev | https://github.com/2ZdtflKO8kPr65Ai/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/mowgeuartkkxhofy15652065MrsDawnWeiss/free-for-dev | https://github.com/mowgeuartkkxhofy15652065MrsDawnWeiss/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/andrewblairbilu239561/free-for-dev | https://github.com/andrewblairbilu239561/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/AaronMartin6846985/free-for-dev | https://github.com/AaronMartin6846985/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/ShirleyphnibhLanmo8npebppdo/free-for-dev | https://github.com/ShirleyphnibhLanmo8npebppdo/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/amyhutchinson65707amyhutchinson/free-for-dev | https://github.com/amyhutchinson65707amyhutchinson/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/lb8612-2/free-for-dev | https://github.com/lb8612-2/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/kpmmjahtwwzwafojy4561AmandaJimenez/free-for-dev | https://github.com/kpmmjahtwwzwafojy4561AmandaJimenez/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/ki2005-et/free-for-dev | https://github.com/ki2005-et/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/omekjnuc6957MariaCardenas/free-for-dev | https://github.com/omekjnuc6957MariaCardenas/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/jensonvianne41eugenewest/free-for-dev | https://github.com/jensonvianne41eugenewest/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/eys-doloresl/free-for-dev | https://github.com/eys-doloresl/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/bijiu3302KimberlyFrank/free-for-dev | https://github.com/bijiu3302KimberlyFrank/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/otis2012-sv/free-for-dev | https://github.com/otis2012-sv/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/La0cHPOgj2u/free-for-dev | https://github.com/La0cHPOgj2u/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/hewielexine2986ToddRivera/free-for-dev | https://github.com/hewielexine2986ToddRivera/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/2burgoon-juliusj/free-for-dev | https://github.com/2burgoon-juliusj/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/Theres3ujaBog36mrdelon/free-for-dev | https://github.com/Theres3ujaBog36mrdelon/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/totajo1999richardevans/free-for-dev | https://github.com/totajo1999richardevans/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/ldamoncgberry/free-for-dev | https://github.com/ldamoncgberry/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/heather2016-sd/free-for-dev | https://github.com/heather2016-sd/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/weojroddyKennethChristensen/free-for-dev | https://github.com/weojroddyKennethChristensen/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/LisaClayton5686794/free-for-dev | https://github.com/LisaClayton5686794/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/aliciapinedaywood4471/free-for-dev | https://github.com/aliciapinedaywood4471/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/HarryBrinegarr8omows7209GeorgeHill/free-for-dev | https://github.com/HarryBrinegarr8omows7209GeorgeHill/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/LivzktwjgsaDerr8bo9yy/free-for-dev | https://github.com/LivzktwjgsaDerr8bo9yy/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/zongcu1715567254JasonRyan/free-for-dev | https://github.com/zongcu1715567254JasonRyan/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/jianglielu106987074/free-for-dev | https://github.com/jianglielu106987074/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/f7johncruz5/free-for-dev | https://github.com/f7johncruz5/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/ShelleyEdwards7291125/free-for-dev | https://github.com/ShelleyEdwards7291125/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/ert96-kw/free-for-dev | https://github.com/ert96-kw/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/stephan8747-trethewayd/free-for-dev | https://github.com/stephan8747-trethewayd/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/jxibgcraig645/free-for-dev | https://github.com/jxibgcraig645/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/x1manPsychopath/amaderrp-art-gloop-server | https://github.com/x1manPsychopath/amaderrp-art-gloop-server/blob/HEAD/README.md | [★0] 
+https://github.com/efekkoc/aquaforge | https://github.com/efekkoc/aquaforge/blob/HEAD/README.md | [★0] 
+https://github.com/AndresBlue/threat-director | https://github.com/AndresBlue/threat-director/blob/HEAD/README.md | [★0] Server-authoritative Fabric 1.20.1 mod that turns hostile mobs into adaptive, coordinated encounters.
+https://github.com/tdbgo/imagetiles-minecraft-plugin | https://github.com/tdbgo/imagetiles-minecraft-plugin/blob/HEAD/README.md | [★0] Packet-only tiled image displays for Bukkit-compatible Minecraft servers.
+https://github.com/thomasgroch/awesome-stars | https://github.com/thomasgroch/awesome-stars/blob/HEAD/README.md | [★0] 
+https://github.com/DawsonCodes/Rug | https://github.com/DawsonCodes/Rug/blob/HEAD/README.md | [★0] A no-dependency Paper plugin for Carpet-inspired fake players, server rules, cleanup tools, and GUI controls.
+https://github.com/Mickin-G/Tipi | https://github.com/Mickin-G/Tipi/blob/HEAD/README.md | [★0] 
+https://github.com/deltacodepl/custom-runtipi-appstore | https://github.com/deltacodepl/custom-runtipi-appstore/blob/HEAD/README.md | [★0] 
+https://github.com/rohanod/runtipi-appstore | https://github.com/rohanod/runtipi-appstore/blob/HEAD/README.md | [★0] 
+https://github.com/alehandromendes/runtipiLibrary | https://github.com/alehandromendes/runtipiLibrary/blob/HEAD/README.md | [★0] 
+https://github.com/Ferohers/runtipi-store | https://github.com/Ferohers/runtipi-store/blob/HEAD/README.md | [★0] Altan's Runtipi AppStore. Apps and updates live here!
+https://github.com/vomw/awesome-privacy | https://github.com/vomw/awesome-privacy/blob/HEAD/README.md | [★0] 
+https://github.com/antua666999/antua666999 | https://github.com/antua666999/antua666999/blob/HEAD/README.md | [★0] Config files for my GitHub profile.
+https://github.com/theprivacyfirst/privacy-first-alternatives | https://github.com/theprivacyfirst/privacy-first-alternatives/blob/HEAD/README.md | [★0] Privacy-first alternatives to major apps and services, focused on privacy, security, transparency, and user control.
+https://github.com/Lvcmm/C-Learn | https://github.com/Lvcmm/C-Learn/blob/HEAD/README.md | [★0] 
+https://github.com/odhi247/awesome-selfhosted | https://github.com/odhi247/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/SirMal/awesome-selfhosted | https://github.com/SirMal/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/hexsecs/awesome-kb-selfhosted | https://github.com/hexsecs/awesome-kb-selfhosted/blob/HEAD/README.md | [★0] Parked — future OpenShelf KB edition of awesome-selfhosted. Placeholder only; conversion not started.
+https://github.com/dongxiaodong137/awesome-selfhosted | https://github.com/dongxiaodong137/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/dawnamberxo/uglybananabread | https://github.com/dawnamberxo/uglybananabread/blob/HEAD/README.md | [★0] 
+https://github.com/gangdaka234-lgtm/awesome-selfhosted | https://github.com/gangdaka234-lgtm/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/alieneconomist/saas-awesome-selfhosted | https://github.com/alieneconomist/saas-awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/sandeepkaza/awesome-selfhosted | https://github.com/sandeepkaza/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/awesomegit1g/awesome-selfhosted | https://github.com/awesomegit1g/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/Mchaste250/selfhosted-solutions | https://github.com/Mchaste250/selfhosted-solutions/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted on your own servers
+https://github.com/nunonicolau/awesome-selfhosted | https://github.com/nunonicolau/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/kzhengting/awesome-selfhosted | https://github.com/kzhengting/awesome-selfhosted/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted on your own servers
+https://github.com/chouius-hub/myselfhosted | https://github.com/chouius-hub/myselfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/chouius-hub/myselfhost | https://github.com/chouius-hub/myselfhost/blob/HEAD/README.md | [★0] 
+https://github.com/Elyon-impact/AWESOME-SELF | https://github.com/Elyon-impact/AWESOME-SELF/blob/HEAD/README.md | [★0] 
+https://github.com/ADVPRIYANSHUSHARMA/software-built-by-Github | https://github.com/ADVPRIYANSHUSHARMA/software-built-by-Github/blob/HEAD/README.md | [★0] ALL
+https://github.com/mujtbabbas/awesome-selfhosted | https://github.com/mujtbabbas/awesome-selfhosted/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted on your own servers. Enhanced standalone edition based on awesome-selfhosted/awesome-selfhosted @ 121b4eb. v1.0.0 baseline, v1.1.0 enhancements (About/changelog, CI, Dependabot). Original: https://github.com/awesome-selfhosted/awesome-selfhosted
+https://github.com/macky-droid/awesome-selfhosted | https://github.com/macky-droid/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/chouius-hub/selfmy-host | https://github.com/chouius-hub/selfmy-host/blob/HEAD/README.md | [★0] 
+https://github.com/Ghraven/awesome_selfhost | https://github.com/Ghraven/awesome_selfhost/blob/HEAD/README.md | [★0] 
+https://github.com/hxqsmj/awesome-selfhosted | https://github.com/hxqsmj/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/SammanthaLLM/.github | https://github.com/SammanthaLLM/.github/blob/HEAD/README.md | [★0] 
+https://github.com/nirajmallik143-hub/awesome-selfhosted | https://github.com/nirajmallik143-hub/awesome-selfhosted/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted on your own servers
+https://github.com/Lin-CC-IN/test | https://github.com/Lin-CC-IN/test/blob/HEAD/README.md | [★0] 
+https://github.com/sunny-sysdevops/awesome-selfhosted | https://github.com/sunny-sysdevops/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/tootbdigital/awesome2 | https://github.com/tootbdigital/awesome2/blob/HEAD/README.md | [★0] 
+https://github.com/productivity2/new | https://github.com/productivity2/new/blob/HEAD/README.md | [★0] 
+https://github.com/dawnamberxo/awesome-selfhosted | https://github.com/dawnamberxo/awesome-selfhosted/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted on your own servers
+https://github.com/DevChami/awesome-selfhosted | https://github.com/DevChami/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/manishakotala/awesome-selfhosted-master | https://github.com/manishakotala/awesome-selfhosted-master/blob/HEAD/README.md | [★0] 
+https://github.com/eswarprasadd04/awesome-selfhosted | https://github.com/eswarprasadd04/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/KentwareDemo/awesome-selfhosted | https://github.com/KentwareDemo/awesome-selfhosted/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted on your own servers
+https://github.com/AlexLiu0608/self-hosted_python | https://github.com/AlexLiu0608/self-hosted_python/blob/HEAD/README.md | [★0] 
+https://github.com/sakshstore/useful-projects | https://github.com/sakshstore/useful-projects/blob/HEAD/README.md | [★0] 
+https://github.com/shreyanshagarwalofficial/HOSTED | https://github.com/shreyanshagarwalofficial/HOSTED/blob/HEAD/README.md | [★0] 
+https://github.com/SwethaPS-05/E--commerce | https://github.com/SwethaPS-05/E--commerce/blob/HEAD/README.md | [★0] 
+https://github.com/Ferrystd/awesome-selfhosted | https://github.com/Ferrystd/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/emtee40/awesome-selfhosted-apps | https://github.com/emtee40/awesome-selfhosted-apps/blob/HEAD/README.md | [★0] 
+https://github.com/pengxiewen/awesome-selfhosted | https://github.com/pengxiewen/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/hispaniaestable/awesome-selfhosted | https://github.com/hispaniaestable/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/Leo199414/awesome-selfhosted | https://github.com/Leo199414/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/enhansome/enhansome-selfhosted | https://github.com/enhansome/enhansome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/enhansome/fucking-enhansome-selfhosted | https://github.com/enhansome/fucking-enhansome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/enhansome/enhansome-useful-websites | https://github.com/enhansome/enhansome-useful-websites/blob/HEAD/README.md | [★0] 
+https://github.com/SRIKANTHBHAGYANAGARAJ/awesome-selfhosted | https://github.com/SRIKANTHBHAGYANAGARAJ/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/cdhivy/KD-Docs | https://github.com/cdhivy/KD-Docs/blob/HEAD/README.md | [★0] 
+https://github.com/globax89/awesome-selfhosted | https://github.com/globax89/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/coozila/selfhosted | https://github.com/coozila/selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/eloisemmcgowa1/free-for-dev | https://github.com/eloisemmcgowa1/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/AustinFrenchkazoo-ledge-97/free-for-dev | https://github.com/AustinFrenchkazoo-ledge-97/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/johvol-474/free-for-dev | https://github.com/johvol-474/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/alaiyahqjr7280ReneeOneill/free-for-dev | https://github.com/alaiyahqjr7280ReneeOneill/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/jc3976-j/free-for-dev | https://github.com/jc3976-j/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/P71ef4k71atricia54lzrorv5hHawthorne/free-for-dev | https://github.com/P71ef4k71atricia54lzrorv5hHawthorne/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/md2228-o/free-for-dev | https://github.com/md2228-o/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/benjaminle3309williamlopez/free-for-dev | https://github.com/benjaminle3309williamlopez/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/v6kcerverizzo25/free-for-dev | https://github.com/v6kcerverizzo25/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/et9197-c/free-for-dev | https://github.com/et9197-c/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/crystalevans3378gwendolynsmith/free-for-dev | https://github.com/crystalevans3378gwendolynsmith/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/p-thomasd/free-for-dev | https://github.com/p-thomasd/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/witcherwilliamzo-96/free-for-dev | https://github.com/witcherwilliamzo-96/free-for-dev/blob/HEAD/README.md | [★0] Repository created by GitHub Project Operator
+https://github.com/charmed-osm/apache-guacamole-operator | https://github.com/charmed-osm/apache-guacamole-operator/blob/HEAD/README.md | [★0] 
+https://github.com/Planet-Source-Code/shane-croft-cs-tools__1-12495 | https://github.com/Planet-Source-Code/shane-croft-cs-tools__1-12495/blob/HEAD/README.md | [★0] 
+https://github.com/bashmitch/hackathon | https://github.com/bashmitch/hackathon/blob/HEAD/README.md | [★0] 
+https://github.com/AdmiralEM/sonicwall-configuration | https://github.com/AdmiralEM/sonicwall-configuration/blob/HEAD/README.md | [★0] 
+https://github.com/Ryz0Rtv/PawnTTS-standalone | https://github.com/Ryz0Rtv/PawnTTS-standalone/blob/HEAD/README.md | [★0] Real-time clientless text-to-speech and 3D spatial voice streamer for SA-MP legacy plugins and native open.mp components.
+https://github.com/skupriienko/pciscript-guard | https://github.com/skupriienko/pciscript-guard/blob/HEAD/README.md | [★0] Clientless PCI DSS 4.0.1 (6.4.3 and 11.6.1) payment-page script authorizer with CSP report-to ingestion, SRI verification, WORM vault, Python, Rust, and MCP.
+https://github.com/techfalos/evieverse | https://github.com/techfalos/evieverse/blob/HEAD/README.md | [★0] Evieverse: An Open Source Social Media Framework
+https://github.com/raju4199/AirSniffer | https://github.com/raju4199/AirSniffer/blob/HEAD/README.md | [★0] 
+https://github.com/Aymane-Aboukhaira/pfe | https://github.com/Aymane-Aboukhaira/pfe/blob/HEAD/README.md | [★0] 
+https://github.com/im-BowenGu/hypothetical-advanced-security-arcitecture | https://github.com/im-BowenGu/hypothetical-advanced-security-arcitecture/blob/HEAD/README.md | [★0] A hypothetical advanced cybersecurity architecture that can be deployed in a well-funded security-aware enterprise senario.
+https://github.com/Cangio/docker-collection | https://github.com/Cangio/docker-collection/blob/HEAD/README.md | [★0] The most complete docker collection
+https://github.com/datareel/linux_reporting_agent | https://github.com/datareel/linux_reporting_agent/blob/HEAD/README.md | [★0] 
+https://github.com/andermonreal/WFAudit | https://github.com/andermonreal/WFAudit/blob/HEAD/README.md | [★0] 
+https://github.com/ishandutta2007/Awesome-Restricted-Shells-Secure-SSH-Access | https://github.com/ishandutta2007/Awesome-Restricted-Shells-Secure-SSH-Access/blob/HEAD/README.md | [★0] Top Restricted Shells Secure SSH Access (Opensource)  Star if you like it! 
+https://github.com/jacobvasquez92/Network-Redesign-Security-Enhancement-Proposal-Part-4 | https://github.com/jacobvasquez92/Network-Redesign-Security-Enhancement-Proposal-Part-4/blob/HEAD/README.md | [★0] 
+https://github.com/pr0t31n/Aether | https://github.com/pr0t31n/Aether/blob/HEAD/README.md | [★0] Wireless pentest orchestrator — automates WPA/WPA2/WPA3 handshake capture, WPA-Enterprise credential harvesting, Dragonblood SAE cryptographic testing, SAE resource exhaustion, and KRACK with real-time Crucible protocol token emission. Stdlib only. pr0t31n toolkit.
+https://github.com/Nosdovah/LowTierPhoneTracker | https://github.com/Nosdovah/LowTierPhoneTracker/blob/HEAD/README.md | [★0] 
+https://github.com/ishandutta2007/Awesome-Network-Wake-On-Lan-Wireless-Utilities | https://github.com/ishandutta2007/Awesome-Network-Wake-On-Lan-Wireless-Utilities/blob/HEAD/README.md | [★0] Top Network Wake On Lan Wireless Utilities (Opensource)  Star if you like it! 
+https://github.com/maxastana/Docker-Compose-Examples | https://github.com/maxastana/Docker-Compose-Examples/blob/HEAD/README.md | [★0] 
+https://github.com/wedbolis15/CLIENTLESS-SSL-VPN-CONFIGURATION | https://github.com/wedbolis15/CLIENTLESS-SSL-VPN-CONFIGURATION/blob/HEAD/README.md | [★0] CLIENTLESS SSL VPN CONFIGURATION WITH THE COMMAND 
+https://github.com/aulicksah/ASA-Clientless-VPN | https://github.com/aulicksah/ASA-Clientless-VPN/blob/HEAD/README.md | [★0] Computer Networks Project
+https://github.com/beejay32002/CLIENTLESS-SSL-WEB-VPN-CONFIGURATION | https://github.com/beejay32002/CLIENTLESS-SSL-WEB-VPN-CONFIGURATION/blob/HEAD/README.md | [★0] CONFIGURED CLIENTLESS SSL WEB VPN
+https://github.com/yassenes/SRO_MultiUser_Clientless | https://github.com/yassenes/SRO_MultiUser_Clientless | [★0] Silkroad Online Clientless / Multi-user / Tested on more than 5000
+https://github.com/clientless-org/site | https://github.com/clientless-org/site | [★0] 
+https://github.com/lonnalulu13/Ancora-Education-Ucertify-Lab9 | https://github.com/lonnalulu13/Ancora-Education-Ucertify-Lab9/blob/HEAD/README.md | [★0] Configuring Clientless SSL VPNs on ASA
+https://github.com/noszanou/NosTale-ClientLess-NET | https://github.com/noszanou/NosTale-ClientLess-NET/blob/HEAD/README.md | [★0] Simple ClientLess to connect in Private Nostale server who use NOS0575 Packet login 
+https://github.com/hawkeye116477/playnite-amazon-clientless-plugin | https://github.com/hawkeye116477/playnite-amazon-clientless-plugin/blob/HEAD/README.md | [★0] Amazon Games clientless library integration for Playnite 11+.
+https://github.com/michel405/Metin2Clientless-test | https://github.com/michel405/Metin2Clientless-test | [★0] 
+https://github.com/Vikrant100/CLIENTLESS-VPN-using-Cisco-ASA | https://github.com/Vikrant100/CLIENTLESS-VPN-using-Cisco-ASA/blob/HEAD/README.md | [★0] 
+https://github.com/perlancar/perl-Complete-Riap-Clientless | https://github.com/perlancar/perl-Complete-Riap-Clientless | [★0] 
+https://github.com/RandomGuy090/nc-chat | https://github.com/RandomGuy090/nc-chat/blob/HEAD/README.md | [★0] clientless chat server ready to connect with netcat
+https://github.com/bitfinity-nl/role-apache-guacamole-gateway | https://github.com/bitfinity-nl/role-apache-guacamole-gateway/blob/HEAD/README.md | [★0] Apache Guacamole is a clientless remote desktop gateway.
+https://github.com/edatgh/Remote-Administration-Tool | https://github.com/edatgh/Remote-Administration-Tool/blob/HEAD/README.md | [★0] A Clientless Remote Administration Tool For Windows OS.
+https://github.com/fmrosa/pxtestapp | https://github.com/fmrosa/pxtestapp/blob/HEAD/README.md | [★0] Little Flask test app to test Clientless NPA
+https://github.com/zverev-iv/choco-graboid | https://github.com/zverev-iv/choco-graboid/blob/HEAD/README.md | [★0] chocolatey package for graboid, ClientLESS Docker Image Downloader
+https://github.com/C5T2B7U/REQRSP | https://github.com/C5T2B7U/REQRSP/blob/HEAD/README.txt | [★0] Poor Man's Portless/Clientless VNC Server for Dropbox for Windows
+https://github.com/jelmervdm/technitium-sophos-sync | https://github.com/jelmervdm/technitium-sophos-sync/blob/HEAD/README.md | [★0] Automated sync utility between Technitium DNS/DHCP server leases and Sophos Firewall Clientless Users
+https://github.com/Anth0nyPereira/PacketTracer_VPNs | https://github.com/Anth0nyPereira/PacketTracer_VPNs/blob/HEAD/README.md | [★0] Packet Tracer project involving site-so-site VPN, ACLs, ASA firewall and clientless VPN
+https://github.com/mccraekaiser48-cell/deskline | https://github.com/mccraekaiser48-cell/deskline/blob/HEAD/README.md | [★0] Clientless browser remote desktop: RFB over WebSocket on one port, with a static GitHub Pages build.
+https://github.com/Arondight/guacamole-podman-compose | https://github.com/Arondight/guacamole-podman-compose/blob/HEAD/README.md | [★0]  Apache Guacamole is a clientless remote desktop gateway. It supports standard protocols like VNC, RDP, and SSH.
+https://github.com/dwydler/Guacamole-Docker | https://github.com/dwydler/Guacamole-Docker/blob/HEAD/README.md | [★0] Apache Guacamole is a clientless remote desktop gateway. It supports standard protocols like VNC, RDP, and SSH.
+https://github.com/aytugdemir/rotf-rotmg-multitool | https://github.com/aytugdemir/rotf-rotmg-multitool/blob/HEAD/README.md | [★0] Clientless Auto Nexus and Auto Heal tool for Revenge of the Fallen / Realm of the Mad God
+https://github.com/insanie/overseer | https://github.com/insanie/overseer/blob/HEAD/README.md | [★0] Clientless PC inventorization tool based on PowerShell script backend, SQL Server database, and basic C# desktop app.
+https://github.com/SumonPaul18/guacamole | https://github.com/SumonPaul18/guacamole/blob/HEAD/README.md | [★0] Apache Guacamole is a clientless remote desktop gateway that allows you to access computers via a web browser.
+https://github.com/franknaw/imr-ioc | https://github.com/franknaw/imr-ioc/blob/HEAD/README.md | [★0] Example showing Python and Terraform for provisioning resources for student cyber training.  Apache Guacamole is used for clientless RDP.
+https://github.com/avilarezende/segportal | https://github.com/avilarezende/segportal/blob/HEAD/README.md | [★0] SegPortal AQNE — portal ZTNA clientless (Guacamole + LDAP + MFA). Substitui VPN interna. Deploy modular no Rancher/Kubernetes. Manual e diagramas inclusos.
+https://github.com/abderem/demo-portal | https://github.com/abderem/demo-portal/blob/HEAD/README.md | [★0] Lab web app for testing Netskope clientless (Browser Access): cross-host links, path-based load balancer, upload and download tests
+https://github.com/filipecastanheira-rgb/packet-tracer-vpn-asa-lab | https://github.com/filipecastanheira-rgb/packet-tracer-vpn-asa-lab/blob/HEAD/README.md | [★0] Corporate Network with IPsec Site-to-Site VPN, SSL Clientless VPN, Cisco ASA 5506-X and Layer 2 Security - Cisco Packet Tracer
+https://github.com/Harijith-R/Apache-Guacamole | https://github.com/Harijith-R/Apache-Guacamole/blob/HEAD/README.md | [★0] Apache Guacamole is a clientless remote desktop gateway. It supports standard protocols like VNC, RDP, and SSH. We call it clientless because no plugins or client software are required. Thanks to HTML5, once Guacamole is installed on a server, all you need to access your desktops is a web browser.
+https://github.com/alessandrocaetanob/smooth-operator | https://github.com/alessandrocaetanob/smooth-operator/blob/HEAD/README.md | [★0] O "Smooth Operator" é uma aplicação Cloud Native focada em atuar como um cofre centralizado e clientless para gerenciamento de conexões remotas (RDP, SSH, VNC). 
+https://github.com/guranshdeol/guac-portal | https://github.com/guranshdeol/guac-portal/blob/HEAD/README.md | [★0] Reproducible, self-hosted Apache Guacamole portal for clientless SSH/RDP/VNC access from a single browser tab — Docker Compose, HTTPS, and a custom landing page.
+https://github.com/Krithiikaa/InnaIT-SERVER-RBI | https://github.com/Krithiikaa/InnaIT-SERVER-RBI/blob/HEAD/README.md | [★0] 🛡️ Clientless Remote Browser Isolation (RBI) server. Delivers secure web access via real-time WebRTC pixel streaming. Users see and control pixels, never the code! 🌐✨
+https://github.com/bboytzi/webrdp | https://github.com/bboytzi/webrdp/blob/HEAD/README.md | [★0] Clientless RDP web gateway: open Windows desktops in a browser, with server-side login and a target allowlist. No plugin, no client install, no third-party cloud.
+https://github.com/bigamist7/Cenario-de-Seguranca-de-Rede-Cisco-Packet-Tracer | https://github.com/bigamist7/Cenario-de-Seguranca-de-Rede-Cisco-Packet-Tracer/blob/HEAD/README.md | [★0] Projeto de laboratório de segurança de redes, implementado em Cisco Packet Tracer, numa topologia hub-and-spoke com firewall ASA, SSL Clientless VPN e VPN IPsec site-to-site.
+https://github.com/Jwa7470/VPN-Connection-to-Internal-Network-Architecture-Plan-Written-Document | https://github.com/Jwa7470/VPN-Connection-to-Internal-Network-Architecture-Plan-Written-Document/blob/HEAD/README.md | [★0] Technical proposal for Corporation Tech detailing a Zero-Trust SSL/TLS remote access VPN implementation. Evaluates infrastructure compatibility, deployment best practices, clientless vs. IPsec site-to-site architecture, and remote desktop virtualization.
+https://github.com/harsh97/CyberoamScript | https://github.com/harsh97/CyberoamScript/blob/HEAD/README.md | [★0] Thsi script switchers to different ips serially and checks if someone is logged in as a clientless user. This script also can get the names of users logged in using a particular ip address
+https://github.com/api-evangelist/uroam | https://github.com/api-evangelist/uroam/blob/HEAD/README.md | [★0] Uroam — independent third-party profile of a public API surface, by API Evangelist. uRoam, Inc. (1999-2003) was a Canaan Partners-backed security company that built FirePass, a clientless SSL-VPN appliance for "radically simplified remote access" to enterprise applications from any browser.
+https://github.com/api-evangelist/apache-guacamole | https://github.com/api-evangelist/apache-guacamole/blob/HEAD/README.md | [★0] Apache Guacamole — independent third-party profile of a public API surface, by API Evangelist. Apache Guacamole is a clientless remote desktop gateway that supports standard protocols like VNC, RDP, and SSH. It requires no plugins or client software and provides access to remote desktops through a web browser with a comprehensive REST API for conne
+https://github.com/devalaminbro/devalaminbro | https://github.com/devalaminbro/devalaminbro/blob/HEAD/README.md | [★0] 
+https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure-API | https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure-API/blob/HEAD/README.md | [★0] Top Virtual Desktop Infrastructure API (Opensource)  Star if you like it! 
+https://github.com/Hack12341912/InvisiProxy | https://github.com/Hack12341912/InvisiProxy/blob/HEAD/README.md | [★0] InvisiProxy LTS is a web proxy service that helps you access websites that may be blocked by your network, government or policy all within your browser with no download or setup. It does this securely and with additional privacy features. Browse Tor/Onion sites in any browser, hide browsing activity and bypass filters. (Star if you fork it!)
+https://github.com/FJuette/LinkCollection | https://github.com/FJuette/LinkCollection/blob/HEAD/README.md | [★0] 
+https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure-VDI | https://github.com/ishandutta2007/Awesome-Virtual-Desktop-Infrastructure-VDI/blob/HEAD/README.md | [★0] Top Virtual Desktop Infrastructure VDI (Opensource)  Star if you like it! 
+https://github.com/o-sshadow/holy | https://github.com/o-sshadow/holy/blob/HEAD/README.md | [★0] Holy Unblocker LTS is a web proxy service that helps you access websites that may be blocked by your network or policy extensions all within your browser with no download or setup. It does this securely and with additional privacy features. Browse Tor/Onion sites in any browser, hide browsing activity and bypass filters. (Star if you fork it!!!)
+https://github.com/reprodev/reprodev | https://github.com/reprodev/reprodev/blob/HEAD/README.md | [★0] 
+https://github.com/HarryCarter1998/Hytale-QA-Automation-Portfolio | https://github.com/HarryCarter1998/Hytale-QA-Automation-Portfolio/blob/HEAD/README.md | [★0] Headless Hytale server test harness, simulated player bots, offline UI/model validators and CI gates from Contested Realms
+https://github.com/ishandutta2007/Awesome-AI-Desktop-Environments | https://github.com/ishandutta2007/Awesome-AI-Desktop-Environments/blob/HEAD/README.md | [★0] Top AI Desktop Environments (Opensource)  Star if you like it! 
+https://github.com/ishandutta2007/Awesome-Cloud-Desktop-Virtual-Machine-Management | https://github.com/ishandutta2007/Awesome-Cloud-Desktop-Virtual-Machine-Management/blob/HEAD/README.md | [★0] Top Cloud Desktop Virtual Machine Management (Opensource)  Star if you like it! 
+https://github.com/ishandutta2007/Awesome-Web-Desktop-Environments-Operating-Systems | https://github.com/ishandutta2007/Awesome-Web-Desktop-Environments-Operating-Systems/blob/HEAD/README.md | [★0] Top Web Desktop Environments Operating Systems (Opensource)  Star if you like it! 
+https://github.com/DavidYummy/unblockholy | https://github.com/DavidYummy/unblockholy/blob/HEAD/README.md | [★0] 
+https://github.com/wim2008/browser | https://github.com/wim2008/browser/blob/HEAD/README.md | [★0] 
+https://github.com/biooosas/holy-cool | https://github.com/biooosas/holy-cool/blob/HEAD/README.md | [★0] 
+https://github.com/kitsuneislife/infrared | https://github.com/kitsuneislife/infrared/blob/HEAD/README.md | [★0] 
+https://github.com/JT-Drizzy/jjjjjjj | https://github.com/JT-Drizzy/jjjjjjj/blob/HEAD/README.md | [★0] 
+https://github.com/nepeters2013-beep/holy-unblocker | https://github.com/nepeters2013-beep/holy-unblocker/blob/HEAD/README.md | [★0] 
+https://github.com/dippy34/pr0xy | https://github.com/dippy34/pr0xy/blob/HEAD/README.md | [★0] a proxy that i modified, (credits to holy unblocker)
+https://github.com/ever53928-png/rgthytgrfedrf | https://github.com/ever53928-png/rgthytgrfedrf/blob/HEAD/README.md | [★0] efdwe3r4fe3fre3w
+https://github.com/jtwojnar-lang/Holy-unlocks | https://github.com/jtwojnar-lang/Holy-unlocks/blob/HEAD/README.md | [★0] 
+https://github.com/dingagdisn/holy-cool-math | https://github.com/dingagdisn/holy-cool-math/blob/HEAD/README.md | [★0] 
+https://github.com/PeraGD/holy-unblocker | https://github.com/PeraGD/holy-unblocker/blob/HEAD/README.md | [★0] 
+https://github.com/cruz555556-arch/invs | https://github.com/cruz555556-arch/invs/blob/HEAD/README.md | [★0] 
+https://github.com/Issla1997/InvisiProxyLTS-Vercel | https://github.com/Issla1997/InvisiProxyLTS-Vercel/blob/HEAD/README.md | [★0] 
+https://github.com/mayselfy13/UnlockerMay | https://github.com/mayselfy13/UnlockerMay/blob/HEAD/README.md | [★0] 
+https://github.com/108163192-hash/school-sucks | https://github.com/108163192-hash/school-sucks/blob/HEAD/README.md | [★0] 
+https://github.com/leonardteng10-oss/invis_deployment | https://github.com/leonardteng10-oss/invis_deployment/blob/HEAD/README.md | [★0] InvisiProxy LTS is a web proxy service that helps you access websites that may be blocked by your network, government or policy all within your browser with no download or setup. It does this securely and with additional privacy features. Browse Tor/Onion sites in any browser, hide browsing activity and bypass filters. (Star if you fork it!)
+https://github.com/stack-crash999/newproxy | https://github.com/stack-crash999/newproxy/blob/HEAD/README.md | [★0] 
+https://github.com/56820-ai/MathisTuff123 | https://github.com/56820-ai/MathisTuff123/blob/HEAD/README.md | [★0] 
+https://github.com/cyruslilguy/iloveschool111 | https://github.com/cyruslilguy/iloveschool111/blob/HEAD/README.md | [★0] 
+https://github.com/garlandj28-commits/unblocked | https://github.com/garlandj28-commits/unblocked/blob/HEAD/README.md | [★0] 
+https://github.com/SkibidiToulet515/HolyUnbrock | https://github.com/SkibidiToulet515/HolyUnbrock/blob/HEAD/README.md | [★0] One of the best holy unbrockers there arte
+https://github.com/cyb3r-exe/DigitalBookNook | https://github.com/cyb3r-exe/DigitalBookNook/blob/HEAD/README.md | [★0] 
+https://github.com/ConnorShih578/invisiproxyclone | https://github.com/ConnorShih578/invisiproxyclone/blob/HEAD/README.md | [★0] i added tabs, but not sure if i should pull request yet
+https://github.com/chipplepibble/Holy_Bruh- | https://github.com/chipplepibble/Holy_Bruh-/blob/HEAD/README.md | [★0] sdf245
+https://github.com/PexifeyYT/PexProx | https://github.com/PexifeyYT/PexProx/blob/HEAD/README.md | [★0] 
+https://github.com/JustUnblocking2/Pyro | https://github.com/JustUnblocking2/Pyro/blob/HEAD/README.md | [★0] 
+https://github.com/wavonzip/bdes-unblocked | https://github.com/wavonzip/bdes-unblocked/blob/HEAD/README.md | [★0] 
+https://github.com/ORPHanJIUCE/holyunblocker | https://github.com/ORPHanJIUCE/holyunblocker/blob/HEAD/README.md | [★0] 
+https://github.com/desire-xapk/firstyumboumd | https://github.com/desire-xapk/firstyumboumd/blob/HEAD/README.md | [★0] 
+https://github.com/superrabbitkev-dotcom/smt | https://github.com/superrabbitkev-dotcom/smt/blob/HEAD/README.md | [★0] 
+https://github.com/Lolihateschool2/Prox | https://github.com/Lolihateschool2/Prox/blob/HEAD/README.md | [★0] smh
+https://github.com/Batwing-a/Holy-Unblocker | https://github.com/Batwing-a/Holy-Unblocker/blob/HEAD/README.md | [★0] ahh
+https://github.com/webSRO/H | https://github.com/webSRO/H/blob/HEAD/README.md | [★0] LTS
+https://github.com/56820-ai/HolyUnblocker123 | https://github.com/56820-ai/HolyUnblocker123/blob/HEAD/README.md | [★0] 
+https://github.com/jankytomatoe/Ultraviolet | https://github.com/jankytomatoe/Ultraviolet/blob/HEAD/README.md | [★0] 
+https://github.com/GGamer11247/stemtesterandformulas | https://github.com/GGamer11247/stemtesterandformulas/blob/HEAD/README.md | [★0] 
+https://github.com/Jaimefun/hi-hi | https://github.com/Jaimefun/hi-hi/blob/HEAD/README.md | [★0] 
+https://github.com/donnie132/website | https://github.com/donnie132/website/blob/HEAD/README.md | [★0] 
+https://github.com/Techdrips/techdripshilow | https://github.com/Techdrips/techdripshilow/blob/HEAD/README.md | [★0] 
+https://github.com/CjExists/w8ueyewf | https://github.com/CjExists/w8ueyewf/blob/HEAD/README.md | [★0] 
+https://github.com/gamersquadz/thebibble | https://github.com/gamersquadz/thebibble/blob/HEAD/README.md | [★0] 
+https://github.com/eeeeeeeeeee12356787654/dmhkrenjwdhx | https://github.com/eeeeeeeeeee12356787654/dmhkrenjwdhx/blob/HEAD/README.md | [★0] 
+https://github.com/CjExists/gfhjkl | https://github.com/CjExists/gfhjkl/blob/HEAD/README.md | [★0] 
+https://github.com/joejoy5/workspace.debris | https://github.com/joejoy5/workspace.debris/blob/HEAD/README.md | [★0] 
+https://github.com/drixpydeshaun/doly-unblc | https://github.com/drixpydeshaun/doly-unblc/blob/HEAD/README.md | [★0] 
+https://github.com/Michael251366209/holyunblocker | https://github.com/Michael251366209/holyunblocker/blob/HEAD/README.md | [★0] 
+https://github.com/maxwellmarzan13-create/holyunblockerdeployed | https://github.com/maxwellmarzan13-create/holyunblockerdeployed/blob/HEAD/README.md | [★0] 
+https://github.com/Alv3333/holyyes | https://github.com/Alv3333/holyyes/blob/HEAD/README.md | [★0] 
+https://github.com/Hack12341912/Holy-Unblocker | https://github.com/Hack12341912/Holy-Unblocker/blob/HEAD/README.md | [★0] Holy Unblocker LTS is a web proxy service that helps you access websites that may be blocked by your network, government or policy all within your browser with no download or setup. It does this securely and with additional privacy features. Browse Tor/Onion sites in any browser, hide browsing activity and bypass filters. (Star if you fork it!)
+https://github.com/crouton75/yaoihq | https://github.com/crouton75/yaoihq/blob/HEAD/README.md | [★0] 
+https://github.com/yusufisrar240-svg/whysospicy | https://github.com/yusufisrar240-svg/whysospicy/blob/HEAD/README.md | [★0] 
+https://github.com/JustUnblocking2/pyrov2 | https://github.com/JustUnblocking2/pyrov2/blob/HEAD/README.md | [★0] 
+https://github.com/Ezcontentwarning/hhguh | https://github.com/Ezcontentwarning/hhguh/blob/HEAD/README.md | [★0] 
+https://github.com/pxrvychimp-tech/crimpzytech.learningcoding.com | https://github.com/pxrvychimp-tech/crimpzytech.learningcoding.com/blob/HEAD/README.md | [★0] crimpzytech website
+https://github.com/curtdafxgoat/wifite | https://github.com/curtdafxgoat/wifite/blob/HEAD/README.md | [★0] 
+https://github.com/qwrty3700/wifite2 | https://github.com/qwrty3700/wifite2/blob/HEAD/README.md | [★0] 
+https://github.com/officialmofabs/selfhosted-apps | https://github.com/officialmofabs/selfhosted-apps/blob/HEAD/README.md | [★0] 
+https://github.com/ecampuslearning/matiugordons | https://github.com/ecampuslearning/matiugordons/blob/HEAD/README.md | [★0] App containers
+https://github.com/officialmofabs/dev-in-a-container | https://github.com/officialmofabs/dev-in-a-container/blob/HEAD/README.md | [★0] a few containerised softwares and services
+https://github.com/officialmofabs/project-apps | https://github.com/officialmofabs/project-apps/blob/HEAD/README.md | [★0] apps deployed in the course of this project
+https://github.com/Prasanth595/Compose-Examples | https://github.com/Prasanth595/Compose-Examples/blob/HEAD/README.md | [★0] Mirrored from Haxxnet/Compose-Examples — Various Docker Compose examples of selfhosted FOSS and proprietary projects
+https://github.com/devrazec/biss | https://github.com/devrazec/biss/blob/HEAD/README.md | [★0] Building an Information Security System
+https://github.com/nholuongut/Docker-Compose-Examples | https://github.com/nholuongut/Docker-Compose-Examples/blob/HEAD/README.md | [★0] Docker Compose examples of selfhosted FOSS and proprietary projects.
+https://github.com/nholuongut/nholuong-links | https://github.com/nholuongut/nholuong-links/blob/HEAD/README.md | [★0] A collection of OSS tools and handy links
+https://github.com/GazimbeIsaac/my-links | https://github.com/GazimbeIsaac/my-links/blob/HEAD/README.md | [★0] my-links
+https://github.com/drylikov/My_Links | https://github.com/drylikov/My_Links/blob/HEAD/README.md | [★0] A collection of OSS tools and handy links.
+https://github.com/therealmarkx2/awesome-selfhosted | https://github.com/therealmarkx2/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/RandyNorthrup/price-tag-zero | https://github.com/RandyNorthrup/price-tag-zero/blob/HEAD/README.md | [★0] Free, open-source apps that replace the ones you pay for. No strings attached.
+https://github.com/PriyabrataR/awesome-selfhosted | https://github.com/PriyabrataR/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/HIREN4131KINAL/selfhosted | https://github.com/HIREN4131KINAL/selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/digasalinas/Lista-de-OpenSource | https://github.com/digasalinas/Lista-de-OpenSource/blob/HEAD/README.md | [★0] 
+https://github.com/razvandusa/Networking | https://github.com/razvandusa/Networking/blob/HEAD/README.md | [★0] My CompTIA Network+ (N10-009) notes
+https://github.com/amanxmittal/freefordesign | https://github.com/amanxmittal/freefordesign/blob/HEAD/README.md | [★0] A list of all the Design offerings that have free tiers available
+https://github.com/theMoon0777/react-awesome | https://github.com/theMoon0777/react-awesome/blob/HEAD/README.md | [★0] 
+https://github.com/marcusrfer/awesome-selfhosted | https://github.com/marcusrfer/awesome-selfhosted/blob/HEAD/README.md | [★0] A list of Free Software network services and web applications which can be hosted locally. Selfhosting is the process of hosting and managing applications instead of renting from Software-as-a-Service providers
+https://github.com/mrkaliranger/skybubble | https://github.com/mrkaliranger/skybubble/blob/HEAD/README.md | [★0] 
+https://github.com/shashikanthreddybojja/WEBAPP | https://github.com/shashikanthreddybojja/WEBAPP/blob/HEAD/README.md | [★0] Webapp hosted through Azure
+https://github.com/LocalMarket/LocutorioLasarte | https://github.com/LocalMarket/LocutorioLasarte/blob/HEAD/README.md | [★0] Listado de webs que ofrecen software libre.
+https://github.com/haytastan2023/awesome-Self_Hosted_Servers | https://github.com/haytastan2023/awesome-Self_Hosted_Servers/blob/HEAD/README.md | [★0] Resources on Self hosted Server instead of using AWS, GCP, Azure
+https://github.com/bbauska/Awesome-Selfhosted | https://github.com/bbauska/Awesome-Selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/kjaz89/awesome-selfhosted | https://github.com/kjaz89/awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/hayul236/Comptia-Security-Plus | https://github.com/hayul236/Comptia-Security-Plus/blob/HEAD/README.md | [★0] Comptia-Security+ Notes
+https://github.com/HectorDa123/caramba | https://github.com/HectorDa123/caramba/blob/HEAD/README.md | [★0] 
+https://github.com/JustUnblocking2/pyrov3 | https://github.com/JustUnblocking2/pyrov3/blob/HEAD/README.md | [★0] 
+https://github.com/HICOOLPOOL1/holyunblocker | https://github.com/HICOOLPOOL1/holyunblocker/blob/HEAD/README.md | [★0] 
+https://github.com/Dooboo1121/holyunblocker123456788 | https://github.com/Dooboo1121/holyunblocker123456788/blob/HEAD/README.md | [★0] 
+https://github.com/iloveatinglue/eatdoodoo.ggweb | https://github.com/iloveatinglue/eatdoodoo.ggweb/blob/HEAD/README.md | [★0] 
+https://github.com/C0D3Hermit/kha8s | https://github.com/C0D3Hermit/kha8s/blob/HEAD/README.md | [★0] 
+https://github.com/Techdrips/techdripslol | https://github.com/Techdrips/techdripslol/blob/HEAD/README.md | [★0] 
+https://github.com/watchbilm/scramjet | https://github.com/watchbilm/scramjet/blob/HEAD/README.md | [★0] 
+https://github.com/Viva1682/Remarkable- | https://github.com/Viva1682/Remarkable-/blob/HEAD/README.md | [★0] 
+https://github.com/BobertoBeans/hu | https://github.com/BobertoBeans/hu/blob/HEAD/README.md | [★0] 
+https://github.com/BlazeV1/the-holy-site | https://github.com/BlazeV1/the-holy-site/blob/HEAD/README.md | [★0] 
+https://github.com/bluemew9/random | https://github.com/bluemew9/random/blob/HEAD/README.md | [★0] 
+https://github.com/jbreezy2ez/jamal | https://github.com/jbreezy2ez/jamal/blob/HEAD/README.md | [★0] 
+https://github.com/LyroSocksy/wehfohwe | https://github.com/LyroSocksy/wehfohwe/blob/HEAD/README.md | [★0] 
+https://github.com/Turtle2321/fredfatsealdabest3 | https://github.com/Turtle2321/fredfatsealdabest3/blob/HEAD/README.md | [★0] 
+https://github.com/LyroSocksy/performance-matters | https://github.com/LyroSocksy/performance-matters/blob/HEAD/README.md | [★0] 
+https://github.com/BobertoBeans/huu | https://github.com/BobertoBeans/huu/blob/HEAD/README.md | [★0] 
+https://github.com/CartltonCrazeIsBackIGuess/penus | https://github.com/CartltonCrazeIsBackIGuess/penus/blob/HEAD/README.md | [★0] 
+https://github.com/Dthesle/we2 | https://github.com/Dthesle/we2/blob/HEAD/README.md | [★0] 
+https://github.com/OBAMA2200/gonbama | https://github.com/OBAMA2200/gonbama/blob/HEAD/README.md | [★0] 
+https://github.com/Dthesle/we | https://github.com/Dthesle/we/blob/HEAD/README.md | [★0] 
+https://github.com/madden23/thisthat | https://github.com/madden23/thisthat/blob/HEAD/README.md | [★0] 
+https://github.com/ThesisTF/holythesistrue | https://github.com/ThesisTF/holythesistrue/blob/HEAD/README.md | [★0] 
+https://github.com/NotDtech/thetaleofnewton | https://github.com/NotDtech/thetaleofnewton/blob/HEAD/README.md | [★0] 
+https://github.com/kash638/real-calc- | https://github.com/kash638/real-calc-/blob/HEAD/README.md | [★0] 
+https://github.com/blorpstorp/unblocker | https://github.com/blorpstorp/unblocker/blob/HEAD/README.md | [★0] bypass
+https://github.com/asmbelly/novasoar | https://github.com/asmbelly/novasoar/blob/HEAD/README.md | [★0] proxy test
+https://github.com/dollomop/67 | https://github.com/dollomop/67/blob/HEAD/README.md | [★0] 
+https://github.com/NotDtech/kickballstudyguideperiod5 | https://github.com/NotDtech/kickballstudyguideperiod5/blob/HEAD/README.md | [★0] 
+https://github.com/xpbeats00-sudo/XPM-8 | https://github.com/xpbeats00-sudo/XPM-8/blob/HEAD/README.md | [★0] Left4Dead2 / XPMod
+https://github.com/PutTheFriesInTheBag/H.UB | https://github.com/PutTheFriesInTheBag/H.UB/blob/HEAD/README.md | [★0] 
+https://github.com/power20102336/veryholyschool | https://github.com/power20102336/veryholyschool/blob/HEAD/README.md | [★0] 
+https://github.com/webersel/holy-unblocker | https://github.com/webersel/holy-unblocker/blob/HEAD/README.md | [★0] 
+https://github.com/NieloBeaver/holyunblocker | https://github.com/NieloBeaver/holyunblocker/blob/HEAD/README.md | [★0] 
+https://github.com/slimedalimea/vroplease | https://github.com/slimedalimea/vroplease/blob/HEAD/README.md | [★0] 
+https://github.com/austinlikeszodq/holy | https://github.com/austinlikeszodq/holy/blob/HEAD/README.md | [★0] 
+https://github.com/HackrTP/testhuonline | https://github.com/HackrTP/testhuonline/blob/HEAD/README.md | [★0] hu test online
+https://github.com/webersel/holy-unblocker2 | https://github.com/webersel/holy-unblocker2/blob/HEAD/README.md | [★0] 
+https://github.com/hillsbleed/DSKc2 | https://github.com/hillsbleed/DSKc2/blob/HEAD/README.md | [★0] 
+https://github.com/lamar8jackson/holymoly | https://github.com/lamar8jackson/holymoly/blob/HEAD/README.md | [★0] 
+https://github.com/power20102336/theultimateparadiseholy | https://github.com/power20102336/theultimateparadiseholy/blob/HEAD/README.md | [★0] 
+https://github.com/webersel/holunblocker123 | https://github.com/webersel/holunblocker123/blob/HEAD/README.md | [★0] 
+https://github.com/SteelyTomDaWolf/jimmysholyunblocker | https://github.com/SteelyTomDaWolf/jimmysholyunblocker/blob/HEAD/README.md | [★0] 
+https://github.com/efjenjf/holy-unblocker-2.0 | https://github.com/efjenjf/holy-unblocker-2.0/blob/HEAD/README.md | [★0] 
+https://github.com/DoggyGamesShow123/e | https://github.com/DoggyGamesShow123/e/blob/HEAD/README.md | [★0] 
+https://github.com/JamoWasHereAndMadeStuff/rock-gold-cheese-leaf | https://github.com/JamoWasHereAndMadeStuff/rock-gold-cheese-leaf/blob/HEAD/README.md | [★0] 
+https://github.com/clowncl0ud/holy | https://github.com/clowncl0ud/holy/blob/HEAD/README.md | [★0] 
+https://github.com/verdjs/Holy-Unblocker-6.5 | https://github.com/verdjs/Holy-Unblocker-6.5/blob/HEAD/README.md | [★0] 
+https://github.com/CSq2e/Holy-Unblocker | https://github.com/CSq2e/Holy-Unblocker/blob/HEAD/README.md | [★0] 
+https://github.com/Intersteller-Apex/Shift | https://github.com/Intersteller-Apex/Shift/blob/HEAD/README.md | [★0] 
+https://github.com/CaptainCSS/waves-light-pn2aw | https://github.com/CaptainCSS/waves-light-pn2aw/blob/HEAD/README.md | [★0] CDN Asset Distribution via godmode
+https://github.com/ever-works/awesome-rmm | https://github.com/ever-works/awesome-rmm/blob/HEAD/README.md | [★0] Imported from https://github.com/ever-works/awesome-rmm-data
+https://github.com/saurabh-vision/cancelyoursaas | https://github.com/saurabh-vision/cancelyoursaas/blob/HEAD/README.md | [★0] A fun, curated list of open-source alternatives to expensive SaaS tools, with honest trade-offs. Your CFO will thank you. 💸
+https://github.com/hsoirghfohdj/invisiproxylts | https://github.com/hsoirghfohdj/invisiproxylts/blob/HEAD/README.md | [★0] 
+https://github.com/57697-byte/proxX | https://github.com/57697-byte/proxX/blob/HEAD/README.md | [★0] :D
+https://github.com/MichealJordanelly/invisiproxylts | https://github.com/MichealJordanelly/invisiproxylts/blob/HEAD/README.md | [★0] 
+https://github.com/jorgitogomezmadrazo-gif/AuroraPX | https://github.com/jorgitogomezmadrazo-gif/AuroraPX/blob/HEAD/README.md | [★0] 
+https://github.com/ArguableJoker16/historicalacademy | https://github.com/ArguableJoker16/historicalacademy/blob/HEAD/README.md | [★0] 
+https://github.com/br0dy154/proxy | https://github.com/br0dy154/proxy/blob/HEAD/README.md | [★0] 
+https://github.com/mabdeltawab/awesme-collection | https://github.com/mabdeltawab/awesme-collection/blob/HEAD/README.md | [★0] 
+https://github.com/prasoonap/https-github.com-awesome-selfhosted-awesome-selfhosted | https://github.com/prasoonap/https-github.com-awesome-selfhosted-awesome-selfhosted/blob/HEAD/README.md | [★0] 
+https://github.com/honeyvig/selfhosted-serv | https://github.com/honeyvig/selfhosted-serv/blob/HEAD/README.md | [★0] 
+https://github.com/selfhostalternatives/awesome-selfhost-alternatives | https://github.com/selfhostalternatives/awesome-selfhost-alternatives/blob/HEAD/README.md | [★0] Curated open-source, self-hosted alternatives to popular SaaS apps, from selfhostalternatives.com
+https://github.com/scar130/awesome_AF | https://github.com/scar130/awesome_AF/blob/HEAD/README.md | [★0] 
+https://github.com/naranyala/similar-but-different-gui | https://github.com/naranyala/similar-but-different-gui/blob/HEAD/README.md | [★0] Welcome to Similar But Different GUI — a curated collection of open-source Graphical User Interface (GUI) applications and tools that solve the same fundamental problems, but do so in uniquely different ways.
+https://github.com/yunxl985211/poc- | https://github.com/yunxl985211/poc-/blob/HEAD/README.md | [★0] 1
+https://github.com/firesand/edorp-overlay | https://github.com/firesand/edorp-overlay/blob/HEAD/README.md | [★0] Edo Gentoo Overlay
+https://github.com/manyunkeji/- | https://github.com/manyunkeji/-/blob/HEAD/README.md | [★0] 
+https://github.com/globax89/free-tools-for-dev | https://github.com/globax89/free-tools-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/CyM4aTblu/free-for-dev-git-pracrice-fork | https://github.com/CyM4aTblu/free-for-dev-git-pracrice-fork/blob/HEAD/README.md | [★0] 
+https://github.com/slavakarandas/434 | https://github.com/slavakarandas/434/blob/HEAD/README.md | [★0] 
+https://github.com/sergeisergeeev111/wfsvsvrer | https://github.com/sergeisergeeev111/wfsvsvrer/blob/HEAD/README.md | [★0] 
+https://github.com/ferstnejm430/dfsdfsd | https://github.com/ferstnejm430/dfsdfsd/blob/HEAD/README.md | [★0] 
+https://github.com/AhmedSaidTuncpinar/freefordevmine | https://github.com/AhmedSaidTuncpinar/freefordevmine/blob/HEAD/README.md | [★0] 
+https://github.com/Seminarclass/Free-for-dev | https://github.com/Seminarclass/Free-for-dev/blob/HEAD/README.md | [★0] 
+https://github.com/Vicky27/SaaS-tech-stack | https://github.com/Vicky27/SaaS-tech-stack/blob/HEAD/README.md | [★0] 
+https://github.com/tiggerhens/biglathey | https://github.com/tiggerhens/biglathey/blob/HEAD/README.md | [★0] 
+https://github.com/srikar-devnet/Awesome-Services | https://github.com/srikar-devnet/Awesome-Services/blob/HEAD/README.md | [★0] 
+https://github.com/MOHAMMEDOBEDULLA/MOHAMMEDOBEDULLA | https://github.com/MOHAMMEDOBEDULLA/MOHAMMEDOBEDULLA/blob/HEAD/README.md | [★0] Config files for my GitHub profile.
+https://github.com/MatteRosati/Comptia-Security-Plus | https://github.com/MatteRosati/Comptia-Security-Plus/blob/HEAD/README.md | [★0] 

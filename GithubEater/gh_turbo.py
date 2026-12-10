@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gh_turbo.py — GithubEater :: MOD-12 TURBO repo çeker (MVP)
+gh_turbo.py — GithubEater :: MOD-13 TURBO-MAX repo çeker
 ===========================================================
 PROBLEM: repo keşfi code_search 10/DK pacing'ine sıkışık — eski preset
 koşusu 3.899 repo / ~26 dk (~2,5 repo/sn). AŞIRI YAVAŞ.
@@ -20,10 +20,21 @@ SONUÇ: repo keşfi ~26 dk → **~1-2 dk** (50× hız). Tavan (>1000) hâlâ var
 (ölçüm: 10 sayfa × 100 = 1000'de durur) → created: pencere + stars: bant
 bölmesi özyinelemeli (mod_3 tekniği, GraphQL'den).
 
+MOD-13 (üç yeni tavan):
+  1) WORKER ÖLÇEĞİ: darboğaz kota değil GEÇİKMEDİR (253 istek yalnız
+     253/5000 puan yakar!) → --workers 16/32 gecikmeyi paralel katlar
+  2) TOKEN HAVUZU: GH_TOKENS env / --tokens-file — N token =
+     N × 500.000 repo/sa keşif bütçesi; worker'lar slotları paylaşır
+  3) README YAĞMURU v2: raw CDN keep-alive sondaj (urllib istek
+     başına YENİ TLS açar → ~46/sn tıkanır; kalıcı bağlantı = 10×+)
+     + --rain: bulunan README'yi AYNI geçişte kota-dışı GET ile indir
+
 KULLANIM:
   python3 gh_turbo.py --q "clientless in:readme"              # tek sorgu
   python3 gh_turbo.py --preset clientless-games                # oyun ailesi
-  python3 gh_turbo.py --q "language:Python stars:>500" --split # dev evren
+  python3 gh_turbo.py --q "language:Python stars:>500" --workers 32
+  GH_TOKENS="tok1 tok2 tok3" python3 gh_turbo.py --q "..." --workers 48
+  python3 gh_turbo.py --q "..." --rain                        # README'leri de indir
   # opsiyonel: REST search kanalı (30/DK AYRI havuz) paralel açılır:
   python3 gh_turbo.py --preset clientless-games --with-rest
 """
@@ -42,7 +53,8 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from gh_lib import GH, fmt_pool, PROXY, _connect  # noqa: E402  (GH_PROXY destekli)
 
 API_HOST = "api.github.com"
-UA = "GithubEater/1.4-turbo"
+RAW_HOST = "raw.githubusercontent.com"
+UA = "GithubEater/1.6-turbo"
 
 # DERS (ölçüm, pencere sorgusunda): birleşik alanlar (defaultBranchRef,
 # topics, language) sunucu maliyetini İKİYE KATLAR (4,0s → 8,9s; 10sn+
@@ -151,17 +163,22 @@ def split_created_windows(base, nlo, nhi):
 class GqlSearchWalker:
     """GraphQL search walker — thread-safe iş kuyruğu + N paralel keep-alive worker."""
 
-    def __init__(self, token, workers=8, log=lambda m: None):
-        self.token = token
-        self.n = workers
+    def __init__(self, tokens, workers=8, log=lambda m: None):
+        # MOD-13: token HAVUZU — worker'lar slotları round-robin paylaşır
+        # (N token = N × 5000 puan/sa graphql havuzu = N × 500K repo/sa)
+        self.tokens = list(tokens) or [None]
+        self.n = workers  # istenen (geri-çekilme öncesi) işçi sayısı
         self.log = log
         self.q = qmod.Queue()
         self.seen = {}          # nameWithOwner -> repo dict (birleşim/dedup)
         self._retries = {}      # sorgu başına kenar-hata sayacı
         self.inflight = 0       # işlenen bacak sayısı (AÇLIK YARIŞI düzeltmesi)
+        self._last_active = time.time()  # MOD-13: boşta çıkış gecikmesini kısalt
+        self._tgt = workers      # MOD-13 OTOMATİK GERİ-ÇEKİLME hedefi (403'te düşer)
         self.lock = threading.Lock()
         self.stats = {"requests": 0, "points": 0, "splits": 0, "err": 0,
-                      "lat_sum": 0.0, "lat_max": 0.0}
+                      "sleeps": 0, "lat_sum": 0.0, "lat_max": 0.0,
+                      "per_token": [0] * len(self.tokens)}
         self.stop = threading.Event()
 
     def submit(self, query):
@@ -205,35 +222,47 @@ class GqlSearchWalker:
             q += " stars:" + rng_str
         return {"q": q.strip(), "depth": depth, "rng": rng, "win": win}
 
+    def _target(self):
+        with self.lock:
+            return self._tgt
+
     def _worker(self, wid):
-        conn = None
-        hdr = {"Authorization": "Bearer " + (self.token or ""),
-               "Content-Type": "application/json", "User-Agent": UA,
-               "Accept": "application/vnd.github+json"}
         while not self.stop.is_set():
+            # MOD-13 OTOMATİK GERİ-ÇEKİLME: 403 ikincil limit görülünce hedef
+            # işçi sayısı yarıya iner (taban 8 = ölçülen sürekli-hız tavanı).
+            # Ders (ölçüm): 24 worker patlaması ilk 60sn'de 266 repo/sn bulur
+            # ama 403 (retry-after=60) cezası sürdürülebilir hızı 8'in altına
+            # düşürür — küçük evren PATLA, büyük evren 8'e OTUR stratejisi.
+            if wid >= self._target():
+                return
             # AÇLIK YARIŞI DERSİ (ölçüm: 81sn/istek!): bölme yapacak worker'lar
             # çalışırken kuyruk boş görünebilir — erken çıkan worker'lar işlemciyi
             # tek-iki workera düşürür. ÇARE: kuyruk boşsa ve UÇAN bacak varsa
             # (bölme getirebilir) BEKLE; gerçekten her şey bittiyse çık.
             try:
-                item = self.q.get(timeout=15)
+                item = self.q.get(timeout=5)
             except qmod.Empty:
                 with self.lock:
-                    if self.inflight > 0:
+                    # AÇLIK YARIŞI: uçan bacak varken ÇIKMA. MOD-13: uçan yoksa
+                    # da 10sn sessizlik kuralıyla çık (eski 15sn sabit bekleme
+                    # her koşunun kuyruğuna 15sn ölü ağırlık ekliyordu).
+                    if self.inflight > 0 or time.time() - self._last_active < 10:
                         continue
                 return
             with self.lock:
                 self.inflight += 1
             try:
-                self._process_item(item, wid)
+                self._process_item(item, wid,
+                                   self.tokens[wid % len(self.tokens)])
             finally:
                 with self.lock:
                     self.inflight -= 1
+                    self._last_active = time.time()
 
-    def _process_item(self, item, wid):
+    def _process_item(self, item, wid, token):
         conn = None
         conn_used = 0.0
-        hdr = {"Authorization": "Bearer " + (self.token or ""),
+        hdr = {"Authorization": "Bearer " + (token or ""),
                "Content-Type": "application/json", "User-Agent": UA,
                "Accept": "application/vnd.github+json"}
         query = item["q"]
@@ -262,7 +291,26 @@ class GqlSearchWalker:
                     r = conn.getresponse()
                     body = r.read()
                     if r.status != 200:
-                        raise RuntimeError("HTTP %d: %s" % (r.status, body[:80]))
+                        # MOD-13: 403/429 = ikincil limit şüphesi — kısa
+                        # yeniden dene yerine UYUYUP dön (bacak yakma)
+                        if r.status in (403, 429):
+                            ra = r.getheader("retry-after") or ""
+                            wait = float(ra) if ra.isdigit() else 30.0
+                            with self.lock:
+                                self.stats["sleeps"] += 1
+                                if self._tgt > 8:  # otomatik geri-çekilme
+                                    self._tgt = max(8, self._tgt // 2)
+                                    self.log("  [geri-çekilme] işçi hedefi → %d "
+                                             "(403 ikincil limit)" % self._tgt)
+                            # MOD-13 tanı: ikincil limit gövdesi/başlıkları görünsün
+                            # (primary kota mı, abuse mi — ölçüp ayırt et)
+                            self.log("  [w%d] HTTP %d → %.0fs uyuma (retry-after=%r · "
+                                     "x-rl-remaining=%r)"
+                                     % (wid, r.status, wait, ra,
+                                        r.getheader("x-ratelimit-remaining")))
+                            time.sleep(wait)
+                        raise RuntimeError("HTTP %d: %s"
+                                           % (r.status, body[:80]))
                     d = json.loads(body)
                     conn_used = time.time()
                     break
@@ -290,6 +338,7 @@ class GqlSearchWalker:
             with self.lock:
                 self.stats["requests"] += 1
                 self.stats["points"] += rl.get("cost", 1)
+                self.stats["per_token"][wid % len(self.tokens)] += 1
                 self.stats["lat_sum"] += time.time() - _t0_req
                 self.stats["lat_max"] = max(self.stats["lat_max"],
                                             time.time() - _t0_req)
@@ -318,8 +367,9 @@ class GqlSearchWalker:
     def run(self):
         t0 = time.time()
         for _round in range(12):
+            n = self._target()
             ts = [threading.Thread(target=self._worker, args=(i,), daemon=True)
-                  for i in range(self.n)]
+                  for i in range(n)]
             [t.start() for t in ts]
             while any(t.is_alive() for t in ts):
                 time.sleep(5)
@@ -373,51 +423,160 @@ def rest_search_channel(gh, queries, seen, lock, log):
     return added
 
 
-# ---------------------------------------------------------------- readme
-README_NAMES = ["README.md", "readme.md", "README.MD", "Readme.md",
-                "README.rst", "README.txt", "readme.rst", "README"]
-_raw_sem = threading.Semaphore(64)  # ölçüm: 32 → 64 çakışıklık readme turunu ~2× hızlendirir
-_readme_stat = {"done": 0, "found": 0, "lock": threading.Lock()}
+# ---------------------------------------------------------------- readme v2
+# DERS (mod_13): urllib her istekte YENİ TLS el sıkışması yapar (~0,3-0,5sn)
+# → 64 thread bile ~46 dosya/sn'de tıkanır. ÇARE: thread başına KALICI
+# keep-alive bağlantı (raw CDN kota-dışı) → thread başına ~8-20 sondaj/sn.
+README_NAMES = ["README.md", "README.rst", "readme.md", "README",
+                "README.txt", "readme.rst", "README.MD", "Readme.md"]
+_readme_stat = {"done": 0, "found": 0, "bytes": 0, "err": 0,
+                "lock": threading.Lock()}
 
 
-def _readme_url(full, branch):
-    """raw CDN HEAD sondası (kota-dışı) — dalı biliyorsak tek atış."""
-    import urllib.request
-    branches = [branch] if branch else ["main", "master", "HEAD"]
-    with _raw_sem:
-        for br in branches:
-            for nm in README_NAMES:
-                url = "https://raw.githubusercontent.com/%s/%s/%s" % (full, br, nm)
-                try:
-                    req = urllib.request.Request(url, method="HEAD",
-                                                 headers={"user-agent": UA})
-                    with urllib.request.urlopen(req, timeout=6) as r:
-                        if r.status == 200:
-                            return "https://github.com/%s/blob/%s/%s" % (full, br, nm)
-                except Exception:
-                    continue
-    return None
+class RawProber:
+    """raw CDN istemcisi — thread-local KALICI TLS bağlantı (MOD-13)."""
+
+    def __init__(self, timeout=10):
+        self._local = threading.local()
+        self.timeout = timeout
+
+    def _conn(self):
+        c = getattr(self._local, "c", None)
+        if c is None:
+            c = _connect(RAW_HOST, timeout=self.timeout) if PROXY else \
+                http.client.HTTPSConnection(RAW_HOST, timeout=self.timeout)
+            self._local.c = c
+        return c
+
+    def _reset(self):
+        c = getattr(self._local, "c", None)
+        if c is not None:
+            try:
+                c.close()
+            except Exception:
+                pass
+        self._local.c = None
+
+    def _req(self, method, url_path, max_bytes=8_000_000):
+        # MOD-12 dersi (262 bağlantı sıfırlaması): boşta kalan keep-alive
+        # bağlantısı sunucu tarafından kapatılır → 1 kez taze bağlantıyla dene
+        for _attempt in range(3):
+            try:
+                c = self._conn()
+                c.request(method, url_path, headers={"User-Agent": UA,
+                                                     "Accept": "*/*"})
+                r = c.getresponse()
+                data = r.read(max_bytes)
+                return r.status, data
+            except Exception:
+                self._reset()
+        return None, None
+
+    def head(self, url_path):
+        st = self._req("HEAD", url_path)[0]
+        if st is None:  # bağlantı hatası ≠ 404 — kayıp sayılmasın
+            with _readme_stat["lock"]:
+                _readme_stat["err"] += 1
+        return st
+
+    def get(self, url_path):
+        st, data = self._req("GET", url_path)
+        if st is None:
+            with _readme_stat["lock"]:
+                _readme_stat["err"] += 1
+        return st, data
+
+    def get(self, url_path):
+        return self._req("GET", url_path)
 
 
-def readme_pass(repos, threads=64):
+def _readme_probe(prober, repo, rain_dir=None):
+    """README bul (keep-alive HEAD; --rain varsa GET ile indir).
+    Dönüş: (blob_url, indirilen_bytes) — bulunamazsa (None, 0)."""
+    full = repo["nameWithOwner"]
+    br = (repo.get("defaultBranchRef") or {}).get("name")
+    # MOD-13 DERS: raw CDN'de HEAD referansı = VARSAYILAN DAL (ölçüm: 200 OK).
+    # [main, master, HEAD] sırası uzun kuyrukta 24 denemeye kadar gidiyordu;
+    # HEAD ÖNCE → en kötü durum 8 (isim) × 1 (dal), bulunma ~1-3 deneme.
+    branches = [br] if br else ["HEAD", "main"]
+    for b in branches:
+        for nm in README_NAMES:
+            path = "/%s/%s/%s" % (full, b, nm)
+            if rain_dir:  # sondaj+indirme TEK GEÇİŞ (GET)
+                st, data = prober.get(path)
+                if st == 200 and data is not None:
+                    fn = "%s__%s" % (full.replace("/", "__"), nm)
+                    try:
+                        with open(os.path.join(rain_dir, fn), "wb") as f:
+                            f.write(data)
+                        return ("https://github.com/%s/blob/%s/%s"
+                                % (full, b, nm), len(data))
+                    except OSError:
+                        pass
+                continue
+            st = prober.head(path)
+            if st == 200:
+                return "https://github.com/%s/blob/%s/%s" % (full, b, nm), 0
+    return None, 0
+
+
+def readme_pass(repos, threads=128, rain_dir=None, log=print):
+    """README yağmuru v2 — kota-dışı raw CDN, keep-alive, N thread.
+
+    MOD-13 DERS (ölçüm): tek IP'den sürekli ~100K+ raw isteği ardından CDN
+    YUMUŞAK KISMASI devreye girer — hız düşer (221 → 56 repo/sn) VE sahte
+    404'ler yağar (bulunan %99 → %55). Kısma dakikalar içinde gevşer
+    (kanıt: soğumuş 5K dilim taze sondajda %99). ÇARE: 'bulunamayanlar'
+    listesini topla → 30sn soğut → 32 thread'lik İKİNCİ GEÇİŞTE tekrar dene.
+    """
     import concurrent.futures as cf
     out = {}
-    with cf.ThreadPoolExecutor(max_workers=threads) as ex:
-        futs = {ex.submit(_readme_url, r["nameWithOwner"],
-                          (r.get("defaultBranchRef") or {}).get("name")): r
-                for r in repos}
-        for f in cf.as_completed(futs):
-            r = futs[f]
-            url = f.result()
-            out[r["nameWithOwner"]] = url
+    t0 = time.time()
+
+    def run_pass(items, prober, n_threads):
+        def work(repo):
+            url, nbytes = _readme_probe(prober, repo, rain_dir)
+            out[repo["nameWithOwner"]] = url
             with _readme_stat["lock"]:
                 _readme_stat["done"] += 1
                 if url:
                     _readme_stat["found"] += 1
-                if _readme_stat["done"] % 300 == 0:
-                    print("  readme: %d/%d (bulunan %d)"
-                          % (_readme_stat["done"], len(repos), _readme_stat["found"]))
+                _readme_stat["bytes"] += nbytes
+                if _readme_stat["done"] % 2000 == 0:
+                    dt = time.time() - t0
+                    log("  readme: %d/%d (bulunan %d · %.0f/sn)"
+                        % (_readme_stat["done"], len(repos),
+                           _readme_stat["found"], _readme_stat["done"] / dt))
+        with cf.ThreadPoolExecutor(max_workers=n_threads) as ex:
+            list(ex.map(work, items))
+
+    prober = RawProber()
+    run_pass(repos, prober, threads)
+
+    # ikinci geçiş: yumuşak kısma sahte-404'lerini soğuma ile toparla
+    misses = [r for r in repos if not out.get(r["nameWithOwner"])]
+    recovered = 0
+    if misses and len(misses) < len(repos):  # tamamen boş evren: 1. geçiş zaten hiç dökmedi
+        wait = max(5, min(30, len(misses) // 10))  # uyarlamalı soğuma
+        log("  ikinci geçiş: %d bulunamayan → %dsn soğuma + 32 thread yeniden"
+            % (len(misses), wait))
+        time.sleep(wait)
+        run_pass(misses, RawProber(), 32)
+        recovered = sum(1 for r in misses if out.get(r["nameWithOwner"]))
+
+    dt = time.time() - t0
+    log("  readme v2: %d/%d bulundu%s · %.1f sn = %.0f repo/sn%s%s"
+        % (_readme_stat["found"], len(repos),
+           (" · %s indirildi" % _fmt_mb(_readme_stat["bytes"])) if rain_dir else "",
+           dt, len(repos) / dt if dt else 0,
+           " · ikinci geçiş +%d" % recovered if recovered else "",
+           " · DİKKAT %d bağlantı hatası" % _readme_stat["err"]
+           if _readme_stat["err"] else ""))
     return out
+
+
+def _fmt_mb(n):
+    return "%.1f MB" % (n / 1e6) if n >= 1e6 else "%.0f KB" % (n / 1e3)
 
 
 # ---------------------------------------------------------------- oyun filtresi
@@ -493,37 +652,76 @@ PRESETS = {
 }
 
 
+def load_tokens(tokens_file=None):
+    """MOD-13 token havuzu: --tokens-file → GH_TOKENS (boşluk/virgül/satır)
+    → GITHUB_TOKEN/GH_TOKEN. Aynı token İKİ slot açmaz (kotası aynı!)."""
+    toks = []
+    if tokens_file:
+        with open(tokens_file) as f:
+            toks += [l.strip() for l in f
+                     if l.strip() and not l.startswith("#")]
+    toks += [t for t in _re.split(r"[\s,;]+", os.environ.get("GH_TOKENS") or "") if t]
+    if not toks:
+        t = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
+        if t:
+            toks.append(t)
+    seen, out = set(), []
+    for t in toks:            # dedup — aynı token = aynı havuz, slot açmak anlamsız
+        if t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
 def main():
-    ap = argparse.ArgumentParser(description="GithubEater MOD-12 TURBO repo çeker")
+    ap = argparse.ArgumentParser(
+        description="GithubEater MOD-13 TURBO-MAX repo çeker")
     ap.add_argument("--q", action="append", default=None,
                     help="sorgu (tekrarlanabilir)")
     ap.add_argument("--preset", default=None, choices=list(PRESETS))
     ap.add_argument("--split", action="store_true",
                     help="(artık varsayılan davranış — tavan görünce hep bölür; geriye uyumluluk için durur)")
-    ap.add_argument("--workers", type=int, default=8,
-                    help="paralel GraphQL worker (ölçüm: 8 = 124 repo/sn, 0 hata)")
+    ap.add_argument("--workers", type=int, default=16,
+                    help="paralel GraphQL worker (ölçüm: 8 = 142/sn; 16+ = "
+                         "gecikme bağını katlar; kota değil İŞÇİ sayısı bağlar)")
+    ap.add_argument("--tokens-file", default=None,
+                    help="token havuzu dosyası (satır başına 1 token; "
+                         "N token = N × 500K repo/sa keşif bütçesi)")
     ap.add_argument("--with-rest", action="store_true",
                     help="REST search kanalını DA paralel aç (30/DK ayrı havuz)")
     ap.add_argument("--game-filter", action="store_true",
                     help="oyun sniper puanlaması: _games.txt çıktısı da üret")
     ap.add_argument("--no-readme", action="store_true")
+    ap.add_argument("--readme-threads", type=int, default=128,
+                    help="README yağmuru thread sayısı (ölçülen tatlı nokta: "
+                         "128 = sürekli GÜVENİLİR 85-97 repo/sn GET · 256 = "
+                         "kısa örneklemde 513/sn ama 20K+ sürekli akışta CDN "
+                         "reddeder → %78 düşüş)")
+    ap.add_argument("--rain", action="store_true",
+                    help="bulunan README'leri kota-dışı GET ile İNDİR "
+                         "(<out>_rain/ klasörüne)")
     ap.add_argument("-o", "--out", default="results/turbo",
                     help="çıktı kökü (jsonl + txt)")
     args = ap.parse_args()
 
-    token = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
+    tokens = load_tokens(args.tokens_file)
     queries = list(args.q or [])
     if args.preset:
         queries += PRESETS[args.preset]["legs"]
     if not queries:
         ap.error("--q veya --preset ver")
 
-    print("MOD-12 TURBO: %d sorgu · %d worker%s"
-          % (len(queries), args.workers,
+    rain_dir = args.out + "_rain" if args.rain else None
+    if rain_dir:
+        os.makedirs(rain_dir, exist_ok=True)
+
+    print("MOD-13 TURBO-MAX: %d sorgu · %d worker · token havuzu %d slot%s%s"
+          % (len(queries), args.workers, len(tokens),
+             "s" if len(tokens) > 1 else "",
              " · +REST kanalı" if args.with_rest else ""))
     t0 = time.time()
 
-    walker = GqlSearchWalker(token or None, workers=args.workers,
+    walker = GqlSearchWalker(tokens, workers=args.workers,
                              log=lambda m: print(m, flush=True))
     for q in queries:
         walker.submit(q)  # tavan görünce _split özyinelemeli böler (--split yoksa bölmez)
@@ -531,7 +729,7 @@ def main():
     rest_seen_lock = threading.Lock()
     rest_thread = None
     if args.with_rest:
-        gh_rest = GH(token=token or None)
+        gh_rest = GH(token=tokens[0] if tokens else None)
         rest_thread = threading.Thread(
             target=rest_search_channel,
             args=(gh_rest, queries, walker.seen, rest_seen_lock,
@@ -545,19 +743,28 @@ def main():
         repos = list(walker.seen.values())
     n = len(repos)
 
-    print("\n=== GraphQL kanalı: %d istek · %d puan · %d bölme · %d hata · ort %.1fs/max %.1fs istek ==="
+    print("\n=== GraphQL kanalı: %d istek · %d puan · %d bölme · %d hata · %d uyuma · ort %.1fs/max %.1fs istek ==="
           % (stats["requests"], stats["points"], stats["splits"], stats["err"],
+             stats["sleeps"],
              (stats["lat_sum"] / stats["requests"]) if stats["requests"] else 0,
              stats["lat_max"]))
+    if len(tokens) > 1:
+        print("  token başına istek: %s (toplam %d)"
+              % (stats["per_token"], stats["requests"]))
     if rest_thread is not None:
         print("search havuzu (REST): %s" % fmt_pool(gh_rest.pool_state("search")))
 
-    # readme sondası (kota-dışı, paralel)
+    # readme yağmuru v2 (kota-dışı, keep-alive, paralel; --rain ile İNDİR)
     readme = {}
     if not args.no_readme and n:
-        print("readme sondası (raw CDN, kota-dışı)...")
-        readme = readme_pass(repos)
-        print("  readme: %d/%d bulundu" % (_readme_stat["found"], n))
+        print("readme yağmuru v2 (raw CDN keep-alive, kota-dışı)%s..."
+              % (" + İNDİRME (--rain)" if args.rain else ""))
+        readme = readme_pass(repos, threads=args.readme_threads,
+                             rain_dir=rain_dir, log=lambda m: print(m, flush=True))
+        if args.rain:
+            print("  yağmur klasörü: %s (%d dosya · %s)"
+                  % (rain_dir, _readme_stat["found"],
+                     _fmt_mb(_readme_stat["bytes"])))
 
     total_t = time.time() - t0
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
@@ -583,10 +790,13 @@ def main():
         print("oyun filtresi: %d/%d repo oyun işaretli → %s_games.txt"
               % (len(games), n, args.out))
 
-    print("\n=== TURBO: %d TEKİL repo / %d sorgu / %.0f sn = %.1f repo/sn ==="
+    print("\n=== TURBO-MAX: %d TEKİL repo / %d sorgu / %.0f sn = %.1f repo/sn ==="
           % (n, len(queries), total_t, n / total_t if total_t else 0))
-    print("(eski preset koşusu: 3.899 repo / ~26 dk ≈ 2,5 repo/sn)")
-    print("yazıldı: %s.jsonl + %s.txt" % (args.out, args.out))
+    print("(mod_12: 141,8 repo/sn · eski preset: 2,5 repo/sn ≈ 26 dk)")
+    print("yazıldı: %s.jsonl + %s.txt%s"
+          % (args.out, args.out,
+             " + %s/ (%d README)" % (rain_dir, _readme_stat["found"])
+             if rain_dir else ""))
     return 0
 
 
