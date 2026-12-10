@@ -15,6 +15,10 @@ yalnız 1 ağaç isteği = core'dan düşer.
   python3 gh_parallel_fetch.py https://github.com/o/r/releases/download/v1/big.zip
   python3 gh_parallel_fetch.py <url> -t 32 -o dosya.bin
   python3 gh_parallel_fetch.py <url> --probe     # Range desteğini söyler
+
+  # GitHub IP-bloku yedeklenmesi (Net_VPN'den tarayıcısız VPN):
+  GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_parallel_fetch.py <url> -t 8   # WARP
+  GH_PROXY=http://127.0.0.1:18080   python3 gh_parallel_fetch.py <url> -t 8   # Opera
 """
 
 import argparse
@@ -25,6 +29,32 @@ import time
 import urllib.request
 
 UA = "GithubEater/1.0"
+
+
+def _setup_proxy(proxy):
+    """-P/GH_PROXY argümanını urllib'e tak: http → ProxyHandler (CONNECT),
+    socks5(h) → PySocks soket monkeypatch. Ölçüm: Range istekleri proxy
+    arkasında da AYNI çalışır (parça paralelliği VPN yavaşlamasını kısmen geri kazandırır)."""
+    proxy = (proxy or "").strip()
+    if not proxy:
+        return
+    if "://" not in proxy:
+        proxy = "http://" + proxy
+    if proxy.startswith(("http://", "https://")):
+        handler = urllib.request.ProxyHandler({"https": proxy, "http": proxy})
+        urllib.request.install_opener(urllib.request.build_opener(handler))
+        return
+    # socks5 / socks5h
+    try:
+        import socks
+    except ImportError:
+        sys.exit("socks5 proxy için PySocks gerekli: pip install pysocks")
+    scheme, rest = proxy.split("://", 1)
+    host, _, port = rest.partition(":")
+    socks.set_default_proxy(socks.SOCKS5, host, int(port or 1080),
+                            rdns=(scheme == "socks5h"))
+    import socket
+    socket.socket = socks.socksocket  # urllib soketleri artık WARP'tan çıkar
 
 
 def head(url, token=None):
@@ -119,9 +149,12 @@ def main():
                     help="paralel bağlantı sayısı (varsayılan 16)")
     ap.add_argument("--probe", action="store_true",
                     help="indirmeden Range desteğini söyle")
+    ap.add_argument("-P", "--proxy", default=None,
+                    help="proxy URL (http:// veya socks5h://) — blok-fallback; GH_PROXY ortam değişkeni de okunur")
     args = ap.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN")
+    _setup_proxy(getattr(args, "proxy", None) or os.environ.get("GH_PROXY"))
     if args.probe:
         ranges_ok, size, st = head(args.url, token)
         print("HTTP %d · accept-ranges=%r · content-length=%s (%.1f MB)"

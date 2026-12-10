@@ -35,6 +35,58 @@ _TLS = ssl.create_default_context()
 _API_VER = "2022-11-28"
 
 
+def _parse_proxy(url):
+    """'http://h:p' | 'socks5://h:p' | 'socks5h://h:p' → (scheme, host, port);
+    boş/geçersiz → None. Kaynak: GH_PROXY ortam değişkeni (blok-fallback merdiveni)."""
+    url = (url or "").strip()
+    if not url:
+        return None
+    if "://" not in url:
+        url = "http://" + url
+    scheme, rest = url.split("://", 1)
+    scheme = scheme.lower()
+    if scheme not in ("http", "https", "socks5", "socks5h"):
+        raise ValueError("GH_PROXY şeması http/https/socks5/socks5h olmalı: %r" % url)
+    host, _, port = rest.partition(":")
+    return ("http" if scheme in ("http", "https") else scheme,
+            host, int(port) if port else (443 if scheme in ("https", "socks5", "socks5h") else 80))
+
+
+PROXY = _parse_proxy(os.environ.get("GH_PROXY"))
+
+
+def _connect(host, timeout=60):
+    """GH_PROXY tanımlıysa bağlantıyı proxy'den kur; değilse doğrudan.
+
+    http/https proxy  → CONNECT tüneli (Opera/Hola yerel proxy'si)
+    socks5/socks5h    → PySocks el sıkışması + TLS sarması (WARP/wireproxy)
+    Token KOTA'SI IP'ye değil token'a bağlı olduğundan VPN altında da
+    5.000/saat çekilir; VPN yalnız GECİKME ekler (ölçüm: WARP ~+3,2sn,
+    Opera ~+1,4sn / istek).
+    """
+    if PROXY is None:
+        return http.client.HTTPSConnection(host, timeout=timeout, context=_TLS)
+    scheme, phost, pport = PROXY
+    if scheme == "http":
+        c = http.client.HTTPSConnection(phost, pport, timeout=timeout, context=_TLS)
+        c.set_tunnel(host)  # CONNECT tünelesi
+        return c
+    # socks5 / socks5h (socks5h = DNS'i proxy çözer)
+    try:
+        import socks  # PySocks — pip install pysocks
+    except ImportError:
+        raise RuntimeError("socks5 proxy için PySocks gerekli: pip install pysocks")
+    s = socks.socksocket()
+    s.set_proxy(socks.SOCKS5, phost, pport,
+                rdns=(scheme == "socks5h"))
+    s.settimeout(timeout)
+    s.connect((host, 443))
+    tls_sock = _TLS.wrap_socket(s, server_hostname=host)
+    c = http.client.HTTPSConnection(host, timeout=timeout)
+    c.sock = tls_sock  # önceden bağlanmış TLS soketi — connect() atlanır
+    return c
+
+
 class DeadlineExceeded(Exception):
     """İstek hard-deadline'ı aştı (GraphQL trickle-hang). Soket kapatıldı; küçük sayfayla tekrar dene."""
 
@@ -48,7 +100,7 @@ class _Conn:
 
     def get(self):
         if self.conn is None:
-            self.conn = http.client.HTTPSConnection(self.host, timeout=60, context=_TLS)
+            self.conn = _connect(self.host)  # GH_PROXY varsa VPN'den, yoksa doğrudan
         return self.conn
 
     def reset(self):
@@ -261,14 +313,20 @@ class GH:
             # başlık anahtarlarını küçük harfe normalize et (https sunucusu karışık gönderir)
             hdrs = {k.lower(): v for k, v in hdrs.items()}
             self.stats["requests"] += 1
-            self._absorb(ti, pool, hdrs)
+            # İKİ ÇEŞİT 403 VAR (ölçüm dersi 2026-12-10):
+            #   primary   = kota bitti → x-ratelimit-remaining GERÇEKTEN 0 → ABSORB ET
+            #   secondary = kötüye kullanım dedektörü → başlıklar YALAN SÖYLER
+            #     (ölçüm: secondary 403 'remaining: 0' derken gerçek havuz 1834/5000 idi
+            #      — /rate_limit ile kanıt) → POISON ETMESİN diye absorb ATLANIR
+            secondary_403 = (status == 403 and ("retry-after" in hdrs
+                                               or b"secondary rate limit" in data.lower()))
+            if not secondary_403:
+                self._absorb(ti, pool, hdrs)
 
             if status == 304:
                 self.stats["etag_304"] += 1
                 return 304, None, (hdrs.get("etag") or etag)
-            if status == 403 and (b"secondary rate limit" in data.lower()
-                                  or b"rate limit" in data.lower()
-                                  or "retry-after" in hdrs):
+            if secondary_403:
                 # ikincil limit: retry-after kadar uyu ve AYNI istekle devam
                 wait = float(hdrs.get("retry-after") or retry_wait)
                 wait = max(wait, 5.0)
@@ -323,7 +381,9 @@ class GH:
             status, hdrs, data = self._with_deadline(fn, deadline)
             hdrs = {k.lower(): v for k, v in hdrs.items()}
             self.stats["requests"] += 1
-            self._absorb(ti, "graphql", hdrs)
+            # 403-ikincil başlıkları havuza YAZMA (rest() ile aynı zehir dersi)
+            if not (status == 403):
+                self._absorb(ti, "graphql", hdrs)
 
             if status == 200 and data:
                 try:

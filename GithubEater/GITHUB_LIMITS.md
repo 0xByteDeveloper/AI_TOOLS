@@ -204,3 +204,24 @@ ama liste tavanı 30.000/repository (§3) → **gerçek derinlik yalnız GraphQL
 | Dosya içeriği toplu | `gh_raw_fetch` | kota-dışı (§5) |
 | Değişiklik izleme | `gh_watch` | 304 bedava (§4) |
 | Limit durum sağılığı | `gh_rate_probe` | tüm kanıtları tek turda yeniden üretir |
+
+## 12. BLOK-FALLBACK: tarayıcısız VPN merdiveni (2026-12-10 ölçüm)
+
+GitHub IP-bazlı blok bastığında (yapışkan ikincil-limit cezası, 403'ler
+sürerken) tüm GithubEater araçları `GH_PROXY` ile Net_VPN'in tarayıcısız
+VPN'lerinden çalışır — kod değişikliği yok (BENCHMARKS §11 kanıtları):
+
+| Kademe | VPN | GH_PROXY | Ölçülen |
+|---|---|---|---|
+| 1 | **WARP** (`warp_vpn.py serve 1080`, wireproxy) | `socks5h://127.0.0.1:1080` | API 200 OK (ilk +3,2sn, keep-alive 0,32sn) · yağmuru 21 dosya/sn · 8-bağlantılı indirme 1,9 MB/sn |
+| 2 | **Opera** (`opera_vpn.py serve 18080 EU`) | `http://127.0.0.1:18080` | API 200 OK (~1,9sn) — oturum bayatlarsa `register` ~1sn |
+| 3 | **Hola** (`hola_vpn.py serve 18086 us`) | `http://127.0.0.1:18086` | 47 ülke; API blokluysa `--bootstrap opera` |
+
+Dersler (canlı):
+- Token KOTA'SI IP'ye değil token'a bağlı → VPN kota tükenişini çözmez
+  (çare: `GH_TOKENS` havuzu, mod_7); VPN yalnızca gecikme ekler.
+- WARP çıkışı PAYLAŞIMLI Cloudflare IP'si → anonim 60/saat havuzu çoktan
+  yakılmış olabilir (ölçüm: `used 60/60`) — token'la çalışınca önemsiz.
+- WARP 16-thread patlamada stall olabilir → yeniden başlat + 8 thread.
+- İkincil-403 başlıkları YALAN söyler (`remaining: 0` der, gerçek 1834/5000
+  ölçüldü) → gh_lib artık 403-ikincil yanıtını havuza YAZMAZ.

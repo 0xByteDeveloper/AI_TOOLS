@@ -22,6 +22,7 @@ haritası — her satırda kanıt) · **[BENCHMARKS.md](BENCHMARKS.md)** (MOD ev
 | `gh_raw_fetch.py` | **KOTA-DIŞI dosya çeker** (raw CDN — token bile gerekmez): ağaç listesi + 16 thread toplu indirme + glob filtre | **41-46 dosya/sn, 0 hata** (flask 236/236) |
 | `gh_watch.py` | **ÜCRETSİZ izleme**: ETag 304 kota düşürmez — 100 kaynağı saatlerce 0 kota ile izle | 12 istek → 11 tanesi bedava 304 |
 | `gh_parallel_fetch.py` | **ÇOK BAĞLANTILI indirme (MOD-10)**: HTTP Range × N thread tek büyük dosya için; release asset + raw CDN'de 0 kota | **119,8 MB/sn (8 bağlantı)** — tek akışın 4,4 katı (ölçüm: MDM'den de hızlı) |
+| `gh_lib.py` **GH_PROXY** | **BLOK-FALLBACK (MOD-11)**: `GH_PROXY=socks5h://…` (WARP) veya `http://…` (Opera) → GithubEater'in TÜM araçları tek değişkenle Net_VPN'in tarayıcısız VPN'lerinden çalışır | API 200 OK VPN'den · yağmuru **21 dosya/sn** · paralel indirme **1,9 MB/sn** |
 | `gh_combo_probe.py` | **Kombinasyon kesinlik sondası**: aday sorguların oyun yüzdesini ölçer (TIER-A: %100) | 35 sorgu / 6,4 dk — `clientless l2` %0,6, `tibia` %13 ölçüldü |
 | `gh_frag_probe.py` | **Fragman sondası**: `text-match+json` ile vuruşun DOSYA İÇERİĞİNDEKİ bağlamını çeker (elle denetim kanıtı) | 41 sorgu, 1.100+ satır kanıt |
 | `gh_combo_audit.py` | **Kesinlik denetimi**: elle onaylı oyun listesi + ekosistem/bağlam kuralları → sorgu başına oyun % tablosu | 625 repo elle denetlendi (226 oyun kararı) |
@@ -59,6 +60,12 @@ python3 gh_watch.py repos/pallets/flask/releases --interval 30 --loop
 
 # 5b) Büyük dosyayı 4,4× hızla indir (çok bağlantılı range; misterdownloadmanager'dan hızlı)
 python3 gh_parallel_fetch.py <release-asset-url> -t 8
+
+# 5d) GitHub BLOKLARSA → tarayıcısız VPN fallback (MOD-11, BENCHMARKS §11):
+python3 ../Net_VPN/warp_vpn.py serve 1080 &        # WARP (socks5h)
+GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_repo_search.py "..." --mode window
+python3 ../Net_VPN/opera_vpn.py serve 18080 EU &   # ya da Opera (http CONNECT)
+GH_PROXY=http://127.0.0.1:18080 python3 gh_parallel_fetch.py <url> -t 8
 
 # 5c) Oyun clientless AVI: %100 oyun sorguları + readme listesi (CLIENTLESS_SNIPER.md)
 python3 gh_frag_probe.py -q "clientless joymax" "clientless rsbot" "clientless silkroadsecurity"

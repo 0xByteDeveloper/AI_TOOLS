@@ -11,10 +11,12 @@ aciklama: >-
   liste tavanı; GraphQL imleç yürüyüşü SINIRSIZ + trickle-hang'e
   hard-deadline + otomatik sayfa küçültme; org'ın tüm repoları), kota-dışı
   raw CDN dosya indirme (41-46 dosya/sn, token'sız), ETag 304 ücretsiz
-  değişiklik izleme, token havuzu (N token = N kat kota). Tüm duvarlar
-  canlı ölçüldü (GITHUB_LIMITS.md) ve MOD'landı (BENCHMARKS.md).
-  Sıfır bağımlılık.
-sürüm: 1.2.0
+  değişiklik izleme, token havuzu (N token = N kat kota), çok bağlantılı
+  indirme (119,8 MB/sn) ve GH_PROXY blok-fallback (WARP/Opera tarayıcısız
+  VPN'lerinden çalışma). Tüm duvarlar canlı ölçüldü (GITHUB_LIMITS.md)
+  ve MOD'landı (BENCHMARKS.md). Sıfır bağımlılık (socks5 proxy için
+  isteğe bağlı pysocks).
+sürüm: 1.4.0
 ---
 
 # SKILL — GithubEater (ajan talimatı)
@@ -36,6 +38,11 @@ sürüm: 1.2.0
 - Bir kaynağı (release/commit/issue) **sürekli izlemek** istiyorsa → `gh_watch.py`
 - GitHub'ın **limitlerini/neden tıkandığını** sorgularsa → `gh_rate_probe.py` çalıştır,
   kanıtla birlikte `GITHUB_LIMITS.md`'yi göster
+- GitHub **IP-bloku** bastırırsa (403'ler sürüyor, yapışkan ceza) →
+  `../Net_VPN/warp_vpn.py serve 1080 &` sonra TÜM araçlara
+  `GH_PROXY=socks5h://127.0.0.1:1080` ver (MOD-11; Opera:
+  `http://127.0.0.1:18080`). VPN kota tükenişini ÇÖZMEZ (kota token'a
+  bağlı) — yalnız IP-bazlı blokları aşar
 
 ## Kurulum (sıfır bağımlılık)
 
@@ -73,6 +80,10 @@ python3 gh_raw_fetch.py pallets/flask --include "*.py" --threads 16 --out-dir fl
 
 # İZLEME (304 bedava)
 python3 gh_watch.py repos/pallets/flask/releases --interval 30 --loop
+
+# BÜYÜK DOSYA (çok bağlantılı, 4,4×) + BLOK-FALLBACK VPN (MOD-10/11)
+python3 gh_parallel_fetch.py <release-asset-url> -t 8
+GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_repo_search.py "..." --mode window
 ```
 
 ## Dikkat edilecekler (ölçülmüş duvarlar — GITHUB_LIMITS.md)
@@ -89,6 +100,10 @@ python3 gh_watch.py repos/pallets/flask/releases --interval 30 --loop
    = 304 gelmez = kota yakılır.
 5. **raw CDN token'sız çalışır** ve kota-dışıdır; API'de yalnız ağaç listesi 1
    istek yakar. 100K+ dosyada ağaç `truncated` döner → klasör bazlı yürü.
+6. **403'ün iki yüzü:** primary (kota bitti, `x-ratelimit-remaining` gerçek)
+   vs secondary (kötüye kullanım; başlıklar YALAN söyler — `remaining: 0`
+   derken gerçek havuz dolu olabilir). gh_lib ikincil 403'ü havuza YAZMAZ;
+   blok sürüyorsa GH_PROXY VPN kademesine geç.
 
 ## Ölçümler
 

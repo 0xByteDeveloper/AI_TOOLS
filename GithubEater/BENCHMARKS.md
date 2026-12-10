@@ -22,6 +22,7 @@ limit kanıtlarının tamamı [GITHUB_LIMITS.md](GITHUB_LIMITS.md)'de.
 | `mod_8` | **git partial-clone** | `git clone --filter=blob:none --depth 1 --no-checkout` (reçete: GITHUB_LIMITS §5b) | git protokolü — api.github.com'a hiç dokunmaz; blob'lar tembel/isteğe bağlı | kubernetes **32.119 dosyalık ağaç: 1,3 sn · 1,5 MB** (API ağacı ya da 32K raw isteği ≈ 11,5 dk yerine) | §8 |
 | `mod_9` | **Derin kod arama + sniper** | `gh_clientless.py` + `gh_sniper_filter.py`: `language:`×`extension:`×`size:`(REKÜRSİF ikili bölme) fragmentasyon + oyun-adı OR bacakları + readme kanalı + bacak-başı checkpoint + istek-bazlı 7,5sn pacing | `clientless` evreni 25.536 dosya → **14.894 vuruş / 6.820 repo** (tek sorgu 1000'de ölür); oyun sniper: **3.287 vuruş / 1.428 oyun repo'su**; k8s GraphQL 2. kanıt: **60.029 @ 125,6/sn** | §9 |
 | `mod_10` | **Çok bağlantılı indirme** | `gh_parallel_fetch.py` (HTTP Range × N thread, pwrite-tarzı parça yazma) + misterdownloadmanager CLI incelemesi | 106 MB release asset: **119,8 MB/sn (8 bağlantı)** vs tek akış 27,3 — **4,4×**; 0 kota (release/raw CDN API dışı) | §10 |
+| `mod_11` | **Blok-fallback VPN merdiveni** | `GH_PROXY` (`gh_lib.py` + `gh_parallel_fetch.py`): GitHub IP-bloklarında Net_VPN'in tarayıcısız VPN'lerine (WARP socks5h / Opera http) otomatik geçiş | API: WARP 200 OK (+3,2sn ilk, **+0,2sn keep-alive**) · dosya yağmuru WARP: **21 dosya/sn** · paralel indirme WARP: **1,9 MB/sn** (tek akış VPN'de 0,3) | §11 |
 
 **Evrim özeti:** mod_1 klasik hız (100/sn) verir ama 30K'da ölür; mod_2 aynı
 hız civarında (75/sn) SİNİRSIZ derinlik + ayrı havuz ile gelir — ikisi PARALEL
@@ -305,3 +306,64 @@ MDM kendi iddiasını doğruladı: 8 bağlantı tek akışın 3,9 katı.
 5. MDM kullanılacaksa: `misterdownloadmanager-cli get <url> -c 8 --mirror <url2>`
    (aynı dosya başka aynadan parça çeker — GitHub içi faydasız, harici
    aynalarda anlamlı).
+
+## §11 — Blok-fallback VPN merdiveni (mod_11 kanıtları — 2026-12-10)
+
+**Senaryo:** GitHub ana IP'yi blokladı (ikincil-limit cezası yapışkan, ya da
+IP-bazlı erişim engeli). Çözüm: `GH_PROXY` ortam değişkeni — `gh_lib.py`
+(içindeki TÜM araçlar: repo arama, kod arama, yorum, raw yağmuru) ve
+`gh_parallel_fetch.py` tek değişkenle Net_VPN'in **tarayıcısız** VPN'lerine
+geçer; kod değişikliği gerekmez:
+
+```bash
+# 1. kademe — Cloudflare WARP (socks5h; tarayıcısız, root/TUN yok):
+cd ../Net_VPN && python3 warp_vpn.py serve 1080 &
+GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_repo_search.py "..." --mode window
+
+# 2. kademe — Opera VPN (http CONNECT tüneli; tarayıcısız):
+cd ../Net_VPN && python3 opera_vpn.py serve 18080 EU &
+GH_PROXY=http://127.0.0.1:18080 python3 gh_parallel_fetch.py <url> -t 8
+
+# 3. kademe — Hola (47 ülke; opera ile bootstrap):
+python3 hola_vpn.py serve 18086 us && GH_PROXY=http://127.0.0.1:18086 ...
+```
+
+### §11.1 Ölçülen karşılaştırma (canlı, token'lı PAT)
+
+| Kanal | Gecikme (ilk istek) | Gecikme (keep-alive) | Yorum |
+|---|---|---|---|
+| doğrudan | 0,5-0,6 sn | ~0,1-0,3 sn | referans |
+| **Opera VPN (Amsterdam)** | 1,9 sn | ~1,7 sn | NL çıkış; 403-bloklar aşıldı |
+| **WARP (Cloudflare AS13335)** | 3,7 sn | **0,32 sn** | tünel kurulunca hız LANIR |
+
+### §11.2 İndirme/çekim hızı VPN arkasında
+
+| İş | Doğrudan | WARP arkasında | Kayıp |
+|---|---|---|---|
+| REST API istekleri | 0,5 sn | 3,7sn ilk / 0,32sn keep-alive | yok denecek (200 OK, token havuzu AYNI) |
+| Dosya yağmuru (`gh_raw_fetch`, flask 83 dosya) | **41 dosya/sn** | **21 dosya/sn** (8 thread, 0 hata) | ~%50 |
+| Tek akış indirme (13,1 MB asset) | ~4,7 MB/sn | 0,30 MB/sn | %94 |
+| **8 bağlantılı paralel** (aynı asset) | **28,6 MB/sn** | **1,9 MB/sn** | %93 → ama tek akışa göre **6,4× geri kazanım** |
+| md5 bütünlüğü | — | 3 yöntem de birebir aynı | ✓ |
+
+### §11.3 Ölçülen dersler (mod_11)
+
+1. **Token kotası IP'ye değil TOKEN'a bağlı** — VPN altında 5.000/saat
+   çekilmeye devam eder; VPN yalnız gecikme/bant ekler. VPN'e geçmek kota
+   tükenişini ASLA çözmez (çare: mod_7 token havuzu).
+2. **WARP çıkış IP'si PAYLAŞIMLI** — anonim (token'sız) 60/saat havuzu
+   başkaları tarafından zaten yakılmış olabilir (`used: 60/60` ölçüldü);
+   token'lı çalışırken önemi yok.
+3. **WARP tıkandığında durabilir** (16-thread patlama → SOCKS timeout
+   ölçüldü) → yeniden başlat (`warp_vpn.py serve`) + 8 thread'e düş;
+   Net_VPN'in bilinen "WARP stall/restart" dersi.
+4. **Opera oturumu bayatlayabilir** (CONNECT → 407 ölçüldü) → `register`
+   ~1 sn, sonra `serve` — kademe 2 hazır.
+5. **403 zehir dersi (gh_lib düzeltmesi):** ikincil-limit 403'ü
+   `x-ratelimit-remaining: 0` ile dönebilir GERÇEK havuz doluyken
+   (kanıt: 403'ten hemen sonra `/rate_limit` → 1834/5000). `_absorb` artık
+   403-ikincil başlıklarını havuza YAZMAZ (primary 403 = gerçek bitti,
+   yazılır; graphql 403 = hep ikincil, yazılmaz).
+6. En hızlı → en yavaş merdiven: **doğrudan → (blok) → WARP keep-alive →
+   Opera → Hola**. Yağmur/indirme hızı VPN'de düşer ama 8 bağlantılı mod
+   kaybın büyük kısmını geri alır (0,3 → 1,9 MB/sn).
