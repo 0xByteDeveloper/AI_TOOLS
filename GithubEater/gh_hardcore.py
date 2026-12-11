@@ -269,8 +269,13 @@ def analyze_tarball(data, repo, snip_quota, partial=False):
                             pj = json.loads(f.read(400_000).decode("utf-8", "ignore"))
                         except Exception:
                             pj = {}
+                        # CANLI DERS (869K koşusu, 337547038/react): package.json kök-dizi
+                        # veya dependencies dizisi olabilen çöp depolarda .get() patlar,
+                        # repo kayda hiç yazılamadan düşerdi → isinstance muhafızları
                         for sec in ("dependencies", "devDependencies", "peerDependencies"):
-                            deps.update((pj.get(sec) or {}).keys())
+                            d = pj.get(sec) if isinstance(pj, dict) else None
+                            if isinstance(d, dict):
+                                deps.update(d.keys())
                     elif REQ_FILE_RE.search(base):
                         f = tf.extractfile(m)
                         if f is None:
