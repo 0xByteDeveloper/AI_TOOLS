@@ -1,4 +1,4 @@
-# GithubEater — GitHub'da uç modlarla repo arama + kod arama + devasa yorum çekme
+# GithubEater — GitHub'da uç modlarla repo arama + kod arama + devasa yorum çekme + SUPERMOD (yüz binlerce repo indir/satır satır analiz/projene kat)
 
 YouTube_Video'daki "sınırları zorla, mod'la, ölç" zihniyetinin **GitHub API
 uyarlaması**: GitHub'un tüm resmi/ölçülmüş duvarları (1000 arama tavanı, 30.000
@@ -7,7 +7,9 @@ için **kırıcı mod** kodlandı. Sıfır bağımlılık (yalnız python3 stdli
 
 Dokümanlar: **[GITHUB_LIMITS.md](GITHUB_LIMITS.md)** (canlı ölçülmüş sınır/endpoint
 haritası — her satırda kanıt) · **[BENCHMARKS.md](BENCHMARKS.md)** (MOD evrim
-çizelgesi + ölçülmüş hızlar) · **[CLIENTLESS_SNIPER.md](CLIENTLESS_SNIPER.md)**
+çizelgesi + ölçülmüş hızlar) · **[SUPERMOD.md](SUPERMOD.md)** (SUPERMOD
+HARDCORE_EAT çağrı protokolü + 100.000 repo canlı kanıtı + yeni sohbette birebir
+tekrar için kopyala-yapıştır prompt) · **[CLIENTLESS_SNIPER.md](CLIENTLESS_SNIPER.md)**
 (oyun clientless nişancı rehberi: %100 oyun garantili sorgular + tuzaklar) ·
 **[SKILL.md](SKILL.md)** (ajan talimatı)
 

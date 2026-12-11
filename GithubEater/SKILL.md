@@ -16,17 +16,27 @@ aciklama: >-
   403 ikincil limit kanıtı; kısa evren patlaması 266/sn; otomatik
   işçi geri-çekilmesi; N token = N × 142/sn GH_TOKENS havuzu), ETag 304
   ücretsiz değişiklik izleme, çok bağlantılı indirme (119,8 MB/sn) ve
-  GH_PROXY blok-fallback (WARP/Opera tarayıcısız VPN'lerinden çalışma).
-  Tüm duvarlar canlı ölçüldü (GITHUB_LIMITS.md) ve MOD'landı
-  (BENCHMARKS.md). Sıfır bağımlılık (socks5 proxy için isteğe bağlı
-  pysocks).
-sürüm: 1.6.0
+  GH_PROXY blok-fallback (WARP/Opera tarayıcısız VPN'lerinden çalışma),
+  ve SUPERMOD: HARDCORE_EAT (MOD-14, gh_hardcore.py) — yüz binlerce
+  repoyu TEK komutta indirip satır satır analiz edip kendi projene katan
+  motor (kanıt: 100.000 repo / 2,04 G satır / 87,9 GB kod / ~2 saat /
+  298,8 GB indirme / 0 API puanı / %99,6 canlı; yeni oturumda birebir
+  tekrar için SUPERMOD.md çağrı protokolü). Tüm duvarlar canlı ölçüldü
+  (GITHUB_LIMITS.md) ve MOD'landı (BENCHMARKS.md). Sıfır bağımlılık
+  (socks5 proxy için isteğe bağlı pysocks).
+sürüm: 1.7.1
 ---
 
 # SKILL — GithubEater (ajan talimatı)
 
 ## Ne zaman kullan
 
+- **SUPERMOD görevi**: yüz binlerce repoyu İNDİRİP satır satır/kelime
+  kelime/algoritma algoritma analiz edip yöntemleri ve kaynak kodları
+  KENDİ projemize katmamı istiyorsa ("100.000 repo indir, analiz et,
+  captcha çözücü yap" gibi) → `gh_hardcore.py` (MOD-14). Çağrı
+  protokolü, kanıt değerleri ve ön şartlar: **SUPERMOD.md** — yeni
+  sohbetlerde o dosyadaki kopyala-yapıştır prompt'u kullanılır.
 - Kullanıcı GitHub'da **repo aramak** istiyorsa (ve sonuç sayısı >1000 olabilirse)
   → önce `gh_turbo.py --q "..."` (MOD-13: tek token sürekli 141,8 repo/sn;
   kısa evren patlaması 266/sn). Yavaş REST kanalı (`gh_repo_search.py
@@ -118,7 +128,8 @@ python3 gh_watch.py repos/pallets/flask/releases --interval 30 --loop
 python3 gh_parallel_fetch.py <release-asset-url> -t 8
 GH_PROXY=socks5h://127.0.0.1:1080 python3 gh_repo_search.py "..." --mode window
 
-# HARDCORE_EAT — 100 BİNLERCE repo İNDİR + satır satır ANALİZ + projeye kat (MOD-14)
+# HARDCORE_EAT (MOD-14) — 100 BİNLERCE repo İNDİR + satır satır ANALİZ + projeye kat
+#   ↳ kanıt değerleri, ön şartlar, kopyala-yapıştır çağrı prompt'u: SUPERMOD.md
 python3 gh_hardcore.py -o results/hardcore_captcha --sample 100000 --workers 24
 #   ↳ tek komut: MD havuzu → 100K seç → indir → analiz → katalog+CAPTCHA_COZUCU
 python3 gh_hardcore.py --phase run --smoke 100 -o results/hardcore_captcha   # hız testi
