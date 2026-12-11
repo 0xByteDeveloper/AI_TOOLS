@@ -75,8 +75,9 @@ devam), workers=24 kanıtlanmış değer (32 daha yavaş ölçüldü).
 ## 4) ÇAĞRI PROTOKOLÜ — yeni sohbette birebir aynı verim
 
 **Kural:** SUPERMOD görevi = depo + mod + kaynak + sayı + hedef. Yapay
-zekâya aşağıdaki prompt'u ver (kopyala-yapıştır; yalnız `SAYI` ve `GÖREV`
-bölümünü kendi amacına göre değiştir):
+zekâya aşağıdaki prompt'u ver (kopyala-yapıştır; yalnız `KAYNAK · SAYI ·
+TEMA · GÖREV` satırlarını kendi amacına göre değiştir — başka konu/başka
+MD için hazır form **§4.4'te**):
 
 **ÖNEMLİ — BEKLENEN değerler GİRDİ değildir:** `repo/sn`, `satır/sn`,
 `MB/sn`, `%` değerlerini kullanıcı veya ajan VERMEZ; araç hepsini
@@ -156,6 +157,57 @@ proje); sayısal dağılım (hangi teknik kaç repo) örnekleme seed'i sabit
 | Resume | `--phase run` (aynı `-o` dizini) | crash-safe, kaldığı yerden |
 | Sadece rapor | `--phase report` | veri duruyor, sentez yeniden |
 
+### 4.4 GENEL ŞABLON — başka konu, başka MD koleksiyonu (doldur-yapıştır)
+
+Yukarıdaki örnek CAPTCHA'ya yazılmıştır. **Başka bir konu + başka MD
+listesi** için prompt'un yalnız **4 satırı** değişir (`KAYNAK · SAYI ·
+TEMA · GÖREV`); iskelet, BENCH ve BEKLENEN bandı aynen kalır:
+
+```text
+https://github.com/0xByteDeveloper/AI_TOOLS deposunu klonla ve GithubEater/
+klasörünü kullan. Önce GithubEater/SKILL.md'yi, sonra GithubEater/SUPERMOD.md'yi
+oku ve SUPERMOD.md §4'teki çağrı protokolüne uy.
+
+MOD:    HARDCORE_EAT (MOD-14, gh_hardcore.py).
+KAYNAK: <MD'lerin bulunduğu GitHub ağacı URL'si> (~<toplam> repo listesi).
+SAYI:   <N> repo seç (--sample N, seed=42).
+TEMA:   <konu> — ör: unpacker'lar, discord botları, oyun clientless botları.
+GÖREV:  Hepsini indir (codeload kanalı, 0 API puanı), kaynak kodlarını satır
+        satır, kelime kelime, algoritma algoritma analiz et; yöntemleri ve en
+        iyi kaynak kodları kendi projemize kat: bana bir <PROJE_ADI> sentezle
+        (teknik katalog + gerçek kod hasatı + çalışır src/ iskeleti).
+BENCH:  Değerleri ASLA elle tahmin etme — koşu bitince hardcore_report.json'
+        oku (lines_analyzed, code_bytes, ok, dead, download_mb) ve canlı
+        ilerleme satırından ölçüleri tablo olarak bana sun; BENCHMARKS.md'ye
+        yeni bölüm olarak ekle, GitHub'a push'la.
+BEKLENEN: 12-16 repo/sn bandı (§4.2). Belirgin altına düşersen §2'deki 3
+        tuzağa bak. Önce --smoke 100 hız testi yap, sonra tam koşu; oturum
+        kesilirse --phase run kaldığı yerden devam eder. Süre ≈ N / 12-16 sn.
+```
+
+**Boşluk tablosu:**
+
+| Boşluk | Ne yazılır | Örnek |
+|---|---|---|
+| KAYNAK | MD listesinin bulunduğu ağaç URL'si (aynı repoda başka klasör de olur) | `.../REPO_COLLECTION_AI/tree/main/UnpackerList` |
+| SAYI | bu koşuda işlenecek repo sayısı | 50.000 (kanıtlanmış ölçek: 100K) |
+| TEMA | analiz konusu — teknik tablolar buna göre uyarlanır | "unpacker/eğitici araçlar" |
+| GÖREV | sentezlenecek projenin adı + amacı | "UNPACKER_ENGINE: katalog + hasat + src/ iskeleti" |
+
+**TEMA uyarlama kuralı (ajan bunu protokolün parçası olarak otomatik yapar):**
+boru hattının kendisi (ingest → indir → satır say → ölç → resume) konudan
+BAĞIMSIZDIR. Konu yalnız `gh_hardcore.py` içindeki **3 tabloda** yaşar; ajan
+koşudan önce bunları TEMA satırına göre uyarlar:
+1. `TECH_LITERALS` (satır ~53) — hangi anahtar kelime hangi teknik diye sayılır
+2. `TECH_W` (satır ~85) — repo puanı ağırlıkları (hangi teknik önemli)
+3. `HOT_FUNC` (satır ~100) — hangi fonksiyon adlarından snippet hasat edilir
+
+Ayrıca: `--md-repo OWNER/REPO --md-dir KLASÖR` = KAYNAK başka repodayken;
+`--tag <tema>` = harvest/çıktı dosya adları; `--pool-file liste.txt` = hazır
+`owner/repo` listen varsa MD ingest'i atlanır (shard/paralel için de bu).
+Kullanıcı hiçbir parametre ezberlemez — prompt'a sadece 4 satırı yazar,
+gerisi bu protokolün işidir.
+
 ## 5) Bu depoda SUPERMOD'u mümkün kılan kural zinciri
 
 1. **SKILL.md** — ajan talimatı: hız seçim tablosu doğru modu seçtirir;
@@ -174,7 +226,11 @@ takip ederek aynı boru hattını (ingest → run → report) aynı parametreler
 
 ## 6) Sıradaki hedefler
 
-- **Kalan evren:** `--sample 969053` → 869K repo daha (~19 saat, dilimlere
-  bölünebilir; `--pool-file` ile shard).
+- **Kalan evren — CANLI (2026-12-11 başladı):** `--sample 969053` koşusu
+  sürüyor (watchdog + append-only `repos.ndjson` resume; canlı durum:
+  `hardcore_869k/RESUME_869K.md`; bitince otomatik finalize: THANOS_FIX'e
+  `analysis_869k/` push + BENCHMARKS §15 push).
 - **Top-1000'inin tam kaynağı:** `gh_raw_fetch.py` ile seçili repoların
   dosyalarını kota-dışı indirip CAPTCHA_COZUCU'ya gömme.
+- **Başka temalar:** §4.4 genel şablonu — TECH tablolarını temaya uyarla,
+aynı boru hattı çalışır.
