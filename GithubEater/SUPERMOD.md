@@ -78,6 +78,11 @@ devam), workers=24 kanıtlanmış değer (32 daha yavaş ölçüldü).
 zekâya aşağıdaki prompt'u ver (kopyala-yapıştır; yalnız `SAYI` ve `GÖREV`
 bölümünü kendi amacına göre değiştir):
 
+**ÖNEMLİ — BEKLENEN değerler GİRDİ değildir:** `repo/sn`, `satır/sn`,
+`MB/sn`, `%` değerlerini kullanıcı veya ajan VERMEZ; araç hepsini
+kendisi sayar ve canlı yazar (kanıt tablosu prompt'un altında). Prompt'taki
+sayılar yalnızca "sağlıklı koşu şu banda düşmeli" kontrol çubuğudur.
+
 ```text
 https://github.com/0xByteDeveloper/AI_TOOLS deposunu klonla ve GithubEater/
 klasörünü kullan. Önce GithubEater/SKILL.md'yi, sonra GithubEater/SUPERMOD.md'yi
@@ -92,7 +97,9 @@ GÖREV:  Hepsini indir (codeload kanalı, 0 API puanı), kaynak kodlarını sat�
         iyi kaynak kodları kendi projemize kat: bana bir CAPTCHA çözücü proje
         sentezle (teknik katalog + gerçek çözücü kodlarından hasat + çalışır
         src/ iskeleti).
-BENCH:  Ölçümleri raporla (süre, repo/sn, satır/sn, MB/sn, başarı %),
+BENCH:  Değerleri ASLA elle tahmin etme — koşu bitince hardcore_report.json'
+        oku (lines_analyzed, code_bytes, ok, dead, download_mb) ve canlı ilerleme
+        satırından (repo/sn, MB/sn) ölçüleri tablo olarak bana sun;
         BENCHMARKS.md'ye yeni bölüm olarak ekle, GitHub'a push'la.
 BEKLENEN (v1.7.0 kanıtı, SUPERMOD.md §1): ~2 saat · 14,2 repo/sn ·
         289.485 satır/sn · 42,8 MB/sn · %99,6 canlı. Belirgin altına
@@ -101,6 +108,22 @@ BEKLENEN (v1.7.0 kanıtı, SUPERMOD.md §1): ~2 saat · 14,2 repo/sn ·
         yap, sonra tam koşu; oturum kesilirse --phase run kaldığı yerden
         devam eder.
 ```
+
+**Hangi sayı nereden gelir (hiçbiri kullanıcıdan gelmez — araç kendisi
+sayar, kod satırıyla kanıtlı):**
+
+| Prompt'taki değer | Aracın kendi ölçümü | Rapor alanı (`hardcore_report.json`) | Canlı ilerleme satırı |
+|---|---|---|---|
+| 14,2 repo/sn | işlenen repo ÷ geçen süre | `total_processed`/`ok` | `(14,2 repo/sn · 42,8 MB/sn)` |
+| 289.485 satır/sn | her kod dosyasında `text.count("\n")+1` → toplam ÷ süre | `lines_analyzed` (2.041.315.836) | `satır 1,2G` |
+| 42,8 MB/sn | indirilen bayt ÷ süre | `download_mb` (298.818) | `42,8 MB/sn` |
+| %99,6 canlı | `ok / total_processed` | `ok` (99.642) + `dead` (358) | `dead 358 … err 0` |
+
+**Taze kanıt (2026-12-11, `--smoke 100`, kullanıcı hiçbir sayı vermedi):**
+ingest 18,2 sn (26 MD → 969,1K havuz) → run **100 repo / 8 sn = 12,1
+repo/sn · 1.133.064 satır · 46,9 MB kod · 312 MB indirme · 4.757 kod
+dosyası · 0 hata** — sapma bandının (§4.2) içinde; kanıt zinciri
+`hardcore_report.json` → canlı ilerleme satırı → bu tablo.
 
 ### 4.1 Ön şartlar (hepsi karşılanmalı — eksikse verim düşer)
 
