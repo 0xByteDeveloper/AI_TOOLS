@@ -160,8 +160,11 @@ proje); sayısal dağılım (hangi teknik kaç repo) örnekleme seed'i sabit
 ### 4.4 GENEL ŞABLON — başka konu, başka MD koleksiyonu (doldur-yapıştır)
 
 Yukarıdaki örnek CAPTCHA'ya yazılmıştır. **Başka bir konu + başka MD
-listesi** için prompt'un yalnız **4 satırı** değişir (`KAYNAK · SAYI ·
-TEMA · GÖREV`); iskelet, BENCH ve BEKLENEN bandı aynen kalır:
+listesi** için prompt'un yalnız **5 kutusu** doldurulur (`KAYNAK · TEMA ·
+PROJE · SAYI · DURUM`); iskelet, SIRA adımları, BENCH ve BEKLENEN bandı
+aynen kalır. **Tam doldur-yapıştır dev prompt** (5 kutu + dolu örnekler +
+her kuralın ölçüm dayanağı): **`GithubEater/PROMPT_SABLON.md` (v1.7.4)**.
+Aşağıdaki kısa biçim özet için geçerlidir:
 
 ```text
 https://github.com/0xByteDeveloper/AI_TOOLS deposunu klonla ve GithubEater/
@@ -196,11 +199,16 @@ BEKLENEN: 12-16 repo/sn bandı (§4.2). Belirgin altına düşersen §2'deki 3
 
 **TEMA uyarlama kuralı (ajan bunu protokolün parçası olarak otomatik yapar):**
 boru hattının kendisi (ingest → indir → satır say → ölç → resume) konudan
-BAĞIMSIZDIR. Konu yalnız `gh_hardcore.py` içindeki **3 tabloda** yaşar; ajan
-koşudan önce bunları TEMA satırına göre uyarlar:
+BAĞIMSIZDIR. Konu yalnız `gh_hardcore.py` içindeki **3 tabloda + rapor
+şablonlarında** yaşar; ajan koşudan önce bunları TEMA satırına göre uyarlar:
 1. `TECH_LITERALS` (satır ~53) — hangi anahtar kelime hangi teknik diye sayılır
 2. `TECH_W` (satır ~85) — repo puanı ağırlıkları (hangi teknik önemli)
 3. `HOT_FUNC` (satır ~100) — hangi fonksiyon adlarından snippet hasat edilir
+4. `phase_report` şablonları (satır ~620-800) — sentez klasör adı
+   (CAPTCHA_COZUCU → PROJE), katalog başlığı, src/ iskelet kodu, README
+5. `--tag <tema>` + `-o results/hardcore_<etiket>` — çıktı dosya adları
+
+Uyarlama bittiğinde commit+push (kanıt repoda kalsın — örn. `b6c1903`).
 
 Ayrıca: `--md-repo OWNER/REPO --md-dir KLASÖR` = KAYNAK başka repodayken;
 `--tag <tema>` = harvest/çıktı dosya adları; `--pool-file liste.txt` = hazır
@@ -226,10 +234,13 @@ takip ederek aynı boru hattını (ingest → run → report) aynı parametreler
 
 ## 6) Sıradaki hedefler
 
-- **Kalan evren — CANLI (2026-12-11 başladı):** `--sample 969053` koşusu
-  sürüyor (watchdog + append-only `repos.ndjson` resume; canlı durum:
-  `hardcore_869k/RESUME_869K.md`; bitince otomatik finalize: THANOS_FIX'e
-  `analysis_869k/` push + BENCHMARKS §15 push).
+- **Kalan evren — CANLI (2026-12-11 başladı; 2026-12-12 09:23 UTC resume):**
+  `--sample 969053` koşusu sürüyor — 275K/969K işlendi, kalan ~695K, bant
+  12-13 repo/sn, ETA ~15 sa (watchdog + append-only `repos.ndjson` resume;
+  canlı durum: `hardcore_869k/RESUME_869K.md`; bitince otomatik finalize:
+  THANOS_FIX'e `analysis_869k/` push + BENCHMARKS §15 push).
+- **Genel dev prompt:** PROMPT_SABLON.md (v1.7.4) — her konu/her MD/her
+  sayı için doldur-yapıştır çağrı protokolü (§4.4'ün tam formu).
 - **Top-1000'inin tam kaynağı:** `gh_raw_fetch.py` ile seçili repoların
   dosyalarını kota-dışı indirip CAPTCHA_COZUCU'ya gömme.
 - **Başka temalar:** §4.4 genel şablonu — TECH tablolarını temaya uyarla,
