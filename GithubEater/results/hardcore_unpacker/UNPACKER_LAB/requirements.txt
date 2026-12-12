@@ -1,0 +1,7 @@
+capstone
+pefile
+lief
+unicorn
+binaryninja
+frida
+construct

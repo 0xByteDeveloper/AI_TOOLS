@@ -1,0 +1,151 @@
+{
+ "total_processed": 30000,
+ "ok": 29838,
+ "status": {
+  "ok": 29838,
+  "dead": 162
+ },
+ "lines_analyzed": 608096612,
+ "code_bytes": 26142948747,
+ "code_files": 2782220,
+ "files": 5751226,
+ "download_mb": 89141.1,
+ "analyze_cpu_s": 12035.8,
+ "technique_matrix": {
+  "section_dumper": 771866,
+  "iat_rebuild": 332868,
+  "patch_bytes": 140428,
+  "python_bin": 84011,
+  "opcode_table": 61276,
+  "unp_generic": 53929,
+  "gui_tool": 48959,
+  "disasm": 25116,
+  "vm_emulate": 20178,
+  "packer_upx": 15173,
+  "pe_parse": 13811,
+  "attach_ptr": 10112,
+  "polymorphic": 8687,
+  "loader_manual": 8102,
+  "emu_cpu": 5201,
+  "i32_stubs": 3526,
+  "hook_inline": 3139,
+  "packer_detect": 2675,
+  "anti_dump": 2201,
+  "vm_detect": 2154,
+  "mem_scan": 1744,
+  "hook_lib": 202,
+  "dbg_engine": 67
+ },
+ "technique_repos": {
+  "section_dumper": 16559,
+  "iat_rebuild": 13121,
+  "mem_scan": 419,
+  "pe_parse": 1214,
+  "gui_tool": 1139,
+  "attach_ptr": 1821,
+  "python_bin": 7055,
+  "patch_bytes": 5275,
+  "loader_manual": 1036,
+  "unp_generic": 3007,
+  "disasm": 2995,
+  "vm_emulate": 1782,
+  "packer_upx": 404,
+  "opcode_table": 3547,
+  "anti_dump": 317,
+  "packer_detect": 411,
+  "emu_cpu": 577,
+  "polymorphic": 870,
+  "i32_stubs": 324,
+  "vm_detect": 201,
+  "hook_inline": 249,
+  "hook_lib": 32,
+  "dbg_engine": 16
+ },
+ "top_deps": [
+  "@types/node",
+  "typescript",
+  "@vitejs",
+  "@types/react",
+  "numpy",
+  "@types/react-dom",
+  "react",
+  "vite",
+  "eslint",
+  "react-dom",
+  "dotenv",
+  "axios",
+  "fastapi",
+  "requests",
+  "@vitejs/plugin-react",
+  "pil",
+  "@vitejs/plugin-vue",
+  "pydantic",
+  "vue",
+  "httpx",
+  "pytest",
+  "autoprefixer",
+  "tailwindcss",
+  "dev",
+  "pandas",
+  "express",
+  "matplotlib",
+  "lucide-react",
+  "playwright",
+  "ast"
+ ],
+ "langs": {
+  "js": 516844,
+  "py": 514761,
+  "ts": 398966,
+  "java": 383892,
+  "php": 162040,
+  "go": 157729,
+  "c": 145037,
+  "tsx": 118534,
+  "vue": 89995,
+  "cs": 57751
+ },
+ "top10_repos": [
+  [
+   "mucheng2007/catarmprotect",
+   662.5
+  ],
+  [
+   "tianqing108/crft",
+   621.0
+  ],
+  [
+   "enkianssus/awoomusicbot",
+   616.5
+  ],
+  [
+   "j-10cc/mipswin_loongson2f",
+   578.0
+  ],
+  [
+   "ljm-233/xbgtasix",
+   573.5
+  ],
+  [
+   "10086-chinesemove/wt-offline",
+   569.5
+  ],
+  [
+   "qq1254870524/mumu-clipboard-isolation",
+   562.5
+  ],
+  [
+   "chaos-module/chaos-module-core",
+   553.5
+  ],
+  [
+   "narmi924/nilufar_restaurant_system",
+   550.5
+  ],
+  [
+   "imperva-hiteshkmurali/oeluek76",
+   527.0
+  ]
+ ],
+ "snippets_kept": 20504
+}

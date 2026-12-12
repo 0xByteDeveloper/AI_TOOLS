@@ -594,3 +594,38 @@ Duvarlar: codeload per-IP ~43-47 MB/sn + 2 çekirdek CPU (16 repo/sn'de analiz
 | Analiz | 2,04 G satır · 87,9 GB kod · 30 teknik × repo matrisi |
 | Hız | 14,2 repo/sn · 289,5K satır/sn · 42,8 MB/sn sürekli |
 | Sentez | CAPTCHA_COZUCU projesi (ölçülmüş mimari + hasat kod) |
+
+## §15 — HARDCORE_EAT × UNPACKER_LAB: 30.000 repo unpacker teması (mod_14, gh_hardcore.py, 2026-12-12)
+
+**Görev** (PROMPT_SABLON Örnek A kutuları): KAYNAK `CAPTCHA_COZ` MD'leri (969,1K
+havuz) · TEMA unpacker — UPX, mprotect/VirtualProtect hook, opcode, IAT rebuild ·
+PROJE `UNPACKER_LAB` · SAYI 30.000 (`--sample 30000`, seed=42) · DURUM sıfırdan.
+Uyarlama commit: `855af5d` (TECH_LITERALS 24 unpacker ailesi düz literal —
+mega-regex yok; HOT_FUNC = unpack|detour|hook|iat|rebuild fiilleri; sentez
+şablonları → UNPACKER_LAB/src; varsayılan `--tag unpacker`, `--workers 24`).
+
+| Metrik | Ölçüm (kaynak: hardcore_report.json / full_run.log) |
+|---|---|
+| Süre | 38m28s (log: "run BİTTİ: 29.7K repo · 601.2M satır · 25.9K MB kod · süre 38m28s") |
+| Hız | 12.9 repo/sn · 38.2 MB/sn (canlı ilerleme satırı) |
+| Satır analizi | 608,096,612 satır · 263,473 satır/sn |
+| Kod | 26.1G B · 2.8M kod dosyası · 5.8M dosya |
+| İndirme | 89,141.1 MB tarball · 0 API puanı (codeload) |
+| Başarı | %99.46 canlı (29838 ok · 162 dead · 0 err) |
+| Analiz CPU | 12,035.8 sn = 3.3 CPU-saat |
+| Snippet | 20,504 (SNIP_GLOBAL_CAP 20K'da doydu) |
+
+Duman: `--smoke 100` = 10,6 repo/sn (ısınma; keep-alive kurulumu) → `--smoke 200`
+= **12,7 repo/sn** (§4.2 bandı 12-16 İÇİNDE) → tam koşu sabit **12.9 repo/sn**.
+Tek süreç + workers 24 (§2/3); partial=0, err=0 — 3 tuzak da temiz.
+
+**Teknik evreni (ölçümden — hangi teknik kaç repoda):** section_dumper 16559, iat_rebuild 13121, python_bin 7055, patch_bytes 5275, opcode_table 3547, unp_generic 3007, disasm 2995, attach_ptr 1821...
+
+**Top repo (puan):** mucheng2007/catarmprotect 662.5 · tianqing108/crft 621.0 · enkianssus/awoomusicbot 616.5 · j-10cc/mipswin_loongson2f 578.0 · ljm-233/xbgtasix 573.5
+
+**Ekosistem (top deps):** `@types/node`, `typescript`, `@vitejs`, `@types/react`, `numpy`, `@types/react-dom`, `react`, `vite`, `eslint`, `react-dom`
+
+Sentez: `results/hardcore_unpacker/UNPACKER_LAB/` — docs/ALGORITMA_KATALOGU.md +
+harvest/ (kaynak atıflı gerçek kodlar) + src/ (pe_info → is_packed → engine zinciri,
+ölçülmüş yaygınlık sırasına göre). Resume kanıtı: RESUME_30K.md (repos.ndjson
+append-only; smoke 300 repo tam koşuya 0 yeniden indirmeyle taşındı).

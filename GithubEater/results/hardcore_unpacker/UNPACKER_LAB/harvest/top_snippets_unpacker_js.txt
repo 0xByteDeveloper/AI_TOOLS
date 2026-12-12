@@ -1,0 +1,571 @@
+// ------------------------------------------------------------------
+// KAYNAK: github.com/enkianssus/awoomusicbot (puan 616.5)
+function resolveEnvInternalPort(options: SysConfigOptions): number {
+  return normalizeLocalApiPort(options.envInternalPort, DEFAULT_INTERNAL_API_PORT);
+}
+
+export function createDefaultCooldowns(): Cooldowns {
+  return { Normal: 0, Captain: 0, Admiral: 0, Governor: 0 };
+}
+
+/**
+ * The permission the danmaku command check applies when none is saved:
+ * managers may always act, and only the queue-forcing commands are limited
+ * to managers and super users.
+ */
+export function createDefaultPermission(key: string): PermissionConfig {
+  return {
+    AllowManager: true,
+    MinGuardType: key === 'ForceControlPermission' ? -1 : 0,
+    MinMedalLevel: 0
+  };
+}
+
+export function createDefaultSysConfig(options: SysConfigOptions = {}): SysConfig {
+  return {
+    PlayerType: 'NCM',
+    FoliaToken: '',
+    Cooldowns: createDefaultCooldowns(),
+    MaxQueuedSongsPerUser: 0,
+    GiftRequestRequirements: cr
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/enkianssus/awoomusicbot (puan 616.5)
+function normalizeFoliaToken(value: unknown): string {
+  if (typeof value === 'string') return value;
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value)
+    ? value as T
+    : fallback;
+}
+
+/**
+ * Coerces a saved or posted sysConfig. The result is a new object; `raw` is
+ * not modified. Use it both when loading the file and after merging a POST
+ * /api/config body, so the two paths cannot drift apart again.
+ */
+export function normalizeSysConfig(
+  raw: unknown,
+  options: NormalizeSysConfigOptions = {}
+): SysConfig {
+  const envInternalPort = resolveEnvInternalPort(options);
+  const source: Record<string, unknown> = isPlainObject(raw)
+    ? { ...raw }
+    : {
+        ...createDefau
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/enkianssus/awoomusicbot (puan 616.5)
+function resolveInside(parent: string, target: string): string {
+  const parentPath = `${path.resolve(parent)}${path.sep}`;
+  const targetPath = path.resolve(target);
+  if (!targetPath.startsWith(parentPath)) {
+    throw new Error(`拒绝删除连接器目录外路径：${targetPath}`);
+  }
+  return targetPath;
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+function isPathInside(parent: string, target: string): boolean {
+  const normalize = (value: string) => process.platform === 'win32'
+    ? value.toLowerCase()
+    : value;
+  const parentPath = normalize(`${path.resolve(parent)}${path.sep}`);
+  return normalize(path.resolve(target)).startsWith(parentPath);
+}
+
+function compareVersions(left: string, right: string): number {
+  const normalize = (value: string) =>
+    value
+      .split(/[+-]/, 1)[0]
+      .split('.')
+      .map(part =
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/enkianssus/awoomusicbot (puan 616.5)
+function resolveDevUserDataDir(
+  env: Readonly<Record<string, string | undefined>>,
+  allowMultipleInstances: boolean
+): string | null {
+  const requestedPath = env['AWOO_DEV_USER_DATA_DIR']?.trim();
+  if (!requestedPath) return null;
+
+  if (!allowMultipleInstances) {
+    throw new Error(
+      'AWOO_DEV_USER_DATA_DIR requires development or multiple-instance mode.'
+    );
+  }
+
+  // On Windows, \folder and /folder are rooted on the current drive, but
+  // are not fully qualified paths suitable for an explicit isolation target.
+  const root = path.parse(requestedPath).root;
+  const driveRelativeRoot = path.sep === '\\' && (root === '\\' || root === '/');
+  if (requestedPath.includes('\0') || !path.isAbsolute(requestedPath) || driveRelativeRoot) {
+    throw new Error('AWOO_DEV_USER_DATA_DIR must be a fully qualified absolute path.');
+  }
+
+  return path.normalize(requestedPath);
+}
+
+/** Iso
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/enkianssus/awoomusicbot (puan 616.5)
+function shouldAttachInternalToken({
+  isInternalApiUrl,
+  webContentsId,
+  trustedWebContentsIds,
+  frame,
+  isAppRendererUrl
+}: TokenAttachmentInput): boolean {
+  if (!isInternalApiUrl) return false;
+  if (webContentsId === undefined || !trustedWebContentsIds.includes(webContentsId)) {
+    return false;
+  }
+  // Electron reports no frame for a request that outlives it, such as the
+  // keepalive settings flush sent while a trusted window closes.
+  if (!frame) return true;
+  // Sub-frames (the Mod preview and its sandboxed content) never get the token.
+  return frame.isMainFrame && isAppRendererUrl(frame.url);
+}
+
+/** Constant-time comparison of the token header with the expected token. */
+export function isValidInternalToken(
+  value: string | string[] | undefined,
+  expected: string
+): boolean {
+  if (typeof value !== 'string' || !expected) return false;
+  const actualBytes = Buffer.fr
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/enkianssus/awoomusicbot (puan 616.5)
+function dispatchBiliRoomConnectionEvent(
+  event: BiliRoomConnectionEvent
+): void {
+  const previousSession = biliRoomState.session;
+  const previousRoom = biliRoomState.realRoomId || biliRoomState.requestedRoomId;
+  const previousStatus = biliRoomState.status;
+  biliRoomState = reduceBiliRoomConnectionState(biliRoomState, event);
+  const room = biliRoomState.realRoomId || biliRoomState.requestedRoomId;
+  if (previousSession !== biliRoomState.session || previousRoom !== room
+      || (previousStatus === 'connected' && biliRoomState.status !== 'connected')) {
+    danmakuReceptionTracker.resetSession(biliRoomState.session, room);
+  }
+}
+
+function getBiliRoomConnectionInfo() {
+  return {
+    requestedRoomId: biliRoomState.requestedRoomId,
+    realRoomId: biliRoomState.realRoomId,
+    status: biliRoomState.status,
+    message: biliRoomState.message,
+    enabled: appConfig.roomConnectionEnabl
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/10086-chinesemove/wt-offline (puan 569.5)
+function resolve(source: string, path: string): Promise<string | null> {
+  if (source === 'game') {
+    const name = /^\/([a-z]+)\.jpg$/.exec(path)?.[1];
+    return name ? gameArtFile(name) : null;
+  }
+  if (source === 'official') {
+    const match = /^\/([0-9a-f]{24})(\.thumb)?\.jpg$/.exec(path);
+    return match?.[1] ? officialWallpaperFile(match[1], match[2] !== undefined) : null;
+  }
+  return null;
+}
+
+export function gameArtUrl(name: string): string {
+  return `${ART_SCHEME}://game/${name}.jpg`;
+}
+
+export function officialWallpaperUrl(id: string, thumbnail: boolean): string {
+  return `${ART_SCHEME}://official/${id}${thumbnail ? '.thumb' : ''}.jpg`;
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/10086-chinesemove/wt-offline (puan 569.5)
+function relocateCopy(id: string, newPath: string): Promise<Copies> {
+  const game = await inspectGameFolder(newPath);
+  if (game.missingFiles.length) throw new AppError('not_a_game_folder', { path: newPath });
+  if (game.needsStockSource) throw new AppError('stock_source_invalid');
+  const stockBackupPath = await backUpStockFiles(game.resolvedPath);
+  const updated = await relocateCopyRecord(id, {
+    copyPath: newPath,
+    stockBackupPath,
+    gameVersion: game.version,
+  });
+  return hydrateCopiesStatus(updated);
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/10086-chinesemove/wt-offline (puan 569.5)
+function decalImportInProgress(): boolean {
+  return changing;
+}
+
+export function decalCachePath(dataPath: string, cacheId: string): string {
+  return join(dataPath, CACHE_FOLDER, cacheId);
+}
+
+async function cacheRoot(dataPath: string, steamDataConfirmed: boolean): Promise<string> {
+  if (!isAbsolute(dataPath)) throw new AppError('decal_import_failed');
+  const data = await canonicalCopyPath(dataPath);
+  const root = join(data, CACHE_FOLDER);
+  if ((isInSteamLibrary(data) && (!steamDataConfirmed || relative(dataPath, data) !== '')) ||
+      relative(root, await canonicalCopyPath(root)) !== '') {
+    throw new AppError('decal_import_failed');
+  }
+  return root;
+}
+
+/** Import the selected cache as its own snapshot so a later build can use the copy's data alone. */
+export async function importDecalCache(
+  dataPath: string, sourcePath: string, signal?: AbortSignal, steamDataConfirmed = fals
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/10086-chinesemove/wt-offline (puan 569.5)
+function importDecalCache(
+  dataPath: string, sourcePath: string, signal?: AbortSignal, steamDataConfirmed = false,
+): Promise<string> {
+  if (!isAbsolute(sourcePath)) throw new AppError('decal_source_invalid');
+  const source = await realpath(sourcePath).catch(() => null);
+  if (!source || playerDecalCacheProblem(source)) throw new AppError('decal_source_invalid');
+
+  const root = await cacheRoot(dataPath, steamDataConfirmed);
+  if (copyPathContains(source, root) || copyPathContains(root, source)) {
+    throw new AppError('decal_source_invalid');
+  }
+  const id = randomUUID();
+  const target = join(root, id);
+  try {
+    await mkdir(root, { recursive: true });
+    await cp(source, target, {
+      recursive: true,
+      force: false,
+      errorOnExist: true,
+      filter: async (path) => {
+        signal?.throwIfAborted();
+        const entry = await lstat(path);
+        if (!entry.isD
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/10086-chinesemove/wt-offline (puan 569.5)
+function resolveExternalStockSource(stockSourcePath: string, expectedVersion: string | null) {
+  const stockGame = await requireGameFolder(stockSourcePath);
+  if (stockGame.needsStockSource) throw new AppError('stock_source_invalid');
+  if (expectedVersion !== null && stockGame.version !== null && expectedVersion !== stockGame.version) {
+    throw new AppError('stock_source_version_mismatch', { expected: expectedVersion, actual: stockGame.version });
+  }
+  return installStockSource(stockGame.resolvedPath, stockGame.version);
+}
+
+async function copyGame(
+  source: string,
+  target: string,
+  initialFreeBytes: number | null,
+  hardlinkVersion: string | null,
+  signal: AbortSignal,
+  report: (progress: InstallProgress) => void,
+): Promise<Pick<InstallRecord, 'sourceFiles' | 'hardlinkedFiles'>> {
+  report({ phase: 'measuring', doneBytes: 0, totalBytes: 0, doneFiles: 0, totalFiles: 0 });
+  con
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/10086-chinesemove/wt-offline (puan 569.5)
+function relocateCopyRecord(
+  id: string,
+  next: { readonly copyPath: string; readonly stockBackupPath: string; readonly gameVersion: string | null },
+): Promise<Copies> {
+  return changeRegistry(async (registry) => {
+    const current = registry.copies.find((copy) => copy.id === id);
+    if (!current) throw new AppError('copy_not_found');
+    const resolvedCopy = await canonicalCopyPath(next.copyPath);
+    const resolvedData = await canonicalCopyPath(current.dataPath);
+    if (overlaps(resolvedCopy, resolvedData) && copyPathContains(next.stockBackupPath, resolvedData)) {
+      throw new AppError('copy_location_in_use');
+    }
+    for (const existing of registry.copies) {
+      if (existing.id === id) continue;
+      const used = await Promise.all([canonicalCopyPath(existing.copyPath), canonicalCopyPath(existing.dataPath)]);
+      if (used.some((other) => overlaps(resolvedCopy, other))
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/hyhygit/laravel-shop-advanced (puan 398.5)
+function patch path patindex pctincrease pctthreshold pctused pctversion percent percent_rank percentile_cont percentile_disc performance period period_add period_diff permanent physical pi pipe pipelined pivot pluggable plugin policy position post_transaction pow power pragma prebuilt precedes preceding precision prediction prediction_cost prediction_details prediction_probability prediction_set prepare present preserve prior priority private private_sga privileges procedural procedure procedure_analyze processlist profiles project prompt protection public publishingservername purge quarter query quick quiesce quota quotename radians raise rand range rank raw read reads readsize rebuild record records recover recovery recursive recycle redo reduced ref reference referenced references referencing refresh regexp_like register regr_avgx regr_avgy regr_count regr_intercept regr_r2 regr_slop
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/hyhygit/laravel-shop-advanced (puan 398.5)
+function unpack(mark, str) {
+        if (typeof (str) != "string") {
+            throw ("'unpack' error. Got invalid type argument.");
+        }
+        var l = 0;
+        for (var markPointer = 1; markPointer < mark.length; markPointer++) {
+            if (mark[markPointer].toLowerCase() == "b") {
+                l += 1;
+            } else if (mark[markPointer].toLowerCase() == "h") {
+                l += 2;
+            } else if (mark[markPointer].toLowerCase() == "l") {
+                l += 4;
+            } else {
+                throw ("'unpack' error. Got invalid mark.");
+            }
+        }
+
+        if (l != str.length) {
+            throw ("'unpack' error. Mismatch between symbol and string length. " + l + ":" + str.length);
+        }
+
+        var littleEndian;
+        if (mark[0] == "<") {
+            littleEndian = true;
+        } else if (mark[0] == ">") {
+            littl
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/hyhygit/laravel-shop-advanced (puan 398.5)
+function _executeHook(entryPoint, currentNode, data) {
+    if (!hooks[entryPoint]) {
+      return;
+    }
+
+    hooks[entryPoint].forEach(function (hook) {
+      hook.call(DOMPurify, currentNode, data, CONFIG);
+    });
+  };
+
+  /**
+   * _sanitizeElements
+   *
+   * @protect nodeName
+   * @protect textContent
+   * @protect removeChild
+   *
+   * @param   {Node} currentNode to check for permission to exist
+   * @return  {Boolean} true if node was killed, false if left alive
+   */
+  var _sanitizeElements = function _sanitizeElements(currentNode) {
+    var content = void 0;
+
+    /* Execute a hook if present */
+    _executeHook('beforeSanitizeElements', currentNode, null);
+
+    /* Check if element is clobbered or can clobber */
+    if (_isClobbered(currentNode)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+
+    /* Now let's check the element's type and name */
+    var tagName = curr
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/hyhygit/laravel-shop-advanced (puan 398.5)
+function _dispatchEvent(kvsortable, rootEl, name, targetEl, toEl, fromEl, startIndex, newIndex) {
+		kvsortable = (kvsortable || rootEl[expando]);
+
+		var evt = document.createEvent('Event'),
+			options = kvsortable.options,
+			onName = 'on' + name.charAt(0).toUpperCase() + name.substr(1);
+
+		evt.initEvent(name, true, true);
+
+		evt.to = toEl || rootEl;
+		evt.from = fromEl || rootEl;
+		evt.item = targetEl || rootEl;
+		evt.clone = cloneEl;
+
+		evt.oldIndex = startIndex;
+		evt.newIndex = newIndex;
+
+		rootEl.dispatchEvent(evt);
+
+		if (options[onName]) {
+			options[onName].call(kvsortable, evt);
+		}
+	}
+
+
+	function _onMove(fromEl, toEl, dragEl, dragRect, targetEl, targetRect, originalEvt, willInsertAfter) {
+		var evt,
+			kvsortable = fromEl[expando],
+			onMoveFn = kvsortable.options.onMove,
+			retVal;
+
+		evt = document.createEvent('Event');
+		evt.initEvent('move', true, true);
+
+		evt.to = toEl;
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/cyhwilliam/inner (puan 397.0)
+function restoreScript( elem ) {
+        var match = rscriptTypeMasked.exec( elem.type );
+        if ( match ) {
+            elem.type = match[1];
+        } else {
+            elem.removeAttribute("type");
+        }
+        return elem;
+    }
+
+// Mark scripts as having already been evaluated
+    function setGlobalEval( elems, refElements ) {
+        var elem,
+            i = 0;
+        for ( ; (elem = elems[i]) != null; i++ ) {
+            jQuery._data( elem, "globalEval", !refElements || jQuery._data( refElements[i], "globalEval" ) );
+        }
+    }
+
+    function cloneCopyEvent( src, dest ) {
+
+        if ( dest.nodeType !== 1 || !jQuery.hasData( src ) ) {
+            return;
+        }
+
+        var type, i, l,
+            oldData = jQuery._data( src ),
+            curData = jQuery._data( dest, oldData ),
+            events = oldData.events;
+
+        if ( events ) {
+            delete cu
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/captcha-cracker/chrome-extension (puan 394.5)
+function loadPackagesFromImports(code,messageCallback,errorCallback){let imports,pyimports=API.pyodide_code.find_imports(code);try{imports=pyimports.toJs()}finally{pyimports.destroy()}if(0===imports.length)return;let packageNames=API._import_name_to_package_name,packages=new Set;for(let name of imports)packageNames.has(name)&&packages.add(packageNames.get(name));packages.size&&await loadPackage(Array.from(packages),messageCallback,errorCallback)}async function runPythonAsync(code,options={}){return options.globals||(options.globals=API.globals),await API.pyodide_code.eval_code_async(code,options.globals)}function registerJsModule(name,module){API.pyodide_ffi.register_js_module(name,module)}function registerComlink(Comlink){API._Comlink=Comlink}function unregisterJsModule(name){API.pyodide_ffi.unregister_js_module(name)}function toPy(obj,{depth:depth,defaultConverter:defaultConverter}={de
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/captcha-cracker/chrome-extension (puan 394.5)
+function pyimport(mod_name){return API.importlib.import_module(mod_name)}function unpackArchive(buffer,format,options={}){if(!ArrayBuffer.isView(buffer)&&"[object ArrayBuffer]"!==Object.prototype.toString.call(buffer))throw new TypeError("Expected argument 'buffer' to be an ArrayBuffer or an ArrayBuffer view");API.typedArrayAsUint8Array(buffer);let extract_dir=options.extractDir;API.package_loader.unpack_buffer.callKwargs({buffer:buffer,format:format,extract_dir:extract_dir,installer:"pyodide.unpackArchive"})}function setInterruptBuffer(interrupt_buffer){Module.HEAP8[Module._Py_EMSCRIPTEN_SIGNAL_HANDLING]=!!interrupt_buffer,Module.Py_EmscriptenSignalBuffer=interrupt_buffer}function checkInterrupt(){Module.__PyErr_CheckSignals()&&Module._pythonexc2js()}API.loadBinaryFile=loadBinaryFile,API.runPythonInternal=function(code){return API._pyodide._base.eval_code(code,API.runPythonInternal_dict
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/captcha-cracker/chrome-extension (puan 394.5)
+function unpackArchive(buffer,format,options={}){if(!ArrayBuffer.isView(buffer)&&"[object ArrayBuffer]"!==Object.prototype.toString.call(buffer))throw new TypeError("Expected argument 'buffer' to be an ArrayBuffer or an ArrayBuffer view");API.typedArrayAsUint8Array(buffer);let extract_dir=options.extractDir;API.package_loader.unpack_buffer.callKwargs({buffer:buffer,format:format,extract_dir:extract_dir,installer:"pyodide.unpackArchive"})}function setInterruptBuffer(interrupt_buffer){Module.HEAP8[Module._Py_EMSCRIPTEN_SIGNAL_HANDLING]=!!interrupt_buffer,Module.Py_EmscriptenSignalBuffer=interrupt_buffer}function checkInterrupt(){Module.__PyErr_CheckSignals()&&Module._pythonexc2js()}API.loadBinaryFile=loadBinaryFile,API.runPythonInternal=function(code){return API._pyodide._base.eval_code(code,API.runPythonInternal_dict)},API.runPython=runPython,API.runPythonAsync=runPythonAsync,API.saveStat
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/captcha-cracker/chrome-extension (puan 394.5)
+function receiveInstantiationResult(result){receiveInstance(result["instance"],result["module"])}function instantiateArrayBuffer(receiver){return getBinaryPromise().then(function(binary){return WebAssembly.instantiate(binary,info)}).then(function(instance){return instance}).then(receiver,function(reason){err("failed to asynchronously prepare wasm: "+reason);abort(reason)})}function instantiateAsync(){if(!wasmBinary&&typeof WebAssembly.instantiateStreaming=="function"&&!isDataURI(wasmBinaryFile)&&!isFileURI(wasmBinaryFile)&&!ENVIRONMENT_IS_NODE&&typeof fetch=="function"){return fetch(wasmBinaryFile,{credentials:"same-origin"}).then(function(response){var result=WebAssembly.instantiateStreaming(response,info);return result.then(receiveInstantiationResult,function(reason){err("wasm streaming compile failed: "+reason);err("falling back to ArrayBuffer instantiation");return instantiateArrayBu
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/captcha-cracker/chrome-extension (puan 394.5)
+function instantiateArrayBuffer(receiver){return getBinaryPromise().then(function(binary){return WebAssembly.instantiate(binary,info)}).then(function(instance){return instance}).then(receiver,function(reason){err("failed to asynchronously prepare wasm: "+reason);abort(reason)})}function instantiateAsync(){if(!wasmBinary&&typeof WebAssembly.instantiateStreaming=="function"&&!isDataURI(wasmBinaryFile)&&!isFileURI(wasmBinaryFile)&&!ENVIRONMENT_IS_NODE&&typeof fetch=="function"){return fetch(wasmBinaryFile,{credentials:"same-origin"}).then(function(response){var result=WebAssembly.instantiateStreaming(response,info);return result.then(receiveInstantiationResult,function(reason){err("wasm streaming compile failed: "+reason);err("falling back to ArrayBuffer instantiation");return instantiateArrayBuffer(receiveInstantiationResult)})})}else{return instantiateArrayBuffer(receiveInstantiationResul
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/captcha-cracker/chrome-extension (puan 394.5)
+function instantiateAsync(){if(!wasmBinary&&typeof WebAssembly.instantiateStreaming=="function"&&!isDataURI(wasmBinaryFile)&&!isFileURI(wasmBinaryFile)&&!ENVIRONMENT_IS_NODE&&typeof fetch=="function"){return fetch(wasmBinaryFile,{credentials:"same-origin"}).then(function(response){var result=WebAssembly.instantiateStreaming(response,info);return result.then(receiveInstantiationResult,function(reason){err("wasm streaming compile failed: "+reason);err("falling back to ArrayBuffer instantiation");return instantiateArrayBuffer(receiveInstantiationResult)})})}else{return instantiateArrayBuffer(receiveInstantiationResult)}}if(Module["instantiateWasm"]){try{var exports=Module["instantiateWasm"](info,receiveInstance);return exports}catch(e){err("Module.instantiateWasm callback failed with error: "+e);return false}}instantiateAsync().catch(readyPromiseReject);return{}}var tempDouble;var tempI64;v
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/acuteluo/remote (puan 390.5)
+function sendSecurity(type, cl) {
+            cl._sock._websocket._receiveData(new Uint8Array([1, type]));
+        }
+
+        describe('ProtocolVersion', function () {
+            describe('version parsing', function () {
+                it('should interpret version 003.003 as version 3.3', function () {
+                    sendVer('003.003', client);
+                    expect(client._rfbVersion).to.equal(3.3);
+                });
+
+                it('should interpret version 003.006 as version 3.3', function () {
+                    sendVer('003.006', client);
+                    expect(client._rfbVersion).to.equal(3.3);
+                });
+
+                it('should interpret version 003.889 as version 3.8', function () {
+                    sendVer('003.889', client);
+                    expect(client._rfbVersion).to.equal(3.8);
+                });
+
+                it('should interp
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/boilboil1069/polyglotcompiler (puan 385.0)
+function scanString(stream, state) {
+    while (!stream.eol()) {
+      if (state.stringEscaped) {
+        stream.next();
+        state.stringEscaped = false;
+        continue;
+      }
+
+      if (stream.match(state.stringEnd)) {
+        clearStringState(state);
+        break;
+      }
+
+      var ch = stream.next();
+      if (state.stringAllowsEscapes && ch === "\\") {
+        state.stringEscaped = true;
+      }
+    }
+    return "string";
+  }
+
+  function scanBlockComment(stream, state) {
+    while (!stream.eol()) {
+      if (stream.match("*/")) {
+        state.tokenizer = "base";
+        break;
+      }
+      stream.next();
+    }
+    return "comment";
+  }
+
+  function beginString(stream, state, opener, end, allowsEscapes) {
+    if (!stream.match(opener)) return false;
+    state.tokenizer = "string";
+    state.stringEnd = end;
+    state.stringAllowsEscapes = allowsEscapes;
+    state.stringEsca
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/boilboil1069/polyglotcompiler (puan 385.0)
+function scanBlockComment(stream, state) {
+    while (!stream.eol()) {
+      if (stream.match("*/")) {
+        state.tokenizer = "base";
+        break;
+      }
+      stream.next();
+    }
+    return "comment";
+  }
+
+  function beginString(stream, state, opener, end, allowsEscapes) {
+    if (!stream.match(opener)) return false;
+    state.tokenizer = "string";
+    state.stringEnd = end;
+    state.stringAllowsEscapes = allowsEscapes;
+    state.stringEscaped = false;
+    scanString(stream, state);
+    return true;
+  }
+
+  function tokenBase(stream, state) {
+    if (stream.eatSpace()) return null;
+
+    // Four or more leading slashes are ordinary comments in the compiler;
+    // only exactly three introduce a documentation line.
+    if (stream.match(/^\/\/\/(?!\/)/)) {
+      stream.skipToEnd();
+      return "comment meta";
+    }
+    if (stream.match("//")) {
+      stream.skipToEnd();
+      retur
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/duanwu321/laravel-shop-advanced (puan 367.5)
+function attachWheel(){if(window.addEventListener){this.addEventListener("DOMMouseScroll",_onWheel,false);this.addEventListener("mousewheel",_onWheel,false)}else{document.attachEvent("onmousewheel",_onWheel)}}function getBarHeight(){barHeight=Math.max(me.outerHeight()/me[0].scrollHeight*me.outerHeight(),minBarHeight);bar.css({height:barHeight+"px"});var display=barHeight==me.outerHeight()?"none":"block";bar.css({display:display})}function showBar(){getBarHeight();clearTimeout(queueHide);if(percentScroll==~~percentScroll){releaseScroll=o.allowPageScroll;if(lastScroll!=percentScroll){var msg=~~percentScroll==0?"top":"bottom";me.trigger("slimscroll",msg)}}else{releaseScroll=false}lastScroll=percentScroll;if(barHeight>=me.outerHeight()){releaseScroll=true;return}bar.stop(true,true).fadeIn("fast");if(o.railVisible){rail.stop(true,true).fadeIn("fast")}}function hideBar(){if(!o.alwaysVisible){q
+
