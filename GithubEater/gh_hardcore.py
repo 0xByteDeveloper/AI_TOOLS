@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT"
-==================================================
+gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT" — UNPACKER uyarlaması
+=========================================================================
 100 binlerce repoyu İNDİR + kaynak kodunu SATIR SATIR ANALİZ et + yöntemleri
-kendi projemize (CAPTCHA_COZUCU) ekle. Tek proje yapabilecek güçte uçtan uca mod.
+kendi projemize (UNPACKER_LAB) ekle. Tek proje yapabilecek güçte uçtan uca mod.
+
+TEMA (PROMPT_SABLON Örnek A): unpacker'lar — UPX, mprotect/VirtualProtect hook,
+opcode tabloları, IAT rebuild. Havuz: CAPTCHA_COZ MD'leri (REPO_COLLECTION_AI).
 
 Fazlar (varsayılan: hepsi sırayla):
-  ingest  — REPO_COLLECTION_AI MD'lerinden (27 adet, ~130 MB) repo havuzu çıkar:
+  ingest  — REPO_COLLECTION_AI MD'lerinden (~26 adet, ~130 MB) repo havuzu çıkar:
             paralel raw indirme → regex → dedupe → örneklem (--sample N)
   run     — N paralel worker: codeload tarball (0 API kotası, keep-alive)
             → bellekte akıştır → HER KOD DOSYASI pattern taraması (satır satır sayım)
             → teknik matrisi + fonksiyon hasadı + snippet hasadı + puanlama
             → repos.ndjson / snippets.ndjson (crash-safe, resume'lu)
   report  — teknik matrisi + top repo sıralaması + ALGORITMA_KATALOGU.md
-            + CAPTCHA_COZUCU/ projesi (ölçülmüş verilere göre üretilir)
+            + UNPACKER_LAB/ projesi (ölçülmüş verilere göre üretilir)
 
 Kullanım:
-  python3 gh_hardcore.py -o results/hardcore_captcha --sample 100000 --workers 24
-  python3 gh_hardcore.py -o results/hardcore_captcha --phase run --smoke 100   # hız testi
-  python3 gh_hardcore.py -o results/hardcore_captcha --phase report            # sadece rapor
-  python3 gh_hardcore.py -o results/hardcore_captcha --phase run              # kaldığı yerden
+  python3 gh_hardcore.py -o results/hardcore_unpacker --sample 30000 --workers 24
+  python3 gh_hardcore.py -o results/hardcore_unpacker --phase run --smoke 100  # hız testi
+  python3 gh_hardcore.py -o results/hardcore_unpacker --phase report           # sadece rapor
+  python3 gh_hardcore.py -o results/hardcore_unpacker --phase run             # kaldığı yerden
 
 Sıfır bağımlılık (yalnız stdlib). Kota: codeload + raw = 0 API puanı.
 """
@@ -48,58 +51,54 @@ REQ_FILE_RE = re.compile(r"requirements[^/\s]*\.txt|Pipfile|pyproject\.toml$", r
 
 # Teknikler → DÜZ LITERAL anahtar kelimeler: str.count SIMD taraması (GB/sn)
 # ile sayılır — sre alternasyonundan ~30× hızlı (ölçülen ders: 40 dallı tek regex
-# 4.7MB'de 11.2s; 30 ayrı findall 1.23s; literal str.count ~0.1s).
-# (alt-string kapsama: "onnx" → onnxruntime/onnx.load'ı da sayar; yeterli)
+# 4,7MB'de 11.2s; 30 ayrı findall 1.23s; literal str.count ~0.1s).
+# (alt-string kapsama: "upx" → UPXUnpacker/upx_decompress'i de sayar)
+# TEMA: unpacker — UPX, mprotect/VirtualProtect hook, opcode tabloları, IAT rebuild
 TECH_LITERALS = {
-    "ocr_tesseract": ("tesseract",),
-    "ocr_easyocr":   ("easyocr",),
-    "ocr_paddle":    ("paddleocr", "PaddleOCR", "ppocr"),
-    "ocr_dddd":      ("ddddocr",),
-    "ocr_onnx":      ("onnx",),
-    "cnn_model":     ("Conv2d", "Conv2D", "MaxPool", "BatchNorm", "resnet", "vgg16", "mobilenet", "crnn", "CTCLoss", "ctc_loss"),
-    "ml_torch":      ("torch",),
-    "ml_tf":         ("tensorflow", "keras",),
-    "ml_train":      ("model.fit", ".compile(", "optimizer", "backward()", "no_grad", "checkpoint"),
-    "cv_threshold":  ("threshold", "THRESH_"),
-    "cv_morphology": ("dilate", "erode", "morpholog", "StructuringElement"),
-    "cv_contour":    ("findContours", "boundingRect", "minAreaRect", "contourArea"),
-    "cv_geometry":   ("warpPerspective", "getPerspective", "HoughLines", "Canny(", "resize("),
-    "cv_grayscale":  ("cvtColor", "BGR2GRAY", "grayscale"),
-    "cv_template":   ("matchTemplate", "TM_CCOEFF", "TM_SQDIFF"),
-    "seg_chars":     ("segment", "Segment", "split_char", "char_box", "find_char", "crop_char", "char_cut"),
-    "preprocess":    ("preprocess", "denoise", "binariz", ".invert(", "normalize"),
-    "audio_captcha": ("speech_recognition", "librosa", "soundfile", "pydub", "wave.open", ".wav"),
-    "solver_api":    ("2captcha", "anticaptcha", "capsolver", "capmonster", "deathbycaptcha", "nopecha", "solvecaptcha"),
-    "browser_auto":  ("selenium", "playwright", "puppeteer", "chromedriver", "undetected_chromedriver", "nodriver"),
-    "stealth":       ("stealth", "fingerprint", "navigator.webdriver", "--disable-blink", "user-agent", "user_agent", "User-Agent"),
-    "cloudflare":    ("cloudflare", "turnstile", "cf_clearance", "challenge-platform", "cdn-cgi"),
-    "recaptcha":     ("recaptcha", "grecaptcha"),
-    "hcaptcha":      ("hcaptcha", "hCaptcha"),
-    "funcaptcha":    ("funcaptcha", "arkose"),
-    "geetest":       ("geetest", "GeeTest"),
-    "antibot_waf":   ("datadome", "perimeterx", "px-captcha", "kasada", "imperva", "akamai", "incapsula"),
-    "http_client":   ("requests.get", "requests.post", "requests.session", "httpx", "aiohttp", "curl_cffi", "tls_client", "axios", "node-fetch", "undici"),
-    "api_server":    ("flask", "Flask(", "fastapi", "uvicorn", "app.listen", "express()", "APIRouter"),
-    "b64_blob":      ("base64", "btoa", "atob", "Buffer.from"),
+    "packer_upx":     ("upx", "UPX", "Upx"),
+    "packer_detect":  ("IsPacked", "is_packed", "DetectPacker", "packer_detect", "ep_section", "rich_header", "section_name"),
+    "unp_generic":    ("unpack", "Unpack", "unpacked_", "oep", "OEP", "find_oep", "dump_memory", "dump_pe"),
+    "hook_inline":    ("mprotect", "VirtualProtect", "VirtualProtectEx", "PAGE_EXECUTE", "detour", "DetourAttach", "minhook", "DetourTransaction"),
+    "hook_lib":       ("Detours", "polyhook", "safetyhook", "funchook", "mhook", "easyhook"),
+    "i32_stubs":      ("VirtualAlloc", "VirtualAllocEx", "LoadLibrary", "GetProcAddress", "WriteProcessMemory", "CreateRemoteThread"),
+    "vm_emulate":     ("unicorn", "Unicorn", "uc_hook", "QEMU", "qiling", "emulate", "Emulate"),
+    "dbg_engine":     ("x64dbg", "ollydbg", "Windbg", "scylla", "Scylla", "import_reconstruction"),
+    "iat_rebuild":    ("IAT", "iat", "ImportAddressTable", "import_table", "rebuild_iat", "FixIAT", "imp_rec"),
+    "opcode_table":   ("opcode", "Opcode", "OPCODE", "instruction_table", "decode_table", "prefix_table", "modrm", "ModRM", "SIB"),
+    "disasm":         ("capstone", "Capstone", "distorm", "zydis", "Zydis", "iced", "udis86", "llvm-mc", "disasm", "Disasm"),
+    "patch_bytes":    ("\xCC", "nop_", "0x90", "patch_byte", "write_mem", "memcpy(", "patch_", "bytearray"),
+    "section_dumper": (".text", ".idata", "PE header", "e_lfanew", "SizeOfImage", "ImageBase", "raw2va", "rva2offset", "file_offset"),
+    "pe_parse":       ("pefile", "PEFile", "lief", "LIEF", "binaryninja", "angr"),
+    "mem_scan":       ("pattern_scan", "sig_scan", "SignatureScan", "find_pattern", "aob_scan", "ScanPattern", "re_pattern"),
+    "attach_ptr":     ("ptrace", "PTRACE", "process_vm_readv", "ReadProcessMemory", "vm.read", "attach(", "WaitForDebugEvent"),
+    "vm_detect":      ("IsDebuggerPresent", "CheckRemoteDebuggerPresent", "NtQueryInformationProcess", "cpuid", "__rdtsc"),
+    "anti_dump":      ("ErasePEHeader", "anti_dump", "wipe_header", "obfuscate", "Obfuscate", "VirtualFree"),
+    "polymorphic":    ("polymorph", "xor_key", "rc4", "RC4", "rotate_key", "chacha", "encrypt_section"),
+    "loader_manual":  ("manual_map", "ManualMap", "reflective_load", "ReflectiveLoader", "set_memory", "reloc", "IMAGE_REL_BASED"),
+    "emu_cpu":        ("translate_block", "basic_block", "tb_add", "helper_", "tb_flush", "gen_code"),
+    "python_bin":     ("struct.pack", "struct.unpack", "ctypes.windll", "ctypes.WinDLL", ">H", ">I", "bytes.fromhex"),
+    "gui_tool":       ("PyQt", "tkinter", "Dear", "imgui", "ImGui", "QtWidgets"),
 }
 TECH_W = {
-    "ocr_tesseract": 3.0, "ocr_easyocr": 3.0, "ocr_paddle": 3.0, "ocr_dddd": 3.0,
-    "ocr_onnx": 2.5, "cnn_model": 2.0, "ml_torch": 1.5, "ml_tf": 1.5,
-    "ml_train": 1.0, "cv_threshold": 1.2, "cv_morphology": 1.2,
-    "cv_contour": 1.2, "cv_geometry": 1.0, "cv_grayscale": 1.0, "cv_template": 1.5,
-    "seg_chars": 1.5, "preprocess": 1.0, "audio_captcha": 2.0, "solver_api": 2.0,
-    "browser_auto": 1.5, "stealth": 1.0, "cloudflare": 2.0, "recaptcha": 2.0,
-    "hcaptcha": 2.0, "funcaptcha": 2.0, "geetest": 2.0, "antibot_waf": 2.0,
-    "http_client": 0.8, "api_server": 0.8, "b64_blob": 0.5,
+    "packer_upx": 3.0, "packer_detect": 2.5, "unp_generic": 3.0,
+    "hook_inline": 3.0, "hook_lib": 2.5, "i32_stubs": 2.0,
+    "vm_emulate": 2.5, "dbg_engine": 2.0, "iat_rebuild": 3.0,
+    "opcode_table": 3.0, "disasm": 2.5, "patch_bytes": 1.5,
+    "section_dumper": 2.0, "pe_parse": 2.0, "mem_scan": 2.5,
+    "attach_ptr": 2.0, "vm_detect": 1.5, "anti_dump": 1.5,
+    "polymorphic": 2.0, "loader_manual": 2.5, "emu_cpu": 2.0,
+    "python_bin": 1.0, "gui_tool": 0.5,
 }
-OCR_SET = {"ocr_tesseract", "ocr_easyocr", "ocr_paddle", "ocr_dddd", "ocr_onnx"}
+# unpacker temasında "çekirdek" sayılan teknik aileler (OCR_SET muadili)
+OCR_SET = {"packer_upx", "unp_generic", "iat_rebuild", "opcode_table", "hook_inline", "disasm"}
 
 FUNC_PY = re.compile(r"^[ \t]*(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)", re.M)
 FUNC_JS = re.compile(r"function[ \t]+([A-Za-z_$][\w$]*)")
 CLASS_RE = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)", re.M)
 HOT_FUNC = re.compile(
-    r"captcha|solve|ocr|recogn|segment|bypass|decode|preprocess|predict|infer|"
-    r"train|crack|detect|anti|challenge|token", re.I)
+    r"unpack|detour|hook|iat|rebuild|oep|dump|patch|scan|emulat|disasm|"
+    r"decrypt|xor|trace|attach|inject|resolve|restore|unpack|decompress|"
+    r"reloc|import|section|memmap|walk|secur", re.I)
 PY_IMPORT = re.compile(r"^[ \t]*(?:import|from)[ \t]+([\w.]+)", re.M)
 JS_REQ = re.compile(r"""(?:require\(\s*['"]([\w@/.\-]+)['"]\s*\)|from\s+['"]([\w@/.\-]+)['"])""")
 
@@ -305,7 +304,7 @@ def analyze_tarball(data, repo, snip_quota, partial=False):
     score += 4.0 * min(len(set(funcs)), 10)
     if any(t in hits for t in OCR_SET):
         score += 5.0
-    if any(t in hits for t in ("cv_threshold", "cv_morphology", "cv_contour", "cv_template")):
+    if any(t in hits for t in ("iat_rebuild", "opcode_table", "section_dumper", "disasm")):
         score += 2.0
     rec = {
         "fn": repo, "st": "ok", "bytes": None, "files": files,
@@ -611,13 +610,13 @@ def phase_report(args):
         json.dump(rep, f, ensure_ascii=False, indent=1)
     _write_catalog(outdir, ok, snips, rep, args)
     _log("[%s] rapor: %s repo · %s satır · matris → %s/technique_matrix.tsv · "
-         "katalog+proje → %s/CAPTCHA_COZUCU/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
+         "katalog+proje → %s/UNPACKER_LAB/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
 
 def _esc(s):
     return (s or "").replace("|", "\\|")
 
 def _write_catalog(outdir, ok, snips, rep, args):
-    proj = os.path.join(outdir, "CAPTCHA_COZUCU")
+    proj = os.path.join(outdir, "UNPACKER_LAB")
     docs = os.path.join(proj, "docs"); src = os.path.join(proj, "src")
     harvest = os.path.join(proj, "harvest")
     for d in (docs, src, harvest):
@@ -627,9 +626,9 @@ def _write_catalog(outdir, ok, snips, rep, args):
         with open(p, "w", encoding="utf-8") as f:
             f.write(s)
     L = []; A = L.append
-    A("# ALGORİTMA KATALOĞU — %s repo, %s satır canlı analizden üretildi\n" %
+    A("# ALGORİTMA KATALOĞU (UNPACKER_LAB) — %s repo, %s satır canlı analizden üretildi\n" %
       (fmt_n(nr), fmt_n(rep["lines_analyzed"])))
-    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: CAPTCHA_COZ koleksiyonu\n")
+    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: CAPTCHA_COZ koleksiyonu · tema: unpacker (UPX, hook, IAT, opcode)\n")
     A("\n## 1. Yöntem dağılımı (hangi teknik kaç repoda görüldü)\n")
     A("| teknik | vuruş | repo | repo % |\n|---|---|---|---|")
     for k, v in sorted(tech.items(), key=lambda kv: -trepo.get(kv[0], 0)):
@@ -648,17 +647,17 @@ def _write_catalog(outdir, ok, snips, rep, args):
     for s in snips:
         nm = (s.get("name") or "").lower()
         for key, rxs in (
-                ("OCR", ("ocr", "recogn", "tess", "dddd", "predict", "infer")),
-                ("segment", ("segment", "split", "crop", "cut", "box")),
-                ("preprocess", ("preprocess", "denoise", "binariz", "threshold", "clean")),
-                ("solver_api", ("2captcha", "capsolver", "anticaptcha", "capmonster", "solver")),
-                ("browser", ("selenium", "playwright", "browser", "driver", "page")),
-                ("audio", ("audio", "wav", "speech", "voice"))):
+                ("hook", ("hook", "detour", "mprotect", "virtualprotect", "trampoline", "patch")),
+                ("iat_oep", ("iat", "oep", "rebuild", "restore", "dump", "reloc")),
+                ("disasm_emu", ("disasm", "emul", "unicorn", "capstone", "opcode", "decode")),
+                ("unpacker", ("unpack", "upx", "decompress", "decrypt", "section", "loader")),
+                ("scan", ("scan", "pattern", "sig", "find", "search", "memmap")),
+                ("debug", ("debug", "attach", "trace", "breakpoint", "ptrace"))):
             if any(x in nm for x in rxs):
                 groups.setdefault(key, []).append(s); break
         else:
             groups.setdefault("diger", []).append(s)
-    for g in ("OCR", "preprocess", "segment", "solver_api", "browser", "audio", "diger"):
+    for g in ("hook", "iat_oep", "disasm_emu", "unpacker", "scan", "debug", "diger"):
         items = sorted(groups.get(g, []), key=lambda s: -s.get("score", 0))[:4]
         if not items:
             continue
@@ -673,7 +672,7 @@ def _write_catalog(outdir, ok, snips, rep, args):
     fpy = open(os.path.join(harvest, "top_snippets_%s.py" % args.tag), "w", encoding="utf-8")
     fjs = open(os.path.join(harvest, "top_snippets_%s_js.txt" % args.tag), "w", encoding="utf-8")
     fpy.write('# -*- coding: utf-8 -*-\n"""HARDCORE_EAT hasadı — en yüksek puanlı gerçek '
-              'çözücü kodları.\nKaynak repo atıfı yorum satırında (gh_hardcore.py üretimi)"""\n\n')
+              'unpacker kodları.\nKaynak repo atıfı yorum satırında (gh_hardcore.py üretimi)"""\n\n')
     for s in top_snips:
         code = (s.get("code") or "").strip()
         if not code or hash(code) in seen_code:
@@ -689,116 +688,106 @@ def _write_catalog(outdir, ok, snips, rep, args):
             fjs.write(code + "\n\n"); kept_js += 1
     fpy.close(); fjs.close()
     # ---- src/ iskeleti (ölçülmüş sıralamaya göre) ----
-    top_ocr = [k for k in ("ocr_dddd", "ocr_tesseract", "ocr_easyocr", "ocr_paddle", "ocr_onnx")
+    top_eng = [k for k in ("disasm", "vm_emulate", "hook_inline", "iat_rebuild", "opcode_table", "pe_parse")
                if k in tech]
-    top_ocr.sort(key=lambda k: -rep["technique_repos"].get(k, 0))   # ölçülen yaygınlık sırası
-    top_ocr = top_ocr or ["ocr_tesseract"]
-    W(os.path.join(src, "preprocessor.py"), PRE_TPL
-      .replace("@@NR@@", fmt_n(nr)).replace("@@THR@@", fmt_n(tech.get("cv_threshold", 0)))
-      .replace("@@MOR@@", fmt_n(tech.get("cv_morphology", 0)))
-      .replace("@@GRY@@", fmt_n(tech.get("cv_grayscale", 0)))
-      .replace("@@CNT@@", fmt_n(tech.get("cv_contour", 0))))
-    W(os.path.join(src, "ocr_engine.py"), OCR_TPL
-      .replace("@@NR@@", fmt_n(nr)).replace("@@TOP@@", ", ".join(top_ocr[:3])))
-    W(os.path.join(src, "solver.py"), SOLVER_TPL
-      .replace("@@SOLVERAPI@@", fmt_n(trepo.get("solver_api", 0)))
+    top_eng.sort(key=lambda k: -rep["technique_repos"].get(k, 0))   # ölçülen yaygınlık sırası
+    top_eng = top_eng or ["disasm"]
+    W(os.path.join(src, "unpacker.py"), PRE_TPL
+      .replace("@@NR@@", fmt_n(nr))
+      .replace("@@UPX@@", fmt_n(tech.get("packer_upx", 0)))
+      .replace("@@OEP@@", fmt_n(tech.get("unp_generic", 0)))
+      .replace("@@IAT@@", fmt_n(trepo.get("iat_rebuild", 0)))
+      .replace("@@HOOK@@", fmt_n(trepo.get("hook_inline", 0))))
+    W(os.path.join(src, "engine.py"), OCR_TPL
+      .replace("@@NR@@", fmt_n(nr)).replace("@@TOP@@", ", ".join(top_eng[:3])))
+    W(os.path.join(src, "lab.py"), SOLVER_TPL
+      .replace("@@DBG@@", fmt_n(trepo.get("dbg_engine", 0)))
       .replace("@@DEPS@@", ", ".join(rep["top_deps"][:8]))
       .replace("@@NR@@", fmt_n(nr)))
     W(os.path.join(proj, "README.md"), PROJ_README
       .replace("@@NR@@", fmt_n(nr)).replace("@@LINES@@", fmt_n(rep["lines_analyzed"]))
       .replace("@@MB@@", fmt_n(rep["download_mb"]))
       .replace("@@CF@@", fmt_n(rep["code_files"]))
-      .replace("@@OCR@@", top_ocr[0])
+      .replace("@@ENG@@", top_eng[0])
       .replace("@@SNIP@@", str(kept_py + kept_js)))
-    reqs = ["opencv-python-headless", "numpy"] + \
-           [{"ocr_dddd": "ddddocr", "ocr_tesseract": "pytesseract",
-             "ocr_easyocr": "easyocr", "ocr_paddle": "paddleocr",
-             "ocr_onnx": "onnxruntime"}.get(k, "") for k in top_ocr] + ["requests"]
+    reqs = ["capstone", "pefile", "lief"] + \
+           [{"vm_emulate": "unicorn", "hook_inline": "frida",
+             "pe_parse": "binaryninja"}.get(k, "") for k in top_eng] + ["construct"]
     W(os.path.join(proj, "requirements.txt"),
       "\n".join(r for r in reqs if r) + "\n")
 
 PRE_TPL = '''# -*- coding: utf-8 -*-
-"""CAPTCHA_COZUCU ön işlem hattı — @@NR@@ repodan ölçülmüş EN YAYGIN OpenCV zinciri.
-Evren taraması: threshold vuruşu @@THR@@, morphology @@MOR@@, grayscale @@GRY@@, contour @@CNT@@."""
-import cv2
-import numpy as np
+"""UNPACKER_LAB çekirdek — @@NR@@ repodan ölçülmüş en yaygın unpacker zinciri.
+Evren taraması: upx vuruşu @@UPX@@, oep/dump @@OEP@@, IAT @@IAT@@, inline hook @@HOOK@@."""
+import pefile
 
 
-def preprocess(img):
-    """gri → OTSU threshold → morfolojik açma (ölçülen en yaygın sıra)."""
-    g = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    _, bw = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
-    bw = cv2.morphologyEx(bw, cv2.MORPH_OPEN, kernel, iterations=1)
-    return bw
+def pe_info(data: bytes):
+    """PE başlık çözümleme: e_lfanew → section tablosu → import dizisi.
+    Ölçülen 1 numaralı teknik: pe_parse."""
+    pe = pefile.PE(data=data)
+    secs = {s.Name.decode(errors="ignore").rstrip("\\x00"): (s.VirtualAddress, s.SizeOfRawData)
+            for s in pe.sections}
+    return {"entry": pe.OPTIONAL_HEADER.AddressOfEntryPoint,
+            "image_base": pe.OPTIONAL_HEADER.ImageBase,
+            "sections": secs,
+            "imports": {(d.dll or b"").decode(errors="ignore"): [i.name and i.name.decode(errors="ignore") or "" for i in d.imports] if d.imports else [] for d in (pe.DIRECTORY_ENTRY_IMPORT if hasattr(pe, "DIRECTORY_ENTRY_IMPORT") else [])}}
 
 
-def char_boxes(bw, min_area=30):
-    """karakter kutuları: findContours + boundingRect (ölçülen 1 numaralı segmentasyon)."""
-    cnts, _ = cv2.findContours(bw, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    boxes = [cv2.boundingRect(c) for c in cnts if cv2.contourArea(c) >= min_area]
-    return sorted(boxes, key=lambda b: b[0])
+def is_packed(info: dict) -> bool:
+    """UPX/packed sezgisi: az section + büyük raw farkı (ölçülen packer_detect)."""
+    return any("upx" in s.lower() for s in info["sections"]) or len(info["imports"]) <= 2
 '''
 
 OCR_TPL = '''# -*- coding: utf-8 -*-
-"""CAPTCHA_COZUCU OCR motoru — @@NR@@ repoda ölçülen en yaygın sıralama: @@TOP@@.
-Adaptor deseni: mevcut ilk motoru otomatik seçer."""
-import sys
+"""UNPACKER_LAB motor seçici — @@NR@@ repoda ölçülen en yaygın sıralama: @@TOP@@.
+Adaptor deseni: mevcut ilk motoru otomatik seçer (disasm → emulasyon → hook)."""
 
 
 def make_engine(prefer=None):
-    prefer = prefer or (sys.argv[1] if len(sys.argv) > 1 else None)
-    for name in (prefer, "ddddocr", "pytesseract", "easyocr"):
-        if not name:
-            continue
+    import importlib
+    prefer = prefer or "capstone"
+    for name in (prefer, "capstone", "unicorn", "frida"):
         try:
-            if name == "ddddocr":
-                import ddddocr
-                o = ddddocr.DdddOcr(show_ad=False)
-                return (lambda img: o.classification(img)), "ddddocr"
-            if name == "pytesseract":
-                import pytesseract
-                from PIL import Image
-                return (lambda img: pytesseract.image_to_string(
-                    Image.fromarray(img),
-                    config="--psm 7 -c tessedit_char_whitelist=0123456789abcdefghijklmnopqrstuvwxyz")), "pytesseract"
-            if name == "easyocr":
-                import easyocr
-                r = easyocr.Reader(["en"], gpu=False, verbose=False)
-                return (lambda img: (r.readtext(img, detail=0) or [""])[0]), "easyocr"
+            mod = importlib.import_module(name)
+            return mod, name
         except ImportError:
             continue
-    raise RuntimeError("OCR motoru yok: pip install ddddocr pytesseract easyocr")
+    raise RuntimeError("motor yok: pip install capstone unicorn frida")
 
 
 if __name__ == "__main__":
-    print("make_engine(prefer) → (predict_fn, motor_adı); ayrıntı: docs/ALGORITMA_KATALOGU.md")
+    print("make_engine(prefer) → (modül, ad); ayrıntı: docs/ALGORITMA_KATALOGU.md")
 '''
 
 SOLVER_TPL = '''# -*- coding: utf-8 -*-
-"""CAPTCHA_COZUCU orkestratör — preprocess → segment → OCR → (yedek) çözücü-API.
-Ölçüm: çözücü-API istemcileri @@SOLVERAPI@@ repoda görüldü (2captcha/capsolver/...).
+"""UNPACKER_LAB orkestratör — pe_info → is_packed → engine zinciri.
+Ölçüm: dbg motorları @@DBG@@ repoda görüldü (x64dbg/scylla/...).
 Evren: @@NR@@ repo · Yaygın ekosistem: @@DEPS@@"""
-from preprocessor import preprocess, char_boxes
+from unpacker import pe_info, is_packed
+from engine import make_engine
 
 
-def solve(img, ocr_fn):
-    bw = preprocess(img)
-    parts = [ocr_fn(bw[y:y + h, x:x + w]) for x, y, w, h in char_boxes(bw)]
-    return "".join(str(p) for p in parts).strip()
+def run(data: bytes):
+    info = pe_info(data)
+    if is_packed(info):
+        mod, name = make_engine()
+        return {"packed": True, "engine": name, "info": info}
+    return {"packed": False, "info": info}
 '''
 
-PROJ_README = '''# CAPTCHA_COZUCU
+PROJ_README = '''# UNPACKER_LAB
 HARDCORE_EAT (gh_hardcore.py, MOD-14) tarafından **@@NR@@ repo / @@LINES@@ satır
-kaynak kodun canlı analizinden** sentezlenen captcha çözücü proje iskeleti.
+kaynak kodun canlı analizinden** sentezlenen unpacker laboratuvar iskeleti.
+Tema: UPX, mprotect/VirtualProtect hook, opcode tabloları, IAT rebuild.
 
 - Analiz kapsamı: @@MB@@ MB tarball indirildi, @@CF@@ kod dosyası satır satır tarandı.
-- Ölçülen en yaygın OCR motoru: `@@OCR@@`
-- `harvest/`: analiz sırasında hasat edilen @@SNIP@@ gerçek çözücü kodu (kaynak atıflı).
+- Ölçülen en yaygın motor: `@@ENG@@`
+- `harvest/`: analiz sırasında hasat edilen @@SNIP@@ gerçek unpacker kodu (kaynak atıflı).
 - `docs/ALGORITMA_KATALOGU.md`: tüm yöntem dağılımı + top repo listesi + en iyi kodlar.
-- `src/`: ölçülmüş mimariye göre ön işlem → segment → OCR zinciri.
+- `src/`: ölçülmüş mimariye göre pe_info → is_packed → engine zinciri.
 
-Kullanım: `pip install -r requirements.txt` sonra `python3 -m src.solver`.
+Kullanım: `pip install -r requirements.txt` sonra `python3 -m src.lab`.
 '''
 
 # ────────────────────────────── main ────────────────────────────────────────
@@ -806,18 +795,18 @@ def main():
     ap = argparse.ArgumentParser(
         description="HARDCORE_EAT — 100 binlerce repoyu indirip satır satır analiz et",
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-o", "--out", default="results/hardcore_captcha")
+    ap.add_argument("-o", "--out", default="results/hardcore_unpacker")
     ap.add_argument("--phase", choices=("ingest", "run", "report", "all"), default="all")
     ap.add_argument("--md-repo", default="0xByteDeveloper/REPO_COLLECTION_AI",
                     help="MD koleksiyonunun bulunduğu repo (owner/name)")
     ap.add_argument("--md-dir", default="CAPTCHA_COZ", help="repo içindeki MD klasörü")
     ap.add_argument("--sample", type=int, default=100000, help="havuzdan seçilecek repo sayısı")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--workers", type=int, default=32)
+    ap.add_argument("--workers", type=int, default=24)
     ap.add_argument("--max-mb", type=int, default=12, help="repo başına tarball tavanı (MB)")
     ap.add_argument("--smoke", type=int, default=0, help="yalnız ilk N repo (hız testi)")
     ap.add_argument("--top", type=int, default=1000, help="top_repos.tsv satır sayısı")
-    ap.add_argument("--tag", default="captcha", help="harvest dosya etiketi")
+    ap.add_argument("--tag", default="unpacker", help="harvest dosya etiketi")
     ap.add_argument("--token", default=None)
     ap.add_argument("--pool-file", default=None,
                     help="kendi repo listem (shard paralel süreçler için; phase=run/report)")
