@@ -1,0 +1,61 @@
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arasuaswin/cloudcrucible (puan 980.5)
+function SandboxClient() {
+    const [activeTab, setActiveTab] = useState<TabId>('replay')
+
+    return (
+        <div>
+            {/* Breadcrumb */}
+            <div style={{ marginBottom: '16px' }}>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                    <a href="/samples" style={{ color: 'var(--text-muted)' }}>Samples</a>
+                    {' / '}
+                    <a href="/reports" style={{ color: 'var(--text-muted)' }}>Reports</a>
+                    {' / '}
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Sandbox Analysis</span>
+                </span>
+            </div>
+
+            {/* Sample Header with Risk Gauge */}
+            <SampleHeader sample={demoSample} />
+
+            {/* Tabs */}
+            <div className="tabs mb-3">
+                {tabs.map(tab => (
+                    <butto
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arasuaswin/cloudcrucible (puan 980.5)
+function SandboxPage() {
+    return (
+        <Suspense fallback={<div>Loading Sandbox...</div>}>
+            <SandboxClient />
+        </Suspense>
+    )
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arasuaswin/cloudcrucible (puan 980.5)
+function SandboxReplay({ events }: { events?: SandboxEvent[] }) {
+    const allEvents = events || demoEvents
+    const [playing, setPlaying] = useState(false)
+    const [speed, setSpeed] = useState(1)
+    const [currentIdx, setCurrentIdx] = useState(0)
+    const [filterType, setFilterType] = useState<string>('all')
+    const timerRef = useRef<NodeJS.Timeout | null>(null)
+    const logRef = useRef<HTMLDivElement>(null)
+
+    const visibleEvents = allEvents.slice(0, currentIdx + 1)
+    const filtered = filterType === 'all' ? visibleEvents : visibleEvents.filter(e => e.type === filterType)
+
+    const play = useCallback(() => {
+        if (currentIdx >= allEvents.length - 1) {
+            setCurrentIdx(0)
+        }
+        setPlaying(true)
+    }, [currentIdx, allEvents.length])
+
+    const pause = useCallback(() => {
+        setPlaying(false)
+        if (timerRef.current) clearInterval(timerRe
+

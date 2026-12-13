@@ -747,3 +747,36 @@ GODMOD_LAB sentezi · --tag devplus. Havuz: unpackerlist.md KALAN havuzu
 Değerler hardcore_report.json'dan okundu (elle sayı yazılmadı);
 kanıt zinciri: repos.ndjson → run.log canlı ilerleme satırı → bu tablo.
 Sentez: GODMOD_LAB/ → REPO_COLLECTION_AI/UnpackerList/DEV_PLUS/GODMOD_LAB/.
+
+
+## §19 — HARDCORE_EAT × MULTICLIENT_GUARD: multiclient_guard.md TAM evren 187.675 repo (mod_14, 2026-12-13)
+
+**Tema:** multiclient engelleyici / anticheat / VM tespiti / anti-debug / HWID / bypass.
+**Kaynak:** `REPO_COLLECTION_AI/multiclient_guard` MD koleksiyonu (4 MD / 33 MB → 187.675 benzersiz
+repo / 27,0K dupe / 1,6 sn). **HEDEF:** `REPO_COLLECTION_AI/multiclient_guard/DEV` (güncellendi:
+`--hardcore` bayrağı + `DEV/HARDCORE/`).
+**Uyarlama:** commit `7480b94`; multiclient değişkeni `gh_hardcore_mcg.py` olarak korundu
+(263fa3e makedirs düzeltmesi dahil).
+
+| Metrik | Ölçüm (hardcore_report.json'dan) |
+|---|---|
+| Süre | ~2s51dk (nohup + watchdog; resume 0 yeniden indirme) |
+| Hız | **18,3 repo/sn · 35,4 MB/sn sürekli** (bant 12-16 üstü) |
+| İşlenen | **187.675 / 187.675 repo (tam evren)** |
+| Canlı | **178.315 (%95,0)** · dead 9.360 · err 0 |
+| Analiz | **2.105.724.301 satır (2,1G)** · 92.896.510.217 B (92,9 GB) kod · 8.728.817 kod dosyası |
+| İndirme | **363.496 MB tarball · 0 API puanı** (codeload, keep-alive ×24, bellekte akış) |
+| CPU | 38.003 sn (10,6 CPU-saat) |
+| Snippet | 20.092 hasat (global tavan) → top-150 atıflı `MCG_LAB/harvest/` (py+cpp+js) |
+
+**Ölçülen teknik evren (top-8 / 57 aile):** driver_anticheat 19449 · mutex_bypass 19303 · crc_integrity 15656 · vm_timing 11991 · injection 10930 · ad_closehandle 10071 · ad_int3 9474 · mem_write 8454
+
+**Sentez (HEDEF'e aktarıldı):** `multiclient_guard/DEV/HARDCORE/` — 1.047 satır
+ALGORITMA_KATALOGU.md + atıflı gerçek kod hasadı + ölçülmüş C++ teknik tablosu
+(`--hardcore` bayrağıyla derli; COVERAGE.md repo sayıları bu evrenle güncellendi, uydurma yok).
+
+**Top repo (puan):** sank20144/mns-system 2.039,5 · roadmvn/c-full-offensive-course 1.527,0 ·
+ayoubfaouzi/al-khaser 1.419,5 · fengjixuchui/khaleesi 1.357,5 · emtee40/sagaan-anticheat-v2 1.270,5.
+
+Ders: 57 aile × ~6 literal (~340 str.count/2MB) analiz CPU'sunu artırdı; darboğaz yine
+codeload per-IP tavanı — 2 çekirdekte 18,3 repo/sn bant üstünde ölçüldü. Duman 12,1 repo/sn.

