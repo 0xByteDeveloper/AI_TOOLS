@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT" — MULTICLIENT_GUARD uyarlaması
-===============================================================================
+gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT" — VM_DETEKT uyarlaması
+=========================================================================
 100 binlerce repoyu İNDİR + kaynak kodunu SATIR SATIR ANALİZ et + yöntemleri
-kendi projemize (multiclient_guard/DEV) ekle. Tek proje yapabilecek güçte uçtan uca mod.
+kendi projemize (VM_DETECT_LAB → REPO_COLLECTION_AI/virtualmachine_detect/DEV)
+ekle. Tek proje yapabilecek güçte uçtan uca mod.
 
-TEMA (REPO_COLLECTION_AI/multiclient_guard MD'leri): multiclient engelleyiciler,
-anticheat, VM tespiti, anti-debug, HWID, bypass — mutex/singleton, hook/IAT,
-enjeksiyon, sürücü API'leri, emülasyon.
-
+TEMA (PROMPT_SABLON; HEDEF=DEV): VM tespit/engelleme/bypass — CPUID vendor,
+RDTSC, SIDT, WMI/SMBIOS, MAC OUI, artefaktlar, anti-debug, hook/bypass, .vmx.
+Havuz: virtualmachine_detect.md (REPO_COLLECTION_AI/virtualmachine_detect).
 Fazlar (varsayılan: hepsi sırayla):
-  ingest  — REPO_COLLECTION_AI MD'lerinden (~26 adet, ~130 MB) repo havuzu çıkar:
+  ingest  — kaynak MD'lerden (raw kanal) repo havuzu çıkar:
             paralel raw indirme → regex → dedupe → örneklem (--sample N)
   run     — N paralel worker: codeload tarball (0 API kotası, keep-alive)
             → bellekte akıştır → HER KOD DOSYASI pattern taraması (satır satır sayım)
             → teknik matrisi + fonksiyon hasadı + snippet hasadı + puanlama
             → repos.ndjson / snippets.ndjson (crash-safe, resume'lu)
   report  — teknik matrisi + top repo sıralaması + ALGORITMA_KATALOGU.md
-            + MCG_LAB/ projesi (ölçülmüş verilere göre üretilir → DEV'e aktarılır)
+            + VM_DETECT_LAB/ projesi (ölçülmüş verilere göre üretilir)
 
 Kullanım:
-  python3 gh_hardcore.py -o results/hardcore_mcg --sample 200000 --workers 24
-  python3 gh_hardcore.py -o results/hardcore_mcg --phase run --smoke 100  # hız testi
-  python3 gh_hardcore.py -o results/hardcore_mcg --phase report           # sadece rapor
-  python3 gh_hardcore.py -o results/hardcore_mcg --phase run             # kaldığı yerden
+  python3 gh_hardcore.py -o results/hardcore_vmdetect --pool-file havuz.txt --workers 24
+  python3 gh_hardcore.py -o results/hardcore_vmdetect --phase run --smoke 100  # hız testi
+  python3 gh_hardcore.py -o results/hardcore_vmdetect --phase report           # sadece rapor
+  python3 gh_hardcore.py -o results/hardcore_vmdetect --phase run              # kaldığı yerden
 
 Sıfır bağımlılık (yalnız stdlib). Kota: codeload + raw = 0 API puanı.
 """
@@ -54,149 +54,52 @@ REQ_FILE_RE = re.compile(r"requirements[^/\s]*\.txt|Pipfile|pyproject\.toml$", r
 # ile sayılır — sre alternasyonundan ~30× hızlı (ölçülen ders: 40 dallı tek regex
 # 4,7MB'de 11.2s; 30 ayrı findall 1.23s; literal str.count ~0.1s).
 # (alt-string kapsama: "upx" → UPXUnpacker/upx_decompress'i de sayar)
-# TEMA: unpacker — UPX, mprotect/VirtualProtect hook, opcode tabloları, IAT rebuild
+# TEMA: VM tespit/engelleme/bypass — virtualmachine_detect.md bölüm-30 F1-F17 aileleri
+# + bypass/hasat yardımcı aileleri. DÜZ literal: str.count SIMD (mega-regex YASAK, §2/1).
+# (alt-string kapsama: "vmx" → vmxnet/vmware-vmx'i de sayar)
 TECH_LITERALS = {
-    # ---- MULTICLIENT ENGELLEYICI (tema çekirdeği) ----
-    "mutex_singleton": ("CreateMutex", "OpenMutex", "ERROR_ALREADY_EXISTS", "singleton",
-                        "SingleInstance", "EnsureSingleInstance", "CreateMutexEx"),
-    "named_event":     ("CreateEvent", "OpenEvent", "CreateEventEx"),
-    "sharedmem_lock":  ("CreateFileMapping", "OpenFileMapping", "MapViewOfFile",
-                        "shm_open", "CreateFileMappingW"),
-    "file_lock":       ("LockFile", "LockFileEx", "flock(", "FileShare.None"),
-    "session_terminal":("ProcessIdToSessionId", "WTSGetActiveConsoleSessionId",
-                        "WTSQuerySessionInformation", "SessionId"),
-    "wnd_class":       ("FindWindow", "EnumWindows", "RegisterClass", "GetClassName"),
-    # ---- HWID ----
-    "hwid_composite":  ("hwid", "HWID", "Hwid", "hardware id", "fingerprint", "Fingerprint"),
-    "machine_guid":    ("MachineGuid", "machine_guid"),
-    "disk_serial":     ("Win32_DiskDrive", "SerialNumber", "GetVolumeInformation",
-                        "StorageDeviceDescriptor", "VolumeSerial"),
-    "mac_address":     ("GetAdaptersInfo", "GetAdaptersAddresses", "PhysicalAddress",
-                        "Win32_NetworkAdapter", "MacAddress"),
-    "smbios_board":    ("Win32_BaseBoard", "BaseBoard", "BoardSerial", "BiosSerial",
-                        "GetSystemFirmwareTable", "RSMB"),
-    "cpu_id":          ("Win32_Processor", "ProcessorId", "cpuid", "__cpuid", "CPUID"),
-    # ---- VM TESPİTİ ----
-    "vm_cpuid_vendor": ("VMwareVMware", "KVMKVMKVM", "VBoxVBoxVBox", "XenVtXenVtXenVt",
-                        "prl hypervisor", "Microsoft Hv", "TCGTCGTCG"),
-    "vm_cpuid_leaf":   ("0x40000000", "40000000h", "HypervisorIsPresent", "hypervisor bit"),
-    "vm_backdoor":     ("0x5658", "VMXh", "RPCI", "backdoor", "vmware backdoor"),
-    "vm_registry":     ("SOFTWARE\\\\VMware", "SOFTWARE\\\\Oracle\\\\VirtualBox",
-                        "VMware Tools", "Guest Additions", "vmci", "vmhgfs"),
-    "vm_process":      ("vmtoolsd", "vmware-vmx", "VBoxService", "VBoxTray", "vmwaretray"),
-    "vm_mac_oui":      ("00:0C:29", "00:50:56", "08:00:27", "00:05:69", "00:1C:14", "52:54:00"),
-    "vm_pci":          ("VEN_15AD", "VEN_80EE", "VEN_1AF4", "pci\\\\ven"),
-    "vm_wmi":          ("root\\\\CIMV2", "Win32_ComputerSystem", "ManagementObjectSearcher",
-                        "root\\\\WMI"),
-    "vm_timing":       ("rdtsc", "__rdtsc", "QueryPerformanceCounter", "Sleep(",
-                        "GetTickCount", "invariant TSC"),
-    "vm_sidt":         ("__sidt", "SIDT", "SGDT", "SLDT", "sldt"),
-    "vm_detect_misc":  ("IsVM", "is_vm", "DetectVM", "VirtualMachine", "sandbox",
-                        "Sandbox", "antivm", "AntiVM"),
-    # ---- ANTİ-DEBUG ----
-    "ad_isdebugger":   ("IsDebuggerPresent", "CheckRemoteDebuggerPresent"),
-    "ad_peb":          ("BeingDebugged", "NtGlobalFlag", "PEB(", "ProcessEnvironmentBlock"),
-    "ad_ntqip":        ("NtQueryInformationProcess", "ProcessDebugPort", "ProcessDebugFlags",
-                        "ProcessDebugObjectHandle"),
-    "ad_dr_regs":      ("CONTEXT_DEBUG_REGISTERS", "Dr0", "Dr7", "hardware breakpoint",
-                        "HardwareBreakpoint"),
-    "ad_int3":         ("INT3", "INT 3", "INT2D", "INT 2D", "0xCC", "__debugbreak"),
-    "ad_hide_thread":  ("ThreadHideFromDebugger", "HideFromDebugger", "NtSetInformationThread"),
-    "ad_output_debug": ("OutputDebugString", "OutputDebugStringA", "OutputDebugStringW"),
-    "ad_closehandle":  ("STATUS_INVALID_HANDLE", "CloseHandle"),
-    "ad_veh_seh":      ("AddVectoredExceptionHandler", "SetUnhandledExceptionFilter",
-                        "VectoredHandler", "SetErrorMode"),
-    "ad_tls_cb":       ("tls_callback", "TLS_Callback", "IMAGE_TLS_DIRECTORY", "_tls_"),
-    "ad_dbg_names":    ("ollydbg", "x64dbg", "x32dbg", "ida64", "windbg", "cheatengine",
-                        "CheatEngine", "dnspy", "ghidra", "processhacker", "httpdebugger"),
-    "ad_parent":       ("ParentProcess", "parent_process", "ppid", "ProcessBasicInformation",
-                        "NtQueryInformationProcess"),
-    "ad_proc_enum":    ("CreateToolhelp32Snapshot", "Process32First", "Process32Next",
-                        "EnumProcesses", "psutil", "process32"),
-    # ---- HOOK / IAT / ENJEKSİYON ----
-    "hook_inline":     ("DetourAttach", "DetourTransaction", "MinHook", "MH_CreateHook",
-                        "trampoline", "Trampoline", "funchook", "polyhook", "safetyhook",
-                        "mhook", "easyhook"),
-    "hook_hotpatch":   ("mov edi,edi", "hotpatch", "hot_patch", "8B FF 55 8B EC"),
-    "iat_patch":       ("ImportAddressTable", "FirstThunk", "OriginalFirstThunk",
-                        "IMAGE_IMPORT_DESCRIPTOR", "iat_hook", "IATHook"),
-    "unhooking":       ("unhook", "Unhook", "UnHook", "restore ntdll", "KnownDlls",
-                        "rehook", "ReHook"),
-    "mem_write":       ("WriteProcessMemory", "VirtualProtect", "NtWriteVirtualMemory",
-                        "PAGE_EXECUTE_READWRITE"),
-    "injection":       ("CreateRemoteThread", "NtCreateThreadEx", "SetWindowsHookEx",
-                        "QueueUserAPC", "manual map", "ManualMap", "LoadLibraryA",
-                        "LoadLibraryW", "injector", "Injector"),
-    "emulation":       ("unicorn", "Unicorn", "qiling", "Emulate", "emulate", "uc_open"),
-    # ---- BYPASS / SÜRÜCÜ ----
-    "mutex_bypass":    ("bypass", "Bypass", "DuplicateHandle", "handle hijack",
-                        "kill mutex", "mutex bypass", "erase mutex", "steal mutex"),
-    "kernel_api":      ("ZwSetInformationProcess", "PsLookupProcessByProcessId",
-                        "MmCopyVirtualMemory", "ObRegisterCallbacks",
-                        "KeStackAttachProcess", "KeInitializeApc", "NtLoadDriver",
-                        "ZwLoadDriver", "IoCreateDriver", "PsSetCreateProcessNotifyRoutine"),
-    "driver_anticheat":("EasyAntiCheat", "BattlEye", "Vanguard", "FACEIT", "XignCode",
-                        "HackShield", "GameGuard", "nProtect", "EAC", "anti-cheat",
-                        "anticheat", "AntiCheat"),
-    "se_debug":        ("SeDebugPrivilege", "AdjustTokenPrivileges", "OpenProcessToken"),
-    "handle_protect":  ("SetHandleInformation", "PROTECT_FROM_CLOSE", "OBJ_HANDLE_FLAG"),
-    "job_object":      ("IsProcessInJob", "AssignProcessToJobObject",
-                        "QueryInformationJobObject"),
-    "lfh_kuser":       ("FrontEndHeap", "ForceFlags", "KUSER_SHARED_DATA",
-                        "SharedUserData", "0x7FFE0000"),
-    "trap_flag":       ("TrapFlag", "single step", "SingleStep", "EFLAGS"),
-    "wine_vpc":        ("wine_get", "WineDetect", "VirtualPC", "wine_check"),
-    # ---- PE / OBFUSKASYON ----
-    "pe_parse":        ("e_lfanew", "SizeOfImage", "IMAGE_DOS_HEADER", "IMAGE_NT_HEADERS",
-                        "pefile", "IMAGE_SECTION_HEADER"),
-    "anti_dump":       ("ErasePEHeader", "anti_dump", "AntiDump", "wipe header",
-                        "sizeOfImage 0"),
-    "anti_disasm":     ("opaque predicate", "OpaquePredicate", "anti-disasm",
-                        "0F 0B", "dynamically calculated"),
-    "crc_integrity":   ("CRC32", "crc32", "CRC_", "text section hash", "CheckSum",
-                        "checksum", "integrity"),
-    "obfuscation":     ("rc4", "RC4", "chacha", "ChaCha", "xor_key", "polymorph",
-                        "obfuscate", "Obfuscate"),
+    "cpuid_vendor":   ("cpuid", "CPUID", "Cpuid", "__get_cpuid", "0x40000000", "KVMKVMKVM", "VMwareVMware", "VBoxVBoxVBox", "XenVMMXenVMM", "Microsoft Hv", "prl hyperv", "TCGTCGTCG", "BHYVEBHYVE"),
+    "hyperv_leaf":    ("0x40000001", "0x40000002", "0x40000003", "hv#1", "hv#2"),
+    "io_backdoor":    ("VMXh", "0x5658", "0x564D5868", "0x564d5868", "backdoor", "Backdoor", "in eax, dx"),
+    "rdtsc_probe":    ("rdtsc", "RDTSC", "Rdtsc"),
+    "sidt_sgdt":      ("SIDT", "sidt", "SGDT", "sgdt", "SLDT", "sldt", "SMSW", "smsw", "IDTR", "GDT", "LGDT", "redpill", "red pill"),
+    "registry_probe": ("RegOpenKeyEx", "RegQueryValueEx", "RegCreateKeyEx", "RegEnumKeyEx", "NtOpenKey", "NtQueryValueKey", "SystemBiosVersion", "VideoBiosVersion", "SystemBiosDate", "CurrentVersion", "VBoxGuestAdditions"),
+    "mac_oui":        ("GetAdaptersInfo", "GetAdaptersAddresses", "MACAddress", "mac_address", "PhysicalAddress", "00:0C:29", "00:0c:29", "00:05:69", "00:1C:14", "00:1c:14", "00:50:56", "08:00:27", "0A:00:27", "00:15:5D", "00:15:5d", "00:1C:42", "00:1c:42", "52:54:00", "00:16:3E", "00:16:3e"),
+    "smbios_wmi":     ("SMBIOS", "smbios", "RSMB", "GetSystemFirmwareTable", "EnumSystemFirmwareTables", "dmidecode", "Win32_ComputerSystem", "Win32_BIOS", "Win32_BaseBoard", "Win32_DiskDrive", "Win32_Processor", "CIMV2", "cimv2", "winmgmts", "WMI", "wmi", "wmic", "WMIC", "WQL", "wql", "ManagementObjectSearcher", "/sys/class/dmi"),
+    "file_artifact":  ("vmtoolsd", "VMTools", "vmtools", "VBoxService", "VBoxTray", "qemu-ga", "xenservice", "prl_tools", "vmmouse", "vboxvideo", "vmci", "vsock", "vmxnet", "vboxsf", "VBoxGuest", "vboxguest", "VBoxMouse", "VBoxVideo", "VBoxSF", "vmware.log", "vmdk", "VMUserAgent", "vmacthlp", "xenstore"),
+    "proc_window":    ("CreateToolhelp32Snapshot", "Process32First", "Process32Next", "EnumProcesses", "EnumWindows", "FindWindow", "OpenSCManager", "QueryServiceStatus", "EnumServicesStatus", "vmware.exe", "vbox.exe", "vmware-vmx", "qemu-system"),
+    "disk_bios":      ("IOCTL_STORAGE", "DeviceIoControl", "virtio", "VIRTIO", "Virtio", "nvme", "NVMe", "SCSI", "scsi", "GetVolumeInformation", "VolumeSerialNumber", "Virtual disk", "VBOX HARDDISK", "QEMU HARDDISK", "VMware Virtual", "disk_serial"),
+    "timing_att":     ("QueryPerformanceCounter", "GetTickCount", "GetTickCount64", "timeGetTime", "NtDelayExecution", "clock_gettime"),
+    "anti_debug":     ("IsDebuggerPresent", "CheckRemoteDebuggerPresent", "BeingDebugged", "NtGlobalFlag", "OutputDebugString", "KdDebuggerEnabled", "ProcessDebugPort", "ProcessDebugObjectHandle", "ThreadHideFromDebugger", "NtSetInformationThread", "NtQueryInformationProcess", "NtQuerySystemInformation", "NtQueryObject", "SystemKernelDebuggerInformation", "NtClose"),
+    "vm_strings":     ("VMware", "vmware", "VMWARE", "VirtualBox", "virtualbox", "VIRTUALBOX", "VBox", "vbox", "VBOX", "QEMU", "qemu", "Qemu", "KVM", "kvm", "Xen", "xen", "XEN", "Hyper-V", "hyperv", "Parallels", "parallels", "bhyve", "Bhyve"),
+    "hwid_fp":        ("hwid", "HWID", "Hwid", "fingerprint", "Fingerprint", "FINGERPRINT", "MachineGuid", "machine_id", "MachineID", "ProductID", "HardwareID", "hardware_id"),
+    "vmcall_port":    ("vmcall", "vm_call", "VMMCALL", "vmmcall", "hypercall", "hyper_call", "vmport", "vm_port", "vmexit", "vm_exit", "vmcs", "VMCS", "vmread", "vmwrite"),
+    "brand_strings":  ("VMware, Inc.", "innotek", "Bochs", "bochs", "OVMF", "ovmf", "SeaBIOS", "seabios", "i440fx"),
+    "hook_bypass":    ("Detour", "detour", "trampoline", "Trampoline", "minhook", "MinHook", "funchook", "Detours", "polyhook", "safetyhook", "easyhook", "LD_PRELOAD", "bypass", "Bypass", "spoof", "Spoof"),
+    "vmx_patch":      ("vmx", "vmrun", "SMBIOS.reflectHost", "isolation.tools", "monitor_control", "hypervisor.cpuid.v0", "virtualHW", "vhv.enable"),
+    "binary_ops":     ("struct.pack", "struct.unpack", "ctypes.windll", "ctypes.WinDLL", ">H", ">I", "bytes.fromhex"),
+    "gui_tool":       ("PyQt", "tkinter", "Dear", "imgui", "ImGui", "QtWidgets"),
 }
 TECH_W = {
-    # multiclient çekirdeği en değerli
-    "mutex_singleton": 3.0, "named_event": 2.0, "sharedmem_lock": 2.5,
-    "file_lock": 1.5, "session_terminal": 1.5, "wnd_class": 2.0,
-    "hwid_composite": 2.5, "machine_guid": 2.0, "disk_serial": 2.0,
-    "mac_address": 2.0, "smbios_board": 2.0, "cpu_id": 1.5,
-    "vm_cpuid_vendor": 3.0, "vm_cpuid_leaf": 2.0, "vm_backdoor": 3.0,
-    "vm_registry": 2.0, "vm_process": 2.0, "vm_mac_oui": 2.0,
-    "vm_pci": 1.5, "vm_wmi": 1.5, "vm_timing": 2.0, "vm_sidt": 2.0,
-    "vm_detect_misc": 1.5,
-    "ad_isdebugger": 2.5, "ad_peb": 2.5, "ad_ntqip": 2.5, "ad_dr_regs": 2.0,
-    "ad_int3": 2.0, "ad_hide_thread": 2.5, "ad_output_debug": 1.5,
-    "ad_closehandle": 1.5, "ad_veh_seh": 2.0, "ad_tls_cb": 2.0,
-    "ad_dbg_names": 2.0, "ad_parent": 2.0, "ad_proc_enum": 1.5,
-    "hook_inline": 3.0, "hook_hotpatch": 2.0, "iat_patch": 3.0,
-    "unhooking": 2.5, "mem_write": 2.0, "injection": 2.5,
-    "emulation": 2.0, "mutex_bypass": 3.0, "kernel_api": 3.0,
-    "driver_anticheat": 2.5, "se_debug": 1.5, "handle_protect": 2.0,
-    "job_object": 1.5, "lfh_kuser": 2.0, "trap_flag": 1.5,
-    "wine_vpc": 1.0, "pe_parse": 1.0, "anti_dump": 2.0,
-    "anti_disasm": 2.0, "crc_integrity": 2.0, "obfuscation": 1.0,
+    "cpuid_vendor": 3.0, "hyperv_leaf": 2.5, "io_backdoor": 3.0,
+    "rdtsc_probe": 2.5, "sidt_sgdt": 2.5, "registry_probe": 3.0,
+    "mac_oui": 2.5, "smbios_wmi": 3.0, "file_artifact": 2.5,
+    "proc_window": 2.0, "disk_bios": 2.0, "timing_att": 2.0,
+    "anti_debug": 2.5, "vm_strings": 2.0, "hwid_fp": 2.0,
+    "vmcall_port": 2.5, "brand_strings": 1.5, "hook_bypass": 2.5,
+    "vmx_patch": 2.0, "binary_ops": 1.0, "gui_tool": 0.5,
 }
-
-# multiclient temasında "çekirdek" sayılan aileler (tek-örnek kilidi + tespit + bypass)
-CORE_SET = {"mutex_singleton", "vm_cpuid_vendor", "ad_isdebugger", "hook_inline",
-            "iat_patch", "hwid_composite", "mutex_bypass", "driver_anticheat"}
+# VM tespit temasında "çekirdek" sayılan aileler (unpacker OCR_SET muadili) — MD F1/F6/F7/F8/F9/F14
+CORE_SET = {"cpuid_vendor", "registry_probe", "mac_oui", "smbios_wmi", "file_artifact", "vm_strings"}
 
 FUNC_PY = re.compile(r"^[ \t]*(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)", re.M)
 FUNC_JS = re.compile(r"function[ \t]+([A-Za-z_$][\w$]*)")
 CLASS_RE = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)", re.M)
 HOT_FUNC = re.compile(
-    r"mutex|singleton|instance|session|hook|unhook|detour|iat|inject|detect|"
-    r"hwid|spoof|bypass|emulat|scan|guard|protect|debug|antidebug|anti_debug|"
-    r"patch|snapshot|enumerat|findwindow|block|multiclient|sandbox|vm_|isvm|"
-    r"checkvm|crc|fingerpri|serial|magic|already|second|duplicate|vm_detect", re.I)
-FUNC_PY = re.compile(r"^[ \t]*(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)", re.M)
-FUNC_JS = re.compile(r"function[ \t]+([A-Za-z_$][\w$]*)")
-FUNC_C = re.compile(r"^[ \t]*(?:[A-Za-z_][\w]*[ \t\*]+)+([A-Za-z_]\w*)[ \t]*\([^;]*/?$", re.M)
-CLASS_RE = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)", re.M)
+    r"detect|check|is_vm|virtual|vm_|vmdetect|hyperv|cpuid|rdtsc|sidt|sgdt|wmi|"
+    r"registr|bios|smbios|mac_|adapter|artifact|process|window|debug|anti|bypass|"
+    r"hook|patch|backdoor|disk|serial|pnp|pci|probe|fingerp|snapshot|qemu|kvm|xen|"
+    r"vbox|vmware|hyper|scan|spoof|hide|fake|emul|guest|firmware|oui|query|escape|hwid|vmx", re.I)
 PY_IMPORT = re.compile(r"^[ \t]*(?:import|from)[ \t]+([\w.]+)", re.M)
 JS_REQ = re.compile(r"""(?:require\(\s*['"]([\w@/.\-]+)['"]\s*\)|from\s+['"]([\w@/.\-]+)['"])""")
 
@@ -354,14 +257,6 @@ def analyze_tarball(data, repo, snip_quota, partial=False):
                                         funcs.append(fn)
                                         if len(snips) < snip_quota:
                                             snips.append(("js", fn, _snip_from(chunk, mm.start())))
-                            if lang in ("c", "cpp", "cs", "objc"):
-                                # C/C++/C#: satır-başı fonksiyon tanımı (geri dönüş tipi + ad)
-                                for mm in FUNC_C.finditer(chunk):
-                                    fn = mm.group(1)
-                                    if HOT_FUNC.search(fn):
-                                        funcs.append(fn)
-                                        if len(snips) < snip_quota:
-                                            snips.append(("cpp", fn, _snip_from(chunk, mm.start())))
                             for mm in CLASS_RE.finditer(chunk):
                                 cn = mm.group(1)
                                 if HOT_FUNC.search(cn):
@@ -409,9 +304,9 @@ def analyze_tarball(data, repo, snip_quota, partial=False):
         score += min(c, 25) * TECH_W[tn]
     score += 4.0 * min(len(set(funcs)), 10)
     if any(t in hits for t in CORE_SET):
-        score += 6.0
-    if any(t in hits for t in ("kernel_api", "mutex_bypass", "unhooking", "anti_dump")):
-        score += 3.0
+        score += 5.0
+    if any(t in hits for t in ("io_backdoor", "sidt_sgdt", "vmcall_port", "vmx_patch")):
+        score += 2.0
     rec = {
         "fn": repo, "st": "ok", "bytes": None, "files": files,
         "code_files": code_files, "lines": lines, "code_bytes": code_bytes,
@@ -716,13 +611,13 @@ def phase_report(args):
         json.dump(rep, f, ensure_ascii=False, indent=1)
     _write_catalog(outdir, ok, snips, rep, args)
     _log("[%s] rapor: %s repo · %s satır · matris → %s/technique_matrix.tsv · "
-         "katalog+proje → %s/MCG_LAB/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
+         "katalog+proje → %s/VM_DETECT_LAB/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
 
 def _esc(s):
     return (s or "").replace("|", "\\|")
 
 def _write_catalog(outdir, ok, snips, rep, args):
-    proj = os.path.join(outdir, "MCG_LAB")
+    proj = os.path.join(outdir, "VM_DETECT_LAB")
     docs = os.path.join(proj, "docs"); src = os.path.join(proj, "src")
     harvest = os.path.join(proj, "harvest")
     for d in (docs, src, harvest):
@@ -732,10 +627,9 @@ def _write_catalog(outdir, ok, snips, rep, args):
         with open(p, "w", encoding="utf-8") as f:
             f.write(s)
     L = []; A = L.append
-    A("# ALGORİTMA KATALOĞU (MCG_LAB → multiclient_guard/DEV) — %s repo, %s satır canlı analizden üretildi\n" %
+    A("# ALGORİTMA KATALOĞU (VM_DETECT_LAB) — %s repo, %s satır canlı analizden üretildi\n" %
       (fmt_n(nr), fmt_n(rep["lines_analyzed"])))
-    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: REPO_COLLECTION_AI/multiclient_guard MD koleksiyonu · "
-      "tema: multiclient engelleyici / anticheat / VM tespiti / anti-debug / HWID / bypass\n")
+    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: virtualmachine_detect.md koleksiyonu · tema: VM tespit/engelleme/bypass (CPUID, WMI/SMBIOS, MAC, artefakt, anti-debug, hook)\n")
     A("\n## 1. Yöntem dağılımı (hangi teknik kaç repoda görüldü)\n")
     A("| teknik | vuruş | repo | repo % |\n|---|---|---|---|")
     for k, v in sorted(tech.items(), key=lambda kv: -trepo.get(kv[0], 0)):
@@ -754,21 +648,17 @@ def _write_catalog(outdir, ok, snips, rep, args):
     for s in snips:
         nm = (s.get("name") or "").lower()
         for key, rxs in (
-                ("multiclient", ("mutex", "singleton", "instance", "already", "session",
-                                 "second", "duplicate", "block", "event", "mapping")),
-                ("vm_detect", ("vm", "sandbox", "hypervisor", "cpuid", "rdtsc", "sidt",
-                               "vmware", "vbox", "detect")),
-                ("anti_debug", ("debug", "dbg", "breakpoint", "int3", "peb", "hide", "tracer")),
-                ("hook_iat", ("hook", "detour", "trampoline", "iat", "thunk", "patch", "unhook")),
-                ("injection", ("inject", "remote", "thread", "apc", "loadlib", "map")),
-                ("hwid", ("hwid", "serial", "mac", "board", "guid", "fingerpri", "volume")),
-                ("bypass", ("bypass", "spoof", "erase", "kill", "steal", "duplicate", "unhook")),
-                ("kernel", ("driver", "kernel", "zw", "ke", "mm", "ps", "ioctl"))):
+                ("cpuid_io", ("cpuid", "hyperv", "vendor", "sig", "leaf", "backdoor", "vmxh", "vmx")),
+                ("wmi_smbios", ("wmi", "smbios", "bios", "win32", "registr", "dmidecode", "firmware", "rsmb")),
+                ("timing_idt", ("rdtsc", "timing", "sidt", "sgdt", "idt", "gdt", "tsc")),
+                ("artifact_mac", ("artifact", "mac", "adapter", "process", "service", "window", "file", "driver", "vmtools", "vbox", "disk")),
+                ("bypass_hook", ("hook", "detour", "patch", "bypass", "spoof", "trampoline", "hide", "fake", "reflect", "isolation", "hypercall")),
+                ("anti_debug", ("debug", "tracer", "breakpoint", "dbg", "ptrace"))):
             if any(x in nm for x in rxs):
                 groups.setdefault(key, []).append(s); break
         else:
             groups.setdefault("diger", []).append(s)
-    for g in ("multiclient", "vm_detect", "anti_debug", "hook_iat", "injection", "hwid", "bypass", "kernel", "diger"):
+    for g in ("cpuid_io", "wmi_smbios", "timing_idt", "artifact_mac", "bypass_hook", "anti_debug", "diger"):
         items = sorted(groups.get(g, []), key=lambda s: -s.get("score", 0))[:4]
         if not items:
             continue
@@ -779,12 +669,11 @@ def _write_catalog(outdir, ok, snips, rep, args):
     W(os.path.join(docs, "ALGORITMA_KATALOGU.md"), "\n".join(L))
     # ---- harvest/: en iyi snippetler gerçek dosya olarak (kaynak atıflı) ----
     top_snips = sorted(snips, key=lambda s: (-s.get("score", 0), s.get("fn") or ""))[:150]
-    seen_code = set(); kept_py = 0; kept_js = 0; kept_cpp = 0
+    seen_code = set(); kept_py = 0; kept_js = 0
     fpy = open(os.path.join(harvest, "top_snippets_%s.py" % args.tag), "w", encoding="utf-8")
     fjs = open(os.path.join(harvest, "top_snippets_%s_js.txt" % args.tag), "w", encoding="utf-8")
-    fcpp = open(os.path.join(harvest, "top_snippets_%s_cpp.txt" % args.tag), "w", encoding="utf-8")
     fpy.write('# -*- coding: utf-8 -*-\n"""HARDCORE_EAT hasadı — en yüksek puanlı gerçek '
-              'multiclient/anticheat kodları.\nKaynak repo atıfı yorum satırında (gh_hardcore.py üretimi)"""\n\n')
+              'VM tespit/engelleme/bypass kodları.\nKaynak repo atıfı yorum satırında (gh_hardcore.py üretimi)"""\n\n')
     for s in top_snips:
         code = (s.get("code") or "").strip()
         if not code or hash(code) in seen_code:
@@ -794,34 +683,26 @@ def _write_catalog(outdir, ok, snips, rep, args):
             fpy.write("# " + "-" * 68 + "\n# KAYNAK: github.com/%s (puan %s)\n" %
                       (s.get("fn"), s.get("score")))
             fpy.write(code + "\n\n"); kept_py += 1
-        elif s.get("lang") == "cpp":
-            fcpp.write("// " + "-" * 66 + "\n// KAYNAK: github.com/%s (puan %s)\n" %
-                       (s.get("fn"), s.get("score")))
-            fcpp.write(code + "\n\n"); kept_cpp += 1
         else:
             fjs.write("// " + "-" * 66 + "\n// KAYNAK: github.com/%s (puan %s)\n" %
                       (s.get("fn"), s.get("score")))
             fjs.write(code + "\n\n"); kept_js += 1
-    fpy.close(); fjs.close(); fcpp.close()
-    # ---- src/ iskeleti (ölçülmüş sıralamaya göre — multiclient C++ mimarisi) ----
-    fam_order = ["mutex_singleton", "vm_cpuid_vendor", "ad_isdebugger", "hook_inline",
-                 "iat_patch", "hwid_composite", "injection", "mutex_bypass",
-                 "kernel_api", "driver_anticheat", "unhooking", "ad_ntqip"]
-    top_eng = [k for k in fam_order if k in tech and trepo.get(k, 0) > 0]
-    top_eng.sort(key=lambda k: -trepo.get(k, 0))   # ölçülen yaygınlık sırası
-    top_eng = top_eng or ["mutex_singleton"]
-    W(os.path.join(src, "mcg_hardcore.h"), PRE_TPL
-      .replace("@@NR@@", str(int(nr)))
-      .replace("@@MUTEX@@", str(int(trepo.get("mutex_singleton", 0))))
-      .replace("@@VM@@", str(int(trepo.get("vm_cpuid_vendor", 0))))
-      .replace("@@IAT@@", str(int(trepo.get("iat_patch", 0))))
-      .replace("@@HOOK@@", str(int(trepo.get("hook_inline", 0))))
-      .replace("@@BYPASS@@", str(int(trepo.get("mutex_bypass", 0))))
-      .replace("@@AC@@", str(int(trepo.get("driver_anticheat", 0)))))
-    W(os.path.join(src, "engine_pick.h"), OCR_TPL
-      .replace("@@NR@@", fmt_n(nr)).replace("@@TOP@@", ", ".join(top_eng[:4])))
-    W(os.path.join(src, "mcg_lab.cpp"), SOLVER_TPL
-      .replace("@@NTQIP@@", fmt_n(trepo.get("ad_ntqip", 0)))
+    fpy.close(); fjs.close()
+    # ---- src/ iskeleti (ölçülmüş sıralamaya göre) ----
+    top_eng = [k for k in ("smbios_wmi", "cpuid_vendor", "registry_probe", "mac_oui", "file_artifact", "vm_strings")
+               if k in tech]
+    top_eng.sort(key=lambda k: -rep["technique_repos"].get(k, 0))   # ölçülen yaygınlık sırası
+    top_eng = top_eng or ["smbios_wmi"]
+    W(os.path.join(src, "vmdetect.py"), PRE_TPL
+      .replace("@@NR@@", fmt_n(nr))
+      .replace("@@WMI@@", fmt_n(trepo.get("smbios_wmi", 0)))
+      .replace("@@REG@@", fmt_n(trepo.get("registry_probe", 0)))
+      .replace("@@CPUID@@", fmt_n(trepo.get("cpuid_vendor", 0)))
+      .replace("@@MAC@@", fmt_n(trepo.get("mac_oui", 0))))
+    W(os.path.join(src, "engine.py"), OCR_TPL
+      .replace("@@NR@@", fmt_n(nr)).replace("@@TOP@@", ", ".join(top_eng[:3])))
+    W(os.path.join(src, "lab.py"), SOLVER_TPL
+      .replace("@@DBG@@", fmt_n(trepo.get("anti_debug", 0)))
       .replace("@@DEPS@@", ", ".join(rep["top_deps"][:8]))
       .replace("@@NR@@", fmt_n(nr)))
     W(os.path.join(proj, "README.md"), PROJ_README
@@ -829,121 +710,115 @@ def _write_catalog(outdir, ok, snips, rep, args):
       .replace("@@MB@@", fmt_n(rep["download_mb"]))
       .replace("@@CF@@", fmt_n(rep["code_files"]))
       .replace("@@ENG@@", top_eng[0])
-      .replace("@@TOP3@@", ", ".join(top_eng[:3]))
-      .replace("@@SNIP@@", str(kept_py + kept_js + kept_cpp)))
-    reqs = []
+      .replace("@@SNIP@@", str(kept_py + kept_js)))
+    reqs = ["pywin32", "wmi", "construct"]
     W(os.path.join(proj, "requirements.txt"),
       "\n".join(r for r in reqs if r) + "\n")
 
-PRE_TPL = """// ============================================================================
-//  mcg_hardcore.h — HARDCORE_EAT ölçümünden üretilen teknik tablosu
-//  Evren: @@NR@@ repo canlı analiz · mutex @@MUTEX@@ · vm_cpuid @@VM@@ ·
-//  iat @@IAT@@ · hook @@HOOK@@ · mutex_bypass @@BYPASS@@ · anticheat @@AC@@
-//  Her sayı hardcore_report.json/technique_repos alanından gelir (uydurma yok).
-// ============================================================================
-#pragma once
-#include <cstdint>
-#include <initializer_list>
-#include <utility>
+PRE_TPL = '''# -*- coding: utf-8 -*-
+"""VM_DETECT_LAB çekirdek — @@NR@@ repodan ölçülmüş en yaygın tespit zinciri.
+Evren taraması: wmi/smbios @@WMI@@ repo, registry @@REG@@, cpuid @@CPUID@@, mac @@MAC@@."""
+import ctypes, platform
 
-namespace mcg_hard {
 
-struct TechCount { const char* family; long repos; };
+def bios_vendor() -> str:
+    """SMBIOS üreticisi — ölçülen 1 numaralı aile: smbios_wmi (RSMB / /sys/class/dmi)."""
+    if platform.system() == "Windows":
+        import ctypes.wintypes as wt
+        g = ctypes.windll.kernel32.GetSystemFirmwareTable
+        g.argtypes = [wt.DWORD, wt.DWORD, ctypes.POINTER(ctypes.c_char), wt.DWORD]
+        need = g(0x52534D42, 0, None, 0)            # 'RSMB'
+        if need:
+            buf = ctypes.create_string_buffer(need)
+            g(0x52534D42, 0, buf, need)
+            txt = buf.raw.decode("utf-8", "ignore").lower()
+            for sig in ("vmware", "innotek", "virtualbox", "qemu", "xen", "hyper-v", "parallels"):
+                if sig in txt:
+                    return sig
+        return ""
+    for p in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/product_name"):
+        try:
+            return open(p).read().strip().lower()
+        except OSError:
+            continue
+    return ""
 
-// Ölçülmüş aile tablosu (repo sayısına göre azalan — rapor fazında doldurulur)
-inline const TechCount kMeasured[] = {
-    {"mutex_singleton", @@MUTEX@@},
-    {"vm_cpuid_vendor", @@VM@@},
-    {"iat_patch",       @@IAT@@},
-    {"hook_inline",     @@HOOK@@},
-    {"mutex_bypass",    @@BYPASS@@},
-    {"driver_anticheat",@@AC@@},
-};
 
-inline long totalRepos() { return @@NR@@; }
+def is_vm() -> bool:
+    """Birleşik sezgi: SMBIOS üreticisi biliniyorsa VM.
+    Ölçülen çekirdek aileler: cpuid_vendor + smbios_wmi (bkz. docs/ALGORITMA_KATALOGU.md)."""
+    return bios_vendor() != ""
+'''
 
-// Bir ailenin ölçülen yaygınlığı (0 = evrende görülmedi)
-inline long measured(const char* fam) {
-    for (auto& t : kMeasured) {
-        const char* a = fam, *b = t.family;
-        while (*a && *a == *b) { ++a; ++b; }
-        if (!*a && !*b) return t.repos;
-    }
-    return 0;
-}
+OCR_TPL = '''# -*- coding: utf-8 -*-
+"""VM_DETECT_LAB motor seçici — @@NR@@ repoda ölçülen en yaygın sıralama: @@TOP@@.
+Adaptor deseni: mevcut ilk kanalı otomatik seçer (wmi/smbios → registry → cpuid)."""
 
-}  // namespace mcg_hard
-"""
 
-OCR_TPL = """// ============================================================================
-//  engine_pick.h — @@NR@@ repo evreninde ölçülen en yaygın aileler: @@TOP@@
-//  Seçici desen: mevcut ilk modülü otomatik seçer (hook_scan → vm_detect → ...)
-// ============================================================================
-#pragma once
+def make_engine(prefer=None):
+    import importlib
+    prefer = prefer or "wmi"
+    for name in (prefer, "wmi", "winreg", "ctypes"):
+        try:
+            return importlib.import_module(name), name
+        except ImportError:
+            continue
+    return None, "yok"
 
-namespace mcg_hard {
 
-enum class Engine { HookScan, VmDetect, AntiDebug, Hwid, MutexBlock, Fallback };
+if __name__ == "__main__":
+    print("make_engine(prefer) → (modül, ad); ayrıntı: docs/ALGORITMA_KATALOGU.md")
+'''
 
-inline Engine pickEngine() {
-    // ölçülen sıralama: @@TOP@@
-    return Engine::HookScan;   // ilk aday (motor varsa otomatik yükselir)
-}
+SOLVER_TPL = '''# -*- coding: utf-8 -*-
+"""VM_DETECT_LAB orkestratör — vmdetect.bios_vendor → is_vm → engine kanalı.
+Ölçüm: anti-debug @@DBG@@ repoda görüldü (IsDebuggerPresent/NtQuery*).
+Evren: @@NR@@ repo · Yaygın ekosistem: @@DEPS@@"""
+from vmdetect import bios_vendor, is_vm
+from engine import make_engine
 
-}  // namespace mcg_hard
-"""
 
-SOLVER_TPL = """// ============================================================================
-//  mcg_lab.cpp — MCG_LAB orkestratör: teknik tablosu → motor seçimi → rapor
-//  Ölçüm: NtQIP ailesi @@NTQIP@@ repoda görüldü · evren @@NR@@ repo
-//  Ekosistem (en yaygın bağımlılıklar): @@DEPS@@
-// ============================================================================
-#include "mcg_hardcore.h"
-#include "engine_pick.h"
-#include <cstdio>
+def run():
+    mod, name = make_engine()
+    return {"vm": is_vm(), "vendor": bios_vendor(), "engine": name}
 
-int main() {
-    std::printf("MCG_LAB — multiclient teknik evreni (%ld repo olcumu)\n",
-                mcg_hard::totalRepos());
-    for (auto& t : mcg_hard::kMeasured)
-        std::printf("  %-18s %ld repo\n", t.family, t.repos);
-    std::printf("motor: %d (engine_pick)\n", (int)mcg_hard::pickEngine());
-    return 0;
-}
-"""
 
-PROJ_README = """# MCG_LAB — multiclient teknik evreni (HARDCORE_EAT sentezi)
-**@@NR@@ repo / @@LINES@@ satır kaynak kodun canlı analizinden** üretildi.
-HEDEF: `REPO_COLLECTION_AI/multiclient_guard/DEV` (var → güncellendi).
+if __name__ == "__main__":
+    print(run())
+'''
 
-- Tema: multiclient engelleyici · anticheat · VM tespiti · anti-debug · HWID · bypass
-- Ölçülen en yaygın aileler: @@TOP3@@
+PROJ_README = '''# VM_DETECT_LAB
+HARDCORE_EAT (gh_hardcore.py, MOD-14) tarafından **@@NR@@ repo / @@LINES@@ satır
+kaynak kodun canlı analizinden** sentezlenen VM tespit laboratuvarı.
+Tema: VM tespit/engelleme/bypass — CPUID, RDTSC, SIDT, WMI/SMBIOS, MAC OUI,
+artefaktlar, anti-debug, hook/bypass, .vmx yamaları.
+
 - Analiz kapsamı: @@MB@@ MB tarball indirildi, @@CF@@ kod dosyası satır satır tarandı.
-- `harvest/`: hasat edilen @@SNIP@@ gerçek kod parçası (kaynak repo atıflı;
-  Python + C/C++/C# + JS kanalları).
+- Ölçülen en yaygın kanal: `@@ENG@@`
+- `harvest/`: analiz sırasında hasat edilen @@SNIP@@ gerçek VM tespit/bypass kodu (kaynak atıflı).
 - `docs/ALGORITMA_KATALOGU.md`: tüm yöntem dağılımı + top repo listesi + en iyi kodlar.
-- `src/`: ölçülmüş mimariye göre teknik tablosu + motor seçici + orkestratör.
+- `src/`: ölçülmüş mimariye göre bios_vendor → is_vm → engine zinciri.
 
-Bu klasör REPO_COLLECTION_AI/multiclient_guard/DEV altına aktarılır (HEDEF).
-"""
+Kullanım: `pip install -r requirements.txt` sonra `python3 -m src.lab`.
+'''
 
 # ────────────────────────────── main ────────────────────────────────────────
 def main():
     ap = argparse.ArgumentParser(
         description="HARDCORE_EAT — 100 binlerce repoyu indirip satır satır analiz et",
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-o", "--out", default="results/hardcore_mcg")
+    ap.add_argument("-o", "--out", default="results/hardcore_vmdetect")
     ap.add_argument("--phase", choices=("ingest", "run", "report", "all"), default="all")
     ap.add_argument("--md-repo", default="0xByteDeveloper/REPO_COLLECTION_AI",
                     help="MD koleksiyonunun bulunduğu repo (owner/name)")
-    ap.add_argument("--md-dir", default="multiclient_guard", help="repo içindeki MD klasörü")
-    ap.add_argument("--sample", type=int, default=200000, help="havuzdan seçilecek repo sayısı")
+    ap.add_argument("--md-dir", default="virtualmachine_detect", help="repo içindeki MD klasörü")
+    ap.add_argument("--sample", type=int, default=100000, help="havuzdan seçilecek repo sayısı")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=24)
     ap.add_argument("--max-mb", type=int, default=12, help="repo başına tarball tavanı (MB)")
     ap.add_argument("--smoke", type=int, default=0, help="yalnız ilk N repo (hız testi)")
     ap.add_argument("--top", type=int, default=1000, help="top_repos.tsv satır sayısı")
-    ap.add_argument("--tag", default="mcg", help="harvest dosya etiketi")
+    ap.add_argument("--tag", default="vmdetect", help="harvest dosya etiketi")
     ap.add_argument("--token", default=None)
     ap.add_argument("--pool-file", default=None,
                     help="kendi repo listem (shard paralel süreçler için; phase=run/report)")
