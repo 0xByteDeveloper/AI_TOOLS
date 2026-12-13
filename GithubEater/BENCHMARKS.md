@@ -629,3 +629,47 @@ Sentez: `results/hardcore_unpacker/UNPACKER_LAB/` — docs/ALGORITMA_KATALOGU.md
 harvest/ (kaynak atıflı gerçek kodlar) + src/ (pe_info → is_packed → engine zinciri,
 ölçülmüş yaygınlık sırasına göre). Resume kanıtı: RESUME_30K.md (repos.ndjson
 append-only; smoke 300 repo tam koşuya 0 yeniden indirmeyle taşındı).
+
+## §16 — HARDCORE_EAT × VM_DETEKT: virtualmachine_detect.md tam havuz (mod_14, gh_hardcore.py, 2026-12-13)
+
+**Görev (PROMPT_SABLON 4 kutu):** HEDEF=REPO_COLLECTION_AI/virtualmachine_detect/DEV ·
+KAYNAK=virtualmachine_detect.md (tek MD, --pool-file kanalı: 1.665 benzersiz repo,
+ingest atlandı) · SAYI=hepsi (örnekleme yok, seed yalnız örneklemede anlamlı) ·
+GÖREV=varsayılan (katalog + atıflı hasat + src/ iskeleti). Uyarlama: `00b8df0`
+(21 VM tespit ailesi = MD bölüm-30 F1-F17 + hook_bypass/vmx_patch/binary_ops;
+HOT_FUNC = detect|check|is_vm|cpuid|rdtsc|... fiilleri).
+
+| Metrik | Ölçüm (hardcore_report.json) |
+|---|---|
+| Repo | 1665 işlendi · 1654 canlı · 11 ölü (**%99.3**) · 0 err |
+| Satır | **141,046,178** (559,707 satır/sn — §14 referansı 289K'ün ÜZERİNDE) |
+| Kod | 5.27 GB · 555,329 kod dosyası · 895,438 dosya |
+| İndirme | 5.99 GB tarball · **0 API puanı** (codeload, keep-alive ×24) |
+| Analiz CPU | 2,443.1 sn |
+| Snippet | 2,028 (SNIP_GLOBAL_CAP 20K altında) |
+
+Duman: `--smoke 100` = 7.0 repo/sn (ısınma; 24 TLS keep-alive kurulumu) →
+tam koşu sabit **6.6 repo/sn · 23.9 MB/sn**. §4.2 bandının (12-16)
+altında; nedeni HAVUZ KOMPOZİSYONU: bu koleksiyon kernel/hypervisor projeleri
+ağırlıklı (84,712 satır/repo ort. — CAPTCHA evreninin ~4×'i, UNPACKER'ın ~5×'i),
+repo/sn = MB/sn ÷ repo boyutu olduğu için doğal düşer. **3 tuzak da temiz**
+(düz literal+str.count ✓ · TEK süreç workers=24 ✓ · kesik tarball analize girer:
+partial=0, err=0 ✓); ölçümlü bütünlük göstergesi satır hızıdır (559,707/sn).
+
+**Teknik evreni (ölçümden — hangi teknik kaç repoda):** vm_strings 782 repo, hook_bypass 695 repo, binary_ops 510 repo, disk_bios 477 repo, proc_window 356 repo, hwid_fp 350 repo, cpuid_vendor 331 repo, file_artifact 263 repo
+
+**Top repo (puan):** km851/amd-svm-hv 792.5 · hyperdbg/hyperdbg 790.5 · cutecatsandvirtualmachines/sklib 747.0 · nodirumurkulov/sandbox-artifact-detector 718.5 · ayoubfaouzi/al-khaser 707.5
+
+**Ekosistem (top deps):** `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `ast`, `fcntl`, `authors`, `errno`
+
+**Dil dağılımı (kod dosyası):** c 118265 · go 92755 · js 51631 · ts 48338 · py 46388 · rs 44611
+
+Sentez: `results/hardcore_vmdetect/VM_DETECT_LAB/` → HEDEF'e aktarıldı:
+`REPO_COLLECTION_AI/virtualmachine_detect/DEV/hardcore_vm_detect/` (docs/
+ALGORİTMA_KATALOĞU 733 satır + harvest/ atıflı + src/ vmdetect→engine→lab zinciri).
+Resume: --pool-file + aynı -o; smoke 100 → tam koşu 0 yeniden indirme.
+
+Paralel oturum notu: koşu sırasında başka bir tema (MULTICLIENT_GUARD, `7480b94`)
+aynı dosyaya push etti → rebase `00b8df0` ile çözüldü; adapt-per-run protokolü
+gereği gh_hardcore.py ana dalda son uyarlayan temayı taşır (MCG commit'i tarihte
+korunur).
