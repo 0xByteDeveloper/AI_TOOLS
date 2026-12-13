@@ -481,6 +481,7 @@ def _worker(repo, args, st):
     st.write_repo(rec, snips)
 
 def phase_run(args, pool):
+    os.makedirs(args.out, exist_ok=True)   # --pool-file yolu: ingest atlanır → dizini burada yarat
     st = RunState(args.out)
     todo = [r for r in pool if r not in st.done]
     total = len(pool); skip = total - len(todo)
