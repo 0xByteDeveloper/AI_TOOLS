@@ -163,7 +163,7 @@ Yukarıdaki örnek CAPTCHA'ya yazılmıştır. **Başka bir konu + başka MD
 listesi** için prompt'un yalnız **5 kutusu** doldurulur (`KAYNAK · TEMA ·
 PROJE · SAYI · DURUM`); iskelet, SIRA adımları, BENCH ve BEKLENEN bandı
 aynen kalır. **Tam doldur-yapıştır dev prompt** (5 kutu + dolu örnekler +
-her kuralın ölçüm dayanağı): **`GithubEater/PROMPT_SABLON.md` (v1.7.4)**.
+her kuralın ölçüm dayanağı): **`GithubEater/PROMPT_SABLON.md` (v1.7.5)**.
 Aşağıdaki kısa biçim özet için geçerlidir:
 
 ```text
@@ -239,7 +239,7 @@ takip ederek aynı boru hattını (ingest → run → report) aynı parametreler
   12-13 repo/sn, ETA ~15 sa (watchdog + append-only `repos.ndjson` resume;
   canlı durum: `hardcore_869k/RESUME_869K.md`; bitince otomatik finalize:
   THANOS_FIX'e `analysis_869k/` push + BENCHMARKS §15 push).
-- **Genel dev prompt:** PROMPT_SABLON.md (v1.7.4) — her konu/her MD/her
+- **Genel dev prompt:** PROMPT_SABLON.md (v1.7.5) — her konu/her MD/her
   sayı için doldur-yapıştır çağrı protokolü (§4.4'ün tam formu).
 - **Top-1000'inin tam kaynağı:** `gh_raw_fetch.py` ile seçili repoların
   dosyalarını kota-dışı indirip CAPTCHA_COZUCU'ya gömme.
