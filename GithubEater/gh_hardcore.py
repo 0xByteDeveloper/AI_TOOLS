@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT" — VM_DETEKT uyarlaması
+gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT" — VM_DETEKT uyarlaması (firstscan koşusu)
 =========================================================================
 100 binlerce repoyu İNDİR + kaynak kodunu SATIR SATIR ANALİZ et + yöntemleri
-kendi projemize (VM_DETECT_LAB → REPO_COLLECTION_AI/virtualmachine_detect/DEV)
+kendi projemize (FIRSTSCAN_LAB → REPO_COLLECTION_AI/virtualmachine_detect/DEV)
 ekle. Tek proje yapabilecek güçte uçtan uca mod.
 
 TEMA (PROMPT_SABLON; HEDEF=DEV): VM tespit/engelleme/bypass — CPUID vendor,
 RDTSC, SIDT, WMI/SMBIOS, MAC OUI, artefaktlar, anti-debug, hook/bypass, .vmx.
-Havuz: virtualmachine_detect.md (REPO_COLLECTION_AI/virtualmachine_detect).
+Havuz: firstscan.md KALAN havuzu — REPO_COLLECTION_AI/virtualmachine_detect/
+firstscan.md (60.737 benzersiz evren; parti zinciri + hardcore_vm_detect koşusu
+36.308'ini yedi; kalanlar pool_sample.txt ile verilir — 0 repo yeniden indirilir).
 Fazlar (varsayılan: hepsi sırayla):
   ingest  — kaynak MD'lerden (raw kanal) repo havuzu çıkar:
             paralel raw indirme → regex → dedupe → örneklem (--sample N)
@@ -18,13 +20,13 @@ Fazlar (varsayılan: hepsi sırayla):
             → teknik matrisi + fonksiyon hasadı + snippet hasadı + puanlama
             → repos.ndjson / snippets.ndjson (crash-safe, resume'lu)
   report  — teknik matrisi + top repo sıralaması + ALGORITMA_KATALOGU.md
-            + VM_DETECT_LAB/ projesi (ölçülmüş verilere göre üretilir)
+            + FIRSTSCAN_LAB/ projesi (ölçülmüş verilere göre üretilir)
 
 Kullanım:
-  python3 gh_hardcore.py -o results/hardcore_vmdetect --pool-file havuz.txt --workers 24
-  python3 gh_hardcore.py -o results/hardcore_vmdetect --phase run --smoke 100  # hız testi
-  python3 gh_hardcore.py -o results/hardcore_vmdetect --phase report           # sadece rapor
-  python3 gh_hardcore.py -o results/hardcore_vmdetect --phase run              # kaldığı yerden
+  python3 gh_hardcore.py -o results/hardcore_firstscan --pool-file kalan.txt --workers 24
+  python3 gh_hardcore.py -o results/hardcore_firstscan --phase run --smoke 100  # hız testi
+  python3 gh_hardcore.py -o results/hardcore_firstscan --phase report           # sadece rapor
+  python3 gh_hardcore.py -o results/hardcore_firstscan --phase run              # kaldığı yerden
 
 Sıfır bağımlılık (yalnız stdlib). Kota: codeload + raw = 0 API puanı.
 """
@@ -611,13 +613,13 @@ def phase_report(args):
         json.dump(rep, f, ensure_ascii=False, indent=1)
     _write_catalog(outdir, ok, snips, rep, args)
     _log("[%s] rapor: %s repo · %s satır · matris → %s/technique_matrix.tsv · "
-         "katalog+proje → %s/VM_DETECT_LAB/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
+         "katalog+proje → %s/FIRSTSCAN_LAB/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
 
 def _esc(s):
     return (s or "").replace("|", "\\|")
 
 def _write_catalog(outdir, ok, snips, rep, args):
-    proj = os.path.join(outdir, "VM_DETECT_LAB")
+    proj = os.path.join(outdir, "FIRSTSCAN_LAB")
     docs = os.path.join(proj, "docs"); src = os.path.join(proj, "src")
     harvest = os.path.join(proj, "harvest")
     for d in (docs, src, harvest):
@@ -627,9 +629,9 @@ def _write_catalog(outdir, ok, snips, rep, args):
         with open(p, "w", encoding="utf-8") as f:
             f.write(s)
     L = []; A = L.append
-    A("# ALGORİTMA KATALOĞU (VM_DETECT_LAB) — %s repo, %s satır canlı analizden üretildi\n" %
+    A("# ALGORİTMA KATALOĞU (FIRSTSCAN_LAB) — %s repo, %s satır canlı analizden üretildi\n" %
       (fmt_n(nr), fmt_n(rep["lines_analyzed"])))
-    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: virtualmachine_detect.md koleksiyonu · tema: VM tespit/engelleme/bypass (CPUID, WMI/SMBIOS, MAC, artefakt, anti-debug, hook)\n")
+    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: firstscan.md KALAN havuzu (60.737 benzersiz evren − 36.308 öncece işlenen) · tema: VM tespit/engelleme/bypass (CPUID, WMI/SMBIOS, MAC, artefakt, anti-debug, hook)\n")
     A("\n## 1. Yöntem dağılımı (hangi teknik kaç repoda görüldü)\n")
     A("| teknik | vuruş | repo | repo % |\n|---|---|---|---|")
     for k, v in sorted(tech.items(), key=lambda kv: -trepo.get(kv[0], 0)):
@@ -716,7 +718,7 @@ def _write_catalog(outdir, ok, snips, rep, args):
       "\n".join(r for r in reqs if r) + "\n")
 
 PRE_TPL = '''# -*- coding: utf-8 -*-
-"""VM_DETECT_LAB çekirdek — @@NR@@ repodan ölçülmüş en yaygın tespit zinciri.
+"""FIRSTSCAN_LAB çekirdek — @@NR@@ repodan ölçülmüş en yaygın tespit zinciri.
 Evren taraması: wmi/smbios @@WMI@@ repo, registry @@REG@@, cpuid @@CPUID@@, mac @@MAC@@."""
 import ctypes, platform
 
@@ -751,7 +753,7 @@ def is_vm() -> bool:
 '''
 
 OCR_TPL = '''# -*- coding: utf-8 -*-
-"""VM_DETECT_LAB motor seçici — @@NR@@ repoda ölçülen en yaygın sıralama: @@TOP@@.
+"""FIRSTSCAN_LAB motor seçici — @@NR@@ repoda ölçülen en yaygın sıralama: @@TOP@@.
 Adaptor deseni: mevcut ilk kanalı otomatik seçer (wmi/smbios → registry → cpuid)."""
 
 
@@ -771,7 +773,7 @@ if __name__ == "__main__":
 '''
 
 SOLVER_TPL = '''# -*- coding: utf-8 -*-
-"""VM_DETECT_LAB orkestratör — vmdetect.bios_vendor → is_vm → engine kanalı.
+"""FIRSTSCAN_LAB orkestratör — vmdetect.bios_vendor → is_vm → engine kanalı.
 Ölçüm: anti-debug @@DBG@@ repoda görüldü (IsDebuggerPresent/NtQuery*).
 Evren: @@NR@@ repo · Yaygın ekosistem: @@DEPS@@"""
 from vmdetect import bios_vendor, is_vm
@@ -787,9 +789,11 @@ if __name__ == "__main__":
     print(run())
 '''
 
-PROJ_README = '''# VM_DETECT_LAB
+PROJ_README = '''# FIRSTSCAN_LAB
 HARDCORE_EAT (gh_hardcore.py, MOD-14) tarafından **@@NR@@ repo / @@LINES@@ satır
 kaynak kodun canlı analizinden** sentezlenen VM tespit laboratuvarı.
+Kaynak: firstscan.md KALAN havuzu (60.737 benzersiz evrenin öncece işlenmemiş kısmı;
+parti zinciri + hardcore_vm_detect koşusu 36.308'ini yedi).
 Tema: VM tespit/engelleme/bypass — CPUID, RDTSC, SIDT, WMI/SMBIOS, MAC OUI,
 artefaktlar, anti-debug, hook/bypass, .vmx yamaları.
 
@@ -807,7 +811,7 @@ def main():
     ap = argparse.ArgumentParser(
         description="HARDCORE_EAT — 100 binlerce repoyu indirip satır satır analiz et",
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-o", "--out", default="results/hardcore_vmdetect")
+    ap.add_argument("-o", "--out", default="results/hardcore_firstscan")
     ap.add_argument("--phase", choices=("ingest", "run", "report", "all"), default="all")
     ap.add_argument("--md-repo", default="0xByteDeveloper/REPO_COLLECTION_AI",
                     help="MD koleksiyonunun bulunduğu repo (owner/name)")
@@ -818,7 +822,7 @@ def main():
     ap.add_argument("--max-mb", type=int, default=12, help="repo başına tarball tavanı (MB)")
     ap.add_argument("--smoke", type=int, default=0, help="yalnız ilk N repo (hız testi)")
     ap.add_argument("--top", type=int, default=1000, help="top_repos.tsv satır sayısı")
-    ap.add_argument("--tag", default="vmdetect", help="harvest dosya etiketi")
+    ap.add_argument("--tag", default="firstscan", help="harvest dosya etiketi")
     ap.add_argument("--token", default=None)
     ap.add_argument("--pool-file", default=None,
                     help="kendi repo listem (shard paralel süreçler için; phase=run/report)")
