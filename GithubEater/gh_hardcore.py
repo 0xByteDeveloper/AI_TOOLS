@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT" — VM_DETEKT uyarlaması (firstscan koşusu)
+gh_hardcore.py — GithubEater MOD-14 "HARDCORE_EAT" — UNPACKER uyarlaması (devplus koşusu)
 =========================================================================
 100 binlerce repoyu İNDİR + kaynak kodunu SATIR SATIR ANALİZ et + yöntemleri
-kendi projemize (FIRSTSCAN_LAB → REPO_COLLECTION_AI/virtualmachine_detect/DEV)
+kendi projemize (GODMOD_LAB → REPO_COLLECTION_AI/UnpackerList/DEV_PLUS)
 ekle. Tek proje yapabilecek güçte uçtan uca mod.
 
-TEMA (PROMPT_SABLON; HEDEF=DEV): VM tespit/engelleme/bypass — CPUID vendor,
-RDTSC, SIDT, WMI/SMBIOS, MAC OUI, artefaktlar, anti-debug, hook/bypass, .vmx.
-Havuz: firstscan.md KALAN havuzu — REPO_COLLECTION_AI/virtualmachine_detect/
-firstscan.md (60.737 benzersiz evren; parti zinciri + hardcore_vm_detect koşusu
-36.308'ini yedi; kalanlar pool_sample.txt ile verilir — 0 repo yeniden indirilir).
+TEMA (PROMPT_SABLON; HEDEF=DEV_PLUS): unpacker/packer tespiti — VMProtect/Themida
+imzaları, OEP/IAT onarımı, PE meta, entropy, ConfuserEx/de4dot .NET, dex dump,
+PyInstaller/pyc, asar/bytenode, JS deobfuscator, wxapkg, kurulum çıkarıcı,
+firmware, oyun motoru, kripto (RC4/XTEA/AES/LZMA/aPLib).
+Havuz: unpackerlist.md KALAN havuzu — REPO_COLLECTION_AI/UnpackerList/
+unpackerlist.md (70.864 benzersiz DEEP evreni; godmod2 pipeline koşusu
+27.015'ini yedi; kalanlar kalan_pool.txt ile verilir — 0 repo yeniden indirilir).
 Fazlar (varsayılan: hepsi sırayla):
   ingest  — kaynak MD'lerden (raw kanal) repo havuzu çıkar:
             paralel raw indirme → regex → dedupe → örneklem (--sample N)
@@ -20,13 +22,13 @@ Fazlar (varsayılan: hepsi sırayla):
             → teknik matrisi + fonksiyon hasadı + snippet hasadı + puanlama
             → repos.ndjson / snippets.ndjson (crash-safe, resume'lu)
   report  — teknik matrisi + top repo sıralaması + ALGORITMA_KATALOGU.md
-            + FIRSTSCAN_LAB/ projesi (ölçülmüş verilere göre üretilir)
+            + GODMOD_LAB/ projesi (ölçülmüş verilere göre üretilir)
 
 Kullanım:
-  python3 gh_hardcore.py -o results/hardcore_firstscan --pool-file kalan.txt --workers 24
-  python3 gh_hardcore.py -o results/hardcore_firstscan --phase run --smoke 100  # hız testi
-  python3 gh_hardcore.py -o results/hardcore_firstscan --phase report           # sadece rapor
-  python3 gh_hardcore.py -o results/hardcore_firstscan --phase run              # kaldığı yerden
+  python3 gh_hardcore.py -o results/hardcore_devplus --pool-file kalan_pool.txt --workers 24
+  python3 gh_hardcore.py -o results/hardcore_devplus --phase run --smoke 100  # hız testi
+  python3 gh_hardcore.py -o results/hardcore_devplus --phase report           # sadece rapor
+  python3 gh_hardcore.py -o results/hardcore_devplus --phase run              # kaldığı yerden
 
 Sıfır bağımlılık (yalnız stdlib). Kota: codeload + raw = 0 API puanı.
 """
@@ -56,52 +58,62 @@ REQ_FILE_RE = re.compile(r"requirements[^/\s]*\.txt|Pipfile|pyproject\.toml$", r
 # ile sayılır — sre alternasyonundan ~30× hızlı (ölçülen ders: 40 dallı tek regex
 # 4,7MB'de 11.2s; 30 ayrı findall 1.23s; literal str.count ~0.1s).
 # (alt-string kapsama: "upx" → UPXUnpacker/upx_decompress'i de sayar)
-# TEMA: VM tespit/engelleme/bypass — virtualmachine_detect.md bölüm-30 F1-F17 aileleri
-# + bypass/hasat yardımcı aileleri. DÜZ literal: str.count SIMD (mega-regex YASAK, §2/1).
-# (alt-string kapsama: "vmx" → vmxnet/vmware-vmx'i de sayar)
+# TEMA: unpacker/packer tespiti — unpackerlist.md DEEP 24 kategorisi (VMP/THM/ENG/CFX/
+# EAZ/NTR/SMA/D4/UPX/KPE/EMU/DRX/PYC/ASR/JS/JVM/A3X/KUR/WXA/IOT/DEV/OYN/SRB) aileleri
+# + onarım/hasat yardımcı aileleri. DÜZ literal: str.count SIMD (mega-regex YASAK, §2/1).
 TECH_LITERALS = {
-    "cpuid_vendor":   ("cpuid", "CPUID", "Cpuid", "__get_cpuid", "0x40000000", "KVMKVMKVM", "VMwareVMware", "VBoxVBoxVBox", "XenVMMXenVMM", "Microsoft Hv", "prl hyperv", "TCGTCGTCG", "BHYVEBHYVE"),
-    "hyperv_leaf":    ("0x40000001", "0x40000002", "0x40000003", "hv#1", "hv#2"),
-    "io_backdoor":    ("VMXh", "0x5658", "0x564D5868", "0x564d5868", "backdoor", "Backdoor", "in eax, dx"),
-    "rdtsc_probe":    ("rdtsc", "RDTSC", "Rdtsc"),
-    "sidt_sgdt":      ("SIDT", "sidt", "SGDT", "sgdt", "SLDT", "sldt", "SMSW", "smsw", "IDTR", "GDT", "LGDT", "redpill", "red pill"),
-    "registry_probe": ("RegOpenKeyEx", "RegQueryValueEx", "RegCreateKeyEx", "RegEnumKeyEx", "NtOpenKey", "NtQueryValueKey", "SystemBiosVersion", "VideoBiosVersion", "SystemBiosDate", "CurrentVersion", "VBoxGuestAdditions"),
-    "mac_oui":        ("GetAdaptersInfo", "GetAdaptersAddresses", "MACAddress", "mac_address", "PhysicalAddress", "00:0C:29", "00:0c:29", "00:05:69", "00:1C:14", "00:1c:14", "00:50:56", "08:00:27", "0A:00:27", "00:15:5D", "00:15:5d", "00:1C:42", "00:1c:42", "52:54:00", "00:16:3E", "00:16:3e"),
-    "smbios_wmi":     ("SMBIOS", "smbios", "RSMB", "GetSystemFirmwareTable", "EnumSystemFirmwareTables", "dmidecode", "Win32_ComputerSystem", "Win32_BIOS", "Win32_BaseBoard", "Win32_DiskDrive", "Win32_Processor", "CIMV2", "cimv2", "winmgmts", "WMI", "wmi", "wmic", "WMIC", "WQL", "wql", "ManagementObjectSearcher", "/sys/class/dmi"),
-    "file_artifact":  ("vmtoolsd", "VMTools", "vmtools", "VBoxService", "VBoxTray", "qemu-ga", "xenservice", "prl_tools", "vmmouse", "vboxvideo", "vmci", "vsock", "vmxnet", "vboxsf", "VBoxGuest", "vboxguest", "VBoxMouse", "VBoxVideo", "VBoxSF", "vmware.log", "vmdk", "VMUserAgent", "vmacthlp", "xenstore"),
-    "proc_window":    ("CreateToolhelp32Snapshot", "Process32First", "Process32Next", "EnumProcesses", "EnumWindows", "FindWindow", "OpenSCManager", "QueryServiceStatus", "EnumServicesStatus", "vmware.exe", "vbox.exe", "vmware-vmx", "qemu-system"),
-    "disk_bios":      ("IOCTL_STORAGE", "DeviceIoControl", "virtio", "VIRTIO", "Virtio", "nvme", "NVMe", "SCSI", "scsi", "GetVolumeInformation", "VolumeSerialNumber", "Virtual disk", "VBOX HARDDISK", "QEMU HARDDISK", "VMware Virtual", "disk_serial"),
-    "timing_att":     ("QueryPerformanceCounter", "GetTickCount", "GetTickCount64", "timeGetTime", "NtDelayExecution", "clock_gettime"),
-    "anti_debug":     ("IsDebuggerPresent", "CheckRemoteDebuggerPresent", "BeingDebugged", "NtGlobalFlag", "OutputDebugString", "KdDebuggerEnabled", "ProcessDebugPort", "ProcessDebugObjectHandle", "ThreadHideFromDebugger", "NtSetInformationThread", "NtQueryInformationProcess", "NtQuerySystemInformation", "NtQueryObject", "SystemKernelDebuggerInformation", "NtClose"),
-    "vm_strings":     ("VMware", "vmware", "VMWARE", "VirtualBox", "virtualbox", "VIRTUALBOX", "VBox", "vbox", "VBOX", "QEMU", "qemu", "Qemu", "KVM", "kvm", "Xen", "xen", "XEN", "Hyper-V", "hyperv", "Parallels", "parallels", "bhyve", "Bhyve"),
-    "hwid_fp":        ("hwid", "HWID", "Hwid", "fingerprint", "Fingerprint", "FINGERPRINT", "MachineGuid", "machine_id", "MachineID", "ProductID", "HardwareID", "hardware_id"),
-    "vmcall_port":    ("vmcall", "vm_call", "VMMCALL", "vmmcall", "hypercall", "hyper_call", "vmport", "vm_port", "vmexit", "vm_exit", "vmcs", "VMCS", "vmread", "vmwrite"),
-    "brand_strings":  ("VMware, Inc.", "innotek", "Bochs", "bochs", "OVMF", "ovmf", "SeaBIOS", "seabios", "i440fx"),
-    "hook_bypass":    ("Detour", "detour", "trampoline", "Trampoline", "minhook", "MinHook", "funchook", "Detours", "polyhook", "safetyhook", "easyhook", "LD_PRELOAD", "bypass", "Bypass", "spoof", "Spoof"),
-    "vmx_patch":      ("vmx", "vmrun", "SMBIOS.reflectHost", "isolation.tools", "monitor_control", "hypervisor.cpuid.v0", "virtualHW", "vhv.enable"),
-    "binary_ops":     ("struct.pack", "struct.unpack", "ctypes.windll", "ctypes.WinDLL", ">H", ">I", "bytes.fromhex"),
-    "gui_tool":       ("PyQt", "tkinter", "Dear", "imgui", "ImGui", "QtWidgets"),
+    "vmp_sig":      ("VMProtect", "vmprotect", ".vmp0", ".vmp1", "0xDEADC0DE", "DEADC0DE", "FACE0000", "NoVmp", "novmp", "devirtualiz", "VMUnprotect", "VMProtectBegin", "VMProtectIsProtected", "VMProtectIsDebuggerPresent", "PACKER_INFO", "vmp351"),
+    "themida_sig":  ("Themida", "themida", "WinLicense", "TIGHER", "TIGER", "FISH", "RISC", "CISC", "Magicmida", "unlicense", "Themidie", "Oreans", "CodeVirtualizer", "Code Virtualizer"),
+    "enigma_sig":   ("Enigma", "enigma", "EVB", "enigmavirtualbox", "evbunpack", "evb-extractor", "node-enigmavirtualbox", "Enigma Protector"),
+    "net_obfus":    ("ConfuserEx", "confuser", "de4dot", "dnSpy", "dnlib", "Mono.Cecil", "Eazfuscator", "EazDevirt", "EazyDevirt", "EazFixer", "VMAttack", ".NET Reactor", "NETReactorSlayer", "SmartAssembly", "BabelObfuscator", "Obfuscar", "ILSpy", "Reflexil", "Assembly-CSharp", "ildasm"),
+    "oep_trace":    ("OEP", "original entry point", "OriginalEntryPoint", "stolen bytes", "StolenBytes", "entry point", "AddressOfEntryPoint", "trace to OEP", "find OEP", "GetOEP"),
+    "iat_rebuild":  ("IAT", "ImportAddressTable", "IMAGE_IMPORT_DESCRIPTOR", "OriginalFirstThunk", "FirstThunk", "ImportReconstruction", "ImpRec", "Scylla", "ScyllaReloaded", "rebuild_import", "import rebuild", "IAT rebuild", "fix imports", "ImportFixer"),
+    "mem_dump":     ("ReadProcessMemory", "VirtualQuery", "VirtualProtectEx", "WriteProcessMemory", "CreateRemoteThread", "NtReadVirtualMemory", "MiniDump", "DumpProcess", "dump memory", "ReBuildPE", "RebuildPE", "fix dump", "DumpPE", "pe rebuild", "relocation", "CopySection", "RestoreImport", "align sections"),
+    "emu_unpack":   ("qiling", "Unipacker", "unipacker", "Speakeasy", "speakeasy", "unicorn", "capstone", "emulator", "emulation", "x86 emu", "uc_mem", "hook_code", "hook_mem", "single-step", "unicorn.Uc"),
+    "pe_meta":     ("e_lfanew", "IMAGE_DOS_HEADER", "IMAGE_NT_HEADERS", "IMAGE_FILE_HEADER", "IMAGE_OPTIONAL_HEADER", "IMAGE_SECTION_HEADER", "IMAGE_DOS_SIGNATURE", "IMAGE_NT_SIGNATURE", "NumberOfSections", "SizeOfImage", "FileAlignment", "SectionAlignment", "SizeOfHeaders", "rich header", "overlay", "IMAGE_DIRECTORY_ENTRY", "DOS stub", "section table", "MFMT"),
+    "entropy_an":   ("entropy", "Entropy", "Shannon", "shannon", "chi-square", "byte frequency", "histogram", "entropy map", "entropy_map", "block entropy", "entropy segment", "packer detect", "PackerDetect"),
+    "upx_sig":     ("UPX", "UPX!", "UPX0", "UPX1", "UPX2", "ucl_", "NRV2", "nrv2", "upx -d", "UpxUnpack", "UPX-patcher", "UPX_Patcher", "upx stub"),
+    "classic_pk":   ("ASPack", "ASProtect", "PECompact", "NSPack", "tElock", "Armadillo", "ExeCryptor", "MoleBox", "molebox", "MPRESS", "UPack", "SafeDisc", "SecuROM", "StarForce", "HackShield", "obsidium", "PE-Armor", "SVKP", "FSG", "Petite", "PeLock", "RLPack", "BeRo", "ENVELOPE", "envelope"),
+    "py_unpack":    ("PyInstaller", "pyinstxtractor", "pydumpck", "pycdc", "uncompyle6", "uncompyle", "decompyle", "pylingual", "py2exe", "PyArmor", "pyarmor", "pyz", "marshal", "_MEIPASS", "MEIPASS", "magic number"),
+    "js_deobf":     ("obfuscator.io", "javascript-obfuscator", "jsfuck", "webcrack", "synchrony", "de4js", "deobfuscate", "deobfuscator", "p.a.c.k.e.r", "sojson", "string array", "stringArray", "atob", "webpack", "unpack bundle", "source map", "restringer", "Restringer"),
+    "asar_elec":    ("asar", "bytenode", "hermes-dec", "hermes", "HBC", "electron", "app.asar", "asar extract", "v8 bytecode", "vercel", "nexe"),
+    "jvm_deobf":    ("Krakatau", "Allatori", "Zelix", "remapper", "Recaf", "jd-gui", "classyshark", "fernflower", "CFR", "ProGuard", "constant pool", "ClassFile", "obfuscated names", "bytecode viewer"),
+    "autoit_a3x":   ("AutoIt", "autoit", "A3X", "EA05", "EA06", "JB01", "exe2aut", "myAut2Exe", "AutoIt3", "compiled script", "AU3!", "aut2exe"),
+    "installer":    ("NSIS", "Nullsoft", "InnoSetup", "Inno Setup", "innounp", "innoextract", "InstallShield", "unshield", "lessmsi", "MSI database", "WixToolset", "7-Zip SFX", "self-extract", "cabextract", "Stitch"),
+    "wxapkg":       ("wxapkg", "KillWxapkg", "wxappUnpacker", "wxapp", "wxml", "wxss", "miniprogram", "mini-program", "WeChat", "wechat", "小程序", "微信"),
+    "android_dex":  ("frida", "frida-dexdump", "BlackDex", "FART", "Youpk", "DexHunter", "脱壳", "加固", "Bangcle", "梆梆", "Ijiami", "爱加密", "Legu", "乐固", "Qihoo", "Yidun", "易盾", "Apktool", "apktool", "jadx", "smali", "dalvik", "dex2jar", "map_list", "string_ids", "class_defs"),
+    "firmware":     ("binwalk", "squashfs", "SquashFS", "unsquashfs", "jffs2", "cramfs", "CramFS", "U-Boot", "uboot", "boot.img", "recovery.img", "firmware", "openwrt", "OpenWrt", "dd-wrt", "router", "IoT"),
+    "game_eng":     ("IL2CppDumper", "Il2CppInspector", "il2cpp", "global-metadata.dat", "UnityPack", "UtinyRipper", "AssetBundle", "unity3d", "RenPy", "unrpyc", "unrpa", "RPG Maker", "RGSS", "QuickBMS", "quickbms", "GameMaker", "godot", "Unreal", "PCK", "VPK"),
+    "crypto_alg":   ("RC4", "rc4", "XTEA", "xtea", "xxtea", "TEA_", "tea_decrypt", "tea_encrypt", "AES", "aes_", "MD5", "SHA1", "SHA256", "sha256", "HMAC", "hmac", "PBKDF2", "pbkdf2", "MT19937", "RANROT", "aPLib", "aplib", "aP_depack", "inflate", "deflate", "zlib", "crc32", "CRC32", "lzma", "LZMA", "base64", "b64decode", "blowfish", "twofish", "chacha", "salsa20"),
+    "anti_debug":   ("IsDebuggerPresent", "CheckRemoteDebuggerPresent", "NtQueryInformationProcess", "ProcessDebugPort", "BeingDebugged", "NtGlobalFlag", "OutputDebugString", "ThreadHideFromDebugger", "NtSetInformationThread", "NtQuerySystemInformation", "anti-debug", "antidebug", "NtUnmapViewOfSection", "anti-dump"),
+    "sig_scan":     ("PEiD", "userdb", "Detect It Easy", "Detect-It-Easy", "signature", "magic bytes", "byte pattern", "hex pattern", "pattern scan", "trid", "yara", "YARA", "filetype detection", "file_type", "signatures", "packer detection"),
+    "devirt_vm":    ("VTIL", "vtil", "vm handler", "VMHandler", "handler table", "opcode", "VM context", "push_vip", "vinstr", "lifted", "Mergen", "VMDragonSlayer", "zydis", "Zydis", "irbuilder", "LLVM IR", "devirt"),
+    "detour_hook":  ("Detour", "detour", "trampoline", "minhook", "MinHook", "funchook", "Detours", "polyhook", "safetyhook", "easyhook", "LD_PRELOAD", "interceptor", "hooking"),
+    "binary_ops":   ("struct.pack", "struct.unpack", "struct.unpack_from", "ctypes.windll", "ctypes.WinDLL", "bytes.fromhex", "pefile", "PEFile", "binascii", "lief"),
 }
 TECH_W = {
-    "cpuid_vendor": 3.0, "hyperv_leaf": 2.5, "io_backdoor": 3.0,
-    "rdtsc_probe": 2.5, "sidt_sgdt": 2.5, "registry_probe": 3.0,
-    "mac_oui": 2.5, "smbios_wmi": 3.0, "file_artifact": 2.5,
-    "proc_window": 2.0, "disk_bios": 2.0, "timing_att": 2.0,
-    "anti_debug": 2.5, "vm_strings": 2.0, "hwid_fp": 2.0,
-    "vmcall_port": 2.5, "brand_strings": 1.5, "hook_bypass": 2.5,
-    "vmx_patch": 2.0, "binary_ops": 1.0, "gui_tool": 0.5,
+    "vmp_sig": 3.0, "themida_sig": 3.0, "enigma_sig": 2.0,
+    "net_obfus": 2.5, "oep_trace": 3.0, "iat_rebuild": 3.0,
+    "mem_dump": 3.0, "emu_unpack": 2.5, "pe_meta": 2.0,
+    "entropy_an": 3.0, "upx_sig": 2.5, "classic_pk": 3.0,
+    "py_unpack": 2.5, "js_deobf": 2.0, "asar_elec": 2.0,
+    "jvm_deobf": 2.0, "autoit_a3x": 2.5, "installer": 2.0,
+    "wxapkg": 2.5, "android_dex": 2.5, "firmware": 2.0,
+    "game_eng": 2.0, "crypto_alg": 2.0, "anti_debug": 2.0,
+    "sig_scan": 3.0, "devirt_vm": 3.0, "detour_hook": 2.0,
+    "binary_ops": 1.0,
 }
-# VM tespit temasında "çekirdek" sayılan aileler (unpacker OCR_SET muadili) — MD F1/F6/F7/F8/F9/F14
-CORE_SET = {"cpuid_vendor", "registry_probe", "mac_oui", "smbios_wmi", "file_artifact", "vm_strings"}
+# Unpacker temasında "çekirdek" sayılan aileler — PE meta + imza + entropy + klasik packer + .NET
+CORE_SET = {"pe_meta", "entropy_an", "sig_scan", "vmp_sig", "classic_pk", "net_obfus"}
 
 FUNC_PY = re.compile(r"^[ \t]*(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)", re.M)
 FUNC_JS = re.compile(r"function[ \t]+([A-Za-z_$][\w$]*)")
 CLASS_RE = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)", re.M)
 HOT_FUNC = re.compile(
-    r"detect|check|is_vm|virtual|vm_|vmdetect|hyperv|cpuid|rdtsc|sidt|sgdt|wmi|"
-    r"registr|bios|smbios|mac_|adapter|artifact|process|window|debug|anti|bypass|"
-    r"hook|patch|backdoor|disk|serial|pnp|pci|probe|fingerp|snapshot|qemu|kvm|xen|"
-    r"vbox|vmware|hyper|scan|spoof|hide|fake|emul|guest|firmware|oui|query|escape|hwid|vmx", re.I)
+    r"unpack|pack|detect|dump|oep|iat|import|rebuild|devirt|vm_|handler|opcode|"
+    r"trace|entropy|section|header|pe_|scan|sign|magic|deobf|decompil|extract|"
+    r"decompress|decrypt|frida|hook|detour|carve|reconstruct|assembl|disas|emul|"
+    r"uncompyle|webcrack|aplib|inflate|nrv|ucl|dex|wxapkg|asar|signature", re.I)
 PY_IMPORT = re.compile(r"^[ \t]*(?:import|from)[ \t]+([\w.]+)", re.M)
 JS_REQ = re.compile(r"""(?:require\(\s*['"]([\w@/.\-]+)['"]\s*\)|from\s+['"]([\w@/.\-]+)['"])""")
 
@@ -307,7 +319,7 @@ def analyze_tarball(data, repo, snip_quota, partial=False):
     score += 4.0 * min(len(set(funcs)), 10)
     if any(t in hits for t in CORE_SET):
         score += 5.0
-    if any(t in hits for t in ("io_backdoor", "sidt_sgdt", "vmcall_port", "vmx_patch")):
+    if any(t in hits for t in ("vmp_sig", "themida_sig", "devirt_vm", "oep_trace")):
         score += 2.0
     rec = {
         "fn": repo, "st": "ok", "bytes": None, "files": files,
@@ -613,13 +625,13 @@ def phase_report(args):
         json.dump(rep, f, ensure_ascii=False, indent=1)
     _write_catalog(outdir, ok, snips, rep, args)
     _log("[%s] rapor: %s repo · %s satır · matris → %s/technique_matrix.tsv · "
-         "katalog+proje → %s/FIRSTSCAN_LAB/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
+         "katalog+proje → %s/GODMOD_LAB/" % (U, fmt_n(len(ok)), fmt_n(lines), outdir, outdir))
 
 def _esc(s):
     return (s or "").replace("|", "\\|")
 
 def _write_catalog(outdir, ok, snips, rep, args):
-    proj = os.path.join(outdir, "FIRSTSCAN_LAB")
+    proj = os.path.join(outdir, "GODMOD_LAB")
     docs = os.path.join(proj, "docs"); src = os.path.join(proj, "src")
     harvest = os.path.join(proj, "harvest")
     for d in (docs, src, harvest):
@@ -629,9 +641,9 @@ def _write_catalog(outdir, ok, snips, rep, args):
         with open(p, "w", encoding="utf-8") as f:
             f.write(s)
     L = []; A = L.append
-    A("# ALGORİTMA KATALOĞU (FIRSTSCAN_LAB) — %s repo, %s satır canlı analizden üretildi\n" %
+    A("# ALGORİTMA KATALOĞU (GODMOD_LAB) — %s repo, %s satır canlı analizden üretildi\n" %
       (fmt_n(nr), fmt_n(rep["lines_analyzed"])))
-    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: firstscan.md KALAN havuzu (60.737 benzersiz evren − 36.308 öncece işlenen) · tema: VM tespit/engelleme/bypass (CPUID, WMI/SMBIOS, MAC, artefakt, anti-debug, hook)\n")
+    A("> HARDCORE_EAT (gh_hardcore.py, MOD-14) çıktısı · kaynak: unpackerlist.md KALAN havuzu (70.864 DEEP evreni − 27.015 öncece işlenen) · tema: unpacker/packer tespiti (VMP/Themida, OEP/IAT, PE meta, entropy, .NET, dex, pyc, asar, JS, wxapkg)\n")
     A("\n## 1. Yöntem dağılımı (hangi teknik kaç repoda görüldü)\n")
     A("| teknik | vuruş | repo | repo % |\n|---|---|---|---|")
     for k, v in sorted(tech.items(), key=lambda kv: -trepo.get(kv[0], 0)):
@@ -650,17 +662,17 @@ def _write_catalog(outdir, ok, snips, rep, args):
     for s in snips:
         nm = (s.get("name") or "").lower()
         for key, rxs in (
-                ("cpuid_io", ("cpuid", "hyperv", "vendor", "sig", "leaf", "backdoor", "vmxh", "vmx")),
-                ("wmi_smbios", ("wmi", "smbios", "bios", "win32", "registr", "dmidecode", "firmware", "rsmb")),
-                ("timing_idt", ("rdtsc", "timing", "sidt", "sgdt", "idt", "gdt", "tsc")),
-                ("artifact_mac", ("artifact", "mac", "adapter", "process", "service", "window", "file", "driver", "vmtools", "vbox", "disk")),
-                ("bypass_hook", ("hook", "detour", "patch", "bypass", "spoof", "trampoline", "hide", "fake", "reflect", "isolation", "hypercall")),
-                ("anti_debug", ("debug", "tracer", "breakpoint", "dbg", "ptrace"))):
+                ("pe_sweep", ("pe", "section", "header", "entropy", "scan", "sign", "magic", "detect", "meta", "parse", "walk", "enum")),
+                ("vmp_devirt", ("vmp", "devirt", "opcode", "handler", "themida", "unlicense", "lift", "vtil", "novmp")),
+                ("dump_iat", ("dump", "iat", "oep", "import", "rebuild", "reconstruct", "fix", "scylla", "relocat", "stolen")),
+                ("net_emul", ("de4dot", "deobf", "dnlib", "cecil", "emu", "qiling", "unicorn", "frida", "dex", "apk")),
+                ("py_js", ("py", "pyc", "pyinstaller", "asar", "js", "uncompyle", "webcrack", "bytenode", "decompil", "bytecode")),
+                ("crypto_comp", ("rc4", "aes", "xor", "tea", "lzma", "aplib", "inflate", "ucl", "nrv", "decrypt", "decompress", "crc"))):
             if any(x in nm for x in rxs):
                 groups.setdefault(key, []).append(s); break
         else:
             groups.setdefault("diger", []).append(s)
-    for g in ("cpuid_io", "wmi_smbios", "timing_idt", "artifact_mac", "bypass_hook", "anti_debug", "diger"):
+    for g in ("pe_sweep", "vmp_devirt", "dump_iat", "net_emul", "py_js", "crypto_comp", "diger"):
         items = sorted(groups.get(g, []), key=lambda s: -s.get("score", 0))[:4]
         if not items:
             continue
@@ -675,7 +687,7 @@ def _write_catalog(outdir, ok, snips, rep, args):
     fpy = open(os.path.join(harvest, "top_snippets_%s.py" % args.tag), "w", encoding="utf-8")
     fjs = open(os.path.join(harvest, "top_snippets_%s_js.txt" % args.tag), "w", encoding="utf-8")
     fpy.write('# -*- coding: utf-8 -*-\n"""HARDCORE_EAT hasadı — en yüksek puanlı gerçek '
-              'VM tespit/engelleme/bypass kodları.\nKaynak repo atıfı yorum satırında (gh_hardcore.py üretimi)"""\n\n')
+              'unpacker/packer-tespit kodları.\nKaynak repo atıfı yorum satırında (gh_hardcore.py üretimi)"""\n\n')
     for s in top_snips:
         code = (s.get("code") or "").strip()
         if not code or hash(code) in seen_code:
@@ -691,16 +703,16 @@ def _write_catalog(outdir, ok, snips, rep, args):
             fjs.write(code + "\n\n"); kept_js += 1
     fpy.close(); fjs.close()
     # ---- src/ iskeleti (ölçülmüş sıralamaya göre) ----
-    top_eng = [k for k in ("smbios_wmi", "cpuid_vendor", "registry_probe", "mac_oui", "file_artifact", "vm_strings")
+    top_eng = [k for k in ("pe_meta", "entropy_an", "sig_scan", "vmp_sig", "classic_pk", "net_obfus")
                if k in tech]
     top_eng.sort(key=lambda k: -rep["technique_repos"].get(k, 0))   # ölçülen yaygınlık sırası
-    top_eng = top_eng or ["smbios_wmi"]
-    W(os.path.join(src, "vmdetect.py"), PRE_TPL
+    top_eng = top_eng or ["entropy_an"]
+    W(os.path.join(src, "packdetect.py"), PRE_TPL
       .replace("@@NR@@", fmt_n(nr))
-      .replace("@@WMI@@", fmt_n(trepo.get("smbios_wmi", 0)))
-      .replace("@@REG@@", fmt_n(trepo.get("registry_probe", 0)))
-      .replace("@@CPUID@@", fmt_n(trepo.get("cpuid_vendor", 0)))
-      .replace("@@MAC@@", fmt_n(trepo.get("mac_oui", 0))))
+      .replace("@@ENT@@", fmt_n(trepo.get("entropy_an", 0)))
+      .replace("@@PE@@", fmt_n(trepo.get("pe_meta", 0)))
+      .replace("@@SIG@@", fmt_n(trepo.get("sig_scan", 0)))
+      .replace("@@VMP@@", fmt_n(trepo.get("vmp_sig", 0))))
     W(os.path.join(src, "engine.py"), OCR_TPL
       .replace("@@NR@@", fmt_n(nr)).replace("@@TOP@@", ", ".join(top_eng[:3])))
     W(os.path.join(src, "lab.py"), SOLVER_TPL
@@ -713,54 +725,75 @@ def _write_catalog(outdir, ok, snips, rep, args):
       .replace("@@CF@@", fmt_n(rep["code_files"]))
       .replace("@@ENG@@", top_eng[0])
       .replace("@@SNIP@@", str(kept_py + kept_js)))
-    reqs = ["pywin32", "wmi", "construct"]
+    reqs = ["pefile", "capstone", "unicorn"]
     W(os.path.join(proj, "requirements.txt"),
       "\n".join(r for r in reqs if r) + "\n")
 
 PRE_TPL = '''# -*- coding: utf-8 -*-
-"""FIRSTSCAN_LAB çekirdek — @@NR@@ repodan ölçülmüş en yaygın tespit zinciri.
-Evren taraması: wmi/smbios @@WMI@@ repo, registry @@REG@@, cpuid @@CPUID@@, mac @@MAC@@."""
-import ctypes, platform
+"""GODMOD_LAB çekirdek — @@NR@@ repodan ölçülmüş en yaygın packer-tespit zinciri.
+Evren taraması: entropy @@ENT@@ repo, pe_meta @@PE@@, sig_scan @@SIG@@, vmp @@VMP@@."""
+import math, struct
 
 
-def bios_vendor() -> str:
-    """SMBIOS üreticisi — ölçülen 1 numaralı aile: smbios_wmi (RSMB / /sys/class/dmi)."""
-    if platform.system() == "Windows":
-        import ctypes.wintypes as wt
-        g = ctypes.windll.kernel32.GetSystemFirmwareTable
-        g.argtypes = [wt.DWORD, wt.DWORD, ctypes.POINTER(ctypes.c_char), wt.DWORD]
-        need = g(0x52534D42, 0, None, 0)            # 'RSMB'
-        if need:
-            buf = ctypes.create_string_buffer(need)
-            g(0x52534D42, 0, buf, need)
-            txt = buf.raw.decode("utf-8", "ignore").lower()
-            for sig in ("vmware", "innotek", "virtualbox", "qemu", "xen", "hyper-v", "parallels"):
-                if sig in txt:
-                    return sig
-        return ""
-    for p in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/product_name"):
-        try:
-            return open(p).read().strip().lower()
-        except OSError:
-            continue
-    return ""
+def entropy(data: bytes) -> float:
+    """Shannon bayt entropisi — ölçülen 1 numaralı aile: entropy_an.
+    Packed bölüm > 7.0 bits/byte güçlü packer göstergesi."""
+    if not data:
+        return 0.0
+    freq = [0] * 256
+    for b in data:
+        freq[b] += 1
+    n = len(data)
+    e = 0.0
+    for c in freq:
+        if c:
+            p = c / n
+            e -= p * math.log2(p)
+    return e
 
 
-def is_vm() -> bool:
-    """Birleşik sezgi: SMBIOS üreticisi biliniyorsa VM.
-    Ölçülen çekirdek aileler: cpuid_vendor + smbios_wmi (bkz. docs/ALGORITMA_KATALOGU.md)."""
-    return bios_vendor() != ""
+def sections(data: bytes):
+    """PE bölüm tablosu — ölçülen 2 numaralı aile: pe_meta (e_lfanew → section header)."""
+    if len(data) < 0x40 or data[:2] != b"MZ":
+        return []
+    off = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[off:off + 4] != b"PE" + bytes((0, 0)):
+        return []
+    nsec = struct.unpack_from("<H", data, off + 6)[0]
+    optsz = struct.unpack_from("<H", data, off + 20)[0]
+    base = off + 24 + optsz
+    out = []
+    for i in range(nsec):
+        p = base + 40 * i
+        if p + 40 > len(data):
+            break
+        name = data[p:p + 8].rstrip(bytes((0,))).decode("latin1", "ignore")
+        vsz, va, rsz = struct.unpack_from("<III", data, p + 8)
+        raw = data[va:va + min(rsz, 1 << 20)] if va < len(data) else b""
+        out.append((name, va, vsz, round(entropy(raw), 3)))
+    return out
+
+
+def detect(data: bytes) -> dict:
+    """Birleşik sezgi: yüksek entropi + UPX/VMP bölüm adları → packer.
+    Ölçülen çekirdek aileler: entropy_an + pe_meta (bkz. docs/ALGORITMA_KATALOGU.md)."""
+    secs = sections(data)
+    names = {s[0].lower() for s in secs}
+    marker = any(n in names for n in ("upx0", "upx1", ".vmp0", ".vmp1", "aspack", ".themida"))
+    hi = max((s[3] for s in secs), default=0.0)
+    return {"sections": secs, "max_entropy": hi, "marker": marker,
+            "packed": marker or hi > 7.2}
 '''
 
 OCR_TPL = '''# -*- coding: utf-8 -*-
-"""FIRSTSCAN_LAB motor seçici — @@NR@@ repoda ölçülen en yaygın sıralama: @@TOP@@.
-Adaptor deseni: mevcut ilk kanalı otomatik seçer (wmi/smbios → registry → cpuid)."""
+"""GODMOD_LAB motor seçici — @@NR@@ repoda ölçülen en yaygın sıralama: @@TOP@@.
+Adaptor deseni: mevcut ilk kanalı otomatik seçer (sig sweep → entropy → pe meta)."""
 
 
 def make_engine(prefer=None):
     import importlib
-    prefer = prefer or "wmi"
-    for name in (prefer, "wmi", "winreg", "ctypes"):
+    prefer = prefer or "pefile"
+    for name in (prefer, "pefile", "lief", "struct"):
         try:
             return importlib.import_module(name), name
         except ImportError:
@@ -773,35 +806,36 @@ if __name__ == "__main__":
 '''
 
 SOLVER_TPL = '''# -*- coding: utf-8 -*-
-"""FIRSTSCAN_LAB orkestratör — vmdetect.bios_vendor → is_vm → engine kanalı.
-Ölçüm: anti-debug @@DBG@@ repoda görüldü (IsDebuggerPresent/NtQuery*).
+"""GODMOD_LAB orkestratör — packdetect.detect → engine kanalı.
+Ölçüm: anti-debug/anti-dump @@DBG@@ repoda görüldü (IsDebuggerPresent/NtQuery*).
 Evren: @@NR@@ repo · Yaygın ekosistem: @@DEPS@@"""
-from vmdetect import bios_vendor, is_vm
+from packdetect import entropy, sections, detect
 from engine import make_engine
 
 
-def run():
+def run(blob: bytes) -> dict:
     mod, name = make_engine()
-    return {"vm": is_vm(), "vendor": bios_vendor(), "engine": name}
+    return {"engine": name, "result": detect(blob)}
 
 
 if __name__ == "__main__":
-    print(run())
+    print(run(b"MZ" + bytes(2048)))
 '''
 
-PROJ_README = '''# FIRSTSCAN_LAB
+PROJ_README = '''# GODMOD_LAB
 HARDCORE_EAT (gh_hardcore.py, MOD-14) tarafından **@@NR@@ repo / @@LINES@@ satır
-kaynak kodun canlı analizinden** sentezlenen VM tespit laboratuvarı.
-Kaynak: firstscan.md KALAN havuzu (60.737 benzersiz evrenin öncece işlenmemiş kısmı;
-parti zinciri + hardcore_vm_detect koşusu 36.308'ini yedi).
-Tema: VM tespit/engelleme/bypass — CPUID, RDTSC, SIDT, WMI/SMBIOS, MAC OUI,
-artefaktlar, anti-debug, hook/bypass, .vmx yamaları.
+kaynak kodun canlı analizinden** sentezlenen packer-tespit laboratuvarı.
+Kaynak: unpackerlist.md KALAN havuzu (70.864 benzersiz DEEP evreninin öncece
+işlenmemiş kısmı; godmod2 pipeline koşusu 27.015'ini yedi).
+Tema: unpacker/packer tespiti — VMProtect/Themida, OEP/IAT, PE meta, entropy,
+.NET obfuscator, dex dump, PyInstaller/pyc, asar/bytenode, JS deobfuscator,
+wxapkg, kurulum çıkarıcı, firmware, oyun motoru, kripto.
 
 - Analiz kapsamı: @@MB@@ MB tarball indirildi, @@CF@@ kod dosyası satır satır tarandı.
 - Ölçülen en yaygın kanal: `@@ENG@@`
-- `harvest/`: analiz sırasında hasat edilen @@SNIP@@ gerçek VM tespit/bypass kodu (kaynak atıflı).
+- `harvest/`: analiz sırasında hasat edilen @@SNIP@@ gerçek unpacker/tespit kodu (kaynak atıflı).
 - `docs/ALGORITMA_KATALOGU.md`: tüm yöntem dağılımı + top repo listesi + en iyi kodlar.
-- `src/`: ölçülmüş mimariye göre bios_vendor → is_vm → engine zinciri.
+- `src/`: ölçülmüş mimariye göre entropy → sections → detect → engine zinciri.
 
 Kullanım: `pip install -r requirements.txt` sonra `python3 -m src.lab`.
 '''
@@ -811,18 +845,18 @@ def main():
     ap = argparse.ArgumentParser(
         description="HARDCORE_EAT — 100 binlerce repoyu indirip satır satır analiz et",
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-o", "--out", default="results/hardcore_firstscan")
+    ap.add_argument("-o", "--out", default="results/hardcore_devplus")
     ap.add_argument("--phase", choices=("ingest", "run", "report", "all"), default="all")
     ap.add_argument("--md-repo", default="0xByteDeveloper/REPO_COLLECTION_AI",
                     help="MD koleksiyonunun bulunduğu repo (owner/name)")
-    ap.add_argument("--md-dir", default="virtualmachine_detect", help="repo içindeki MD klasörü")
+    ap.add_argument("--md-dir", default="UnpackerList", help="repo içindeki MD klasörü")
     ap.add_argument("--sample", type=int, default=100000, help="havuzdan seçilecek repo sayısı")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=24)
     ap.add_argument("--max-mb", type=int, default=12, help="repo başına tarball tavanı (MB)")
     ap.add_argument("--smoke", type=int, default=0, help="yalnız ilk N repo (hız testi)")
     ap.add_argument("--top", type=int, default=1000, help="top_repos.tsv satır sayısı")
-    ap.add_argument("--tag", default="firstscan", help="harvest dosya etiketi")
+    ap.add_argument("--tag", default="devplus", help="harvest dosya etiketi")
     ap.add_argument("--token", default=None)
     ap.add_argument("--pool-file", default=None,
                     help="kendi repo listem (shard paralel süreçler için; phase=run/report)")
