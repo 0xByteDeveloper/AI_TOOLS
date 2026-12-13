@@ -673,3 +673,52 @@ Paralel oturum notu: koşu sırasında başka bir tema (MULTICLIENT_GUARD, `7480
 aynı dosyaya push etti → rebase `00b8df0` ile çözüldü; adapt-per-run protokolü
 gereği gh_hardcore.py ana dalda son uyarlayan temayı taşır (MCG commit'i tarihte
 korunur).
+
+
+## §17 — HARDCORE_EAT × FIRSTSCAN: firstscan.md kalan havuz (mod_14, gh_hardcore.py, 2026-12-13)
+
+**Görev (PROMPT_SABLON 4 kutu):** HEDEF=REPO_COLLECTION_AI/virtualmachine_detect/DEV ·
+KAYNAK=firstscan.md (60.737 benzersiz evren; parti zinciri + hardcore_vm_detect
+koşusu 36.308'ini öncece yedi → kalan 24.429, --pool-file kanalı: ingest atlandı,
+0 repo yeniden indirilmedi) · SAYI=hepsi (kalan; örnekleme yok) · GÖREV=varsayılan
+(katalog + atıflı hasat + src/ iskeleti). Uyarlama: `ae5ba3b` (tema tabloları
+VM_DETEKT'ten aynen `00b8df0`; sentez FIRSTSCAN_LAB, tag/out=firstscan).
+
+| Metrik | Ölçüm (hardcore_report.json) |
+|---|---|
+| Repo | 24429 işlendi · 23748 canlı · 680 ölü +0 gone (**%97.2**) |
+| Satır | **577,669,226** (381,552 satır/sn) |
+| Kod | 21.39 GB · 1,747,511 kod dosyası · 4,877,461 dosya |
+| İndirme | 48.54 GB tarball · **0 API puanı** (codeload, keep-alive ×24) |
+| Analiz CPU | 7,841.2 sn |
+| Snippet | 9,875 (SNIP_GLOBAL_CAP 20K altında) |
+| Koşu süresi | duman 6 sn + tam koşu 1508 sn (toplam 1514 sn) |
+
+Duman: `--smoke 100` = 16.4 repo/sn → tam koşu **16.1 repo/sn ·
+32.8 MB/sn** (§4.2 bandı 12-16; bant içinde/üstü). **3 tuzak da temiz**
+(düz literal+str.count ✓ · TEK süreç workers=24, watchdog yalnızca ölümde
+yeniden başlatır ✓ · kesik tarball analize girer: partial=0, err=1 ✓).
+Ortalama repo boyutu 23,647 satır/repo — firstscan evreni karışık kompozisyonludur
+(kurasyon edilmemiş ham tarama: filtre adayları dahil), satır/sn bütünlük
+göstergesidir (381,552/sn).
+
+**Canlılık %97,2 (bandın altında) — ölçülmüş nedeni HAVUZ KOMPOZİSYONU:**
+680 ölünün 546'si (%80) firstscan.md bölüm-2 "filtre
+adayları" ham kayıtlarından; parti zinciri ilgili bölümü (yıldız sıralı) önce
+yediği için kalan havuz uzun kuyruk ağırlıklı — bölümler arası ölüm oranı
+farkı ölçümdür (bölüm-2: %3.6, bölüm-1: %1.4).
+
+**Teknik evreni (ölçümden — hangi teknik kaç repoda):** vm_strings 5393 repo, mac_oui 746 repo, cpuid_vendor 1271 repo, disk_bios 1913 repo, smbios_wmi 1807 repo, file_artifact 951 repo, hwid_fp 1415 repo, binary_ops 3050 repo
+
+**Top repo (puan):** hamter-spx/attireformatic 936.0 · konstantinosa/vmaware 874.5 · roadmvn/c-full-offensive-course 751.5 · rf-peixoto/studies 736.5 · steven42121/flightgear_ctf 705.0
+
+**Ekosistem (top deps):** `numpy`, `@types/node`, `typescript`, `react`, `requests`, `react-dom`, `pandas`, `matplotlib`
+
+**Dil dağılımı (kod dosyası):** c 820559 · js 171224 · cpp 116543 · java 109671 · ts 98881 · py 85559
+
+Sentez: `results/hardcore_firstscan/FIRSTSCAN_LAB/` → HEDEF'e aktarıldı:
+`REPO_COLLECTION_AI/virtualmachine_detect/DEV/hardcore_firstscan/` (docs/
+ALGORİTMA_KATALOĞU + harvest/ atıflı + src/ vmdetect→engine→lab zinciri).
+Resume: --pool-file + aynı -o (repos.ndjson append-only); smoke 100 → tam koşu
+0 yeniden indirme. firstscan.md evreni böylece 3 boru hattıyla TAMAMEN tüketildi
+(parti zinciri 36.2K + hardcore_vm_detect 1.7K + hardcore_firstscan 24.4K).
