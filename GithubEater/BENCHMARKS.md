@@ -722,3 +722,28 @@ ALGORİTMA_KATALOĞU + harvest/ atıflı + src/ vmdetect→engine→lab zinciri)
 Resume: --pool-file + aynı -o (repos.ndjson append-only); smoke 100 → tam koşu
 0 yeniden indirme. firstscan.md evreni böylece 3 boru hattıyla TAMAMEN tüketildi
 (parti zinciri 36.2K + hardcore_vm_detect 1.7K + hardcore_firstscan 24.4K).
+
+## §18 — HARDCORE_EAT x DEV_PLUS (GOD MOD SSS TIER kalan havuz) — 2026-12-13 12:55
+
+UNPACKER teması (PROMPT_SABLON UYARLAMA adımı, `c0bd767` + `263fa3e`):
+28 teknik ailesi düz literal · HOT_FUNC unpack|detour|hook|iat|rebuild+ ·
+GODMOD_LAB sentezi · --tag devplus. Havuz: unpackerlist.md KALAN havuzu
+(70.864 DEEP evreni − 27.015 godmod2'ce işlenen = 43.806 repo,
+`kalan_pool.txt` ile — 0 repo yeniden indirilmedi).
+
+| Metrik | Ölçüm (hardcore_report.json) |
+|---|---|
+| İşlenen repo | 43,806 |
+| Canlı (ok+partial) | 43,241 (%98.7) |
+| Durum dağılımı | {'dead': 565, 'ok': 43241} |
+| Analiz satır | 727,278,129 |
+| Kod bayt | 28,953,791,363 |
+| Kod dosya | 3,818,334 |
+| İndirme | 81,198.7 MB (codeload, 0 API puanı) |
+| Analiz CPU | 28,422.8 sn |
+| Snippet hasadı | 20,215 |
+| En yaygın 5 teknik | {'crypto_alg': 1194413, 'py_unpack': 544470, 'devirt_vm': 520199, 'sig_scan': 387660, 'wxapkg': 290663} |
+
+Değerler hardcore_report.json'dan okundu (elle sayı yazılmadı);
+kanıt zinciri: repos.ndjson → run.log canlı ilerleme satırı → bu tablo.
+Sentez: GODMOD_LAB/ → REPO_COLLECTION_AI/UnpackerList/DEV_PLUS/GODMOD_LAB/.

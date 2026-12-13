@@ -1,0 +1,724 @@
+// ------------------------------------------------------------------
+// KAYNAK: github.com/HiyokoSauna37/claudecode-re-toolkit (puan 1119.5)
+function saveDex(dexBytes, label) {
+        dexCount++;
+        var fname = "/sdcard/dumped_dex_" + dexCount + "_" + label + ".dex";
+        try {
+            var FileOutputStream = Java.use("java.io.FileOutputStream");
+            var fos = FileOutputStream.$new(fname);
+            fos.write(dexBytes);
+            fos.close();
+            console.log("[DEX-DUMP] Saved " + dexBytes.length + " bytes → " + fname);
+        } catch(e) {
+            console.log("[DEX-DUMP] Save failed: " + e);
+        }
+    }
+
+    // Hook InMemoryDexClassLoader (Android 8+, used by modern packers)
+    try {
+        var InMemoryDexClassLoader = Java.use("dalvik.system.InMemoryDexClassLoader");
+        InMemoryDexClassLoader.$init.overload("java.nio.ByteBuffer", "java.lang.ClassLoader").implementation = function(buf, parent) {
+            console.log("[InMemoryDexClassLoader] size=" + buf.remaining());
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/NetVar1337/SlopStation (puan 1005.0)
+function AccessTracer() {
+  const t = useT();
+  const { sessions, selected, status, error, busy, list, start, poll, stop, select } = useAccess();
+  const [addrText, setAddrText] = useState("");
+  const [kind, setKind] = useState<AccessKind>("write");
+  const [len, setLen] = useState<number>(4);
+  const [badAddr, setBadAddr] = useState(false);
+
+  useEffect(() => {
+    void list();
+  }, [list]);
+
+  const running = status?.running ?? sessions.some((s) => s.id === selected && s.running);
+  useEffect(() => {
+    if (selected === null || !running) return;
+    const id = setInterval(() => void poll(), kPollMs);
+    return () => clearInterval(id);
+  }, [selected, running, poll]);
+
+  const session = sessions.find((s) => s.id === selected);
+
+  const submit = () => {
+    const a = parseAddress(addrText);
+    setBadAddr(a === null || a === 0);
+    if (a !== null && a !== 0) void start(a, len, kind);
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/NetVar1337/SlopStation (puan 1005.0)
+function DisassemblyView() {
+  return (
+    <div className="disasm">
+      <FunctionList />
+      <Listing />
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/NetVar1337/SlopStation (puan 1005.0)
+function DumpersPanel() {
+  const { busy, error, result, run, buildOffsets, diffOffsets, clear } = useDumpers();
+  const [dumper, setDumper] = useState<Dumper>("source_dump");
+  const [outDir, setOutDir] = useState("");
+  const [module, setModule] = useState("eboot.bin");
+  const [head, setHead] = useState("");
+  const [datamaps, setDatamaps] = useState(true);
+  const [gnames, setGnames] = useState("");
+  const [gobjects, setGobjects] = useState("");
+  const [metadata, setMetadata] = useState("");
+  const [offsetsText, setOffsetsText] = useState("");
+  const [manifestOut, setManifestOut] = useState("");
+  const [oldPath, setOldPath] = useState("");
+  const [newPath, setNewPath] = useState("");
+
+  const go = () => {
+    if (outDir.trim() === "") return;
+    const params: Record<string, unknown> = { out_dir: outDir.trim() };
+    if (module.trim() !== "") params.module = module.trim();
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/NetVar1337/SlopStation (puan 1005.0)
+function TraceList({ rows }: { rows: EmuTraceRow[] }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => kRow,
+    overscan: 12,
+  });
+  return (
+    <div className="tool-table-wrap">
+      <div className="tool-table-scroll" ref={scrollRef}>
+        <table className="table vtable">
+          <caption className="sr-only">Execution trace</caption>
+          <thead>
+            <tr>
+              <th scope="col" style={{ width: kIpCol }}>
+                IP
+              </th>
+              <th scope="col">Instruction</th>
+            </tr>
+          </thead>
+          <tbody style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+            {virtualizer.getVirtualItems().map((v) => {
+              const t = rows[v.index];
+              return
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/NetVar1337/SlopStation (puan 1005.0)
+function EmulatorPanel() {
+  const {
+    run,
+    session,
+    slice,
+    busy,
+    error,
+    emulate,
+    backSlice,
+    sessionCreate,
+    sessionStep,
+    sessionDestroy,
+    snapshot,
+    restore,
+  } = useEmulator();
+  const [source, setSource] = useState<"hex" | "file_addr" | "target_addr">("hex");
+  const [hexText, setHexText] = useState("");
+  const [fileAddr, setFileAddr] = useState("");
+  const [targetAddr, setTargetAddr] = useState("");
+  const [arch, setArch] = useState("x64");
+  const [until, setUntil] = useState("");
+  const [count, setCount] = useState("1000");
+  const [timeoutMs, setTimeoutMs] = useState("5000");
+  const [trace, setTrace] = useState(true);
+  const [traceMax, setTraceMax] = useState("256");
+  const [orbis, setOrbis] = useState(false);
+  const [taintOn, setTaintOn] = useState(false);
+  const [taintAddr, setTaintAddr] = useState("");
+  const [taintLen, setT
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/NetVar1337/SlopStation (puan 1005.0)
+function dumpFileName(name: string, base: number, ps4: boolean): string {
+  if (ps4) return name.toLowerCase().endsWith(".elf") ? name : `${name}.elf`;
+  return `${name}_${hex(base, 12)}.dump.${name.toLowerCase().endsWith(".dll") ? "dll" : "exe"}`;
+}
+
+export default function ModulesPanel() {
+  const t = useT();
+  const target = useEngine((s) => s.target);
+  const setRail = useUi((s) => s.setRail);
+  const ps4 = useEngine((s) => s.backend.ps4);
+  // The engine store refreshes this list on every target.changed
+  const modules = useTargets((s) => s.modules);
+  const refreshModules = useTargets((s) => s.refreshModules);
+  const refreshLoaded = useDisasm((s) => s.refreshLoaded);
+  const [filter, setFilter] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const rows = modules.filter((m) => m.name.toLowerCase().inc
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/JoasASantos/Malvex (puan 859.0)
+function bypassFridaDetection() {
+    // Block access to frida-server port
+    try {
+        const connect = Module.findExportByName(null, 'connect');
+        if (connect) {
+            Interceptor.attach(connect, {
+                onEnter(args) {
+                    const sockaddr = args[1];
+                    const family = sockaddr.readU16();
+                    if (family === 2) { // AF_INET
+                        const port = (sockaddr.add(2).readU8() << 8) | sockaddr.add(3).readU8();
+                        if (port === 27042) { // Default frida-server port
+                            log('Blocked connect() to frida-server port 27042');
+                            this.block = true;
+                        }
+                    }
+                },
+                onLeave(retval) {
+                    if (this.block) retval.replace(-1);
+                }
+            });
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/JoasASantos/Malvex (puan 859.0)
+function traceFileIO() {
+    if (platform === 'windows') {
+        // CreateFileW
+        hookIfExists('kernel32.dll', 'CreateFileW', {
+            onEnter(args) {
+                this.path = safeReadUtf16(args[0]);
+                this.access = args[1].toInt32();
+            },
+            onLeave(retval) {
+                emit('file', 'CreateFileW', { path: this.path, access: this.access }, retval.toInt32());
+            }
+        });
+
+        // WriteFile
+        hookIfExists('kernel32.dll', 'WriteFile', {
+            onEnter(args) {
+                this.handle = args[0].toInt32();
+                this.size = args[2].toInt32();
+            },
+            onLeave(retval) {
+                emit('file', 'WriteFile', { handle: this.handle, size: this.size }, retval.toInt32());
+            }
+        });
+    } else {
+        // open
+        hookIfExists(null, 'open', {
+            onEnter(a
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/JoasASantos/Malvex (puan 859.0)
+function traceProcess() {
+    if (platform === 'windows') {
+        hookIfExists('kernel32.dll', 'CreateProcessW', {
+            onEnter(args) {
+                this.app = safeReadUtf16(args[0]);
+                this.cmdLine = safeReadUtf16(args[1]);
+            },
+            onLeave(retval) {
+                emit('process', 'CreateProcessW', { app: this.app, cmdLine: this.cmdLine }, retval.toInt32());
+            }
+        });
+
+        hookIfExists('kernel32.dll', 'OpenProcess', {
+            onEnter(args) {
+                this.access = args[0].toInt32();
+                this.pid = args[2].toInt32();
+            },
+            onLeave(retval) {
+                emit('process', 'OpenProcess', { access: this.access, pid: this.pid }, retval.toInt32());
+            }
+        });
+
+        hookIfExists('kernel32.dll', 'VirtualAllocEx', {
+            onEnter(args) {
+                this.proc
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/JoasASantos/Malvex (puan 859.0)
+function traceRegistry() {
+    if (platform !== 'windows') return;
+
+    hookIfExists('advapi32.dll', 'RegOpenKeyExW', {
+        onEnter(args) {
+            this.hkey = args[0].toInt32();
+            this.subKey = safeReadUtf16(args[1]);
+        },
+        onLeave(retval) {
+            emit('registry', 'RegOpenKeyExW', { hkey: this.hkey, subKey: this.subKey }, retval.toInt32());
+        }
+    });
+
+    hookIfExists('advapi32.dll', 'RegSetValueExW', {
+        onEnter(args) {
+            this.hkey = args[0].toInt32();
+            this.name = safeReadUtf16(args[1]);
+            this.type = args[3].toInt32();
+        },
+        onLeave(retval) {
+            emit('registry', 'RegSetValueExW', { hkey: this.hkey, name: this.name, type: this.type }, retval.toInt32());
+        }
+    });
+}
+
+// ==================== Network ====================
+function traceNetwork() {
+    const lib = platform === 'w
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/JoasASantos/Malvex (puan 859.0)
+function traceNetwork() {
+    const lib = platform === 'windows' ? 'ws2_32.dll' : null;
+
+    hookIfExists(lib, 'connect', {
+        onEnter(args) {
+            this.sockaddr = args[1];
+            try {
+                const family = this.sockaddr.readU16();
+                if (family === 2) { // AF_INET
+                    const port = (this.sockaddr.add(2).readU8() << 8) | this.sockaddr.add(3).readU8();
+                    const ip = [0,1,2,3].map(i => this.sockaddr.add(4+i).readU8()).join('.');
+                    this.target = `${ip}:${port}`;
+                } else if (family === 30 || family === 10) { // AF_INET6
+                    this.target = '<IPv6>';
+                } else {
+                    this.target = `family=${family}`;
+                }
+            } catch (e) { this.target = '<unknown>'; }
+        },
+        onLeave(retval) {
+            emit('network', 'connect', {
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/JoasASantos/Malvex (puan 859.0)
+function traceIPC() {
+    if (platform === 'windows') {
+        hookIfExists('kernel32.dll', 'CreateNamedPipeW', {
+            onEnter(args) { this.name = safeReadUtf16(args[0]); },
+            onLeave(retval) { emit('ipc', 'CreateNamedPipeW', { name: this.name }, retval.toInt32()); }
+        });
+    }
+
+    if (platform === 'darwin') {
+        hookIfExists(null, 'xpc_connection_create_mach_service', {
+            onEnter(args) { this.service = safeReadUtf8(args[0]); },
+            onLeave(retval) {
+                emit('ipc', 'xpc_connection_create_mach_service', { service: this.service }, retval.toString());
+            }
+        });
+    }
+}
+
+// ==================== Helpers ====================
+function hookIfExists(module, name, callbacks) {
+    try {
+        const addr = Module.findExportByName(module, name);
+        if (addr) {
+            Interceptor.attach(addr, callbacks);
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ADWMC/helm-d (puan 829.0)
+function formatHeaders(headers) {
+    if (!headers) return {};
+    var result = {};
+    try {
+        var names = headers.names();
+        var it = names.iterator();
+        while (it.hasNext()) {
+            var name = "" + it.next();
+            result[name] = "" + headers.get(name);
+        }
+    } catch (e) {}
+    return result;
+}
+
+/**
+ * 安全读取请求体内容
+ * 使用 okio.Buffer 写入请求体副本，不会消耗原始请求体流
+ * 【重要】绝不能直接调用 body 相关消耗方法，否则会导致应用崩溃
+ * @param {Java.Wrapper} request - OkHttp Request 对象
+ * @returns {string} 请求体字符串，无请求体时返回空字符串
+ */
+function readRequestBody(request) {
+    try {
+        var reqBody = request.body();
+        if (reqBody == null) return "";
+        // 通过 okio.Buffer 拷贝请求体，writeTo 是复制操作，不会消耗原始流
+        var Buffer = Java.use("okio.Buffer");
+        var buffer = Buffer.$new();
+        reqBody.writeTo(buffer);
+        return buffer.readUtf8();
+    } catch (e) {
+        return "";
+    }
+}
+
+/
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ADWMC/helm-d (puan 829.0)
+function printResponseHeaders(response, code) {
+    try {
+        var request = response.request();
+        var url = request.url().toString();
+        var method = request.method();
+        var msg = response.message();
+        var headers = formatHeaders(response.headers());
+
+        tsLog("");
+        tsLog("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
+        tsLog("[Response] " + code + " " + msg + " (" + method + " " + url + ")");
+        tsLog("--------------------------------------------------------");
+        var keys = Object.keys(headers);
+        for (var i = 0; i < keys.length; i++) {
+            tsLog("  " + keys[i] + ": " + headers[keys[i]]);
+        }
+        tsLog("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
+    } catch (e) {
+        tsLog("[Response headers print error: " + e.message + "]");
+    }
+}
+
+/**
+ * Hook ResponseBody.string() —— 核心
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ADWMC/helm-d (puan 829.0)
+function hookResponseBodyString() {
+    var ResponseBody = tryUse("okhttp3.ResponseBody");
+    if (!ResponseBody) return;
+
+    var overloads = ResponseBody.string.overloads;
+    for (var i = 0; i < overloads.length; i++) {
+        (function (overload) {
+            overload.implementation = function () {
+                var result = this.string();
+                try {
+                    var str = result ? "" + result : "";
+                    var len = str.length;
+
+                    // 通过 Java.choose 在堆上查找持有当前 ResponseBody 的 Response 对象
+                    // 匹配到后，一次打印完整的请求头+响应头
+                    // 使用全局的 markResponsePrinted 与 hookResponseClose 共享去重状态
+                    var Response = Java.use("okhttp3.Response");
+                    var currentBody = this;
+                    var foundResponse = null;
+
+                    Java.choose("okhttp3.Response", {
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/ADWMC/helm-d (puan 829.0)
+function hookResponseBodyBytes() {
+    var ResponseBody = tryUse("okhttp3.ResponseBody");
+    if (!ResponseBody) return;
+
+    var overloads = ResponseBody.bytes.overloads;
+    for (var i = 0; i < overloads.length; i++) {
+        (function (overload) {
+            // 与 hookResponseBodyString 同理：替换实现，拦截返回值，原样返回
+            overload.implementation = function () {
+                // 调用原始 bytes()，触发实际的流读取
+                var result = this.bytes();
+                try {
+                    // result 是 Java byte[]，.length 在 Frida 中可直接获取数组长度
+                    var len = result ? result.length : 0;
+                    tsLog("[ResponseBody.bytes] length=" + len);
+                } catch (e) {}
+                return result;
+            };
+        })(overloads[i]);
+    }
+}
+
+// 用于生成唯一的动态注册类名，避免 Java.registerClass 名称冲突
+var cbCounter = 0;
+
+/**
+ * Hook OkHttp 请求和响应
+ *
+ * 经过反复测试，以下 OkHttp 方法的 Frida Hoo
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/D3v4nshPat3l/HexForgeStudio (puan 816.0)
+function detectCapabilities(strings: ExtractedString[], maxHits = 1500): CapabilityHit[] {
+  const hits: CapabilityHit[] = [];
+  const seen = new Set<string>();
+
+  for (const item of strings) {
+    if (item.value.length < 3) continue;
+    const haystack = item.value.toLowerCase();
+    const scale = item.encoding === "UTF-16LE" || item.encoding === "UTF-16BE" ? 2 : 1;
+
+    for (const definition of INDICATOR_TABLE) {
+      for (const indicator of definition.indicators) {
+        const lowered = indicator.toLowerCase();
+        if (!haystack.includes(lowered)) continue;
+        for (const position of findAll(haystack, lowered, 4)) {
+          const offset = item.offset + Math.min(item.byteLength, position * scale);
+          const key = `${definition.category}:${indicator}:${offset}`;
+          if (seen.has(key)) continue;
+          if (hits.length >= maxHits) return sortHits(hits);
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/D3v4nshPat3l/HexForgeStudio (puan 816.0)
+function calculateEntropyFromCounts(counts: Uint32Array, total: number): number {
+  if (total === 0) return 0;
+  let entropy = 0;
+  for (let i = 0; i < counts.length; i += 1) {
+    const count = counts[i] ?? 0;
+    if (count === 0) continue;
+    const probability = count / total;
+    entropy -= probability * Math.log2(probability);
+  }
+  return entropy;
+}
+
+export async function calculateWholeFileEntropy(
+  source: ByteSource,
+  chunkSize: number,
+  onProgress?: (progress: ProgressEvent) => void
+): Promise<number> {
+  const counts = new Uint32Array(256);
+  let total = 0;
+  for await (const { offset, bytes } of readChunks(source, chunkSize)) {
+    for (let i = 0; i < bytes.length; i += 1) {
+      const value = bytes[i] ?? 0;
+      counts[value] = (counts[value] ?? 0) + 1;
+    }
+    total += bytes.length;
+    onProgress?.({ stage: "entropy", completed: offset + bytes.length, total: source.s
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/D3v4nshPat3l/HexForgeStudio (puan 816.0)
+function calculateWholeFileEntropy(
+  source: ByteSource,
+  chunkSize: number,
+  onProgress?: (progress: ProgressEvent) => void
+): Promise<number> {
+  const counts = new Uint32Array(256);
+  let total = 0;
+  for await (const { offset, bytes } of readChunks(source, chunkSize)) {
+    for (let i = 0; i < bytes.length; i += 1) {
+      const value = bytes[i] ?? 0;
+      counts[value] = (counts[value] ?? 0) + 1;
+    }
+    total += bytes.length;
+    onProgress?.({ stage: "entropy", completed: offset + bytes.length, total: source.size });
+  }
+  return calculateEntropyFromCounts(counts, total);
+}
+
+export async function calculateEntropyRegions(
+  source: ByteSource,
+  windowSize = 64 * 1024,
+  step = windowSize,
+  maxRegions = 8192
+): Promise<EntropyRegion[]> {
+  const regions: EntropyRegion[] = [];
+  if (source.size === 0) return regions;
+  const safeStep = Math.max(1, step);
+  for (let offset = 0
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/D3v4nshPat3l/HexForgeStudio (puan 816.0)
+function calculateEntropyRegions(
+  source: ByteSource,
+  windowSize = 64 * 1024,
+  step = windowSize,
+  maxRegions = 8192
+): Promise<EntropyRegion[]> {
+  const regions: EntropyRegion[] = [];
+  if (source.size === 0) return regions;
+  const safeStep = Math.max(1, step);
+  for (let offset = 0; offset < source.size && regions.length < maxRegions; offset += safeStep) {
+    const bytes = await source.read(offset, Math.min(windowSize, source.size - offset));
+    const counts = new Uint32Array(256);
+    for (let i = 0; i < bytes.length; i += 1) {
+      const value = bytes[i] ?? 0;
+      counts[value] = (counts[value] ?? 0) + 1;
+    }
+    regions.push({ offset, length: bytes.length, entropy: calculateEntropyFromCounts(counts, bytes.length) });
+  }
+  return regions;
+}
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/D3v4nshPat3l/HexForgeStudio (puan 816.0)
+function characterEntropy(value: string): number {
+  const counts = new Map<string, number>();
+  for (const character of value) counts.set(character, (counts.get(character) ?? 0) + 1);
+  let entropy = 0;
+  for (const count of counts.values()) {
+    const probability = count / value.length;
+    entropy -= probability * Math.log2(probability);
+  }
+  return entropy;
+}
+
+interface Collector {
+  add(type: IocType, value: string, offset: number, severity: Severity, note?: string): void;
+}
+
+function createCollector(maxItems: number): { collector: Collector; items: IocItem[]; truncated: () => boolean } {
+  const items: IocItem[] = [];
+  const seen = new Set<string>();
+  let overflow = false;
+  return {
+    items,
+    truncated: () => overflow,
+    collector: {
+      add(type, value, offset, severity, note) {
+        const trimmed = value.trim().replace(/[\s.,;:!?)\]}'"]+$/, "");
+        if (trimm
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/Somnuszy/ctf-re-tool (puan 785.5)
+function signatureOf(toolName, input) {
+  let serialized;
+  try { serialized = JSON.stringify(input == null ? {} : input); }
+  catch (e) { serialized = String(input); }
+  // 哈希完整入参（不做前缀截断——否则"同文件不同尾部内容的两次写"会被误判相同）
+  return `${toolName}::${sha256(serialized)}`;
+}
+
+// 错误类别归一化：让"同一类失败"能跨不同错误文案累计
+const ERROR_PATTERNS = [
+  [/no such file|not found|cannot find|文件不存在|找不到/i, 'NotFound'],
+  [/permission denied|access is denied|拒绝访问/i, 'Permission'],
+  [/timeout|timed out|超时/i, 'Timeout'],
+  [/no such function|function not found|未找到函数|NoSymbol/i, 'NoSymbol'],
+  [/arch|architecture|架构|32-bit|64-bit/i, 'WrongArch'],
+  [/syntaxerror|indentationerror|traceback|脚本|script error/i, 'ScriptError'],
+  [/invalid|missing|required|参数|schema/i, 'InputValidation'],
+];
+function normalizeErrorCategory(text) {
+  const s = String(text || '');
+  for (const [re, cat] of ERROR_PATTERNS) if (re.test(s)) return cat;
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/Somnuszy/ctf-re-tool (puan 785.5)
+function extractZipEntries(zipPath, filterFn, outBaseDir) {
+  const fd = fs.openSync(zipPath, 'r');
+  const size = fs.fstatSync(fd).size;
+  // 定位中央目录结束记录 EOCD (0x06054b50)
+  const tailLen = Math.min(size, 66000);
+  const tail = Buffer.alloc(tailLen);
+  fs.readSync(fd, tail, 0, tailLen, size - tailLen);
+  let eocd = -1;
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (tail.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) { fs.closeSync(fd); throw new Error('非 ZIP 或中央目录缺失'); }
+  const cdOffset = tail.readUInt32LE(eocd + 16);
+  const cdCount = tail.readUInt16LE(eocd + 10);
+  // 读中央目录
+  const cd = Buffer.alloc(Math.min(size - cdOffset, 1 << 20));
+  fs.readSync(fd, cd, 0, cd.length, cdOffset);
+  const results = [];
+  let p = 0;
+  for (let n = 0; n < cdCount && p + 46 <= cd.length; n++) {
+    if (cd.readUInt32LE(p) !== 0x02014b50) break;
+    const method = cd.rea
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/Somnuszy/ctf-re-tool (puan 785.5)
+function validateDEX(decode, maxItems) {
+  if (maxItems < 0x24) return null;
+  const magic = [0x64, 0x65, 0x78, 0x0a];
+  for (let t = 0; t < 4; t++) if (decode(t) !== magic[t]) return null;
+  for (let t = 4; t < 7; t++) { const c = decode(t); if (c < 0x30 || c > 0x39) return null; }
+  if (decode(7) !== 0) return null;
+  const fs = (decode(0x20) | (decode(0x21) << 8) | (decode(0x22) << 16) | (decode(0x23) << 24)) >>> 0;
+  return { length: (fs >= 0x100 && fs <= maxItems) ? fs : 0 };
+}
+
+// 检测器 1：PE，单字节 XOR/ADD × stride 1/4/2（v1.5.3 能力，保留）
+// 性能要点：热路径零分配（此前每候选 push 一个数组，实测 1.8s → 0.6s）。
+function detectPESingleByte(buf, size, limit) {
+  const hits = [];
+  const MAX = Math.min(limit, PAYLOAD_MAX);
+  const emit = (kind, key, i, s) => {
+    if (i === 0 && key === 0) return;                    // 文件自身 DOS 头
+    const avail = Math.floor((size - i) / s);
+    if (avail < 0x40) return;
+    if (hits.s
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/Somnuszy/ctf-re-tool (puan 785.5)
+function detectPESingleByte(buf, size, limit) {
+  const hits = [];
+  const MAX = Math.min(limit, PAYLOAD_MAX);
+  const emit = (kind, key, i, s) => {
+    if (i === 0 && key === 0) return;                    // 文件自身 DOS 头
+    const avail = Math.floor((size - i) / s);
+    if (avail < 0x40) return;
+    if (hits.some(x => Math.abs(x.offset - i) < 4 && x.encode.kind === kind)) return;
+    const dec = (j) => (kind === 'add' ? ((buf[i + j * s] - key) & 0xff) : (buf[i + j * s] ^ key));
+    const v = validatePE(dec, avail);
+    if (!v) return;
+    hits.push({ type: 'pe', label: 'PE', offset: i, length: v.length, confidence: 'high', head: '4d5a',
+      encode: { kind, key, stride: s, period: 1 } });
+  };
+  // ⚡ stride 分层：stride=1（逐字节 XOR/ADD）覆盖绝大多数 loader 题；
+  // stride 4/2（dword/word 数组存放后按低字节编码）只在题目量级文件里出现，
+  // 且 16MB 上三条 stride 全扫要 ~100ms/检测器。大文件只扫 stride=1。
+  const STRIDES = size <= 8 * 1024 *
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/Somnuszy/ctf-re-tool (puan 785.5)
+function detectPEPeriodic(buf, size, limit) {
+  const hits = [];
+  const MAX = Math.min(limit, PAYLOAD_MAX);
+  // --- 周期 2：MZ 两个字节恰好给出 k0/k1（in[0]=4d, in[1]=5a 是已知明文）---
+  //     任何位置都能"解出"一对 key，靠 e_lfanew→PE\0\0 结构校验过滤（随机偏移通过率 ~2^-32）。
+  //     注意：不能用"前 4 字节周期重复"做预筛——MZ 之后是 90 00 03 00，并不会重复。
+  //     性能：大文件（>16MB）上这项**跳过**。周期 2 编码的 payload 通常出现在 CTF 题目量级文件里；
+  //     通用程序的 190MB 文件里逐字节解 e_lfanew 不划算（实测把扫描从 3.8s 拖到 11.4s）。
+  if (size <= 16 * 1024 * 1024) {
+    for (let i = 0; i + 0x100 < size; i++) {
+      if (hits.length >= MAX) break;
+      const k0 = buf[i] ^ 0x4d, k1 = buf[i + 1] ^ 0x5a;
+      if (k0 === 0 && k1 === 0) continue;              // 明文自身
+      // ⚡ 廉价预筛（性能关键）：e_lfanew 要求 (e & 3) === 0，而 e 的低字节正是
+      // buf[i+0x3c] ^ k0 —— 所以 (buf[i+0x3c] ^ k0) & 3 必须先为 0，且高字节
+      // buf[i+0x3f] ^ k1 必须为 0（e <= 0x100000）。
+      // 原实现要先把 4 字节 e 全算出来（4 次数组访问 + 3 次移位/或）才判，这里用
+      //
+
+// ------------------------------------------------------------------
+// KAYNAK: github.com/Somnuszy/ctf-re-tool (puan 785.5)
+function detectPERolling(buf, size, limit) {
+  const hits = [];
+  const MAX = Math.min(limit, PAYLOAD_MAX);
+  for (let i = 0; i + 0x100 < size; i++) {
+    if (hits.length >= MAX) break;
+    if (buf[i] !== 0x4d) continue;
+    // 偏移 0 且首字节即 MZ：文件自身是明文 PE，滚动解码无意义 → 跳过
+    if (i === 0) continue;
+    const b1 = buf[i + 1];
+    const kind = b1 === 0x17 ? 'rolling-xor' : (b1 === 0xa7 ? 'rolling-add' : null);
+    if (!kind) continue;
+    const avail = Math.min(size - i, 0x4000);
+    const dec = Buffer.allocUnsafe(avail);
+    let prev = 0;
+    for (let j = 0; j < avail; j++) {
+      const b = buf[i + j];
+      prev = kind === 'rolling-xor' ? (b ^ prev) : ((b - prev) & 0xff);
+      dec[j] = prev;
+    }
+    const v = validatePE((j) => dec[j], avail);
+    if (!v) continue;
+    hits.push({ type: 'pe', label: 'PE', offset: i, length: v.length, confidence: 'high', head: '4d5a',
+      encode: { kind, ke
+

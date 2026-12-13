@@ -1,0 +1,161 @@
+{
+ "total_processed": 43806,
+ "ok": 43241,
+ "status": {
+  "dead": 565,
+  "ok": 43241
+ },
+ "lines_analyzed": 727278129,
+ "code_bytes": 28953791363,
+ "code_files": 3818334,
+ "files": 8180616,
+ "download_mb": 81198.7,
+ "analyze_cpu_s": 28422.8,
+ "technique_matrix": {
+  "crypto_alg": 1194413,
+  "py_unpack": 544470,
+  "devirt_vm": 520199,
+  "sig_scan": 387660,
+  "wxapkg": 290663,
+  "js_deobf": 260758,
+  "binary_ops": 252188,
+  "android_dex": 175122,
+  "pe_meta": 163490,
+  "firmware": 142573,
+  "iat_rebuild": 128920,
+  "game_eng": 115576,
+  "installer": 112093,
+  "net_obfus": 88806,
+  "entropy_an": 87493,
+  "classic_pk": 69582,
+  "oep_trace": 68082,
+  "jvm_deobf": 65772,
+  "emu_unpack": 47044,
+  "mem_dump": 46468,
+  "asar_elec": 46133,
+  "themida_sig": 28732,
+  "detour_hook": 27422,
+  "enigma_sig": 21869,
+  "anti_debug": 19154,
+  "upx_sig": 14013,
+  "vmp_sig": 9872,
+  "autoit_a3x": 2831
+ },
+ "technique_repos": {
+  "firmware": 3948,
+  "crypto_alg": 21152,
+  "wxapkg": 5468,
+  "pe_meta": 5784,
+  "sig_scan": 11994,
+  "binary_ops": 7848,
+  "emu_unpack": 2447,
+  "js_deobf": 5258,
+  "jvm_deobf": 2306,
+  "devirt_vm": 6464,
+  "py_unpack": 6056,
+  "oep_trace": 7534,
+  "detour_hook": 1957,
+  "android_dex": 2272,
+  "net_obfus": 1247,
+  "iat_rebuild": 2992,
+  "asar_elec": 2904,
+  "enigma_sig": 537,
+  "classic_pk": 3809,
+  "autoit_a3x": 567,
+  "upx_sig": 797,
+  "game_eng": 2404,
+  "entropy_an": 2771,
+  "mem_dump": 2749,
+  "installer": 1381,
+  "vmp_sig": 1022,
+  "themida_sig": 1542,
+  "anti_debug": 1376
+ },
+ "top_deps": [
+  "esprima",
+  "vm2",
+  "css-tree",
+  "cssbeautify",
+  "uglify-es",
+  "escodegen",
+  "js-beautify",
+  "cheerio",
+  "dis",
+  "multiprocessing",
+  "difflib",
+  "mimetools",
+  "@types/node",
+  "marshal",
+  "setuptools",
+  "ast",
+  "authors",
+  "rfc822",
+  "getopt",
+  "errno",
+  "foo",
+  "eslint",
+  "basehttpserver",
+  "pil",
+  "typescript",
+  "pytest",
+  "bisect",
+  "bs4",
+  "fnmatch",
+  "hypothesis"
+ ],
+ "langs": {
+  "py": 1068879,
+  "cs": 684217,
+  "java": 520756,
+  "cpp": 476890,
+  "c": 449293,
+  "js": 243321,
+  "ts": 124556,
+  "rs": 63806,
+  "go": 49347,
+  "sh": 39978
+ },
+ "top10_repos": [
+  [
+   "1llu50ry/typemorph",
+   1248.5
+  ],
+  [
+   "sjkim1127/Reversecore_MCP",
+   1197.5
+  ],
+  [
+   "HiyokoSauna37/claudecode-re-toolkit",
+   1119.5
+  ],
+  [
+   "Takopipipi/CTPAX",
+   1113.5
+  ],
+  [
+   "Last-emo-boy/rikune",
+   1079.5
+  ],
+  [
+   "mephisto-mert/OmniReverse-Studio",
+   1067.5
+  ],
+  [
+   "xlfj5211/reverse-engineering-project",
+   1026.5
+  ],
+  [
+   "NetVar1337/SlopStation",
+   1005.0
+  ],
+  [
+   "BobbyCodes-dev/bobbypin",
+   1001.5
+  ],
+  [
+   "walkthestars/toothpick",
+   995.5
+  ]
+ ],
+ "snippets_kept": 20215
+}
