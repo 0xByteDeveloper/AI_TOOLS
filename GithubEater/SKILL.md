@@ -185,6 +185,8 @@ python3 gh_hardcore.py --phase report -o results/hardcore_captcha           # sa
 ## Ölçümler
 
 Tüm hız iddiaları `BENCHMARKS.md`'de MOD evrim çizelgesi + kanıtlarla;
-limit kanıtları `GITHUB_LIMITS.md`'de. Yeni bir hız evresi eklersen
+limit kanıtları `GITHUB_LIMITS.md`'de; kanal ekonomisi + en verimli
+araştırma reçetesi `VERIMLI_ARASTIRMA_RAPORU.md`'de. Yeni bir hız evresi
+eklersen
 (numaralandırma sözleşmesi YouTube_Video/SPEEDMODS.md ile aynı: `mod_N` =
 kod değiştiren evre, kanıt olmadan numara yok) ölç, sonra yaz.

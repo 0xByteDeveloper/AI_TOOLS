@@ -160,10 +160,11 @@ proje); sayısal dağılım (hangi teknik kaç repo) örnekleme seed'i sabit
 ### 4.4 GENEL ŞABLON — başka konu, başka MD koleksiyonu (doldur-yapıştır)
 
 Yukarıdaki örnek CAPTCHA'ya yazılmıştır. **Başka bir konu + başka MD
-listesi** için prompt'un yalnız **5 kutusu** doldurulur (`KAYNAK · TEMA ·
-PROJE · SAYI · DURUM`); iskelet, SIRA adımları, BENCH ve BEKLENEN bandı
-aynen kalır. **Tam doldur-yapıştır dev prompt** (5 kutu + dolu örnekler +
-her kuralın ölçüm dayanağı): **`GithubEater/PROMPT_SABLON.md` (v1.7.5)**.
+listesi** için prompt'un yalnız **5 satırı** doldurulur (`HEDEF · KAYNAK ·
+SAYI · GÖREV · DEVAM`); iskelet, SIRA adımları, BENCH ve BEKLENEN bandı
+aynen kalır. **Tam doldur-yapıştır dev prompt** (doldurulacak 5 satır
+prompt'un **EN ÜSTÜNDE** + dolu örnekler + her kuralın ölçüm dayanağı):
+**`GithubEater/PROMPT_SABLON.md` (v1.7.6)**.
 Aşağıdaki kısa biçim özet için geçerlidir:
 
 ```text
@@ -227,6 +228,9 @@ gerisi bu protokolün işidir.
    çok süreç deneyi).
 4. **GITHUB_LIMITS.md** — duvarların kanıtlı haritası (hangi kanal kaç
    puan, hangi tavan neden var).
+5. **VERIMLI_ARASTIRMA_RAPORU.md** — ölçüm kanıtlı verimlilik raporu:
+   kanal ekonomisi, keşif/derin-analiz katmanları, 6 koşu kanıtı, 8 adımlı
+   verimli araştırma reçetesi.
 
 Yani: yeni bir sohbet yukarıdaki prompt'u içerdiğinde, ajan bu zinciri
 takip ederek aynı boru hattını (ingest → run → report) aynı parametrelerle
@@ -234,13 +238,19 @@ takip ederek aynı boru hattını (ingest → run → report) aynı parametreler
 
 ## 6) Sıradaki hedefler
 
-- **Kalan evren — CANLI (2026-12-11 başladı; 2026-12-12 09:23 UTC resume):**
-  `--sample 969053` koşusu sürüyor — 275K/969K işlendi, kalan ~695K, bant
-  12-13 repo/sn, ETA ~15 sa (watchdog + append-only `repos.ndjson` resume;
-  canlı durum: `hardcore_869k/RESUME_869K.md`; bitince otomatik finalize:
-  THANOS_FIX'e `analysis_869k/` push + BENCHMARKS §15 push).
-- **Genel dev prompt:** PROMPT_SABLON.md (v1.7.5) — her konu/her MD/her
-  sayı için doldur-yapıştır çağrı protokolü (§4.4'ün tam formu).
+- **Kalan evren — CANLI (2026-12-11 başladı; çoklu oturum resume):**
+  `--sample 969053` koşusu sürüyor — 283,7K/969K işlendi (%29,2), kalan
+  ~685K, bant 12-13 repo/sn (watchdog + append-only `repos.ndjson` resume —
+  bugüne kadar 0 repo yeniden indirildi; canlı durum:
+  `hardcore_869k/RESUME_869K.md`; bitince otomatik finalize:
+  `CAPTCHA_COZ/THANOS_FIX/analysis_869k/` push (RC main) + BENCHMARKS'a
+  yeni bölüm push (AI_TOOLS main)). NOT: analysis_100k zaten main dalında
+  `CAPTCHA_COZ/THANOS_FIX/` klasörü olarak birleştirildi (CAPTCHA_COZUCU
+  skeleton + hardcore_report.json dahil).
+- **Genel dev prompt:** PROMPT_SABLON.md (v1.7.6 — doldurulacak 5 satır
+  prompt'un en üstünde) — her konu/her MD/her sayı için doldur-yapıştır
+  çağrı protokolü (§4.4'ün tam formu). Verimlilik raporu (kanal ekonomisi +
+  reçete, ölçüm kanıtlı): VERIMLI_ARASTIRMA_RAPORU.md.
 - **Top-1000'inin tam kaynağı:** `gh_raw_fetch.py` ile seçili repoların
   dosyalarını kota-dışı indirip CAPTCHA_COZUCU'ya gömme.
 - **Başka temalar:** §4.4 genel şablonu — TECH tablolarını temaya uyarla,
