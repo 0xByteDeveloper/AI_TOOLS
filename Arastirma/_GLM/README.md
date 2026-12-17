@@ -13,6 +13,7 @@ repo kökündeki [`GLM_Manager/`](../../GLM_Manager/) klasöründe.
 | `index.html` | **Proje panosu** — 13 hesap, 898 sohbet, 27 proje ailesi, 10.664 mesaj. Sekmeler: Genel Bakış / Projeler / Hesaplar + canlı arama. Her sohbet satırı tıklanabilir: doğrudan `https://chat.z.ai/chat/<id>` sohbetine gider. |
 | `glm_sohbet_arsivi.part1.rar` | Tam sohbet dökümleri — şifreli RAR hacim 1 (90 MB) |
 | `glm_sohbet_arsivi.part2.rar` | Tam sohbet dökümleri — şifreli RAR hacim 2 |
+| `Packer_Finder/` | **Packer finder projelerinin birleşik kaynak kodu** (7 parça: vmpdet C++ dedektör v4–v8, TEK_PROJE vmp394 Python çözücü, QT sürücü, yamalı motor, i4MConsoleLoader, kumbara betikleri) — envanter ve chat linkleri için `Packer_Finder/README.md` |
 | `README.md` | Bu dosya |
 
 ## Pano nasıl görüntülenir?

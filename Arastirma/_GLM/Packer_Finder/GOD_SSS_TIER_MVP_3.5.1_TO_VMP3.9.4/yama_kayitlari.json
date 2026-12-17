@@ -1,0 +1,627 @@
+[
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.h",
+  "etiket": "processors.h: VMP_COMPLEXITY_DEFAULT",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.h",
+  "etiket": "processors.h: IFunction complexity arayüzü",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.h",
+  "etiket": "processors.h: BaseFunction complexity erişimcileri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.h",
+  "etiket": "processors.h: BaseFunction complexity_ üyesi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.h",
+  "etiket": "processors.h: ValueCryptor/OpcodeCryptor Init bildirimi",
+  "adet": 2
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.cc",
+  "etiket": "processors.cc: BaseFunction kurucusu (adresli)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.cc",
+  "etiket": "processors.cc: BaseFunction kurucusu (alt fonksiyon)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.cc",
+  "etiket": "processors.cc: VM komut füzyon kapısı (complexity olasılığı)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: IntelFunction::Compile etkin complexity yakalama",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/il.cc",
+  "etiket": "il.cc: ILFunction::Compile etkin complexity yakalama",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: betik sonrası tohum yeniden uygulanması",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.h",
+  "etiket": "intel.h: IntelCommandType yeni komutlar",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.h",
+  "etiket": "intel.h: intel_command_name yeni komutlar",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: 0F38 yeni komut çözümlemesi (BMI2/AVX2; V314: doğrulanmış opcode haritası)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: 0F3A yeni komut çözümlemesi (SSE4.1)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.cc",
+  "etiket": "processors.cc: BaseFunction kopya kurucusu",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.cc",
+  "etiket": "processors.cc: ValueCryptor::Init imzası",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.cc",
+  "etiket": "processors.cc: ValueCryptor::Init zincir sınırı",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/processors.cc",
+  "etiket": "processors.cc: OpcodeCryptor::Init imzası",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.h",
+  "etiket": "files.h: CompileOptions.vm_complexity",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.h",
+  "etiket": "files.h: CompileOptions kurucusu",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.h",
+  "etiket": "files.h: NextSectionName bildirimi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.h",
+  "etiket": "files.h: FunctionBundle complexity erişimcileri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.cc",
+  "etiket": "files.cc: NextSectionName uygulaması",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.cc",
+  "etiket": "files.cc: FunctionBundle complexity uygulaması",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/pefile.cc",
+  "etiket": "pefile.cc: bolum adi uretme (5 nokta)",
+  "adet": 5
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/dotnetfile.cc",
+  "etiket": "dotnetfile.cc: bolum adi uretme (2 nokta)",
+  "adet": 2
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/elffile.cc",
+  "etiket": "elffile.cc: bolum adi uretme (2 nokta)",
+  "adet": 2
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/macfile.cc",
+  "etiket": "macfile.cc: bolum adi uretme (4 nokta)",
+  "adet": 4
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.h",
+  "etiket": "core.h: Core erişimcileri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.h",
+  "etiket": "core.h: Core üyeleri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: Open varsayılanları",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: LoadFromXML yerel değişken",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: XML okuma (VMVersion/VMInstances/VMComplexity/RandomSeed)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: XML okuma (Procedure Complexity)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: XML okuma (Complexity -> AddUnknown dalı)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: XML okuma (Complexity -> adresli dal)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: XML yazma (Procedure Complexity)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: XML yazma (VMVersion/VMInstances/VMComplexity/RandomSeed)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: Compile seçenek aktarımı",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: Compile rastgele tohum",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: varsayılan şablon bölüm adı maskesi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.h",
+  "etiket": "intel.h: IntelFunction::Complexity",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: Mutate çöp komut sınırı",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: Sanallaştırma + complexity",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: VM giriş şifre zinciri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: ek VM işlemcisi complexity aktarımı",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.h",
+  "etiket": "script.h: IntelFunction/ILFunction complexity binder'ları",
+  "adet": 2
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.h",
+  "etiket": "script.h: CoreBinder VM binder'ları",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.cc",
+  "etiket": "script.cc: fonksiyon binder tabloları",
+  "adet": 2
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.cc",
+  "etiket": "script.cc: CoreBinder tablosu",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.cc",
+  "etiket": "script.cc: IntelFunctionBinder complexity uygulaması",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.cc",
+  "etiket": "script.cc: ILFunctionBinder complexity uygulaması",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.cc",
+  "etiket": "script.cc: CoreBinder VM binder uygulamaları",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtectCon/main.cc",
+  "etiket": "main.cc: parse_uint yardımcısı",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtectCon/main.cc",
+  "etiket": "main.cc: anahtar değişkenleri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtectCon/main.cc",
+  "etiket": "main.cc: kullanım metni",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtectCon/main.cc",
+  "etiket": "main.cc: anahtar ayrıştırma",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtectCon/main.cc",
+  "etiket": "main.cc: anahtar uygulaması",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/lang_enum.inc",
+  "etiket": "lang_enum.inc: yeni anahtarlar",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/lang_def.inc",
+  "etiket": "lang_def.inc: yeni anahtarlar",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/lang_info.inc",
+  "etiket": "lang_info.inc: yeni anahtarlar",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/langs/en.lng",
+  "etiket": "langs/en.lng: yeni anahtarlar",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/langs/en.lng",
+  "etiket": "langs/en.lng: Default dizmesi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.h",
+  "etiket": "property_editor.h: FunctionPropertyManager slot",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.h",
+  "etiket": "property_editor.h: FunctionPropertyManager üyesi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.h",
+  "etiket": "property_editor.h: CorePropertyManager slot'ları",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.h",
+  "etiket": "property_editor.h: CorePropertyManager üyeleri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: vmEnumItems yardımcısı",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: fonksiyon Complexity satırı",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: fonksiyon Complexity sinyali",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: fonksiyon Complexity dizmesi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: fonksiyon Complexity güncelleme",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: fonksiyon Complexity slot'u",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: Virtual Machine grubu",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: Virtual Machine dizmesi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: Virtual Machine güncelleme",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/VMProtect/property_editor.cc",
+  "etiket": "property_editor.cc: Virtual Machine slot'ları",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.h",
+  "etiket": "core.h: cpShadowStackCompatible biti",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.h",
+  "etiket": "core.h: shadow stack erişimcileri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/pefile.h",
+  "etiket": "pefile.h: PEArchitecture shadow stack erişimcileri",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/pefile.h",
+  "etiket": "pefile.h: PEArchitecture shadow_stack_compatible_ üyesi",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/pefile.cc",
+  "etiket": "pefile.cc: WriteHeader CET biti (PE32)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/pefile.cc",
+  "etiket": "pefile.cc: WriteHeader CET biti (PE32+)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/pefile.cc",
+  "etiket": "pefile.cc: Compile seçenek yönlendirme",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/script.cc",
+  "etiket": "script.cc: CoreBinder shadow stack binder'ları",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: mutasyon jmp->push/ret kapısı (shadow stack)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: GetCommandInfo BMI2 (V315)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: CompileToVM beyaz liste BMI2 (V315)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: CompileToVM BMI2 (V315)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: InitCommands otXMMRegistr isleyicileri (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: CompileToVM beyaz liste MOVD/MOVQ (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: CompileToVM MOVD/MOVQ (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: GetCommandInfo SSE grubundan cmMovq ayirma (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: GetCommandInfo MOVD/MOVQ etkin boyut (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: gorunur opcode listesi otXMMRegistr (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: CompileCommand cmPush otXMMRegistr (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: CompileCommand cmPop otXMMRegistr (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: CompileCommand hata ayrintisi (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: IntelVMCommand kurucusu otXMMRegistr (V316)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.cc",
+  "etiket": "core/files.cc: NextSectionName resmi .vmp0/.vmp1 (V317)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: ctVirtualization saf sanallaştırma (V318)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: MBA dönüşümleri (V319)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.h",
+  "etiket": "intel.h: vm_handler_density_ üyesi (V320)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: VM ctor vm_handler_density_ init (V320)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: InitCommands yoğunluk yakalama (V320)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: AddEndHandlerCommands işleyici junk (V320)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/intel.cc",
+  "etiket": "intel.cc: kopya-başı rastgele VM yazmaçları (V321)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.h",
+  "etiket": "files.h: ResolveSectionMask bildirimi (108)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/files.cc",
+  "etiket": "files.cc: ResolveSectionMask uygulaması (108)",
+  "adet": 1
+ },
+ {
+  "dosya": "/home/z/my-project/work/v330/src_patched/core/core.cc",
+  "etiket": "core.cc: maske derleme-başı çözümü (108)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/pefile.cc",
+  "etiket": "pefile.cc: .pdata obfuscasyon kapısı (nokta 112)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/pefile.cc",
+  "etiket": "pefile.cc: pdata_obfuscation tanımı (nokta 112b)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/pefile.h",
+  "etiket": "pefile.h: PEFile pdata_obfuscation bayrağı (nokta 112b)",
+  "adet": 1
+ },
+ {
+  "dosya": "VMProtectCon/main.cc",
+  "etiket": "main.cc: -pd konsol anahtarı (nokta 113)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/files.h",
+  "etiket": "files.h: ioValueThunk biti (nokta 114)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/intel.cc",
+  "etiket": "intel.cc: veri-referans kapısı (nokta 114)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/intel.cc",
+  "etiket": "intel.cc: IAT-gizleme listesi genişletme (nokta 114)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/files.h",
+  "etiket": "files.h: ImportProtection sınıfı (nokta 114)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/intel.cc",
+  "etiket": "intel.cc: value_thunk_ tanımı (nokta 114)",
+  "adet": 1
+ },
+ {
+  "dosya": "VMProtectCon/main.cc",
+  "etiket": "main.cc: -et konsol anahtarı (nokta 114)",
+  "adet": 1
+ },
+ {
+  "dosya": "VMProtectCon/main.cc",
+  "etiket": "main.cc: -de anahtarı + force_encrypt_bytecode (nokta 115)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/core.h",
+  "etiket": "core.h: force_encrypt_bytecode erişimcileri (nokta 115)",
+  "adet": 1
+ },
+ {
+  "dosya": "core/core.cc",
+  "etiket": "core.cc: -de aktarımı cpEncryptBytecode (nokta 115)",
+  "adet": 1
+ },
+ {
+  "dosya": "VMProtectCon/main.cc",
+  "etiket": "main.cc: -de → core aktarımı (nokta 115)",
+  "adet": 1
+ }
+]
