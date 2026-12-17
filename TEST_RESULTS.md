@@ -1771,3 +1771,83 @@ akıyor + çekirdek WASM'de (261KB) → tersine mühendislik yerine geçen motor
   eder ama iphey'in C++ seviyesindeki çapraz kontrolüne takılır). Camoufox'un
   C++ katmanı bu yüzden tek 7/7. Chrome motoruyla 7/7 isteyen tek yol: C++
   kaynak yaması (camoufox/BotBrowser/fury sınıfı).
+
+---
+
+## 28. GLM_MANAGER — chat.z.ai HESAP YÖNETİCİSİ (2026-12-17, yirmi beşinci tur)
+
+Araç: [GLM_Manager/glm_manager.py](GLM_Manager/) — tek dosya, sıfır bağımlılık
+(stdlib urllib). Uç bilgisi: zai-orchestrator v2.14.1 (C++) + glm-model-switcher
+v2 (JS eklenti) dokümanları; her ikisi de aşıldı (aşağıda).
+
+Test: **12 gerçek hesap** (kullanıcının orchestrator `accounts.json` mağazası),
+bu sandbox (Alibaba HK datacenter IP), 17.12.2026 13:35–13:55.
+
+### x1 — GİRİŞ / OTOMATİK YENİLEME: 12/12
+
+- İçe aktarma: 12 hesap (token + owui + cookie jar) → `glm_accounts.json`.
+- Test anında 6 token DOLMUŞ, 6'sı canlıydı.
+- `refresh --all` → **12/12 yeni token** (30 günlük `__Secure-owui_refresh`
+  oturumundan; oturum bitişleri Ocak 2027).
+- **YENİ KEŞİF — z.ai CSRF koruması:** `POST /api/v1/auths/refresh` başlıksız
+  çağrıya `403 {"detail":{"code":"CSRF_HEADER_REQUIRED"}}` döner. Gerekli
+  başlık: **`X-WebUI-CSRF: 1`** (chat.z.ai kök HTML'sinin inline
+  bootstrap'inden bulundu). zai-orchestrator v2.14.1 (4 Aralık) bunu bilmiyor
+  → günümüzde yenileyemez; glm_manager her istekte gönderir → 12/12.
+- owui-tek-başına giriş (`login --owui`, token YOK): yeni token basıldı →
+  canlı doğrulama (3 sohbet). Sahte owui: düzgün `OTURUM_YOK` (401).
+- Otomatik akış: dolmuş token + geçerli owui → `status --live` sessizce
+  yenileyip CANLI ✓ bastı; <5 dk marj: "token otomatik yenilendi (esnasına
+  98 sn kalmıştı)" — repo konumundan regresyonda da kanıtlandı.
+
+### x2 — SOHBET DÖKÜMÜ: Thought Process + Ran N Commands, kronolojik
+
+- Liste: model rozetleri + `updated_at` sıralı.
+- TAM döküm (MVPimgui chat, 35,9 KB): `── Thought Process ──` +
+  `── Ran 1 command ──` (aracın adı + JSON argümanı) akış sırasında;
+  `--clean` → 13 → 0 düşünce bloğu.
+- Büyük sohbet: **151 mesaj → 11,2 MB txt**; `--format md` (33,8 KB);
+  `--format json --raw` (21,5 MB).
+- Arşiv: 3 sohbet klasöre (4,7 MB dahil) + `_index.json`.
+- Arama: `search "Sandbox"` → 2 eşleşme.
+
+### x3 — DOSYALAR: üç ayrı uç, gerçek içerikle
+
+- **taskfiles** (`storage/versions`): MVPimgui chat'inden
+  `download_MVPimguiForm_NormalForm.exe` (4,9 MB) bulundu + **birebir
+  indirildi** — `file`: `PE32+ executable for MS Windows 6.00 (GUI), x86-64`
+  (5.147.136 bayt).
+- **wsfiles** (`ls-tree`): bu testin kendi sandbox'ında 2.388 dosya;
+  `--download --path hola_re` → 13 dosya **klasör yapısı korunarak** (50,2 KB;
+  içerik gerçek).
+- **download** (`/files/{id}/content`): 4,8 KB md raporu birebir; PNG eki
+  ilk denemede 628 B dosya KAYDI döndü — **soğuk OSS bulgusu**: `/content`
+  uzun dokunulmamış dosyada önce JSON kayıt verir. Araca ısınma-retry
+  eklendi → 505,3 KB `PNG image data, 1458 x 866` indi.
+
+### x4 — SANDBOX + EFSANE KURTARMA: 35 GÜNLÜK POD DİRİLTİLDİ
+
+- `sandbox list` → sıcak pod'lar 4 hesapta; **öğrenme**: `user-fc` yalnızca
+  AYAKTA pod'ları listeler (2 dk önce up'lanan pod soğuyunca listeden düşer).
+- `sandbox status` → `Running` + `chat_id` önekli döner (öneksiz gönderim
+  kuralı orchestrator ile aynı, kanıtlandı).
+- `sandbox history` → gerçek alan adları bulundu (`commit_hash`, `short_hash`,
+  `subject`, `committed_at`): 35 gün önceki sohbetin **git geçmişi hâlâ
+  sunucuda** (5 commit, 11–24 Kasım).
+- **`sandbox recover`** ("Sandbox Geldi Mi_", 35,6 gün önce, pod yok):
+  `user-fc` → bağlı değil → `workspaces/up` → **"Workspace already exists
+  (existing)"** → `ls-tree` 35 dosya → **34 dosya geri geldi** (109 KB python,
+  74 KB zip, worklog'lar; tek kayıp sunucudaki 0 baytlık dosya, düzgün
+  atlandı). 2. çalıştırma 35/35.
+- **KAPALI KAPI — eski rev içerik:** `files/content` ucunun `rev` parametresi
+  YOK SAYILIYOR (sahte `xyz123q` rev bile HEAD içeriğini döndürür; 5 gerçek
+  eski hash aynı). Eski sürüm indirme mümkün değil; kurtarma = son commit.
+  `--revs` özelliği bu nedenle dürüstçe kaldırıldı.
+
+### Kenar durumları + güvenlik
+
+- Olmayan sohbet → `SOHBET_YOK` (404); olmayan hesap → `HESAP_YOK`; eksik
+  `--chat` → `CHAT_GEREKLI`; WAF (405/429/502/503) geri çekilme + yeniden
+  deneme kodda.
+- Kota (`agent_mode` 8/10 + sıfırlanma) ve `models` (glm-5.4, 5.3-flash, 5.3).
+- Mağaza `chmod 600` + `.gitignore`; token'lar hiçbir çıktıda tam yazılmıyor.
