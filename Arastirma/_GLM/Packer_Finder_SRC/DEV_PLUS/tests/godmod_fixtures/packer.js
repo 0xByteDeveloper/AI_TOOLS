@@ -1,0 +1,1 @@
+eval(function(p,a,c,k,e,d){}("0 1 2 3",10,4,"var x=1;|console.log(x)|function f(){}|return f".split("|"),0,{}))

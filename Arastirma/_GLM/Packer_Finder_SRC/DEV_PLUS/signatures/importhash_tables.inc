@@ -1,0 +1,475 @@
+// THANOS_PLUS_HARDCORE — import-hash tabloları (otomatik üretim)
+// Kaynaklar: SpecAbstract nfd_pe.cpp (MIT) + DosX __GenericHeuristicAnalysis_By_DosX.7.sg
+// Hash algoritması: XBinary::getStringCustomCRC32 — CRC32C (poly 0x82f63b78, init 0, final ~)
+//   hash32  = crc32c(concat("Lib"+"Func" tüm importlar))     [xpe.cpp:2736]
+//   hash64  = topla(crc32c("Lib Func"))                      [xpe.cpp:2718]
+//   posHash = crc32c(concat(Funcs)) DLL başına, DLL indexi   [xpe.cpp:3321]
+#pragma once
+namespace thanos { namespace importhash {
+
+// {isim, sürüm, tip(0=packer,1=cryptor,2=protector), hash64, hash32}
+struct PairRec { const char* name; const char* ver; int type; uint64_t h64; uint32_t h32; };
+inline const PairRec kPairs[] = {
+  {"KCRYPTOR", "0.11", 2, 0xb5c121dc, 0x4dbf4081},  // NFD
+  {"KKRUNCHY", "", 0, 0x134c8cd1e, 0x29188619},  // NFD
+  {"ANDPAKK2", "0.18", 0, 0x134c8cd1e, 0x29188619},  // NFD
+  {"WINUPACK", "", 0, 0x134c8cd1e, 0x29188619},  // NFD
+  {"FSG", "", 0, 0xee8cb83a, 0xa4083f58},  // NFD
+  {"DRAGONARMOR", "", 2, 0xee8cb83a, 0xa4083f58},  // NFD
+  {"SCPACK", "0.2", 0, 0x184210a7f, 0x0faef25b},  // NFD
+  {"KBYS", "1.XX-2.XX", 0, 0x1eb276f62, 0xdb8fbb75},  // NFD
+  {"CRYPTOCRACKPEPROTECTOR", "", 2, 0xf8d21b48, 0x08137a62},  // NFD
+  {"ACPROTECT", "1.XX-2.XX", 2, 0x26d690da0, 0x2301e49c},  // NFD
+  {"AHPACKER", "0.1", 0, 0x263ed9b5a, 0x117f896a},  // NFD
+  {"ASDPACK", "1.00", 0, 0x55706e12, 0x0c7af1b6},  // NFD
+  {"ASDPACK", "2.00", 0, 0xc3068d5e, 0x3f603725},  // NFD
+  {"FISHPEPACKER", "1.02", 0, 0x1eb276f62, 0xdb8fbb75},  // NFD
+  {"FISHPEPACKER", "1.03", 0, 0x13e215a53, 0x0df3c1e0},  // NFD
+  {"MEW10", "1.0", 0, 0x13e215a53, 0x381aae8d},  // NFD
+  {"MEW11SE", "", 0, 0x13e215a53, 0x0df3c1e0},  // NFD
+  {"BEROEXEPACKER", "1.00", 0, 0x13e215a53, 0x0df3c1e0},  // NFD
+  {"EXECRYPT", "1.0", 2, 0x13e215a53, 0x0df3c1e0},  // NFD
+  {"EXESTEALTH", "", 2, 0x13e215a53, 0x0df3c1e0},  // NFD
+  {"EXEFOG", "1.1", 0, 0x13e215a53, 0x0df3c1e0},  // NFD
+  {"EXEFOG", "1.2", 0, 0x134c8cd1e, 0x29188619},  // NFD
+  {"ALEXPROTECTOR", "1.0", 2, 0x1d6f34b26, 0x63fe4ff9},  // NFD
+  {"CRUNCH", "1.0", 2, 0x90c17bc0b, 0x5e67bbdd},  // NFD
+  {"ALLOY", "4.X", 2, 0x6c83794a6, 0xc50dde33},  // NFD
+  {"KRYPTON", "", 2, 0x347ecf0ec, 0x4acfe8ec},  // NFD
+  {"DYAMAR", "1.3.5", 2, 0xb3de9edba, 0x9346ebcd},  // NFD
+  {"PEX", "0.99", 0, 0x312ac0c03, 0xbc79739a},  // NFD
+  {"REVPROT", "0.1a", 2, 0x312ac0c03, 0xbc79739a},  // NFD
+  {"SVKPROTECTOR", "1.3X-1.4X", 2, 0x22234c932, 0xc8f3a96f},  // NFD
+  {"TPPPACK", "", 0, 0x3f288856, 0x0b8a07cc},  // NFD
+  {"YODASCRYPTER", "1.X", 2, 0xa7382d76, 0x1303a51b},  // NFD
+  {"YODASPROTECTOR", "1.0b", 2, 0xa7382d76, 0x1303a51b},  // NFD
+  {"FISHPESHIELD", "1.12-1.16", 2, 0xc485c9e2, 0xff2d65f9},  // NFD
+  {"FISHPESHIELD", "1.12-1.16", 2, 0xc485c9e2, 0x860b9cf0},  // NFD
+  {"EXPRESSOR", "1.2", 2, 0x5b000b292, 0x66b35c6e},  // NFD
+  {"EXPRESSOR", "1.2", 2, 0x6f561d023, 0x32f4466c},  // NFD
+  {"EXPRESSOR", "1.3", 2, 0x5ca1becb0, 0x921d0280},  // NFD
+  {"EXPRESSOR", "1.3", 2, 0x7441e5986, 0xf51eba68},  // NFD
+  {"EXPRESSOR", "1.3", 2, 0x751f43a61, 0xbc84ce09},  // NFD
+  {"EXPRESSOR", "1.4.5.X", 2, 0x50b93d55a, 0x3c705cae},  // NFD
+  {"EXPRESSOR", "1.4.5.X", 2, 0x69e399a9b, 0x4d02e093},  // NFD
+  {"EXPRESSOR", "1.4.5.X", 2, 0x605d4706c, 0x958a9ea2},  // NFD
+  {"EXPRESSOR", "1.5.0.X", 2, 0x50b93d55a, 0x7ababb5a},  // NFD
+  {"EXPRESSOR", "1.5.0.X", 2, 0x72af15d4f, 0x95ca15e4},  // NFD
+  {"EXPRESSOR", "1.5.0.X", 2, 0x76a19e5a5, 0xbd41da20},  // NFD
+  {"EXPRESSOR", "1.6", 2, 0x5d589502a, 0xca58fa0c},  // NFD
+  {"EXPRESSOR", "1.6.1", 2, 0x177c840f4, 0x48ffd359},  // NFD
+  {"BACKDOORPECOMPRESSPROTECTOR", "1.0", 2, 0x3404eaa9b, 0x3789c118},  // NFD
+  {"BACKDOORPECOMPRESSPROTECTOR", "", 2, 0x231271f8e, 0x986028bf},  // NFD
+  {"BAMBAM", "0.1-0.4", 0, 0x241c3b6a6, 0x81a3d66b},  // NFD
+  {"DOTFIXNICEPROTECT", "", 2, 0x263ed9b5a, 0x117f896a},  // NFD
+  {"HMIMYSPROTECTOR", "0.1", 2, 0x1db028dca, 0x50ca53fc},  // NFD
+  {"PEPACKSPROTECT", "2.3", 2, 0x1db028dca, 0x50ca53fc},  // NFD
+  {"JDPACK", "1.01", 0, 0x240d976a2, 0x10c77c1b},  // NFD
+  {"NAKEDPACKER", "1.0", 0, 0x241c3b6a6, 0xbf363f04},  // NFD
+  {"KAOSPEDLLEXECUTABLEUNDETECTER", "", 2, 0x241c3b6a6, 0xbf363f04},  // NFD
+  {"VCASMPROTECTOR", "1.X", 2, 0x9c94674d4, 0x6d738d20},  // NFD
+  {"EPEXEPACK", "1.0-1.4", 0, 0x263ed9b5a, 0x117f896a},  // NFD
+  {"AFFILLIATEEXE", "1.0", 2, 0xaad68a6e94, 0xe7046691},  // NFD
+  {"LARP64", "1.0.3", 2, 0x1a89b5f0f, 0xf44517d8},  // NFD
+  {"VPACKER", "0.02.10", 0, 0x3404eaa9b, 0x3789c118},  // NFD
+  {"XCOMP", "0.97-0.98", 0, 0x2f6afb438, 0xea1e66e4},  // NFD
+  {"THEMIDAWINLICENSE", "", 2, 0x16a45c345, 0x108edf16},  // NFD
+  {"NPACK", "", 0, 0x2d86e7bf1, 0xd0c4c278},  // NFD
+  {"PEPACK", "0.99", 0, 0x341f3f6e9, 0xeaf00a09},  // NFD
+  {"PEPACK", "1.0", 0, 0x3be698dd2, 0x41708a45},  // NFD
+  {"SIMPLEPACK", "1.0", 0, 0x42f4ff4ba, 0x00d0e26d},  // NFD
+  {"SIMPLEPACK", "1.11", 0, 0x385a630a6, 0xc1e807a4},  // NFD
+  {"SIMPLEPACK", "1.2-1.3", 0, 0x473022e77, 0xa9e261a2},  // NFD
+  {"XPACK", "0.97-0.98", 0, 0x22224caef, 0x2ac44dd2},  // NFD
+  {"ORIEN", "", 2, 0x16fde75ea, 0xb4923b63},  // NFD
+  {"SDPROTECTORPRO", "", 2, 0x193d36193, 0xcde019bc},  // NFD
+  {"SOFTDEFENDER", "", 2, 0x193d36193, 0xcde019bc},  // NFD
+  {"HMIMYSPACKER", "", 0, 0x27a6db491, 0xcee2ac8e},  // NFD
+  {"SOFTWARECOMPRESS", "1.2-1.4", 2, 0x2b72496f4, 0x6bfc6671},  // NFD
+  {"32LITE", "0.03a", 0, 0x20953b667, 0xf053f402},  // NFD
+  {"RLPACK", "1.16", 0, 0x286d926ce, 0x4f2ced58},  // NFD
+  {"RLPACK", "1.17", 0, 0x1eb276f62, 0xdb8fbb75},  // NFD
+  {"RLPACK", "1.19-1.21", 0, 0x231271f8e, 0x986028bf},  // NFD
+  {"RLPACK", "1.20.1", 0, 0x286d926ce, 0x69e04866},  // NFD
+  {"YZPACK", "1.1", 0, 0xb5ec8ac1, 0x54f51579},  // NFD
+  {"YZPACK", "1.2", 0, 0x4eb19904, 0x48ea1201},  // NFD
+  {"YZPACK", "2.0", 0, 0xc6f6fec9, 0x23333b97},  // NFD
+  {"QUICKPACKNT", "0.1", 0, 0x22224caef, 0x3778aab9},  // NFD
+  {"RLP", "0.7.4b", 0, 0x193d36193, 0x30c63d98},  // NFD
+  {"PECOMPACT", "0.90-0.91", 0, 0x186ad3682, 0xbea416d1},  // NFD
+  {"PECOMPACT", "0.92-0.94", 0, 0x1917b3afe, 0x93312c2e},  // NFD
+  {"PECOMPACT", "0.97-0.971b", 0, 0x13e443f64, 0xe6aa8495},  // NFD
+  {"PECOMPACT", "0.975-1.10b3", 0, 0x134c8cd1e, 0x29188619},  // NFD
+  {"PECOMPACT", "1.10b7-1.34", 0, 0x212cf28ad, 0xe4c11305},  // NFD
+  {"PEBUNDLE", "", 2, 0x778a92ee8, 0x6f2c367e},  // NFD
+  {"BLADEJOINER", "1.5", 0, 0x1a905fabfb, 0x05877992},  // NFD
+  {"CELESTYFILEBINDER", "1.0", 0, 0x2625a9db1f, 0x7c76448a},  // NFD
+  {"CELESTYFILEBINDER", "1.0", 0, 0x245138f5a4, 0x8a50a75e},  // NFD
+  {"PESHIELD", "0.25-0.26", 2, 0x16410b804, 0xf922f724},  // NFD
+  {"POLYCRYPTPE", "", 2, 0x2870982b, 0x15bfcac8},  // NFD
+  {"PUNISHER", "1.5 demo", 2, 0x1f9e3b7a1, 0x12e15bcc},  // NFD
+  {"SECURESHADE", "1.8", 2, 0x8c9f7bdc8, 0x21ce458d},  // NFD
+  {"INQUARTOSOBFUSCATOR", "", 2, 0x1046a0029, 0xf3f52749},  // NFD
+  {"YODASPROTECTOR", "", 2, 0x1046a0029, 0xf3f52749},  // NFD
+  {"NOODLECRYPT", "", 2, 0x1046a0029, 0xf3f52749},  // NFD
+  {"NJOINER", "0.1", 0, 0x76b28c3da, 0x8c42943c},  // NFD
+  {"HIDEANDPROTECT", "1.016", 2, 0x26ff222837, 0xb136eb55},  // NFD
+  {"MPACK", "0.0.3", 0, 0x1d07e94aa3, 0x5c0a3750},  // NFD
+  {"ENCRYPTPE", "1.XX-2.XX", 2, 0x4d37b2166, 0x556688b8},  // NFD
+  {"ENCRYPTPE", "2.XX", 2, 0x4e0ec6281, 0x87857386},  // NFD
+  {"EXEJOINER", "1.0", 0, 0x6704c9452, 0x29aaa397},  // NFD
+  {"XTREMEPROTECTOR", "1.06", 2, 0x12261bcdc, 0xa8689d85},  // NFD
+  {"CEXE", "1.0", 0, 0xcda93f5a0, 0x6ad5f3a1},  // NFD
+  {"CEXE", "1.0", 0, 0xd97446c35, 0x95065b94},  // NFD
+  {"CEXE", "1.0", 0, 0xc45e50e8a, 0x55e66552},  // NFD
+  {"PEARMOR", "0.7X", 2, 0x142446410, 0xb033da06},  // NFD
+  {"MORPHNAH", "1.0.7", 2, 0x15a6ef8c3, 0x3434f1fd},  // NFD
+  {"PCSHRINK", "0.71", 2, 0x186ad3682, 0xbea416d1},  // NFD
+  {"PEDIMINISHER", "0.1", 2, 0x142446410, 0xbac6c7d8},  // NFD
+  {"EXCELSIORJET", "", 0, 0x9f62dc5b3, 0x1c8c807a},  // NFD
+  {"DOTNETREACTOR", "4.2", 2, 0x2e307fb348, 0x4fe9aa21},  // NFD
+  {"DOTNETREACTOR", "4.2", 2, 0x2e307fb348, 0xd840af73},  // NFD
+  {"PECRYPT32", "1.02", 2, 0x16410b804, 0x9d19c97a},  // NFD
+  {"EXECRYPTOR", "2.1", 2, 0x21261d3d4, 0xddadcc96},  // NFD
+  {"EXECRYPTOR", "2.2-2.4", 2, 0x2bf67e8e3, 0xf219fb92},  // NFD
+  {"CODEVEIL", "1.2", 2, 0x16931477, 0xfcb11e9f},  // NFD
+  {"PENGUINCRYPT", "1.0", 2, 0x22224caef, 0xb65bfd43},  // NFD
+  {"EXEPASSWORDPROTECTOR", "1.1", 2, 0x30309e68ce, 0x56ce963e},  // NFD
+  {"QRYPT0R", "1.0", 2, 0x0, 0xffffffff},  // NFD
+  {"DBPE", "", 2, 0x35cf072d7, 0x028aa164},  // NFD
+  {"ARCRYPT", "", 2, 0x608b5ca5f, 0x27f8d01f},  // NFD
+  {"AGAINNATIVITYCRYPTER", "", 2, 0x21bae50da1, 0xab934456},  // NFD
+  {"WINGSCRYPT", "1.0", 2, 0x216906261a, 0x86d73370},  // NFD
+  {"CRYPTRROADS", "1.0", 2, 0x216906261a, 0x86d73370},  // NFD
+  {"TSTCRYPTER", "1.0", 2, 0x216906261a, 0x86d73370},  // NFD
+  {"TURKOJANCRYPTER", "1.0", 2, 0x216906261a, 0x86d73370},  // NFD
+  {"WHITELLCRYPT", "", 2, 0x27e360241a, 0x69740a38},  // NFD
+  {"MORTALTEAMCRYPTER2", "", 2, 0x27e360241a, 0x69740a38},  // NFD
+  {"PUSSYCRYPTER", "1.0", 2, 0x27e360241a, 0x69740a38},  // NFD
+  {"ZELDACRYPT", "1.0", 2, 0x27e360241a, 0xffacb503},  // NFD
+  {"BIOHAZARDCRYPTER", "", 2, 0x341d510008, 0x4c51ceec},  // NFD
+  {"CRYPTABLESEDUCATION", "1.0", 2, 0x379caa9586, 0x497a33ab},  // NFD
+  {"CRYPTIC", "2.1", 2, 0x2551095bcf, 0x28ee87cc},  // NFD
+  {"CRYPTOZ", "3", 2, 0x32a797d70b, 0x9ce9bc9d},  // NFD
+  {"DIRTYCRYPTOR", "", 2, 0x2d5043f921, 0x1278f5f4},  // NFD
+  {"KIAMSCRYPTOR", "1.4", 2, 0x2d5043f921, 0x1278f5f4},  // NFD
+  {"FAKUSCRYPTOR", "1.4", 2, 0x1c5896cc05, 0x660aa806},  // NFD
+  {"FASTFILECRYPT", "1.6", 2, 0x54fe70e1c, 0x12125e9a},  // NFD
+  {"FILESHIELD", "1.0", 2, 0x369ad56c1b, 0x907d472a},  // NFD
+  {"GHAZZACRYPTER", "1.0", 2, 0x2de302f688, 0x1d13438c},  // NFD
+  {"H4CKY0UORGCRYPTER", "", 2, 0x68ec019f4, 0x182303e5},  // NFD
+  {"HACCREWCRYPTER", "", 2, 0x3161aded4d, 0x02d8fada},  // NFD
+  {"HALVCRYPTER", "", 2, 0x3c92864a7, 0x1921b4b9},  // NFD
+  {"KGBCRYPTER", "1.0", 2, 0x8fdee2084, 0x12e6f129},  // NFD
+  {"KRATOSCRYPTER", "", 2, 0xffffffffff, 0xffffffff},  // NFD
+  {"KUR0KX2TO", "", 2, 0x36d46acf30, 0xcf3805f3},  // NFD
+  {"LIGHTNINGCRYPTERPRIVATE", "1.0", 2, 0x25a8480de5, 0x208c1618},  // NFD
+  {"LIGHTNINGCRYPTERSCANTIME", "1.0", 2, 0x24bfbff151, 0xea84dab2},  // NFD
+  {"LUCYPHER", "1.1", 2, 0x202da672fb, 0x3343405e},  // NFD
+  {"MONEYCRYPTER", "1.0", 2, 0x353acba6b3, 0x53908533},  // NFD
+  {"NOXCRYPT", "1.1", 2, 0x36d2a71d08, 0x9b536657},  // NFD
+  {"RDGTEJONCRYPTER", "0.1", 2, 0xffffffffff, 0xffffffff},  // NFD
+  {"RDGTEJONCRYPTER", "0.8", 2, 0x2c078d7e86, 0x3c328f0c},  // NFD
+  {"SMOKESCREENCRYPTER", "2.0", 2, 0x87606a2bd, 0xcfe4cd48},  // NFD
+  {"SNOOPCRYPT", "1.0", 2, 0x8bb735ad5, 0x22823ed8},  // NFD
+  {"STASFODIDOCRYPTOR", "1.0", 2, 0x339880106, 0xe8805018},  // NFD
+  {"TURKISHCYBERSIGNATURE", "1.0", 2, 0x216ef51472, 0xfaacabe5},  // NFD
+  {"UNDOCRYPTER", "1.0", 2, 0x37b90cd5a, 0xaab92c4c},  // NFD
+  {"WLCRYPT", "1.0", 2, 0xeaeea9a42, 0x0f0642ae},  // NFD
+  {"WOUTHRSEXECRYPTER", "1.0", 2, 0x1d8a9e5e20, 0xc9e08d88},  // NFD
+  {"ROGUEPACK", "1.1", 2, 0xbb132a76d, 0xe23394a8},  // NFD
+  {"ROGUEPACK", "3.3.1", 2, 0x855d9788c, 0x96ed2351},  // NFD
+  {"TELOCK", "0.5X", 2, 0x38eada856, 0x37df662a},  // NFD
+  {"ELECKEY", "2.00.X", 2, 0x3552ed494, 0xccf98822},  // NFD
+  {"ASSCRYPTER", "1.0", 2, 0x12d94ca858, 0x36fb88c9},  // NFD
+  {"AASE", "1.0", 2, 0xc06abc0fa, 0x77035a90},  // NFD
+  {"ANSKYAPOLYMORPHICPACKER", "1.3", 2, 0x120bc5fc6c, 0x50822fc0},  // NFD
+  {"ANSLYMPACKER", "", 2, 0xaf2e74867b, 0x51a4c42b},  // NFD
+  {"CIGICIGICRYPTER", "1.0", 2, 0x12998dbdd9, 0xf75643a6},  // NFD
+  {"FEARZCRYPTER", "1.0", 2, 0x18fc31e7a1, 0xba67afd7},  // NFD
+  {"FEARZPACKER", "0.3", 2, 0xbeb44c9f3, 0xf7a7ee23},  // NFD
+  {"GKRIPTO", "1.0", 2, 0x105df99f74, 0x2d62ed5d},  // NFD
+  {"HOUNDHACKCRYPTER", "1.0.4", 2, 0xc4b2710d8, 0x6c4aee3f},  // NFD
+  {"ICRYPT", "1.0", 2, 0x151f5b424a, 0xdc6b4478},  // NFD
+  {"INFCRYPTOR", "", 2, 0x14921fe579, 0x06dfef0b},  // NFD
+  {"UNDERGROUNDCRYPTER", "1.0", 2, 0x14921fe579, 0x06dfef0b},  // NFD
+  {"MALPACKER", "1.2", 2, 0xd0983ca0a, 0xb82a3f7c},  // NFD
+  {"MINKE", "1.01", 2, 0x161bc831e3, 0xb1440658},  // NFD
+  {"OPENSOURCECODECRYPTER", "1.0", 2, 0x1e843722ad, 0x6061e509},  // NFD
+  {"MORTALTEAMCRYPTER", "", 2, 0x1e843722ad, 0x6061e509},  // NFD
+  {"MORUKCREWCRYPTERPRIVATE", "", 2, 0x1e843722ad, 0x6061e509},  // NFD
+  {"MRUNDECTETABLE", "1.0", 2, 0x149b74637d, 0x2b12c49f},  // NFD
+  {"NIDHOGG", "1.0", 2, 0xda5d3bb1f, 0xa52e27cc},  // NFD
+  {"NME", "1.1", 2, 0x84313106b, 0x8d73a5b4},  // NFD
+  {"OSCCRYPTER", "", 2, 0x1e67f9aa68, 0xc45e88cf},  // NFD
+  {"P0KESCRAMBLER", "1.2", 2, 0x14017ccc57, 0x6766361e},  // NFD
+  {"PANDORA", "1.0", 2, 0x1aa111e7ea, 0x5ee89fbb},  // NFD
+  {"PFECX", "0.1", 2, 0x37c8dbb1e7, 0x161cb3f4},  // NFD
+  {"PICRYPTOR", "3.0", 2, 0x22d7f64fb1, 0xfcde90f0},  // NFD
+  {"POKECRYPTER", "", 2, 0x3abfae0702, 0xb99acbcc},  // NFD
+  {"PUBCRYPTER", "", 2, 0xffffffffff, 0xffffffff},  // NFD
+  {"SEXECRYPTER", "1.1", 2, 0x144c4ac3f1, 0xb1309fe4},  // NFD
+  {"SIMCRYPTER", "", 2, 0x10c6960150, 0x3070a531},  // NFD
+  {"SIMPLECRYPTER", "1.2", 2, 0x23932eb2ab, 0x01e5337f},  // NFD
+  {"TGRCRYPTER", "1.0", 2, 0x1a0adc8c41, 0xc26df3a5},  // NFD
+  {"THEZONECRYPTER", "", 2, 0x316e900676, 0x67850921},  // NFD
+  {"UNKOWNCRYPTER", "1.0", 2, 0x19d3b4b92a, 0xeb51c252},  // NFD
+  {"WINDOFCRYPT", "1.0", 2, 0x124c114b87, 0xf7c9cbe1},  // NFD
+  {"WLGROUPCRYPTER", "", 2, 0x13bf0f6720, 0xb0f58a0d},  // NFD
+};
+inline const size_t kPairsN = 206;
+
+// Armadillo (hash64,hash32) çiftleri — SpecAbstract _PE_importhash_records_armadillo
+inline const PairRec kArmadillo[] = {
+  {"ARMADILLO", "1.XX-2.XX", 2, 0x2973050b33, 0x1a0c885c},  // NFD-armadillo
+  {"ARMADILLO", "1.XX-2.XX", 2, 0x2f2f1df1d1, 0x8623cf54},  // NFD-armadillo
+  {"ARMADILLO", "2.XX-3.XX", 2, 0x3010e1d59e, 0x834a7ecf},  // NFD-armadillo
+  {"ARMADILLO", "2.XX-3.XX", 2, 0x48c1ac32d5, 0x3f2559bb},  // NFD-armadillo
+  {"ARMADILLO", "2.50Beta3", 2, 0x31f48f8367, 0x59d53246},  // NFD-armadillo
+  {"ARMADILLO", "2.51", 2, 0x32bbf3aafe, 0x5a037362},  // NFD-armadillo
+  {"ARMADILLO", "1.XX-2.XX", 2, 0x32c7a9336f, 0x6762fc6d},  // NFD-armadillo
+  {"ARMADILLO", "2.52", 2, 0x341358d6d9, 0xb256a26f},  // NFD-armadillo
+  {"ARMADILLO", "1.XX-2.XX", 2, 0x35e237026a, 0x419bf128},  // NFD-armadillo
+  {"ARMADILLO", "2.52", 2, 0x3606885219, 0x1d8a69ae},  // NFD-armadillo
+  {"ARMADILLO", "2.52", 2, 0x3606885219, 0x15114198},  // NFD-armadillo
+  {"ARMADILLO", "1.74-1.84", 2, 0x3635cf517b, 0xe6ce8a9e},  // NFD-armadillo
+  {"ARMADILLO", "1.XX", 2, 0x3b258f0a90, 0xe4bcc578},  // NFD-armadillo
+  {"ARMADILLO", "1.XX", 2, 0x3b6c8abc7b, 0x604ac20f},  // NFD-armadillo
+  {"ARMADILLO", "1.90", 2, 0x3b6e96f260, 0x927ddbdb},  // NFD-armadillo
+  {"ARMADILLO", "1.91c", 2, 0x3c61329b29, 0x7177627b},  // NFD-armadillo
+  {"ARMADILLO", "2.00", 2, 0x3c61329b29, 0x412e26ca},  // NFD-armadillo
+  {"ARMADILLO", "2.53", 2, 0x3d32f719da, 0x9de5348d},  // NFD-armadillo
+  {"ARMADILLO", "2.XX-3.XX", 2, 0x3d983cd830, 0xa61b1778},  // NFD-armadillo
+  {"ARMADILLO", "2.60", 2, 0x3fa882c0da, 0xaece7e99},  // NFD-armadillo
+  {"ARMADILLO", "2.60c", 2, 0x404c97c5fa, 0x4470cea0},  // NFD-armadillo
+  {"ARMADILLO", "2.XX-3.XX", 2, 0x3fb526760f, 0x72359c40},  // NFD-armadillo
+  {"ARMADILLO", "2.XX-3.XX", 2, 0x3fb526760f, 0xf9f173fb},  // NFD-armadillo
+  {"ARMADILLO", "3.00-3.10", 2, 0x40666b9f00, 0x64c37e91},  // NFD-armadillo
+  {"ARMADILLO", "3.05", 2, 0x43d1d2c52f, 0xac05a698},  // NFD-armadillo
+  {"ARMADILLO", "3.30a", 2, 0x43d1d2c52f, 0x82883188},  // NFD-armadillo
+  {"ARMADILLO", "3.40", 2, 0x4518d21e36, 0xff5cf01b},  // NFD-armadillo
+  {"ARMADILLO", "3.60", 2, 0x4518d21e36, 0x228301a9},  // NFD-armadillo
+  {"ARMADILLO", "3.61", 2, 0x4518d21e36, 0xb79df9fe},  // NFD-armadillo
+  {"ARMADILLO", "3.70", 2, 0x4518d21e36, 0x774538e7},  // NFD-armadillo
+  {"ARMADILLO", "3.75 Beta-1.3", 2, 0x4580f4b95c, 0x363baa89},  // NFD-armadillo
+  {"ARMADILLO", "3.75a", 2, 0x4610da601a, 0x5a7b25e5},  // NFD-armadillo
+  {"ARMADILLO", "3.76a", 2, 0x4b5345e36c, 0x5f6ae2cf},  // NFD-armadillo
+  {"ARMADILLO", "3.76", 2, 0x4c0ed4e9ea, 0x251722e7},  // NFD-armadillo
+  {"ARMADILLO", "3.78", 2, 0x4c0ed4e9ea, 0xccda289c},  // NFD-armadillo
+  {"ARMADILLO", "3.78", 2, 0x4bdf485221, 0x21ff4a57},  // NFD-armadillo
+  {"ARMADILLO", "4.20", 2, 0x4fc78bc010, 0x047e53e2},  // NFD-armadillo
+  {"ARMADILLO", "4.00-4.40", 2, 0x4fc78bc010, 0x807db698},  // NFD-armadillo
+  {"ARMADILLO", "4.42-4.54", 2, 0x508175d00e, 0xb50f60e8},  // NFD-armadillo
+  {"ARMADILLO", "4.48", 2, 0x508175d00e, 0xb034772c},  // NFD-armadillo
+  {"ARMADILLO", "4.66", 2, 0x508175d00e, 0x5ca4890e},  // NFD-armadillo
+  {"ARMADILLO", "4.66", 2, 0x508175d00e, 0x1a14aa82},  // NFD-armadillo
+  {"ARMADILLO", "4.66", 2, 0x506972b7dd, 0xd09a4dc7},  // NFD-armadillo
+  {"ARMADILLO", "5.02", 2, 0x56fa69e1fe, 0xdb61d809},  // NFD-armadillo
+  {"ARMADILLO", "5.02", 2, 0x56e266c9cd, 0xd756b3c1},  // NFD-armadillo
+  {"ARMADILLO", "5.20Beta1", 2, 0x5670adeaf6, 0x1e178fd2},  // NFD-armadillo
+  {"ARMADILLO", "5.20", 2, 0x5670adeaf6, 0xc791b70b},  // NFD-armadillo
+  {"ARMADILLO", "5.20", 2, 0x56698f2e57, 0x56b916d1},  // NFD-armadillo
+  {"ARMADILLO", "5.40", 2, 0x56fa69e1fe, 0x7b44517b},  // NFD-armadillo
+  {"ARMADILLO", "5.42", 2, 0x56fa69e1fe, 0x503225ce},  // NFD-armadillo
+  {"ARMADILLO", "6.00Beta1", 2, 0x56fa69e1fe, 0xf35bbfc1},  // NFD-armadillo
+  {"ARMADILLO", "6.00", 2, 0x57770751cb, 0xd8505c97},  // NFD-armadillo
+  {"ARMADILLO", "6.04", 2, 0x57770751cb, 0x65f6ce6f},  // NFD-armadillo
+  {"ARMADILLO", "6.60-7.00", 2, 0x5cee9acb73, 0xa6f43b6d},  // NFD-armadillo
+  {"ARMADILLO", "6.24", 2, 0x600594c96e, 0xad072543},  // NFD-armadillo
+  {"ARMADILLO", "6.40", 2, 0x5f7a50e70b, 0x0ecbdf27},  // NFD-armadillo
+  {"ARMADILLO", "6.40", 2, 0x5f7a50e70b, 0xae4aa460},  // NFD-armadillo
+  {"ARMADILLO", "6.60-7.00", 2, 0x5d069de3a4, 0x34512142},  // NFD-armadillo
+  {"ARMADILLO", "7.20", 2, 0x79deb2e3e4, 0x2a3627b7},  // NFD-armadillo
+  {"ARMADILLO", "8.60", 2, 0x263ed9b5a, 0x804c7692},  // NFD-armadillo
+};
+inline const size_t kArmadilloN = 60;
+
+// {isim, sürüm, tip, dllIndex(-1=herhangi), posHash} — NFD _PE_importpositionhash_records
+struct PosRec { const char* name; const char* ver; int type; int idx; uint32_t hash; };
+inline const PosRec kPos[] = {
+  {"UPX", "0.59-0.93", 0, 0, 0xd4fdcab1},  // NFD-pos
+  {"UPX", "0.94-1.93", 0, 0, 0x1d51299a},  // NFD-pos
+  {"UPX", "1.94-2.03", 0, 0, 0xb3318086},  // NFD-pos
+  {"UPX", "1.94-2.03", 0, 0, 0x3778aab9},  // NFD-pos
+  {"UPX", "2.90-3.XX", 0, 0, 0xf375ee03},  // NFD-pos
+  {"UPX", "2.90-3.XX", 0, 0, 0xf737d853},  // NFD-pos
+  {"UPX", "3.91+", 0, 0, 0xf737d853},  // NFD-pos
+  {"UPX", "3.91+", 0, -1, 0x82a048fc},  // NFD-pos
+  {"UPX", "3.91+", 0, -1, 0x554a1748},  // NFD-pos
+  {"NSPACK", "", 0, 0, 0xf375ee03},  // NFD-pos
+  {"ASPACK", "1.XX-2.XX", 0, 0, 0x1272f45b},  // NFD-pos
+  {"ASPROTECT", "1.XX-2.XX", 2, 0, 0x1272f45b},  // NFD-pos
+  {"MKFPACK", "", 0, 0, 0x42b3e7f9},  // NFD-pos
+  {"MPRESS", "", 0, 0, 0x174efb84},  // NFD-pos
+  {"PACKMAN", "0.0.0.1", 0, 0, 0x174efb84},  // NFD-pos
+  {"PACKMAN", "1.0", 0, 0, 0x69076a83},  // NFD-pos
+  {"PECOMPACT", "1.30-1.40", 0, 0, 0x9b3305ed},  // NFD-pos
+  {"PECOMPACT", "1.40-1.84", 0, 0, 0xcc5b2a3c},  // NFD-pos
+  {"PECOMPACT", "2.40-3.XX", 0, 0, 0x2652ce4f},  // NFD-pos
+  {"EXE32PACK", "1.3X-1.4X", 0, 0, 0x174efb84},  // NFD-pos
+  {"EZIP", "1.0", 0, -1, 0x051946f7},  // NFD-pos
+  {"JDPACK", "2.00", 0, 0, 0xc002db0e},  // NFD-pos
+  {"SHRINKER", "3.2", 2, 0, 0xb2a64858},  // NFD-pos
+  {"SHRINKER", "3.2", 2, 0, 0x158af2d0},  // NFD-pos
+  {"SHRINKER", "3.2", 2, 0, 0x49e8aa1f},  // NFD-pos
+  {"SHRINKER", "3.5", 2, 0, 0xe9ea0851},  // NFD-pos
+  {"SHRINKER", "3.5", 2, 0, 0x3344b95d},  // NFD-pos
+  {"SHRINKER", "3.5", 2, 0, 0x586088f3},  // NFD-pos
+  {"ENIGMA", "1.00-3.60", 2, 0, 0xc002db0e},  // NFD-pos
+  {"ENIGMA", "2.XX", 2, 0, 0xdd92de10},  // NFD-pos
+  {"ENIGMA", "3.70+", 2, 0, 0xd04c7a50},  // NFD-pos
+  {"CRINKLER", "", 0, 0, 0x0b0e1fbf},  // NFD-pos
+  {"PCGUARD", "5.04-5.05", 2, 0, 0x5a169c7a},  // NFD-pos
+  {"PCGUARD", "5.04-5.05", 2, 0, 0x0b0b2965},  // NFD-pos
+  {"EXPRESSOR_KERNEL32", "1.4.5.X", 2, 0, 0x427816ab},  // NFD-pos
+  {"EXPRESSOR_USER32", "1.4.5.X", 2, 1, 0x0c16df2d},  // NFD-pos
+  {"VMPROTECT", "1.70", 2, -1, 0x1ff3103f},  // NFD-pos
+  {"VMPROTECT", "1.70", 2, -1, 0x0c16df2d},  // NFD-pos
+  {"VMPROTECT", "2.0.3-2.13", 2, -1, 0x9d12b153},  // NFD-pos
+  {"VMPROTECT", "3.0.0", 2, -1, 0x1e5500c1},  // NFD-pos
+  {"VMPROTECT", "3.0.9", 2, -1, 0xc5fb6a4b},  // NFD-pos
+  {"VMPROTECT", "3.2.0-3.5.0", 2, -1, 0x5caa99c7},  // NFD-pos
+  {"VMPROTECT", "3.8", 2, -1, 0x66e03954},  // NFD-pos
+
+  {"UPX", "0.59-0.93", 0, 0, 0xd4fdcab1},  // DosX
+  {"UPX", "0.94-1.93", 0, 0, 0x1d51299a},  // DosX
+  {"UPX", "1.94-2.03", 0, 0, 0xb3318086},  // DosX
+  {"UPX", "1.94-2.03", 0, 0, 0x3778aab9},  // DosX
+  {"UPX", "2.90-3.XX", 0, 0, 0xf375ee03},  // DosX
+  {"UPX", "2.90-3.XX", 0, -1, 0xf737d853},  // DosX
+  {"UPX", "3.91+", 0, -1, 0x82a048fc},  // DosX
+  {"UPX", "3.91+", 0, -1, 0x554a1748},  // DosX
+  {"PESpin", "", 0, 2, 0xd4fdcab1},  // DosX
+  {"NsPack", "", 0, -1, 0xf375ee03},  // DosX
+  {"NsPack", "3.X", 0, 0, 0x86111e49},  // DosX
+  {"ASPack", "1.XX-2.XX", 0, 0, 0x1272f45b},  // DosX
+  {"ASPack", "", 0, 0, 0xee6ea174},  // DosX
+  {"MKFPACK", "", 0, 0, 0x42b3e7f9},  // DosX
+  {"MPRESS", "", 0, 0, 0x174efb84},  // DosX
+  {"Packman", "0.0.0.1", 0, 0, 0x174efb84},  // DosX
+  {"Packman", "1.0", 0, 0, 0x69076a83},  // DosX
+  {"PECompact", "0.90-0.91", 0, -1, 0xbea416d1},  // DosX
+  {"PECompact", "0.92-0.94", 0, -1, 0x93312c2e},  // DosX
+  {"PECompact", "0.97-0.971b", 0, -1, 0xe6aa8495},  // DosX
+  {"PECompact", "1.10b7-1.34", 0, -1, 0xe4c11305},  // DosX
+  {"PECompact", "1.30-1.40", 0, 0, 0x9b3305ed},  // DosX
+  {"PECompact", "1.40-1.84", 0, 0, 0xcc5b2a3c},  // DosX
+  {"PECompact", "2.40-3.XX", 0, 0, 0x2652ce4f},  // DosX
+  {"PECompact", "2.40-3.XX", 0, -1, 0xdb8fbb75},  // DosX
+  {"tElock", "1.0", 0, -1, 0x051946f7},  // DosX
+  {"JDPack", "1.01", 0, 0, 0xd9380ce5},  // DosX
+  {"JDPack", "2.00", 0, 0, 0xc002db0e},  // DosX
+  {"CRINKLER", "", 0, 0, 0x0b0e1fbf},  // DosX
+  {"XComp", "0.97-0.98", 0, -1, 0xea1e66e4},  // DosX
+  {"XPack", "", 0, -1, 0x2ac44dd2},  // DosX
+  {"XPack", "", 0, -1, 0x6c170ab3},  // DosX
+  {"kkrunchy", "", 0, 0, 0x29188619},  // DosX
+  {"ANDPakk", "0.18", 0, -1, 0x29188619},  // DosX
+  {"RLPack", "1.1-1.2", 0, 0, 0x5bd1d713},  // DosX
+  {"RLPack", "1.16+", 0, 0, 0x6889715b},  // DosX
+  {"Petite", "2.1", 0, -1, 0x69a2b86d},  // DosX
+  {"Petite", "2.1", 0, -1, 0x69a2b86d},  // DosX
+  {"Petite", "2.1", 0, -1, 0xaf362d6a},  // DosX
+  {"Petite", "2.2", 0, -1, 0x61e53682},  // DosX
+  {"Petite", "2.X", 0, 0, 0x6d73bcd2},  // DosX
+  {"Petite", "2.X", 0, -1, 0x61088397},  // DosX
+  {"bambam", "0.1-0.4", 0, 0, 0xb5b153cd},  // DosX
+  {"py2exe", "", 0, 2, 0xe5907ffa},  // DosX
+  {"py2exe", "", 0, -1, 0xc544ca52},  // DosX
+  {"MEW", "", 0, 0, 0x87214e52},  // DosX
+  {"nPack", "1.1+", 0, 0, 0xba8bf4be},  // DosX
+  {"CExe", "1.0a", 0, 0, 0xdcf764d2},  // DosX
+  {"PE-PACK", "1.0", 0, 0, 0xa4d96677},  // DosX
+  {"BoxedApp", "", 0, 0, 0x6206c0c2},  // DosX
+  {"VPacker", "0.02.X", 0, 0, 0xebc3bc90},  // DosX
+  {"PKLITE32", "1.1", 0, 0, 0x621f19fb},  // DosX
+  {"PKLITE32", "1.1", 0, 0, 0xee04c332},  // DosX
+  {"PKLITE32", "1.1", 0, 1, 0x184539e7},  // DosX
+  {"PeX", "0.99", 0, 0, 0x5fbf5fd8},  // DosX
+  {"XComp", "", 0, 0, 0x4bc52e77},  // DosX
+  {"Fatpack", "", 0, 0, 0x74244911},  // DosX
+  {"NTPacker", "1.0", 0, 0, 0x1a721d2d},  // DosX
+  {"NakedPacker", "1.0", 0, 0, 0x64910c88},  // DosX
+  {"ezip", "1.X", 0, 1, 0x174efb84},  // DosX
+  {"Rusty", "", 0, 10, 0xa2260c1d},  // DosX
+  {"SimpleDpack", "", 0, 0, 0x6facb4b4},  // DosX
+  {"SimpleDpack", "", 0, 0, 0x47bc97fd},  // DosX
+  {"nexe", "2026", 0, 0, 0xce10417c},  // DosX
+  {"Atyonekilla Native-Cryptor", "", 0, 0, 0x4d0979fc},  // DosX
+  {"Huan", "", 0, 0, 0x66bc5f20},  // DosX
+  {"Huan", "", 0, 0, 0x4b3d7cea},  // DosX
+  {"Daemon Crypt", "2.0", 0, 0, 0x2c52a22e},  // DosX
+  {"Daemon Crypt", "2.0", 0, 0, 0xa253d95d},  // DosX
+  {"Strongbit EXECryptor", "1.4-1.5", 0, -1, 0xd1de53b5},  // DosX
+  {"Yoda's Crypter", "1.X", 0, -1, 0x1303a51b},  // DosX
+  {"Strongbit EXECryptor", "2.X", 0, -1, 0xf51b2817},  // DosX
+  {"Amber", "", 0, -1, 0x97c72051},  // DosX
+  {"Lumy", "", 0, -1, 0x821669d5},  // DosX
+  {"ASProtect", "1.XX-2.XX", 0, 0, 0x1272f45b},  // DosX
+  {"Shrinker", "3.2", 0, 0, 0xb2a64858},  // DosX
+  {"Shrinker", "3.2", 0, 0, 0x158af2d0},  // DosX
+  {"Shrinker", "3.2", 0, 0, 0x49e8aa1f},  // DosX
+  {"Shrinker", "3.5", 0, 0, 0xe9ea0851},  // DosX
+  {"Shrinker", "3.5", 0, 0, 0x3344b95d},  // DosX
+  {"Shrinker", "3.5", 0, 0, 0x586088f3},  // DosX
+  {"Enigma", "1.00-3.60", 0, 0, 0xc002db0e},  // DosX
+  {"Enigma", "2.XX", 0, 0, 0xdd92de10},  // DosX
+  {"Enigma", "3.70+", 0, 0, 0xd04c7a50},  // DosX
+  {"PCGUARD", "5.04-5.05", 0, 0, 0x5a169c7a},  // DosX
+  {"PCGUARD", "5.04-5.05", 0, 0, 0x0b0b2965},  // DosX
+  {"Vbs To Exe", "", 0, 1, 0x2bc5f1f9},  // DosX
+  {"Vbs To Exe", "", 0, 1, 0x009a2869},  // DosX
+  {"Vbs To Exe", "", 0, 1, 0x5a7ce7d6},  // DosX
+  {"Vbs To Exe", "", 0, 1, 0xe513a67d},  // DosX
+  {"Vbs To Exe", "", 0, 1, 0x4d65f922},  // DosX
+  {"eXPressor", "1.2", 0, -1, 0x66b35c6e},  // DosX
+  {"eXPressor", "1.2", 0, -1, 0x32f4466c},  // DosX
+  {"eXPressor", "1.3", 0, -1, 0x921d0280},  // DosX
+  {"eXPressor", "1.3", 0, -1, 0xf51eba68},  // DosX
+  {"eXPressor", "1.3", 0, -1, 0xbc84ce09},  // DosX
+  {"eXPressor", "1.4.5.X", 0, 0, 0x427816ab},  // DosX
+  {"eXPressor", "1.4.5.X", 0, 0, 0x3c705cae},  // DosX
+  {"eXPressor", "1.4.5.X", 0, 0, 0x4d02e093},  // DosX
+  {"eXPressor", "1.4.5.X", 0, 0, 0x958a9ea2},  // DosX
+  {"eXPressor", "1.5.0.X", 0, -1, 0x7ababb5a},  // DosX
+  {"eXPressor", "1.5.0.X", 0, -1, 0x95ca15e4},  // DosX
+  {"eXPressor", "1.5.0.X", 0, -1, 0xbd41da20},  // DosX
+  {"eXPressor", "1.6", 0, -1, 0xca58fa0c},  // DosX
+  {"eXPressor", "1.6", 0, 0, 0x30bc0039},  // DosX
+  {"eXPressor", "1.6.1", 0, 0, 0xa5792a26},  // DosX
+  {"eXPressor", "1.6.1", 0, -1, 0x48ffd359},  // DosX
+  {"VMProtect", "1.70", 0, -1, 0x1ff3103f},  // DosX
+  {"VMProtect", "2.0.3-2.13", 0, -1, 0x9d12b153},  // DosX
+  {"VMProtect", "3.0.0", 0, -1, 0x1e5500c1},  // DosX
+  {"VMProtect", "3.0.9", 0, -1, 0xc5fb6a4b},  // DosX
+  {"VMProtect", "3.2.0-3.5.0", 0, -1, 0x5caa99c7},  // DosX
+  {"VMProtect", "3.6.0+", 0, -1, 0x66e03954},  // DosX
+  {"VMProtect", "3.6.0+", 0, -1, 0xdae9f570},  // DosX
+  {"YodasProtector", "1.0b", 0, -1, 0x1303a51b},  // DosX
+  {"ASM Guard", "2.XX+", 0, -1, 0xf1e0d63b},  // DosX
+  {"Themida", "2.XX-3.XX", 0, 0, 0x3ffccc8a},  // DosX
+  {"Themida", "", 0, 0, 0xad97c503},  // DosX
+  {".NET Reactor", "", 0, 0, 0x96be8e26},  // DosX
+  {".NET Reactor", "", 0, 1, 0xb4cda32f},  // DosX
+  {"Bat To Exe Converter", "", 0, 0, 0x72a2ca64},  // DosX
+  {"Vbs To Exe Converter", "", 0, 0, 0x182aac68},  // DosX
+  {"DNGuard", "", 0, 0, 0x38432571},  // DosX
+  {"DNGuard", "4.9+", 0, 0, 0x99f8b58e},  // DosX
+  {"obfus.h", "", 0, -1, 0x02f4771f},  // DosX
+  {"Private EXE Protector", "", 0, 0, 0xd89af68d},  // DosX
+  {"CodeVirtualizer", "", 0, 4, 0x4fbeea23},  // DosX
+  {"PELock", "", 0, 0, 0x6eb8f6f1},  // DosX
+  {"PELock", "", 0, 0, 0xe571f715},  // DosX
+  {"PELock", "2.X", 0, 0, 0xe1689d7c},  // DosX
+  {"CrypToCrack", "0.9.X", 0, 0, 0x8b28bb4e},  // DosX
+  {"DBPE", "", 0, 0, 0x301ad755},  // DosX
+  {"DBPE", "", 0, 0, 0x33406ae3},  // DosX
+  {"Virbox", "", 0, 0, 0xe6eb008d},  // DosX
+  {"Quick Batch File Compiler", "", 0, -1, 0x347060fa},  // DosX
+  {"CodeVeil", "", 0, 0, 0xd2c88a9c},  // DosX
+  {"VCasm-Protector", "1.1-1.2", 0, 0, 0xcfed7c1e},  // DosX
+  {"Excalibur", "1.0X", 0, 0, 0x7f364e1f},  // DosX
+};
+inline const size_t kPosN = 181;
+
+}} // namespace

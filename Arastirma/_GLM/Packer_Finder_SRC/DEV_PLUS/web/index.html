@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THANOS_PLUS_HARDCORE — Packer Tespit & Analiz</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="stars"></div>
+
+<header>
+  <div class="gauntlet" id="gauntlet">
+    <!-- Eldiven SVG: 6 taş yuvası -->
+    <svg viewBox="0 0 120 140" width="96" height="112" aria-label="Infinity Gauntlet">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f7d774"/><stop offset="1" stop-color="#b8860b"/>
+        </linearGradient>
+      </defs>
+      <path d="M30 30 Q30 12 60 12 Q90 12 90 30 L92 55 Q100 95 78 118 L42 118 Q20 95 28 55 Z"
+            fill="none" stroke="url(#gold)" stroke-width="5"/>
+      <rect x="38" y="4" width="44" height="14" rx="6" fill="none" stroke="url(#gold)" stroke-width="4"/>
+      <circle id="st-T" cx="60" cy="46" r="7"  class="stone stone-power"/>
+      <circle id="st-H" cx="60" cy="66" r="7"  class="stone stone-reality"/>
+      <circle id="st-A" cx="60" cy="86" r="7"  class="stone stone-space"/>
+      <circle id="st-N" cx="44" cy="38" r="6"  class="stone stone-time"/>
+      <circle id="st-S" cx="76" cy="38" r="6"  class="stone stone-mind"/>
+      <circle id="st-O" cx="60" cy="106" r="8" class="stone stone-soul"/>
+    </svg>
+  </div>
+  <div class="title-block">
+    <h1>THANOS</h1>
+    <p class="subtitle">The Heuristic <b>AN</b>alyzer of <b>O</b>bfuscation <b>S</b>ignatures</p>
+    <p class="tagline">95 GitHub dedektör deposunun gücü · tek eldivende birleşik 6 motor</p>
+  </div>
+  <div class="db-info" id="dbInfo">yükleniyor…</div>
+</header>
+
+<main>
+  <!-- ================= GİRİŞ ================= -->
+  <section class="panel" id="inputPanel">
+    <div class="dropzone" id="dropzone">
+      <div class="dz-icon">📁</div>
+      <div class="dz-text"><b>Dosyayı buraya sürükle</b> veya <span class="btn-link" id="pickBtn">seç</span></div>
+      <div class="dz-sub">PE / ELF / Mach-O · en fazla 128 MB</div>
+      <input type="file" id="fileInput" hidden>
+    </div>
+    <div class="or-divider">— veya —</div>
+    <div class="path-row">
+      <input type="text" id="pathInput" placeholder="sunucudaki dosya yolu: /home/z/ornek.exe" spellcheck="false">
+      <button id="pathBtn">Sunucuda Tara</button>
+    </div>
+    <label class="deep-toggle"><input type="checkbox" id="deepChk"> Hardcore (--deep): tam-dosya imza taraması (yavaş, FFRI'ye göre FP riskli)</label>
+  </section>
+
+  <!-- ================= SONUÇ ================= -->
+  <section id="result" hidden>
+    <div class="verdict-banner" id="verdictBanner">
+      <div class="vb-left">
+        <div class="vb-verdict" id="vbVerdict">—</div>
+        <div class="vb-family" id="vbFamily"></div>
+        <div class="vb-summary" id="vbSummary"></div>
+      </div>
+      <div class="vb-right">
+        <svg viewBox="0 0 120 120" width="130" height="130" class="gauge">
+          <circle cx="60" cy="60" r="52" class="gauge-bg"/>
+          <circle cx="60" cy="60" r="52" class="gauge-fill" id="gaugeFill"/>
+          <text x="60" y="57" class="gauge-num" id="gaugeNum">0</text>
+          <text x="60" y="76" class="gauge-lbl">GÜVEN</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 6 taş kartı -->
+    <div class="stones-grid" id="stonesGrid"></div>
+
+    <!-- Füzyon matrisi: kim ne yakaladı -->
+    <div class="panel">
+      <h2> Motor Uzlaşma Matrisi <span class="hint">— "biri kaçırdığını öbürü yakalar"</span></h2>
+      <table class="matrix" id="matrixTable">
+        <thead><tr><th>Motor</th><th>Taş</th><th>Oy</th><th>Skor</th><th>Eşleşme</th><th>Bulgu</th><th>Süre</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note" id="fusionNote"></p>
+    </div>
+
+    <div class="cols">
+      <div class="panel">
+        <h2>📊 Entropi Profili <span class="hint">(kayan pencere, 7.2 eşiği kırmızı çizgi)</span></h2>
+        <canvas id="entropyChart" height="220"></canvas>
+        <div class="entropy-stats" id="entropyStats"></div>
+      </div>
+      <div class="panel">
+        <h2>🧩 Bölümler</h2>
+        <div class="sec-scroll"><table class="sections" id="secTable"></table></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🔬 Dosya Kimliği</h2>
+      <div class="id-grid" id="idGrid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>📜 Motor Detayları</h2>
+      <div id="engineDetails"></div>
+    </div>
+
+    <div class="panel">
+      <h2>🧾 Ham JSON <span class="btn-link" id="jsonToggle">göster/gizle</span></h2>
+      <pre id="rawJson" hidden></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  THANOS_PLUS_HARDCORE v2.0 · 95-depo birleşimi (PLUS denetimiyle): PEiD master DB v2 · DIE .sg desenleri · PyPackerDetect · pe-anomaly · Spinel · PE-Informer · PackiD · binscope · DosX ·
+  binscope · entropy-map · packlab · DIE bilgisi · PackGenome/FFRI bulguları ·
+  <a href="https://github.com/0xByteDeveloper/REPO_COLLECTION_AI/tree/main/UnpackerList/DEV" target="_blank">REPO_COLLECTION_AI/UnpackerList/DEV</a>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
