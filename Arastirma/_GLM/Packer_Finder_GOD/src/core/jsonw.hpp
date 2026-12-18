@@ -24,6 +24,10 @@ public:
     void key(const char* k)        { keySep(); out_ += '"'; esc(k); out_ += "\":"; expectValue_ = true; }
     void key(const std::string& k) { keySep(); out_ += '"'; esc(k); out_ += "\":"; expectValue_ = true; }
 
+    // [v1.1.0] önceden-oluşturulmuş JSON gövdesini değer olarak ekle
+    // (unpackReportToJson çıktısı gibi — güvenilir üreticiden geldiği varsayılır)
+    void raw(const std::string& json) { valSep(); out_ += json; }
+
     void val(const char* v)     { valSep(); out_ += '"'; esc(v); out_ += '"'; }
     void val(const std::string& v) { valSep(); out_ += '"'; esc(v); out_ += '"'; }
     void val(bool v)            { valSep(); out_ += v ? "true" : "false"; }

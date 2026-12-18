@@ -242,6 +242,45 @@ static Bytes buildElf64(bool gnuStackExec) {
     return b;
 }
 
+// [DZ-ELF] Bölüm başlıklı ELF64: shoff/shnum/shstrndx parametrik.
+// Yapı: ehdr(64) | phdr yok | shdr çizelgesi (shnum × shentsize) | shstrtab
+// Bölüm isim tablosu: "\0.text\0.shstrtab\0"
+static Bytes buildElf64Sects(uint16_t shentsize, uint16_t shnum, uint16_t shstrndx) {
+    Bytes b(64, 0);
+    memcpy(&b[0], "\x7f" "ELF", 4);
+    b[4] = 2; b[5] = 1; b[6] = 1; b[7] = 0;
+    put16(b, 16, 2);        // ET_EXEC
+    put16(b, 18, 62);       // x86-64
+    put32(b, 20, 1);
+    put64(b, 24, 0x400000);          // entry
+    put64(b, 40, 64);                // e_shoff → hemen başlığın ardında
+    put16(b, 52, 64);                // e_ehsize
+    put16(b, 54, 0);                 // phentsize (phdr yok)
+    put16(b, 56, 0);                 // phnum
+    put16(b, 58, shentsize);         // e_shentsize (PARAMETRİK — bozuk testi için)
+    put16(b, 60, shnum);             // e_shnum
+    put16(b, 62, shstrndx);          // e_shstrndx (PARAMETRİK — ofset 62, 16-bit!)
+    // shstrtab içerik konumu: shdr çizelgesinden sonra
+    const std::string strtab = std::string("\0.text\0.shstrtab\0", 17);
+    size_t shoff = 64;
+    size_t strtabOff = shoff + (size_t)shentsize * shnum;
+    b.insert(b.end(), (size_t)shentsize * shnum, 0);
+    // Elf64_Shdr: name(4) type(4) flags(8) addr(8) offset(8) size(8) link(4)
+    //             info(4) addralign(8) entsize(8) = 64 bayt
+    auto shdr = [&](size_t i) {
+        size_t o = shoff + (size_t)shentsize * i;
+        // [DZ-ASAN] alan yazımı yalnız GİRDİYE SIĞIYAN uzunluklar için: shentsize
+        // küçültülmüş (bozuk-çizelge varyantları) testlerinde taşan alan yazılmaz.
+        auto w32 = [&](size_t f, uint32_t v) { if (o + f + 4 <= b.size()) put32(b, o + f, v); };
+        auto w64 = [&](size_t f, uint64_t v) { if (o + f + 8 <= b.size()) put64(b, o + f, v); };
+        if (i == 1) { w32(0, 1); w32(4, 1); w64(24, 64); w64(32, 0x100); }
+        if (i == 2) { w32(0, 7); w32(4, 3); w64(24, strtabOff); w64(32, strtab.size()); }
+    };
+    for (uint16_t i = 0; i < shnum && i < 3; i++) shdr(i);
+    b.insert(b.end(), strtab.begin(), strtab.end());
+    return b;
+}
+
 // ---------------------------------------------------------------------------
 // minimal DEX üreticisi (map_list ile)
 // ---------------------------------------------------------------------------

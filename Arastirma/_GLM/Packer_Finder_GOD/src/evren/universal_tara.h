@@ -896,7 +896,7 @@ EvrenTarama tara(const std::vector<uint8_t>& pe_veri,
             static const char* const DELPHI_BSS[] = {".BSS", "BSS", ".bss", ""};
             static const char* const DELPHI[] = {".itext", "CODE", ""};
             static const char* const SURUCU[] = {"INIT", ""};
-            bool kabul = false, alter = false, dbss = false, delphi = false, surucu = false, dbss_var = false;
+            bool kabul = false, alter = false, delphi = false, surucu = false, dbss_var = false;
             for (auto& b : bolumler) for (int i = 0; DELPHI_BSS[i][0]; i++) if (dizgi_esit_mi_kucuk(b.ad, DELPHI_BSS[i])) { dbss_var = true; break; }
             for (int i = 0; KABUL[i][0]; i++) if (dizgi_esit_mi_kucuk(ep_bolumu->ad, KABUL[i])) { kabul = true; break; }
             for (int i = 0; ALTER[i][0]; i++) if (dizgi_esit_mi_kucuk(ep_bolumu->ad, ALTER[i])) { alter = true; break; }

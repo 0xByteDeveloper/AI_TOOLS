@@ -60,3 +60,57 @@ raporunun madde numaralarıyla ve **kanıtla** listeler. "Kanıt" sütunu
   UNKNOWN/PROBABLE ile dürüst işaretlenir.
 - Bilinm sınırları: skorlar KALİBRE EDİLMEMİŞ özgüllük değerleridir;
   gerçek-olay-olasılığı iddiası taşımaz (ROADMAP'te corpus kalibrasyonu).
+
+## v1.1.0 düzeltmeleri (ÖZELLİK PARİTESİ oturumu — "hatalar ve eksikler var düzelteceksin")
+
+### Bellek güvenliği (ASAN/UBSAN — düzeltme öncesi selftest 2 rapor üretiyordu)
+
+| # | Bulgu | Yer | Düzeltme | Kanıt |
+|---|---|---|---|---|
+| DZ-ASAN-f | floss fixture 11 baytlık diziden 12 bayt memcpy (global-buffer-overflow) | selftest_parr.cpp floss pencere testi | `memcpy(..., sizeof code)` | ASAN selftest 0 rapor; parr 241/241 |
+| DZ-ASAN-g | ".NETCoreApp,Version=v" kalıbı 23 bayt sayıldı, dizge değişmezi 22 bayt (memcmp 1 bayt taşma) + sürüm ofseti 23 | parr/forensics.cpp netTargetFramework | kalıp 22; sürüm o2+22 | ASAN temiz; `[T.-FORENSICS]` |
+
+### UPX-PE tam açıcı (DEV_PLUS portu — ORACLE 4.2.4'e göre 9 düzeltme)
+
+| # | Bulgu | Düzeltme |
+|---|---|---|
+| DZ-UPE1 | girdi-listesi 0x00 sonlandırıcısı atlanıyordu (DEV_PLUS for(++p) kaybı) → 2. kayıt bozuk | pass-2 sonuna `++p` |
+| DZ-UPE2 | reloc sayma turu for(f++) artışını yitirmişti → sayı şişer, decode çöpe yamalar | sayma döngüsüne `++f` |
+| DZ-UPE3 | unfilter rebuild'lerden SONRA çalışıyordu (UPX önce yapar) | sıra: unfilter → imports → relocs → exports → resources |
+| DZ-UPE4 | RELOCS_STRIPPED packed bayrağından değil orijinal oh'tan okunuyordu | ih.flags'tan (UPX 0.92 yorumu) |
+| DZ-UPE5 | exports relocs'tan ÖNCE kuruluyordu → reloc yamaları yeni bloğu bozuyordu | UPX unpack0 sırası |
+| DZ-UPE6 | relocs packed dosyanın imagebase'iyle yamalanıyordu | orijinal oh.imagebase |
+| DZ-UPE7 | edir 40-bayt kopyası YENİ RVA'ları eziyordu (DEV_PLUS sırası hatası) | kopya ÖNCE, RVA yazımları SONRA; blok ALIGN_UP(,4) |
+| DZ-UPE8 | UPX devel dalına göre DEBUG sıfırlaması kaldırılmıştı; **v4.2.4 (oracle) sıfırlar** | DEBUG+IAT+BOUND sıfırlaması geri (4.2.4 birebir) |
+| DZ-UPE9 | rebuildResources HİÇ YOKTU → kaynaklı DLL/EXE açılımında .rsrc sıfır | UPX Resource ağacı + rebuildResources portu (sınır-güvenli) |
+
+Kanıt: `scripts/pf_upx_oracle.py` — gerçek upx 4.2.4 ile paketlenmiş
+fd64.exe (PE32+ MinGW) + fd32.exe (PE32 MSVC, Rich) + sqlite3.dll (PE32+ DLL,
+2900+ export) + hello ELF64; yöntemler default/NRV2B/NRV2D/NRV2E/LZMA →
+**20/20 BAYT-ÖZDEŞ** (upx -d ile cmp) + 4×400 kesme/mutasyon füzesi ASAN+UBSAN
+altında 0 çöküş → **24/24 PASS**.
+
+### parr modülleri (düzeltme öncesi 15 test KIRMIZIYDI)
+
+| # | Bulgu | Yer | Düzeltme | Kanıt |
+|---|---|---|---|---|
+| DZ-RLX1 | RegexLite TOK_GROUP 1 karakter fazla ilerletiyordu → `^\.tsu(?:stub|arch)$` gibi TÜM grup desenleri sessizce eşleşmiyordu | parr/regexlite.hpp matchSeq | `p = e2 - 1` (net ++p = e2) | `.tsuarch/.tsustub` eşleşir; sözlük 14/14 |
+| DZ-P3FIX | buildParrPe import alanı hdrEnd hizasında başlıyordu → ana bölüm raw'ının (0x200) altında kalıyor → RVA 0xF60 bölümlerin dışında → parseBinary importları HİÇ görmüyordu (imp=0; 11 test kızarıydı) | selftest_parr.cpp fixture | imp alanı max(hdrEnd, ro0)'dan; rsz VE vsz büyütülür | imphash/Themida/injector testleri PASS |
+| DZ-P3FIX-3 | pe3 fixture'ında DanS yazılmıyordu → hasRich=false, kural tetiklenmiyordu | " | put32(0x60, dans) | Rich sıfır-sayım testi PASS |
+| DZ-P3FIX-4/5/6 | kurgu bölüm adı ".tsuarez" (kaynaklarda yok) / "Enigma" tam-ad uyuşmazlığı / injector denetimi detail alanına bakıyordu (ad title'da) | " | .tsuarch / "Enigma Protector" / f.title | 3 test PASS |
+
+Ölçüm: `pfgod selftest` **299 PASS / 0 FAIL** (Release=ASAN=UBSAN aynı).
+
+### --unpack GERÇEK boru hattı (v1.1.0 ana teslimi)
+
+`src/engines/unpacker.cpp` — modüller: upx-pe, upx-elf, pyinstaller, crypt-pe,
+aplib-probe. Dürüstlük sözleşmesi: OK yalnız doğrulama geçerse; her deneme
+raporlanır; başarısız açıktan çıktı yazılmaz; yol-geçişi adları reddedilir;
+bilinmeyen biçimlerde çıktı dizini bile kirlenmez. CLI: `scan <dosya> --unpack
+[--outdir DIR]` (dizin modülü bilinçli reddeder); JSON'a `unpack` alanı gömülür.
+
+Kanıt: selftest `[UNPACK-PIPE]` 28 yeni test (gerçek UPX 4.2.4 paketli PE32+ ve
+ELF örnekleri kalıcı repoda; PyInstaller diske çıkarım + `../evil.txt` red +
+pyc sihir doğrulaması; crypt-pe birebir + entropi kanıtı; kesik akışta
+yanlış-OK sıfır; okunamayan girdi attempted=false). Toplam selftest:
+**327 PASS / 0 FAIL** (Release = ASAN = UBSAN).

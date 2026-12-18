@@ -3,6 +3,7 @@
 // ============================================================================
 #include "engines/scanner.hpp"
 #include "engines/vmp.hpp"
+#include "engines/parr_run.hpp"
 #include "engines/android.hpp"
 #include "engines/nrv.hpp"
 #include "engines/upx_pe.hpp"
@@ -170,6 +171,10 @@ DetectionReport scanFile(const std::string& path, const ScanOptions& opt) {
 
     FormatInfo fi = detectFormat(data.data(), data.size());
     rep.fileType = fi.desc;
+
+    // ---- [v1.1.0 PARITY] 13 geri-kazandırılmış motor (rich/imphash/malfam/
+    //      dosx/sss/sssf/heur/auth/floss/forensics/plan/upx_elf/formats köprüsü)
+    runParrEngines(rep, data.data(), data.size(), opt);
 
     // ======================================================= PE
     if (fi.isPE) {
@@ -649,6 +654,20 @@ DetectionReport scanFile(const std::string& path, const ScanOptions& opt) {
             rep.error = "ELF ayrıştırma başarısız: " + elf.error;
             return rep;
         }
+        if (elf.sectionsCorrupt) {
+            // [DZ-ELF3] bozuk çizelge bir ANOMALİ kanıtıdır; ayrıştırma devam eder.
+            DetectionEvidence e;
+            e.ruleId = "ELF-SHDR-CORRUPT-001";
+            e.engine = "elf";
+            e.category = Cat::GENERIC;
+            e.description = "bozuk ELF section tablosu (shentsize/shnum/shstrndx "
+                            "tutarsız) — packer elleme / anti-analiz göstergesi";
+            e.rawScore = 35;
+            e.correlationGroup = "elf:shdr-corrupt";
+            rep.evidence.push_back(e);
+            rep.notes.push_back({"elf", "section çizelgesi tutarsız; bölüm tabanlı "
+                                "bulgular bu taramada atlandı"});
+        }
         if (elf.gnuStackExec) {
             DetectionEvidence e;
             e.ruleId = "ELF-GNUSTACK-001";
@@ -733,22 +752,25 @@ DetectionReport scanFile(const std::string& path, const ScanOptions& opt) {
 
     // ======================================================= diğer
     else {
-        if (fi.kind == FileKind::UNKNOWN || data.size() < 64) {
+        if ((fi.kind == FileKind::UNKNOWN || data.size() < 64) && rep.evidence.empty()) {
+            // [v1.1.0] yalnız parr motorları da kanıt üretemediyse "desteklenmez"
             rep.verdict = Verdict::UNSUPPORTED;
             rep.error = "bilinmeyen/kisa dosya (" + fmtKb(data.size()) + ")";
             rep.limitations.push_back("PE/ELF/Mach-O/ZIP/DEX disindaki bicimler desteklenmez");
             return rep;
         }
-        rep.limitations.push_back("bicim destegi disinda; yalniz entropi raporlandi");
-        double H = shannon(data.data(), data.size());
-        DetectionEvidence e;
-        e.ruleId = "GEN-ENT-001";
-        e.engine = "entropy";
-        e.category = Cat::FORMAT;
-        e.description = "dosya entropisi " + std::to_string((int)(H * 100) / 100.0);
-        e.rawScore = 15;
-        e.correlationGroup = "entropy:file";
-        rep.evidence.push_back(e);
+        if (rep.evidence.empty()) {
+            rep.limitations.push_back("bicim destegi disinda; yalniz entropi raporlandi");
+            double H = shannon(data.data(), data.size());
+            DetectionEvidence e;
+            e.ruleId = "GEN-ENT-001";
+            e.engine = "entropy";
+            e.category = Cat::FORMAT;
+            e.description = "dosya entropisi " + std::to_string((int)(H * 100) / 100.0);
+            e.rawScore = 15;
+            e.correlationGroup = "entropy:file";
+            rep.evidence.push_back(e);
+        }
     }
 
     // ---- fusion
@@ -873,7 +895,7 @@ std::string reportToText(const DetectionReport& r) {
     return o;
 }
 
-std::string reportToJson(const DetectionReport& r) {
+std::string reportToJson(const DetectionReport& r, const std::string& extraField) {
     JsonWriter w;
     w.beginObject();
     w.key("schema");  w.val("pfgod-report-1");
@@ -918,6 +940,11 @@ std::string reportToJson(const DetectionReport& r) {
     w.key("limitations"); w.beginArray();
     for (const auto& l : r.limitations) w.val(l);
     w.endArray();
+    // [v1.1.0] --unpack gerçek boru hattı raporu (opsiyonel alan)
+    if (!extraField.empty()) {
+        w.key("unpack");
+        w.raw(extraField);   // önceden-oluşturulmuş JSON gövdesi (unpackReportToJson)
+    }
     w.endObject();
     return w.str();
 }

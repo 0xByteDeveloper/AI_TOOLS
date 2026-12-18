@@ -199,10 +199,9 @@ ArrayWalkResult walkCallbackArray(const PeInfo& pe, uint64_t arrayVA,
     uint32_t arrayRva;
 
     // VA mi RVA mi? (S03)
-    bool asRva = false;
     if (imageBase && stored >= imageBase && stored - imageBase < pe.sizeOfImage)
         arrayRva = (uint32_t)(stored - imageBase);
-    else if (stored < pe.sizeOfImage && stored != 0) { arrayRva = (uint32_t)stored; asRva = true; }
+    else if (stored < pe.sizeOfImage && stored != 0) { arrayRva = (uint32_t)stored; }
     else {
         char vb[32]; snprintf(vb, 32, "%llX", (unsigned long long)stored);
         R.problem = std::string("dizi adresi goruntu disinda (VA=0x") + vb + ")"; return R;
@@ -314,10 +313,11 @@ void tlsStaticCore(const PeInfo& pe, TlsAnalysis& t) {
         auto fixups = collectRelocFixupRvas(pe, relocValid);
         if (relocValid && t.callbackArrayResolved) {
             int fixed = 0;
-            for (auto& c : t.callbacks) {
+            for (size_t ci = 0; ci < t.callbacks.size(); ci++) {
                 uint32_t slotRva = vaToRva(pe, t.callbackArrayVA, base);
                 (void)slotRva;
             }
+            (void)fixed;
             // slot RVAlarini dogrudan denetle
             if (t.callbackArrayResolved) {
                 uint32_t arrRva = vaToRva(pe, t.callbackArrayVA, base);

@@ -35,17 +35,6 @@ static int highEntropyExecSections(const PeInfo& pe, double th = 7.4) {
         if ((s.characteristics & SEC_MEM_EXEC) && s.entropy > th) n++;
     return n;
 }
-static bool arrayPointsInto(const TlsAnalysis& t, const char* secSub) {
-    if (t.callbackArrayVA == 0) return false;
-    // dizinin kendisi hangi bolumde
-    uint32_t arrRva = 0xFFFFFFFFu;
-    if (t.callbackArrayVA >= t.directoryPresent ? 1 : 1) {
-        // callbackArrayVA mutlak VA; pe lazim - cagirmayan yerde kullanma
-        return false;
-    }
-    (void)arrRva;
-    return false;
-}
 static bool callbacksInto(const PeInfo& pe, const TlsAnalysis& t, const char* secSub) {
     if (t.callbacks.empty()) return false;
     int in = 0;

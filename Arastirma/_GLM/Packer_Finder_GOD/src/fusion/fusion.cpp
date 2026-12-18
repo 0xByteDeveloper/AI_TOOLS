@@ -6,23 +6,6 @@
 
 namespace pfg {
 
-// Kategori öncelik sırası: protector > obfuscator/crypter > packer > installer >
-// tls/format > generic. Aynı puanda protector ailesi "ana bulgu" olur.
-static int catRank(Cat c) {
-    switch (c) {
-        case Cat::PROTECTOR:  return 0;
-        case Cat::OBFUSCATOR: return 1;
-        case Cat::CRYPTER:    return 1;
-        case Cat::PACKER:     return 2;
-        case Cat::INSTALLER:  return 3;
-        case Cat::TLS:        return 4;
-        case Cat::FORMAT:     return 5;
-        case Cat::COMPILER:   return 6;
-        case Cat::GENERIC:    return 7;
-    }
-    return 8;
-}
-
 FusionDecision fuse(DetectionReport& rep) {
     FusionDecision d;
 
@@ -86,18 +69,33 @@ FusionDecision fuse(DetectionReport& rep) {
         if (c == Cat::PACKER || c == Cat::PROTECTOR || c == Cat::OBFUSCATOR || c == Cat::CRYPTER)
             strong = std::max(strong, s);
 
-    // [PFGOD-J] ÇAPRAZ DOĞRULAMA: DETECTED için aile kanıtının >=2 BAĞMSIZ
+    // [PFGOD-J] ÇAPRAZ DOĞRULAMA: DETECTED için aile kanıtının >=2 BAĞIMSIZ
     // motordan gelmesi gerekir. Tek bir motorun (ör. yalnız sig-DB) tam skorlu
     // imzası en fazla PROBABLE üretir — tek kaynaklı PEiD imzaları temiz
     // dosyalarda da tam skor üretebildiği için (canlı ölçümle kanıtlandı).
+    // [DZ-FUSION] "BAĞIMSIZ" artık yalnız motor ADI değil; iki kanıt şunlardan
+    // herhangi birini paylaşıyorsa aynı kaynak sayılır ve çapraz doğrulamaya
+    // ikinci kez GİRMEZ: (a) correlationGroup — aynı altta yatan gözlem,
+    // (b) provenance — aynı kanıt zinciri/DB (ör. ikisi de "sig-db"),
+    // (c) engine adı. Önceki kod yalnız (c)'yi kontrol ediyordu → aynı DB'den
+    // iki motor tam skor verince yanlış "kesin" kararı üretiyordu.
     int primaryEngines = 0;
     {
-        std::map<std::string, int> eng;
-        for (const auto& e2 : rep.evidence)
-            if (!e2.negative && !e2.family.empty() && e2.family == (primary ? primary->family : "") &&
-                e2.category != Cat::COMPILER && e2.category != Cat::FORMAT && e2.category != Cat::TLS)
-                eng[e2.engine] = 1;
-        primaryEngines = (int)eng.size();
+        std::vector<const DetectionEvidence*> indep;
+        for (const auto& e2 : rep.evidence) {
+            if (e2.negative || e2.family.empty()) continue;
+            if (e2.family != (primary ? primary->family : "")) continue;
+            if (e2.category == Cat::COMPILER || e2.category == Cat::FORMAT || e2.category == Cat::TLS)
+                continue;
+            bool dup = false;
+            for (const auto* a : indep) {
+                if (a->engine == e2.engine) { dup = true; break; }
+                if (!a->correlationGroup.empty() && a->correlationGroup == e2.correlationGroup) { dup = true; break; }
+                if (!a->provenance.empty() && a->provenance == e2.provenance) { dup = true; break; }
+            }
+            if (!dup) indep.push_back(&e2);
+        }
+        primaryEngines = (int)indep.size();
     }
     if (primary && primaryScore >= 90 && strong >= 90 && primaryEngines >= 2) {
         d.verdict = Verdict::DETECTED;

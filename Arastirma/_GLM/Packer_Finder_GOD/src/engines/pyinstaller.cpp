@@ -68,6 +68,7 @@ PyiResult pyinstallerList(const uint8_t* d, size_t n) {
     if (pkgLen == 0 || pkgLen > n) { res.error = "lengthofPackage gecersiz"; return res; }
     if (cookieEnd < (size_t)pkgLen) { res.error = "paket boyut uyusmazligi"; return res; }
     size_t archStart = cookieEnd - (size_t)pkgLen;
+    res.archStart = archStart;   // [v1.1.0] boru hattı extract için
     if ((uint64_t)tocPos + tocLen > pkgLen) { res.error = "TOC tasma"; return res; }
     const uint8_t* toc = d + archStart + tocPos;
     const uint8_t* tocEnd = toc + tocLen;

@@ -16,8 +16,10 @@ struct ScanOptions {
     bool deep = false;        // bölüm taraması + tam-dosya imzaları
     bool withTls = true;      // TLS motoru (S01..E08, 42 algoritma)
     bool withJson = false;    // JSON çıktı üret
-    bool unpack = false;     // statik açma yardımı (blokları diske yazma YOK,
-                              // yalnız rapor: neyin açılabileceği + kanıt)
+    bool unpack = false;     // [v1.1.0] GERÇEK boru hattı (engines/unpacker.cpp):
+                              // UPX-PE/UPX-ELF/PyInstaller/crypt-pe açıp diske
+                              // YAZAR + doğrular; dürüst modül raporu basar.
+                              // (v1.0.0'da yalnız 'neyin açılabileceği' notuydu)
     std::string sigDir;       // data/signatures yolu (boşsa otomatik çözülür)
 };
 
@@ -31,9 +33,11 @@ struct DirRow {
 };
 std::vector<DirRow> scanDir(const std::string& dir, const ScanOptions& opt);
 
-// Rapor çıktıları
+// Rapor çıktıları. extraField: reportToJson'a gömülecek önceden-oluşturulmuş
+// JSON gövdesi (v1.1.0: unpackReportToJson çıktısı; boş = alan yok).
 std::string reportToText(const DetectionReport& r);
-std::string reportToJson(const DetectionReport& r);
+std::string reportToJson(const DetectionReport& r,
+                          const std::string& extraField = "");
 
 // imza dizinini çöz (PFGOD_SIG_DIR > exe/data > ./data)
 std::string resolveSigDir(std::string hint);

@@ -8,7 +8,9 @@
 // Çıkış kodu: 0=temiz/BULUNAMADI, 1=tespit, 2=hata, 3=kullanım hatası
 // ============================================================================
 #include "engines/scanner.hpp"
+#include "engines/unpacker.hpp"
 #include "core/verdicts.hpp"
+#include "core/evidence.hpp"
 #include "sig/sigengine.hpp"
 #include <cstdio>
 #include <cstring>
@@ -18,13 +20,16 @@
 
 namespace pfg {
 int selftestMain(bool verbose);   // tests/selftest.cpp
-static const char* VERSION = "1.0.0";
+static const char* VERSION = "1.1.0";
 }
 
 static void usage() {
     fprintf(stderr,
-        "pfgod — PackerFinderGOD (packer/protector tespit motoru)\n"
-        "  pfgod scan <dosya|dizin> [--json] [--deep] [--no-tls] [--unpack] [--sigdir DIR]\n"
+        "pfgod — PackerFinderGOD v1.1.0 (packer/protector tespit + statik açma)\n"
+        "  pfgod scan <dosya|dizin> [--json] [--deep] [--no-tls] [--unpack] [--outdir DIR] [--sigdir DIR]\n"
+        "      --unpack : gerçek boru hattı — UPX-PE/UPX-ELF/PyInstaller/crypt-pe açıp\n"
+        "                 <dosya>.unpacked/ altına YAZAR ve doğrular (yalnız tek dosya)\n"
+        "      --outdir : çıktı dizini (varsayılan: <dosya>.unpacked)\n"
         "  pfgod db info | db validate\n"
         "  pfgod selftest [-v]\n"
         "  pfgod version\n");
@@ -37,7 +42,9 @@ int main(int argc, char** argv) {
 
     if (cmd == "version") {
         printf("PackerFinderGOD %s — birlesik motor (DEV_PLUS + MVPALGORITHM + "
-               "MVP_GOD_SSS_TIER_PACKER_FINDER, denetim duzeltmeleriyle)\n", VERSION);
+               "MVP_GOD_SSS_TIER_PACKER_FINDER, denetim duzeltmeleriyle)\n"
+               "  [v1.1.0] --unpack GERCEK boru hatti: UPX-PE (upx -d bayt-ozdesi, "
+               "oracle 24/24) + UPX-ELF + PyInstaller + crypt-pe\n", VERSION);
         return 0;
     }
     if (cmd == "selftest") {
@@ -88,12 +95,14 @@ int main(int argc, char** argv) {
         if (argc < 3) { usage(); return 3; }
         ScanOptions opt;
         std::string target;
+        std::string outDir;                       // [v1.1.0] --unpack çıktı dizini
         for (int i = 2; i < argc; i++) {
             std::string a = argv[i];
             if (a == "--json") opt.withJson = true;
             else if (a == "--deep") opt.deep = true;
             else if (a == "--no-tls") opt.withTls = false;
             else if (a == "--unpack") opt.unpack = true;
+            else if (a == "--outdir" && i + 1 < argc) outDir = argv[++i];
             else if (a == "--sigdir" && i + 1 < argc) opt.sigDir = argv[++i];
             else target = a;
         }
@@ -102,6 +111,13 @@ int main(int argc, char** argv) {
         namespace fs = std::filesystem;
         std::error_code ec;
         if (fs::is_directory(target, ec)) {
+            if (opt.unpack) {
+                // DÜRÜST SINIR: dizin taramasıyla --unpack birleşmez —
+                // her dosyaya çıktı üretmek sessiz disk dolgusu olur
+                fprintf(stderr, "--unpack yalnız tek dosya taramasında desteklenir; "
+                        "dizin modunda dosyaları tek tek verin.\n");
+                return 3;
+            }
             auto rows = scanDir(target, opt);
             int detected = 0;
             printf("%-6s %-28s %-24s %s\n", "KARAR", "AILE", "BICIM", "DOSYA");
@@ -114,7 +130,21 @@ int main(int argc, char** argv) {
             return detected ? 1 : 0;
         }
         DetectionReport rep = scanFile(target, opt);
-        if (opt.withJson) {
+        std::string unpackJson;
+        if (opt.unpack) {
+            // [v1.1.0] GERÇEK boru hattı: tarama kanıtlarını tetik ipucu olarak
+            // geçir (aplib-probe), çıktıları diske yaz, dürüst modül raporu bas
+            if (outDir.empty())
+                outDir = target + ".unpacked";
+            UnpackReport up = runUnpackPipeline(target, outDir, &rep);
+            unpackJson = unpackReportToJson(up);
+            if (opt.withJson) {
+                printf("%s\n", reportToJson(rep, unpackJson).c_str());
+            } else {
+                printf("%s", reportToText(rep).c_str());
+                printf("%s", unpackReportToText(up).c_str());
+            }
+        } else if (opt.withJson) {
             printf("%s\n", reportToJson(rep).c_str());
         } else {
             printf("%s", reportToText(rep).c_str());

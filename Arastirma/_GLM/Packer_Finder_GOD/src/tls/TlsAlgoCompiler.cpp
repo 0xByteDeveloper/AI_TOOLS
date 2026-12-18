@@ -18,12 +18,6 @@ static bool hasImportDll(const PeInfo& pe, const char* dllLower) {
         if (containsS(toLowerS(i.dll), dllLower)) return true;
     return false;
 }
-static bool hasImportFn(const PeInfo& pe, const char* fnPrefix) {
-    for (const auto& i : pe.imports)
-        for (const auto& f : i.functions)
-            if (f.rfind(fnPrefix, 0) == 0) return true;
-    return false;
-}
 static std::string sectionNamesLower(const PeInfo& pe) {
     std::string s;
     for (const auto& sec : pe.sections) s += toLowerS(sec.name) + ";";
@@ -218,7 +212,7 @@ void tlsCompilerLayouts(const PeInfo& pe, TlsAnalysis& t) {
     // ---------------- C11: Borland C++Builder ----------------
     {
         bool bcbSig = hasImportDll(pe, "borlndmm") || strs.find("turbo") != std::string::npos ||
-                      secs.find(".tls") != std::string::npos && strs.find("borland") != std::string::npos;
+                      (secs.find(".tls") != std::string::npos && strs.find("borland") != std::string::npos);
         if (bcbSig && dir) {
             snprintf(b, sizeof(b), "Borland C++Builder: Delphi duzeni miras; callback dizisi .tls/.data; borlndmm.dll runtime.");
             pushFinding(t, "C11", true, 75, b);

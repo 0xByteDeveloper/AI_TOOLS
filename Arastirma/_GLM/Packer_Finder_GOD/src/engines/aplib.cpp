@@ -74,8 +74,7 @@ UnpackResult aplibDecompress(const uint8_t* src, size_t srcLen, size_t maxOut) {
     if (maxOut > (256u << 20)) maxOut = 256u << 20;
     Bytes out((size_t)maxOut);
 
-    APDSTATE ud{src, srcLen, 0, out.data(), maxOut, 0, 0, false, false, false};
-
+    APDSTATE ud{src, srcLen, 0, out.data(), maxOut, 0, 0, false, false, false, false};
     // ilk bayt düz değer (kanonik: first byte verbatim)
     out[0] = src[0];
     ud.olen = 1;

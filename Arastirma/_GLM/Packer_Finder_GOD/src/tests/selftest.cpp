@@ -17,6 +17,12 @@
 #include "../engines/android.hpp"
 #include "../fusion/fusion.hpp"
 #include "fixture_gen.hpp"
+
+namespace pfgtest {
+struct ParrTestCounts { int pass, fail; };
+ParrTestCounts parrSelftestRun();
+}
+#include "engines/unpacker.hpp"
 #include <cstdio>
 #include <cstring>
 #include <random>
@@ -285,7 +291,6 @@ static int selftestMainImpl(bool verbose) {
         // dosya: body + toc + cookie
         py.insert(py.end(), body.begin(), body.end());
         py.insert(py.end(), toc.begin(), toc.end());
-        memcpy(py.data() ? &py[0] : nullptr, "", 0); // (noop)
         // cookie: MEI magic + pkgLen + tocPos + tocLen + pyvers
         const char magic[9] = "MEI\014\013\012\013\016";
         py.insert(py.end(), magic, magic + 8);
@@ -317,6 +322,64 @@ static int selftestMainImpl(bool verbose) {
         Bytes mini = {'\x7f', 'E', 'L', 'F'};
         ElfInfo bad = parseElf(mini.data(), mini.size());
         check(!bad.valid, "4-bayt magic dosyasi ELF64 SAYILMAZ (rapor [C])");
+    }
+
+    // ============ [DZ-ELF] e_shstrndx ofseti + bozuk çizelge ==================
+    {
+        printf("[DZ-ELF] e_shstrndx (16-bit @62/50) + bozuk shdr cizelgesi\n");
+        // 1) doğru ofset: 3 bölümlü ELF64, shstrndx=2 → isimler TAM çözülmeli
+        Bytes es = pfgtest::buildElf64Sects(64, 3, 2);
+        ElfInfo si = parseElf(es.data(), es.size());
+        check(si.valid && si.sections.size() == 3,
+              "bolumlu ELF64 ayristi (3 shdr)",
+              "valid=" + std::string(si.valid ? "1" : "0") +
+              " n=" + std::to_string(si.sections.size()) + " err=" + si.error);
+        bool names = si.sections.size() == 3 &&
+                     si.sections[1].name == ".text" &&
+                     si.sections[2].name == ".shstrtab";
+        check(names, "bolum ISIMLERI shstrndx(=2) ile TAM cozuldu (eski kod 32-bit @64 okuyordu)",
+              "[1]='" + si.sections[1].name + "' [2]='" + si.sections[2].name + "'");
+        // 2) minimum başlık: tam 64 bayt ELF64 → GEÇERLİ (v1.0.0 80 istiyordu)
+        Bytes mini64 = pfgtest::buildElf64Sects(64, 0, 0);
+        mini64.resize(64);
+        ElfInfo m = parseElf(mini64.data(), mini64.size());
+        check(m.valid, "64-bayt ELF64 (minimum baslik) GECERLI — 16 bayt fazla istek kaldirildi");
+        Bytes cut63 = mini64; cut63.resize(63);
+        ElfInfo m63 = parseElf(cut63.data(), cut63.size());
+        check(!m63.valid && m63.error == "ELF header eksik",
+              "63-bayt ELF64 red (gercek minimumun alti)");
+        // 3) bozuk çizelge: shentsize=32 (< Elf64_Shdr 64B) → sectionsCorrupt
+        Bytes bc = pfgtest::buildElf64Sects(32, 3, 2);
+        ElfInfo ci = parseElf(bc.data(), bc.size());
+        check(ci.valid && ci.sectionsCorrupt && ci.sections.empty(),
+              "shentsize=32 → cizelge GUVENILMEZ, bolum listesi uretilmedi (valid korundu)",
+              "corrupt=" + std::string(ci.sectionsCorrupt ? "1" : "0"));
+        // 4) shstrndx >= shnum → bozuk
+        Bytes bx = pfgtest::buildElf64Sects(64, 2, 5);
+        ElfInfo xi = parseElf(bx.data(), bx.size());
+        check(xi.valid && xi.sectionsCorrupt,
+              "shstrndx(=5) >= shnum(=2) → bozuk cizelge isareti");
+        // 5) çizelge dosya dışına taşıyor → bozuk
+        Bytes bo = pfgtest::buildElf64Sects(64, 3, 2);
+        bo.resize(100);   // shdr çizelgesi 64+3*64=256 bayt ister → kesildi
+        ElfInfo oi = parseElf(bo.data(), bo.size());
+        check(oi.valid && oi.sectionsCorrupt,
+              "dosya disina tasan shdr cizelgesi → bozuk isareti");
+    }
+
+    // ============ [DZ-BV] ByteView sınırları ==================================
+    {
+        printf("[DZ-BV] ByteView u64 sinir kontrolleri\n");
+        Bytes d = {0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88, 0x99};
+        ByteView bv(d.data(), d.size());
+        uint64_t v = 0;
+        check(bv.u64(1, v) && v == 0x9988776655443322ull,
+              "u64 tam sinirda dogru LE deger (dolu)");
+        uint64_t v2 = 0xDEADBEEF;
+        check(!bv.u64(2, v2) && v2 == 0xDEADBEEFull,
+              "u64 kismi tasma → false, cikis DEGISMEDI (temiz red)");
+        check(!bv.u64(9, v2) && !bv.u64(SIZE_MAX - 2, v2),
+              "u64 tamamen sinir disi + ofset tasmalari → false (dusecek degil)");
     }
 
     // ============ [ZIP-DEX] APK: DEFLATE edilmiş classes.dex =================
@@ -374,12 +437,13 @@ static int selftestMainImpl(bool verbose) {
     {
         printf("[K] fusion korelasyon gruplari\n");
         DetectionReport rep;
-        // İKİ BAĞIMSIZ MOTOR aynı aileyi ve AYNI korelasyon grubunu bulur:
-        // (vmp motoru + evren motoru → capraz dogrulama saglanir)
+        // İKİ BAĞIMSIZ GÖZLEM: bölüm ADI (vmp motoru, K2) + bayt İMZASI (evren DB,
+        // K1) — farklı correlationGroup VE farklı provenance → gerçek çapraz doğrulama
         DetectionEvidence e1; e1.ruleId = "E1"; e1.engine = "vmp"; e1.family = "VMProtect";
         e1.category = Cat::PROTECTOR;
-        e1.rawScore = 90; e1.correlationGroup = "sec:vmp";
+        e1.rawScore = 90; e1.correlationGroup = "sec:vmp"; e1.provenance = "K2";
         DetectionEvidence e2 = e1; e2.ruleId = "E2"; e2.engine = "evren"; e2.rawScore = 60;
+        e2.correlationGroup = "sig:byte:vmp"; e2.provenance = "K1";
         DetectionEvidence e3 = e1; e3.ruleId = "E3"; e3.engine = "entropy";
         e3.rawScore = 55; e3.category = Cat::GENERIC;
         e3.family.clear(); e3.correlationGroup = "entropy:sec:.vmp0";
@@ -390,7 +454,7 @@ static int selftestMainImpl(bool verbose) {
         DetectionEvidence s2 = e1; s2.engine = "sig"; s2.ruleId = "S2"; s2.rawScore = 70;
         rep2.evidence = {s1, s2};
         FusionDecision d = fuse(rep);
-        // gruplar: sec:vmp(90) + entropy(55) = 2 bağımsız grup; aile puanı 90
+        // gruplar: sec:vmp(90) + sig:byte:vmp(60) + entropy(55); aile puanı 150
         check(d.verdict == Verdict::DETECTED && d.primaryFamily == "VMProtect",
               "fusion: 2 bagimsiz motor → DETECTED VMProtect",
               "verd=" + std::string(verdictStr(d.verdict)) + " fam=" + d.primaryFamily);
@@ -400,6 +464,32 @@ static int selftestMainImpl(bool verbose) {
         check(d2.verdict == Verdict::PROBABLE,
               "tek-motor aile kaniti → PROBABLE (DETECTED degil)",
               "verd=" + std::string(verdictStr(d2.verdict)));
+
+        // ---- [DZ-FUSION] bağımsızlık: aynı GÖZLEM farklı motor adıyla ------------
+        // İki motor da AYNI correlationGroup'u buldu (ikisi de ".vmp0 bölümünü"
+        // gördü) → aynı kaynak sayılır; çapraz doğrulama SAĞLANMAZ → PROBABLE.
+        DetectionReport rep3;
+        DetectionEvidence g1 = e1;                     // vmp, sec:vmp, 90, K2
+        DetectionEvidence g2 = e1; g2.ruleId = "G2"; g2.engine = "evren"; g2.rawScore = 95;
+        g2.correlationGroup = "sec:vmp";               // AYNI gözlem grubu!
+        rep3.evidence = {g1, g2};
+        FusionDecision d3 = fuse(rep3);
+        check(d3.verdict == Verdict::PROBABLE,
+              "[DZ-FUSION] ayni correlationGroup'tan 2 motor → capraz dogrulama YOK",
+              "verd=" + std::string(verdictStr(d3.verdict)));
+        // ---- [DZ-FUSION] bağımsızlık: aynı provenance zinciri ------------------
+        // Farklı motor adı + farklı gözlem grubu ama İKİSİ DE aynı DB'den
+        // (provenance="sig-db") → tek kaynak sayılır → PROBABLE.
+        DetectionReport rep4;
+        DetectionEvidence p1 = e1; p1.ruleId = "P1"; p1.engine = "sig";
+        p1.correlationGroup = "sig:peid:100"; p1.provenance = "sig-db"; p1.rawScore = 95;
+        DetectionEvidence p2 = e1; p2.ruleId = "P2"; p2.engine = "sig2";
+        p2.correlationGroup = "sig:die:200"; p2.provenance = "sig-db"; p2.rawScore = 95;
+        rep4.evidence = {p1, p2};
+        FusionDecision d4 = fuse(rep4);
+        check(d4.verdict == Verdict::PROBABLE,
+              "[DZ-FUSION] ayni provenance (sig-db) → capraz dogrulama YOK",
+              "verd=" + std::string(verdictStr(d4.verdict)));
         // hata → tespitsizlik dönüşümü YOK [G]
         DetectionReport errRep;
         errRep.verdict = Verdict::ERROR; errRep.error = "dosya yok";
@@ -491,6 +581,246 @@ static int selftestMainImpl(bool verbose) {
                   "kayit: " + std::to_string(n2));
         }
     }
+
+    // ---- [v1.1.0] --unpack GERÇEK boru hattı (engines/unpacker.cpp) ----------
+    {
+        printf("[UNPACK-PIPE] gercek boru hatti: upx-pe/upx-elf/pyinstaller/crypt-pe\n");
+        namespace fs = std::filesystem;
+        const std::string work = "/tmp/pfgod_pipe_test";
+        std::error_code ec;
+        fs::remove_all(work, ec);
+        fs::create_directories(work, ec);
+        auto sample = [](const char* name) -> std::string {
+            const char* cands[] = {"tests/oracle_samples/", "./tests/oracle_samples/",
+                                  "../tests/oracle_samples/"};
+            for (const char* c : cands) {
+                std::string p = std::string(c) + name;
+                if (fs::exists(p)) return p;
+            }
+            return "";
+        };
+        auto findItem = [](const UnpackReport& r, const char* mod) -> const UnpackItem* {
+            for (const auto& it : r.items)
+                if (it.module == mod) return &it;
+            return nullptr;
+        };
+
+        // 1) GERÇEK UPX 4.2.4 ile paketlenmiş PE32+ (kalıcı oracle örneği)
+        {
+            std::string sp = sample("fd64_upx_default.exe");
+            if (sp.empty()) { check(false, "[UP-1] oracle ornegi tests/oracle_samples icinde", "dosya yok"); }
+            else {
+                UnpackReport r = runUnpackPipeline(sp, work + "/upxpe", nullptr);
+                const UnpackItem* it = findItem(r, "upx-pe");
+                check(r.attempted && it && it->status == "OK",
+                      "gercek UPX-PE orneginde boru hatti OK (oracle sabiti)",
+                      it ? it->detail : "modul yok");
+                check(it && it->bytesWritten == 3618816 && it->filesWritten == 1,
+                      "cikti boyutu == PackHeader u_file_size (3618816)",
+                      it ? std::to_string(it->bytesWritten) : "?");
+                std::string outp = work + "/upxpe/fd64_upx_default_upx_acilmis.exe";
+                FILE* f = fopen(outp.c_str(), "rb");
+                bool mzok = false, peok = false;
+                if (f) { uint8_t h[2] = {0}; fread(h, 1, 2, f); mzok = h[0]=='M'&&h[1]=='Z'; fclose(f); }
+                check(mzok, "diskteki cikti MZ ile basliyor");
+                if (f) {
+                    // PE imza kontrolü de dosyadan
+                    FILE* f2 = fopen(outp.c_str(), "rb");
+                    uint8_t hdr[0x200] = {0};
+                    fread(hdr, 1, sizeof hdr, f2);
+                    uint32_t e = hdr[0x3C] | (hdr[0x3D]<<8) | ((uint32_t)hdr[0x3E]<<16) | ((uint32_t)hdr[0x3F]<<24);
+                    peok = e + 4 <= sizeof hdr && hdr[e]=='P' && hdr[e+1]=='E';
+                    fclose(f2);
+                }
+                check(peok, "diskteki cikti PE imzasi tasiyor (MZ -> PE\0\0)");
+                const UnpackItem* py = findItem(r, "pyinstaller");
+                const UnpackItem* cr = findItem(r, "crypt-pe");
+                const UnpackItem* ap = findItem(r, "aplib-probe");
+                check(py && py->status == "ATLANDI" && cr && cr->status == "ATLANDI",
+                      "tetiklenmeyen moduller durustce ATLANDI");
+                check(ap && ap->status == "ATLANDI",
+                      "aplib-probe tarama raporu olmadan spekulasyon YAPMAZ");
+                check(r.anyOk, "anyOk bayragi dogru");
+            }
+        }
+        // 2) GERÇEK UPX ELF örneği
+        {
+            std::string sp = sample("hello64_upx_default.elf");
+            if (sp.empty()) { check(false, "[UP-2] oracle ELF ornegi yok"); }
+            else {
+                UnpackReport r = runUnpackPipeline(sp, work + "/upxelf", nullptr);
+                const UnpackItem* it = findItem(r, "upx-elf");
+                check(r.attempted && it && it->status == "OK",
+                      "gercek UPX-ELF orneginde boru hatti OK", it ? it->detail : "modul yok");
+                check(it && it->bytesWritten == 15952, "acilan ELF boyutu == orijinal (15952)",
+                      it ? std::to_string(it->bytesWritten) : "?");
+                FILE* f = fopen((work + "/upxelf/hello64_upx_default_upx_acilmis.elf").c_str(), "rb");
+                bool elfok = false;
+                if (f) { uint8_t h[4] = {0}; fread(h, 1, 4, f); elfok = h[0]==0x7f&&h[1]=='E'&&h[2]=='L'&&h[3]=='F'; fclose(f); }
+                check(elfok, "diskteki cikti ELF sihri tasiyor");
+            }
+        }
+        // 3) PyInstaller sentetik paketi → diske cikarim + yol-gecisi sanitizasyonu
+        {
+            // dosya: [body: 2 girdi verisi + 1 yol-gecisi verisi][toc][cookie]
+            std::string pycd = std::string("\x33\x0d\x0d\x0a", 4) + std::string(60, 'p'); // gecerli pyc sihri
+            std::string pyzd(16, 'Z');
+            std::string evil(8, 'E');
+            Bytes body(pycd.begin(), pycd.end());
+            body.insert(body.end(), pyzd.begin(), pyzd.end());
+            body.insert(body.end(), evil.begin(), evil.end());
+            auto put32b = [&](Bytes& bx, uint32_t v) {
+                for (int i = 0; i < 4; i++) bx.push_back((uint8_t)(v >> (8 * i)));
+            };
+            Bytes toc;
+            auto entry = [&](const std::string& nm, uint32_t pos, uint32_t sz, uint8_t type) {
+                put32b(toc, (uint32_t)(18 + nm.size())); put32b(toc, pos);
+                put32b(toc, sz); put32b(toc, sz);
+                toc.push_back(0); toc.push_back(type);
+                toc.insert(toc.end(), nm.begin(), nm.end());
+            };
+            entry("mymod.pyc", 0, (uint32_t)pycd.size(), 'm');
+            entry("PYZ-00.pyz", (uint32_t)pycd.size(), (uint32_t)pyzd.size(), 'z');
+            entry("../evil.txt", (uint32_t)(pycd.size() + pyzd.size()), (uint32_t)evil.size(), 'x');
+            // gerçek onefile biçimi: PE + eklenmiş CArchive (gövde konumları
+            // arşiv başlangıcına göre — pyinstallerList archStart'ı kendisi çözer)
+            Bytes pe2 = pfgtest::buildPe({});
+            Bytes py(pe2);
+            py.insert(py.end(), body.begin(), body.end());
+            py.insert(py.end(), toc.begin(), toc.end());
+            const char magic[9] = "MEI\014\013\012\013\016";
+            py.insert(py.end(), magic, magic + 8);
+            uint32_t pkgLen = (uint32_t)(body.size() + toc.size() + 24);
+            put32b(py, pkgLen);
+            put32b(py, (uint32_t)body.size());
+            put32b(py, (uint32_t)toc.size());
+            put32b(py, 311);
+            std::string pyiPath = work + "/ornek_pyinstaller.exe";
+            FILE* f = fopen(pyiPath.c_str(), "wb");
+            fwrite(py.data(), 1, py.size(), f); fclose(f);
+
+            UnpackReport r = runUnpackPipeline(pyiPath, work + "/pyi", nullptr);
+            const UnpackItem* it = findItem(r, "pyinstaller");
+            check(r.attempted && it && it->status == "OK" && it->filesWritten == 2,
+                  "PyInstaller TOC: 2 girdi diske cikarildi (pyc+pyz)",
+                  it ? it->detail : "modul yok");
+            bool pycOk = fs::exists(work + "/pyi/pyinstaller/mymod.pyc");
+            bool pyzOk = fs::exists(work + "/pyi/pyinstaller/PYZ-00.pyz");
+            bool evOk = fs::exists(work + "/evil.txt");   // ASLA yazilmamali
+            bool evOk2 = fs::exists(work + "/pyi/evil.txt");
+            check(pycOk && pyzOk, "cikarilan dosyalar yerinde (mymod.pyc, PYZ-00.pyz)");
+            check(!evOk && !evOk2, "yol-gecisi adi (../evil.txt) REDDEDILDI — diske yazilmadi");
+            FILE* fm = fopen((work + "/pyi/pyinstaller/mymod.pyc").c_str(), "rb");
+            bool magicOk = false;
+            if (fm) { uint8_t h[4] = {0}; fread(h, 1, 4, fm); magicOk = h[2]==0x0d && h[3]==0x0a; fclose(fm); }
+            check(magicOk, "cikarilan pyc gecerli sihir tasiyor (0D0D)");
+            check(it && it->validation.find("pyc") != std::string::npos,
+                  "dogrulama metni pyc-sihir kanitini iceriyor");
+            const UnpackItem* up = findItem(r, "upx-pe");
+            check(up && up->status == "ATLANDI", "UPX olmayan dosyada upx-pe modulu ATLANDI");
+        }
+        // 4) crypt-pe sabiti → desifre + entropi kaniti
+        {
+            Bytes plain = pfgtest::buildPe({});
+            const int klen = 10;
+            uint8_t key[10] = {0x5A, 0xC3, 0x11, 0x77, 0x0E, 0x99, 0x41, 0xD2, 0x3B, 0x6F};
+            Bytes enc(plain.size());
+            for (size_t p2 = 0; p2 < plain.size(); p2++) {
+                size_t phase = (size_t)(((int64_t)p2 + (int64_t)klen * 64 - 40) % klen);
+                enc[p2] = (uint8_t)(plain[p2] ^ key[phase]);
+            }
+            std::string cp = work + "/ornek_cryptpe.bin";
+            FILE* f = fopen(cp.c_str(), "wb");
+            fwrite(enc.data(), 1, enc.size(), f); fclose(f);
+            UnpackReport r = runUnpackPipeline(cp, work + "/cpt", nullptr);
+            const UnpackItem* it = findItem(r, "crypt-pe");
+            check(r.attempted && it && it->status == "OK" && it->filesWritten == 1,
+                  "crypt-pe sabiti desifre edilip diske yazildi", it ? it->detail : "modul yok");
+            FILE* g = fopen((work + "/cpt/ornek_cryptpe_cryptpe_acilmis.exe").c_str(), "rb");
+            bool birebir = false;
+            if (g) {
+                Bytes back(plain.size());
+                size_t got = fread(back.data(), 1, back.size(), g);
+                fclose(g);
+                birebir = got == plain.size() && !memcmp(back.data(), plain.data(), plain.size());
+            }
+            check(birebir, "desifre ciktisi orijinal PE ile birebir");
+            check(it && it->validation.find("entropi") != std::string::npos,
+                  "entropi-dususu dogrulama metninde kanit olarak");
+        }
+        // 5) KESIK UPX-PE → durust HATA, ciCTI YOK
+        {
+            std::string sp = sample("fd64_upx_default.exe");
+            if (!sp.empty()) {
+                std::vector<uint8_t> full;
+                FILE* f = fopen(sp.c_str(), "rb");
+                fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+                full.resize((size_t)n);
+                fread(full.data(), 1, full.size(), f);
+                fclose(f);
+                full.resize(8192);   // PackHeader penceresi (secRaw-64) hala icte
+                std::string tp = work + "/kesik_upx.exe";
+                FILE* g = fopen(tp.c_str(), "wb");
+                fwrite(full.data(), 1, full.size(), g); fclose(g);
+                UnpackReport r = runUnpackPipeline(tp, work + "/trunc", nullptr);
+                const UnpackItem* it = findItem(r, "upx-pe");
+                check(r.attempted && it && it->status != "OK",
+                      "KESIK UPX akisi 'OK' iddiasinda DEGIL (durusluk)", it ? it->status : "?");
+                check(it && !it->outputPath.empty() == false,
+                      "basarisiz acikta cikti YAZILMADI");
+                check(!r.anyOk, "anyOk=false — hicbir modul yanlis basari diyemedi");
+                bool outExists = fs::exists(work + "/trunc/kesik_upx_upx_acilmis.exe");
+                check(!outExists, "kesik ornekten cikti dosyasi YOK (dizinde)");
+            }
+        }
+        // 6) bilinmeyen dosya → bicim ATLANDI, dizin bile olusturulmadi
+        {
+            std::string tp = work + "/rastgele.bin";
+            FILE* f = fopen(tp.c_str(), "wb");
+            fwrite("bu bir metin dosyasidir, paket degil", 1, 36, f); fclose(f);
+            UnpackReport r = runUnpackPipeline(tp, work + "/unknown", nullptr);
+            check(r.attempted && !r.anyOk &&
+                  r.items.size() == 3 &&
+                  r.items[0].module == "pyinstaller" && r.items[0].status == "ATLANDI" &&
+                  r.items[1].module == "crypt-pe" && r.items[1].status == "ATLANDI" &&
+                  r.items[2].module.rfind("(d", 0) == 0 && r.items[2].status == "ATLANDI",
+                  "bilinmeyen bicim: 2 icerik-sondaji negatif + 1 yapisal ATLANDI — yanlis iddia yok",
+                  std::to_string(r.items.size()) + " satir");
+            bool empty = true;
+            if (fs::exists(work + "/unknown"))
+                for (auto& e2 : fs::directory_iterator(work + "/unknown"))
+                    { (void)e2; empty = false; break; }
+            check(empty, "bilinmeyen bicimde cikti dizini BOS kalir (disk kirliligi yok)");
+        }
+        // 7) okunamayan girdi → attempted=false + acik hata
+        {
+            UnpackReport r = runUnpackPipeline("/tmp/boyle_bir_dosya_yok_9x.bin", work + "/x", nullptr);
+            check(!r.attempted && !r.error.empty(),
+                  "okunamayan girdi: attempted=false + neden raporlanir");
+        }
+        // 8) metin rapor + JSON rapor bozuk degil
+        {
+            std::string sp = sample("hello64_upx_default.elf");
+            if (!sp.empty()) {
+                UnpackReport r = runUnpackPipeline(sp, work + "/rep", nullptr);
+                std::string t = unpackReportToText(r);
+                std::string j = unpackReportToJson(r);
+                bool tOk = t.find("upx-elf") != std::string::npos &&
+                           t.find("OK") != std::string::npos && t.find(work + "/rep") != std::string::npos;
+                bool jOk = j.size() > 40 && j.find("\"module\"") != std::string::npos &&
+                           j.front() == '{' && j.back() == '}';
+                check(tOk && jOk, "modul raporu metin+JSON duzgun uretilir");
+                bool d = fs::exists(work + "/rep/hello64_upx_default_upx_acilmis.elf");
+                check(d, "rapor ornegi gercek ciktiyla uretildi");
+            }
+        }
+        fs::remove_all(work, ec);
+    }
+
+    // ---- [v1.1.0 PARITY] 13 geri-kazandırılmış motor testleri
+    pfgtest::ParrTestCounts pc = pfgtest::parrSelftestRun();
+    g_pass += pc.pass;
+    g_fail += pc.fail;
 
     printf("\n=== SONUC: %d PASS, %d FAIL ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

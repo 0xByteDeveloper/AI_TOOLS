@@ -288,8 +288,9 @@ std::vector<DetectionEvidence> packerTableScan(const PeInfo& pe,
     for (const auto& s : pe.sections)
         if (!standartAd(s.name)) korp.push_back(&s);
 
-    auto kucuk = [](const std::string& x) { std::string r; for (char c : x)
-        r.push_back((char)tolower((unsigned char)c)); return r; };
+    auto kucuk = [](const std::string& x) { std::string r;
+        for (char c : x) r.push_back((char)tolower((unsigned char)c));
+        return r; };
 
     for (const auto& imza : PACKER_TABLO) {
         bool bolumVur = false;

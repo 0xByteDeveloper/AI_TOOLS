@@ -59,9 +59,11 @@ public:
     }
     bool i32(size_t off, int32_t& out) const { uint32_t t; if (!u32(off, t)) return false; out = (int32_t)t; return true; }
     bool u64(size_t off, uint64_t& out) const {
-        if (!inBounds(off, 8)) return false;
         uint32_t lo, hi;
-        u32(off, lo); u32(off + 4, hi);
+        // [DZ-BV] alt-okumaların dönüş değeri KONTROL EDİLİR: UBSAN/Wmaybe-uninit
+        // "kullanılmadan önce başlatılmamış" uyarısını kökten kapatır.
+        if (!u32(off, lo))     return false;
+        if (!u32(off + 4, hi)) return false;
         out = ((uint64_t)hi << 32) | lo;
         return true;
     }

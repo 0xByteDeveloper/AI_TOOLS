@@ -24,6 +24,7 @@ struct PyiResult {
     std::string error;
     bool isPyc = false;
     bool tespit = false;
+    size_t archStart = 0;   // [v1.1.0] girdi konumlarının tabanı (extract için)
 };
 
 PyiResult pyinstallerList(const uint8_t* d, size_t n);

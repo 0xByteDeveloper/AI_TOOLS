@@ -24,8 +24,27 @@ SRC := \
     src/engines/upx_pe.cpp \
     src/engines/android.cpp \
     src/engines/scanner.cpp \
+    src/engines/unpacker.cpp \
+    src/engines/parr_run.cpp \
     src/fusion/fusion.cpp \
+    src/parr/parse.cpp \
+    src/parr/rich.cpp \
+    src/parr/imphash.cpp \
+    src/parr/malfam.cpp \
+    src/parr/dosx.cpp \
+    src/parr/heur.cpp \
+    src/parr/auth.cpp \
+    src/parr/floss.cpp \
+    src/parr/forensics.cpp \
+    src/parr/sss.cpp \
+    src/parr/sssf.cpp \
+    src/parr/plan.cpp \
+    src/parr/up_algo.cpp \
+    src/parr/upx_elf.cpp \
+    src/parr/upx_pe.cpp \
+    src/parr/formats.cpp \
     src/cli/main.cpp \
+    src/tests/selftest_parr.cpp \
     src/tests/selftest.cpp
 
 OBJ := $(SRC:.cpp=.o)

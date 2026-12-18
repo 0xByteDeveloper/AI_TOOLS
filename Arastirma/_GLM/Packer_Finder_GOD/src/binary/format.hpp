@@ -27,6 +27,7 @@ struct ElfInfo {
     bool hasGNUStack = false;       // PT_GNU_STACK
     bool hasGNURelro = false;       // PT_GNU_RELRO
     bool gnuStackExec = false;      // PT_GNU_STACK W|X (packer göstergesi)
+    bool sectionsCorrupt = false;   // [DZ-ELF3] bozuk çizelge (stripped ile karışmaz)
     struct Shdr { std::string name; uint64_t off = 0, size = 0; uint32_t type = 0; uint64_t flags = 0; };
     std::vector<Shdr> sections;
     std::string error;
@@ -137,9 +138,10 @@ inline ElfInfo parseElf(const uint8_t* d, size_t n) {
     auto rd64 = [&](size_t o) -> uint64_t { uint64_t v; if (!bv.u64(o, v)) return 0;
         return e.isLE ? v : __builtin_bswap64(v); };
 
-    // sınıf başlığı: ELF64 için 64 bayt, ELF32 için 52; + e_ident 16
+    // [DZ-ELF2] sınıf başlığı TOPLAM boyut: ELF64=64, ELF32=52 (e_ident DAHİL).
+    // (v1.0.0 hatası: 16+eh isteniyordu → 16 bayt fazla gereklilik.)
     size_t eh = e.is64 ? 64 : 52;
-    if (n < 16 + eh) { e.error = "ELF header eksik"; return e; }
+    if (n < eh) { e.error = "ELF header eksik"; return e; }
     e.type = rd16(16);
     e.machine = rd16(18);
     e.entry = e.is64 ? rd64(24) : rd32(24);
@@ -169,15 +171,32 @@ inline ElfInfo parseElf(const uint8_t* d, size_t n) {
     }
 
     // section headers + isim tablosu
+    // [DZ-ELF1] e_shstrndx 16-BİT alandır: ELF32 @50, ELF64 @62.
+    // (v1.0.0 hatası: 32-bit @52/@64 okunuyordu → sonraki baytlar da karışıyordu.)
     uint16_t shentsize = rd16(e.is64 ? 58 : 46);
     uint16_t shnum = rd16(e.is64 ? 60 : 48);
-    uint32_t shstrndx = rd32(e.is64 ? 60 + 4 : 48 + 4);
+    uint16_t shstrndx = rd16(e.is64 ? 62 : 50);
     uint64_t shoff = e.is64 ? rd64(40) : rd32(32);
-    auto shField = [&](size_t sh, size_t foff32, size_t foff64, bool is32field) -> uint64_t {
-        size_t o = (size_t)shoff + (size_t)shentsize * sh + (is32field ? foff32 : foff64);
-        return is32field ? rd32(o) : rd64(o);
-    };
-    if (shnum && shnum < 256 && shoff && shoff < n) {
+
+    // [DZ-ELF3] bozuk section tablosu algılama: shentsize beklenen minimumdan
+    // küçükse veya tablo dosya dışına taşıyorsa çizelge güvenilmez sayılır.
+    // (Stripped ELF — shnum=0, shoff=0 — GEÇERLİDİR; "bozuk" ile karıştırılmaz.)
+    size_t shdrMin = e.is64 ? 64 : 40;   // Elf64_Shdr=64B, Elf32_Shdr=40B
+    bool sectionsCorrupt = false;
+    if (shoff || shnum) {
+        if (shnum && shentsize && shentsize < shdrMin) sectionsCorrupt = true;
+        size_t tableEnd;
+        if (shnum && !addOv((size_t)shoff, (size_t)shentsize * shnum, tableEnd))
+            sectionsCorrupt = true;
+        else if (shnum && tableEnd > n) sectionsCorrupt = true;
+        if (shstrndx != 0xFFFF && shnum && shstrndx >= shnum) sectionsCorrupt = true;
+        if (sectionsCorrupt)
+            e.error = "bozuk ELF section tablosu (shentsize/shnum/shstrndx tutarsiz)";
+    }
+    e.sectionsCorrupt = sectionsCorrupt;
+    if (sectionsCorrupt) {
+        // güvenilmez çizelge: bölüm listesi üretme (phdr bulguları geçerli kalır)
+    } else if (shnum && shnum < 256 && shoff && shoff < n) {
         uint64_t strOff = 0, strSize = 0;
         if (shstrndx < shnum) {
             size_t so = (size_t)shoff + (size_t)shentsize * shstrndx;
