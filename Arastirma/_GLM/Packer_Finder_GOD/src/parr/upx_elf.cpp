@@ -118,6 +118,11 @@ struct ElfHdrView {
     explicit ElfHdrView(const uint8_t* d, size_t n) {
         if (n < 64 || memcmp(d, "\x7f" "ELF", 4) != 0) { err = "ELF magic yok"; return; }
         ident = d;
+        // [v1.1.1/GUARD] v1.1.0 sessiz varsayım hataları: d[4]!=2 → ELF32 sanılıyor,
+        // d[5]!=2 → LE sanılıyordu; kurgu sınıf/endiyan DEĞERLERİ temiz RED edilmeli
+        if (d[4] != 1 && d[4] != 2) { err = "EI_CLASS gecersiz"; return; }
+        if (d[5] != 1 && d[5] != 2) { err = "EI_DATA gecersiz"; return; }
+        if (d[6] != 1)               { err = "EI_VERSION gecersiz (1 degil)"; return; }
         is64 = d[4] == 2;
         te.be = d[5] == 2;    // ELFDATA2MSB
         if (is64) {
@@ -130,6 +135,9 @@ struct ElfHdrView {
             machine = te.rd16(d + 18);
             flags = te.rd32(d + 48);
             phdrSz = 56;
+            // [v1.1.1/GUARD] e_ehsize/e_phentsize ABI sabidi: 64/56 (ELF64)
+            if (ehsize != 64) { err = "e_ehsize gecersiz (64 beklenir)"; return; }
+            if (te.rd16(d + 54) != 56) { err = "e_phentsize gecersiz (56 beklenir)"; return; }
         } else {
             if (n < 52) { err = "kisa ELF32"; return; }
             entry = te.rd32(d + 24);
@@ -140,8 +148,16 @@ struct ElfHdrView {
             machine = te.rd16(d + 18);
             flags = te.rd32(d + 36);
             phdrSz = 32;
+            // [v1.1.1/GUARD] e_ehsize/e_phentsize ABI sabidi: 52/32 (ELF32)
+            if (ehsize != 52) { err = "e_ehsize gecersiz (52 beklenir)"; return; }
+            if (te.rd16(d + 42) != 32) { err = "e_phentsize gecersiz (32 beklenir)"; return; }
         }
-        if (phoff + phnum * phdrSz > n) { err = "phdr tasma"; return; }
+        // [v1.1.1/GUARD] taşma-güvenli sınır: eski kod `phoff + phnum*phdrSz > n`
+        // 64-bit toplamda SARSAbilir (phoff=0xFFFFFFFFFFFFFF00 → sarma → geçer!),
+        // phdrs=d+phoff olarak SALDIRILABİLİR işaretçi üretirdi.
+        if (phoff > n || (uint64_t)phnum * phdrSz > (uint64_t)n - phoff) {
+            err = "phdr tasma"; return;
+        }
         phdrs = d + phoff;
         ok = true;
     }

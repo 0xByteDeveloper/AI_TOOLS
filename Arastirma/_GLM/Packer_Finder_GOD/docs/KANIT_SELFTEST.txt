@@ -1,63 +1,98 @@
-=== PackerFinderGOD selftest ===
-[A] PE parser güvenliği
-  [PASS] e_lfanew=0xF0F0F0F0 dosya PE sayilmaz (tasma kontrolu)
-  [PASS] 1-bayt MZ dosyasi parse edilmez
-  [PASS] kesik PE (0x41 bayt) parse edilmez
-[E] PE32/PE32+ import thunk genişligi
-  [PASS] PE32 fixture parse
-  [PASS] PE32 import sayisi = 3 (4-bayt thunk)
-  [PASS] PE32+ import sayisi = 3 (8-bayt thunk)
-  [PASS] PE32 import DLL + fonksiyon ADLARI cozumlendi
-[F] TLS AddressOfCallBacks VA yorumu
-  [PASS] PE32 TLS dizini bulundu
-  [PASS] TLS callback sayisi = 2 (VA'dan RVA'ya dogru cozum)
-  [PASS] TLS motoru (S01..E08) callback=2 buluyor
-  [PASS] [H] TLS guveni < %100 (dizin varligi tek basina yetmiyor)
-[B] NRV acicilari: sinir Once + dogru semantik
-  [PASS] NRV2B_LE32 literal akisi birebir acilir
-  [PASS] NRV2B srcLen=0 → temiz hata (ASAN bulgusu)
-  [PASS] NRV2B/D/E rastgele 200 bozuk akis → sifir crash/limit asimi
-aPLib kanonik (Ibsen depack.c) semantigi
-  [PASS] aPLib: literal+literal+4bit-geriref+EOS = 'ABA'
-  [PASS] aPLib rastgele 200 bozuk akis → sifir crash
-crypt-pe klen maskesi (5/10/20 duzeltmesi)
-  [PASS] sifreli ornekte acik MZ yok
-  [PASS] klen=10 XOR sifreli-PE kurtarildi (eski maske bunu BULAMIYORDU)
-  [PASS] klen=5 XOR sifreli-PE kurtarildi
-PyInstaller TOC (18-bayt girdi, [S] duzeltmesi)
-  [PASS] TOC 2 girdi ayristirildi (18-bayt baslik)
-  [PASS] TOC girdi ADLARI harfi harfine dogru (25-bayt bug regression)
-[C] ELF guvenligi
-  [PASS] ELF64 fixture parse
-  [PASS] PT_GNU_STACK W|X algilandi (flags @+4, ELF64)
-  [PASS] PT_GNU_STACK RW (W|X degil) → FP yok
-  [PASS] 4-bayt magic dosyasi ELF64 SAYILMAZ (rapor [C])
-[ZIP-DEX] APK katmani
-  [PASS] APK tanindi (AndroidManifest.xml)
-  [PASS] classes.dex DEFLATE icinde acildi ve dogrulandi (eski kod sadece method=0)
-  [PASS] libjiagu.so → 360 Jiagu tespiti
-  [PASS] temiz ZIP bicimi dogru
-DEX carve + repair
-  [PASS] sentetik DEX dogrulanir
-  [PASS] gomulu DEX carve edildi
-  [PASS] bozulmus DEX gecersiz sayilir
-  [PASS] dexRepair header+SHA1+adler onarimi basarili
-[K] fusion korelasyon gruplari
-  [PASS] fusion: 2 bagimsiz motor → DETECTED VMProtect
-  [PASS] ayni kanit 3 kez sayilmadi (score sismesi yok)
-  [PASS] tek-motor aile kaniti → PROBABLE (DETECTED degil)
-  [PASS] [G] hata karari NEGATIFE donusmez
-VMP motoru (cipa + katman)
-  [PASS] VMP fixture parse
-  [PASS] .vmp0 bolum algilandi
-  [PASS] aile cipasi birebir eslesti (T32E 512/410 profili)
-  [PASS] aile kapisi T32E (i386 EXE)
-  [PASS] cift .vmp0 (double-protect) katman karari
-fuzz-lite: bozuk girdiler (scanner butunlugu)
-  [PASS] 40 mutasyonlu PE → scanner hicbirinde cokmedi, temiz karar uretti
-  [PASS] 0 bayt dosya → ERROR/UNSUPPORTED (tespitsizlik DEGIL)
-imza veritabani
-  [PASS] peid_master_v3.sig yuklendi (>1000 kayit)
-  [PASS] die_ep_sigs.sig yuklendi (1491 EP deseninden >500)
+# KANIT — SELFTEST v1.1.1 (gerçek koşu çıktıları)
 
-=== SONUC: 46 PASS, 0 FAIL ===
+Koşum tarihi: 2026-12-19 · Derleyici: g++ (Debian 14.2.0-19) 14.2.0
+Bayraklar: -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter
+Makine: Linux x86-64 (bu sanal derleme ortamı)
+
+## 1) pfgod selftest — Release
+
+Komut: `./build/pfgod selftest`
+
+```
+=== PackerFinderGOD selftest ===
+... (371 kontrol; bölüm başlıkları) ...
+=== PARR SONUC: 241 PASS, 0 FAIL ===
+=== SONUC: 371 PASS, 0 FAIL, 0 SKIP ===
+NOT: SKIP = oracle ornegi bu dagitimda yok (bilincl FULL_TEST ayrımı);
+     PASS degildir, FAIL de degildir.
+```
+
+Kontrol dağılımı: 371 [PASS], 0 [FAIL], 0 [SKIP]. Bu depo FULL_TEST
+oracle örneklerini içerdiği için SKIP=0'dır; SRC-only dağıtımda [UP-1]/[UP-2]
+(gerçek UPX oracle örnekleri) ve ortam symlink desteği yoksa ilgili kontroller
+SKIP olarak raporlanır — FAIL BASILMAZ (denetim raporu §4 düzeltmesi).
+
+Sınıf kapsamı (madde sayıları yaklaşık):
+- [A]/[E]/[F]/[H] PE parser + import/TLS güvenliği ......... 12
+- [B] NRV açıcıları + v1.1.1 UCL kopya sınırı regresyonu ... 7
+- aPLib kanonik semantik + bozuk akış füzesi ............... 5
+- [C]/[DZ-ELF] ELF parser + extended numbering (6 yeni) ..... 17
+- [DZ-BV] ByteView sınırları ................................. 4
+- Android/ZIP/DEX ........................................... 10
+- Fusion/verdict + VMProtect ................................ 12
+- imza DB + tarama füzesi ................................... 5
+- [UNPACK-PIPE] gerçek boru hattı .......................... 33
+- [v1.1.1] denetim düzeltmeleri: TLS mask/ELF ext/PE optSize/
+  UPX guard/PYI-SEC + kanıt zinciri (SHA-256) ............... 51  (yeni)
+- [PARR-01..14] 13 geri-kazandırılmış motor ................ 241
+
+## 2) ASAN + UBSAN
+
+Komutlar:
+```
+make -j8 asan   && ./build/pfgod_asan selftest
+make -j8 ubsan  && ./build/pfgod_ubsan selftest
+```
+
+Her ikisi de: **371 PASS / 0 FAIL / 0 SKIP**; çıktıda
+"AddressSanitizer" / "runtime error:" izi YOK.
+
+## 3) UPX ORACLE (gerçek UPX 4.2.4)
+
+Komut: `python3 scripts/pf_upx_oracle.py --skip-download`
+
+```
+[3/5] PE oracle: fd64.exe (PE32+ MinGW), fd32.exe (PE32 MSVC),
+     sqlite3.dll (PE32+ DLL/export) × [default,--nrv2b,--nrv2d,--nrv2e,--lzma]
+     → 15/15 BAYT-OZDES ("cmp -s ref mine")
+[4/5] ELF oracle: hello64 (yerel cc) × 5 yöntem → 5/5 BAYT-OZDES
+[5/5] ASAN+UBSAN füzesi: 4 örnek × 400 mutasyon = 1600 tur
+     → 1600 temiz, 0 sanitizer izi, 0 çöküş
+=== ORACLE SONUC: 24/24 bayt-ozdes PASS (TUMU) ===
+=== FUZZ ÖZET (oracle'dan AYRI): 4x PASS ===
+SHA-256 manifesti: <workdir>/sha256_manifest.json (kaynak/paketli/ref/bizimki)
+```
+
+## 4) v1.1.1 füzesi bulgusu (dürüst kayıt)
+
+Stderr sanitizer taraması eklendiğinde (denetim §6) 3 GERÇEK heap-buffer-overflow
+yakalandı — NRV2B/D/E eşleşme kopyasının sınır durumunda (`olen+mLen == oend`)
+1 bayt taşma; parr/up_algo.cpp ve engines/nrv.cpp'nin HER İKİ motorunda da.
+Düzeltme: kopya 1+mLen bayt yazdığı için red koşulu `>` → `>=` (6 kopya döngüsü).
+Düzeltme sonrası: oracle 24/24 KORUNDU (geçerli tam-dolan akış hâlâ birebir
+çözülür — `[B]-4` deterministik regresyonu), füze 1600/1600 temiz.
+
+## 5) Derleme kalitesi
+
+- GCC 14.2 `-Wall -Wextra`: **0 uyarı** (tam temiz derleme sayacı: 0)
+- Clang bu ortamda mevcut DEĞİL; uyarı iddiası GCC ile doğrulandı
+- MinGW cross (`make win`): araç zinciri bu ortamda yüklü DEĞİL → hedef
+  mevcut, üretim ortamında doğrulanacak (dürüst not)
+
+## 6) İmza DB (db info / db validate)
+
+```
+peid_master_v3.sig  8542 kayit (EP 7866, tam 676)
+die_fmt_sigs.sig    1096 kayit (EP 1069, tam 27, elf 96, macho 9)
+die_ep_sigs.sig     1188 kayit (EP 1188, elf 95)
+crypto_constants.sig 185 kayit
+validate: 4 DB yüklendi; kisa-somut/bozuk-token redleri sayaçla raporlanır
+```
+
+## 7) Sürüm kanıt zinceri
+
+| sürüm | selftest | ek kanıt |
+|---|---|---|
+| v1.0.0 | 46/0 | iki denetim raporu kapanışı (BUGFIX_LEDGER §P0/P1) |
+| v1.1.0 | 332/0 | 13 motor geri-kazandırma + gerçek unpack boru hattı |
+| v1.1.1 | **371/0** | side-audit kapanışı + 3 NRV taşması düzeltmesi + oracle 24/24 |

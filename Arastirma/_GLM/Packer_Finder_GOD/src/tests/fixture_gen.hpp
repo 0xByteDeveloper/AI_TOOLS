@@ -17,19 +17,19 @@ namespace pfgtest {
 
 using Bytes = std::vector<uint8_t>;
 
-static void put16(Bytes& b, size_t o, uint16_t v) { b[o] = (uint8_t)v; b[o+1] = (uint8_t)(v >> 8); }
-static void put32(Bytes& b, size_t o, uint32_t v) {
+inline void put16(Bytes& b, size_t o, uint16_t v) { b[o] = (uint8_t)v; b[o+1] = (uint8_t)(v >> 8); }
+inline void put32(Bytes& b, size_t o, uint32_t v) {
     b[o] = (uint8_t)v; b[o+1] = (uint8_t)(v >> 8);
     b[o+2] = (uint8_t)(v >> 16); b[o+3] = (uint8_t)(v >> 24);
 }
-static void put64(Bytes& b, size_t o, uint64_t v) {
+inline void put64(Bytes& b, size_t o, uint64_t v) {
     put32(b, o, (uint32_t)v); put32(b, o + 4, (uint32_t)(v >> 32));
 }
-static void app16(Bytes& b, uint16_t v) { size_t o = b.size(); b.resize(o + 2); put16(b, o, v); }
-static void app32(Bytes& b, uint32_t v) { size_t o = b.size(); b.resize(o + 4); put32(b, o, v); }
+inline void app16(Bytes& b, uint16_t v) { size_t o = b.size(); b.resize(o + 2); put16(b, o, v); }
+inline void app32(Bytes& b, uint32_t v) { size_t o = b.size(); b.resize(o + 4); put32(b, o, v); }
 
 // CRC32 (ZIP yerel başlık için)
-static const uint32_t* crcTab() {
+inline const uint32_t* crcTab() {
     static uint32_t t[256]; static bool init = false;
     if (!init) {
         for (uint32_t i = 0; i < 256; i++) {
@@ -41,7 +41,7 @@ static const uint32_t* crcTab() {
     }
     return t;
 }
-static uint32_t crc32Calc(const uint8_t* d, size_t n) {
+inline uint32_t crc32Calc(const uint8_t* d, size_t n) {
     uint32_t c = 0xFFFFFFFFu;
     for (size_t i = 0; i < n; i++) c = crcTab()[(c ^ d[i]) & 0xFF] ^ (c >> 8);
     return c ^ 0xFFFFFFFFu;
@@ -65,7 +65,7 @@ struct PeBuildOpts {
     std::vector<uint8_t> extraTail;  // overlay
 };
 
-static Bytes buildPe(const PeBuildOpts& o) {
+inline Bytes buildPe(const PeBuildOpts& o) {
     size_t nExtra = (!o.vmpSection.empty() ? 1 : 0) + (o.addVmpText ? 1 : 0) +
                     (o.withTls ? 1 : 0) + (o.relocate ? 1 : 0) + (o.withExports ? 1 : 0);
     const size_t NSEC = 1 + nExtra + (o.withImports ? 1 : 0);
@@ -221,15 +221,16 @@ static Bytes buildPe(const PeBuildOpts& o) {
 // ---------------------------------------------------------------------------
 // minimal ELF64 üreticisi
 // ---------------------------------------------------------------------------
-static Bytes buildElf64(bool gnuStackExec) {
+inline Bytes buildElf64(bool gnuStackExec) {
     Bytes b(0x400, 0);
     memcpy(&b[0], "\x7f" "ELF", 4);
-    b[4] = 2; b[5] = 1; b[6] = 1; b[7] = 0;
+    b[4] = 2; b[5] = 1; b[6] = 1; b[7] = 0;   // [v1.1.1] EI_VERSION=1 (ABI)
     put16(b, 16, 2);        // ET_EXEC
     put16(b, 18, 62);       // x86-64
     put32(b, 20, 1);
     put64(b, 24, 0x400000);
     put64(b, 32, 64);       // phoff
+    put16(b, 52, 64);       // [v1.1.1] e_ehsize=64 (ELF64 ABI sabidi)
     put16(b, 54, 56);       // phentsize
     put16(b, 56, 3);        // phnum
     put32(b, 64, 1); put32(b, 64 + 4, 5); put64(b, 64 + 8, 0);
@@ -245,7 +246,7 @@ static Bytes buildElf64(bool gnuStackExec) {
 // [DZ-ELF] Bölüm başlıklı ELF64: shoff/shnum/shstrndx parametrik.
 // Yapı: ehdr(64) | phdr yok | shdr çizelgesi (shnum × shentsize) | shstrtab
 // Bölüm isim tablosu: "\0.text\0.shstrtab\0"
-static Bytes buildElf64Sects(uint16_t shentsize, uint16_t shnum, uint16_t shstrndx) {
+inline Bytes buildElf64Sects(uint16_t shentsize, uint16_t shnum, uint16_t shstrndx) {
     Bytes b(64, 0);
     memcpy(&b[0], "\x7f" "ELF", 4);
     b[4] = 2; b[5] = 1; b[6] = 1; b[7] = 0;
@@ -284,7 +285,7 @@ static Bytes buildElf64Sects(uint16_t shentsize, uint16_t shnum, uint16_t shstrn
 // ---------------------------------------------------------------------------
 // minimal DEX üreticisi (map_list ile)
 // ---------------------------------------------------------------------------
-static Bytes buildDex(size_t extra = 0) {
+inline Bytes buildDex(size_t extra = 0) {
     Bytes b(0x70 + extra, 0);
     memcpy(&b[0], "dex\n", 4);
     memcpy(&b[4], "035", 3); b[7] = 0;
@@ -308,7 +309,7 @@ static Bytes buildDex(size_t extra = 0) {
 // ZIP (APK) üreticisi: STORED + DEFLATE-stored-blok girdileri
 // ---------------------------------------------------------------------------
 // DEFLATE "stored block" akışı: [sonblok(1)+tip(2)=001][LEN][NLEN][veri]
-static Bytes deflateStored(const uint8_t* d, size_t n) {
+inline Bytes deflateStored(const uint8_t* d, size_t n) {
     Bytes o;
     o.push_back(0x01);   // BFINAL=1, BTYPE=00 → bayt hizası (ilk 3 bit LSB)
     o.push_back((uint8_t)(n & 0xFF));
@@ -320,7 +321,7 @@ static Bytes deflateStored(const uint8_t* d, size_t n) {
 }
 
 struct ZipEntrySpec { std::string name; bool deflate; };
-static Bytes buildZip(const std::vector<std::pair<std::string, Bytes>>& files) {
+inline Bytes buildZip(const std::vector<std::pair<std::string, Bytes>>& files) {
     // yerel başlıklar + merkez dizin + EOCD (tümü STORED veya DEFLATE-stored)
     Bytes out;
     struct Cd { std::string name; uint32_t crc, csize, usize, off; uint16_t method; };

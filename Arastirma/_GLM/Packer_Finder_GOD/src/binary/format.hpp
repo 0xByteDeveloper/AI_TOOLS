@@ -28,6 +28,8 @@ struct ElfInfo {
     bool hasGNURelro = false;       // PT_GNU_RELRO
     bool gnuStackExec = false;      // PT_GNU_STACK W|X (packer göstergesi)
     bool sectionsCorrupt = false;   // [DZ-ELF3] bozuk çizelge (stripped ile karışmaz)
+    bool phdrCorrupt = false;       // [DZ-ELF5] bozuk program header tablosu
+    bool extNumbering = false;      // [DZ-ELF4] extended numbering kullanıldı (Shdr[0])
     struct Shdr { std::string name; uint64_t off = 0, size = 0; uint32_t type = 0; uint64_t flags = 0; };
     std::vector<Shdr> sections;
     std::string error;
@@ -150,8 +152,66 @@ inline ElfInfo parseElf(const uint8_t* d, size_t n) {
     uint16_t phnum = rd16(e.is64 ? 56 : 44);
     uint64_t phoff = e.is64 ? rd64(32) : rd32(28);
 
+    uint16_t shentsize = rd16(e.is64 ? 58 : 46);
+    uint16_t shnum = rd16(e.is64 ? 60 : 48);
+    uint16_t shstrndx = rd16(e.is64 ? 62 : 50);
+    uint64_t shoff = e.is64 ? rd64(40) : rd32(32);
+
+    // [DZ-ELF4] EXTENDED NUMBERING (ELF gABI §4-5): e_shnum==0 (shoff!=0) →
+    // gerçek sayı Shdr[0].sh_size; e_shstrndx==SHN_XINDEX(0xFFFF) → Shdr[0].sh_link;
+    // e_phnum==PN_XNUM(0xFFFF) → Shdr[0].sh_info. Burada ÇÖZÜLÜR (phdr döngüsünden önce),
+    // çünkü PN_XNUM phnum'un kendisini etkiler.
+    const size_t shdrMin = e.is64 ? 64 : 40;   // Elf64_Shdr=64B, Elf32_Shdr=40B
+    const size_t phdrMin = e.is64 ? 56 : 32;   // Elf64_Phdr=56B, Elf32_Phdr=32B
+    if (shnum == 0 && shoff != 0)          e.extNumbering = true;
+    if (shstrndx == 0xFFFF)                 e.extNumbering = true;
+    if (phnum == 0xFFFF)                    e.extNumbering = true;
+    if (e.extNumbering) {
+        // Shdr[0]'ı okuyabilmeliyiz: tablo konumu+boyut geçerli olmalı
+        if (shoff == 0 || shoff >= n ||
+            !bv.inBounds((size_t)shoff, shentsize < shdrMin ? shdrMin : shentsize)) {
+            e.sectionsCorrupt = true;
+            e.error = "extended numbering: Shdr[0] okunamiyor";
+        } else {
+            size_t s0 = (size_t)shoff;
+            if (shnum == 0) {           // gerçek sayı → Shdr[0].sh_size
+                uint64_t real = e.is64 ? rd64(s0 + 32) : rd32(s0 + 20);
+                // çok büyük sayı = kurgu; tablo zaten dosyaya sığmaz
+                if (real == 0 || real > 0xFFFFull) { e.sectionsCorrupt = true; e.error = "ext shnum==0 ama sh_size gecersiz"; }
+                else shnum = (uint16_t)real;
+            }
+            if (shstrndx == 0xFFFF) {    // gerçek indeks → Shdr[0].sh_link
+                uint32_t link = e.is64 ? rd32(s0 + 40) : rd32(s0 + 24);
+                if (shnum == 0 || link >= shnum) { e.sectionsCorrupt = true; e.error = "SHN_XINDEX ama sh_link gecersiz"; }
+                else shstrndx = (uint16_t)link;
+            }
+            if (phnum == 0xFFFF) {        // gerçek sayı → Shdr[0].sh_info
+                uint32_t info = e.is64 ? rd32(s0 + 44) : rd32(s0 + 28);
+                if (info == 0 || info > 0xFFFEu) { e.phdrCorrupt = true; e.error = "PN_XNUM ama sh_info gecersiz"; }
+                else phnum = (uint16_t)info;
+            }
+        }
+    }
+
+    // [DZ-ELF5] program header sağlamlığı: phentsize biçime ait asgari boyuttan
+    // küçükse phdr alanları (ör. p_flags @+24 ELF32) komşu kayıtlara taşar →
+    // güvenilmez. Ayrıca phoff+phnum*phentsize TAŞMA-GÜVENLİ denetlenir.
+    if (phnum && phoff) {
+        if (phentsize < phdrMin) {
+            e.phdrCorrupt = true;
+            if (e.error.empty()) e.error = "e_phentsize phdr boyutundan kucuk";
+        } else {
+            uint64_t phEnd;
+            if (!addOv((size_t)phoff, (size_t)((uint64_t)phnum * phentsize), phEnd) ||
+                phEnd > (uint64_t)n) {
+                e.phdrCorrupt = true;
+                if (e.error.empty()) e.error = "phdr tablosu dosya disina tasiyor";
+            }
+        }
+    }
+
     // program headers — PT_INTERP / PT_GNU_STACK / PT_GNU_RELRO
-    if (phnum && phnum < 96 && phoff && phoff < n) {
+    if (phnum && !e.phdrCorrupt && phnum < 96 && phoff && phoff < n) {
         for (uint16_t i = 0; i < phnum; i++) {
             size_t o = (size_t)phoff + (size_t)phentsize * i;
             if (!bv.inBounds(o, (size_t)phentsize)) break;
@@ -171,26 +231,19 @@ inline ElfInfo parseElf(const uint8_t* d, size_t n) {
     }
 
     // section headers + isim tablosu
-    // [DZ-ELF1] e_shstrndx 16-BİT alandır: ELF32 @50, ELF64 @62.
-    // (v1.0.0 hatası: 32-bit @52/@64 okunuyordu → sonraki baytlar da karışıyordu.)
-    uint16_t shentsize = rd16(e.is64 ? 58 : 46);
-    uint16_t shnum = rd16(e.is64 ? 60 : 48);
-    uint16_t shstrndx = rd16(e.is64 ? 62 : 50);
-    uint64_t shoff = e.is64 ? rd64(40) : rd32(32);
-
+    // [DZ-ELF1] e_shstrndx 16-BİT alandır: ELF32 @50, ELF64 @62 (yukarıda okundu).
     // [DZ-ELF3] bozuk section tablosu algılama: shentsize beklenen minimumdan
     // küçükse veya tablo dosya dışına taşıyorsa çizelge güvenilmez sayılır.
     // (Stripped ELF — shnum=0, shoff=0 — GEÇERLİDİR; "bozuk" ile karıştırılmaz.)
-    size_t shdrMin = e.is64 ? 64 : 40;   // Elf64_Shdr=64B, Elf32_Shdr=40B
-    bool sectionsCorrupt = false;
-    if (shoff || shnum) {
+    bool sectionsCorrupt = e.sectionsCorrupt;
+    if ((shoff || shnum) && !sectionsCorrupt) {
         if (shnum && shentsize && shentsize < shdrMin) sectionsCorrupt = true;
         size_t tableEnd;
         if (shnum && !addOv((size_t)shoff, (size_t)shentsize * shnum, tableEnd))
             sectionsCorrupt = true;
         else if (shnum && tableEnd > n) sectionsCorrupt = true;
         if (shstrndx != 0xFFFF && shnum && shstrndx >= shnum) sectionsCorrupt = true;
-        if (sectionsCorrupt)
+        if (sectionsCorrupt && e.error.empty())
             e.error = "bozuk ELF section tablosu (shentsize/shnum/shstrndx tutarsiz)";
     }
     e.sectionsCorrupt = sectionsCorrupt;

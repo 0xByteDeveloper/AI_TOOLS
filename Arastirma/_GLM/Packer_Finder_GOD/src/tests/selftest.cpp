@@ -16,6 +16,10 @@
 #include "../engines/pyinstaller.hpp"
 #include "../engines/android.hpp"
 #include "../fusion/fusion.hpp"
+#include "../tls/TlsInternal.h"     // [v1.1.1] classifyProlog regresyonu için
+#include "../parr/engines.hpp"      // [v1.1.1] upxPeUnpack/upxElfUnpack GUARD testleri için
+#include "../parr/up_algo.hpp"     // [v1.1.1] NRV çekirdek sınır regresyonu için
+#include "../pedetect/hash.h"
 #include "fixture_gen.hpp"
 
 namespace pfgtest {
@@ -32,10 +36,17 @@ namespace pfg {
 
 using pfgtest::Bytes;
 
-static int g_pass = 0, g_fail = 0;
+static int g_pass = 0, g_fail = 0, g_skip = 0;
 static void check(bool ok, const char* name, const std::string& extra = "") {
     if (ok) { g_pass++; printf("  [PASS] %s\n", name); }
     else    { g_fail++; printf("  [FAIL] %s  %s\n", name, extra.c_str()); }
+}
+// [v1.1.1 — denetim raporu §4/§7] SKIP: oracle örneği bu DAĞITIMDA yoksa test
+// ÇALIŞTIRILAMAZ; bu bir başarısızlık DEĞİLDİR ama PASS de DEĞİLDİR. Dürüst
+// ayrım: çalışmayan test için PASS basmak yok; eksik veri için FAIL basmak da yok.
+static void skip(const char* name, const std::string& why) {
+    g_skip++;
+    printf("  [SKIP] %s — %s (örnek korpusu bu dağıtımda yok)\n", name, why.c_str());
 }
 
 // ---- NRV2B_LE32 el yapımı kodlayıcı (yalnız literal + EOF işareti) ---------
@@ -210,6 +221,69 @@ static int selftestMainImpl(bool verbose) {
             if (rr.ok && rr.out.size() > 4096) allClean = false;
         }
         check(allClean, "NRV2B/D/E rastgele 200 bozuk akis → sifir crash/limit asimi");
+
+        // 4) [v1.1.1/FUZZ REGRESYONU] UCL kopya sınırı: akış TAM oend bayt üretirken
+        //    son eşleşme olen+mLen==oend konumundaydı; eski koruma ('>') bunu
+        //    GEÇİRİP 1 bayt yığın taşması yazıyordu (parr/engines iki motorda da;
+        //    ASAN füzesi: oracle 1600 mutasyonda 3 heap-buffer-overflow bulgusu).
+        //    Yeni koruma ('>=') bunu -2 ile red eder; GEÇERLİ tam-dolan akış
+        //    (olen+mLen==oend-1) hâlâ birebir çözülür — iki yönü de ölçeriz.
+        {
+            // literal 'A' + 99 baytlık eşleşme = TAM 100 bayt çıktı
+            Bytes st;
+            {
+                uint32_t word = 0; int nbits = 0;
+                Bytes pend;
+                auto flushWord = [&]() {
+                    for (int i = 0; i < 4; i++) st.push_back((uint8_t)(word >> (8 * i)));
+                    word = 0; nbits = 0;
+                    for (uint8_t c : pend) st.push_back(c);
+                    pend.clear();
+                };
+                auto bit = [&](int b) {
+                    word = (word << 1) | (uint32_t)b;
+                    if (++nbits == 32) flushWord();
+                };
+                pend.push_back('A'); bit(1);       // literal 'A'
+                bit(0);                            // literal bitişi → match
+                bit(0); bit(1);                    // ofset çifti (0, DUR=1) → mOff=2 → lastMOff=1
+                // mLen = 98 (kopya 1+98 = 99 bayt): genişletilmiş yol
+                bit(0); bit(0);                    // 2-bit mLen = 00 → genişletilmiş
+                // değer M=96: 6 bit (110000), her biti DUR baytı izler (sonuncusu 1)
+                {
+                    size_t M = 96, p = 1; int t = 0;
+                    while (p * 2 <= M) { p *= 2; ++t; }
+                    size_t B = M - p;
+                    for (int i = t - 1; i >= 0; --i) {
+                        bit((int)((B >> i) & 1));
+                        bit(i == 0 ? 1 : 0);
+                    }
+                }
+                // EOF işareti (encodeNrv2bLiterals ile birebir aynı düzen)
+                bit(0);
+                for (int k = 0; k < 22; k++) { bit(0); bit(0); }
+                bit(1); bit(0);
+                bit(0); bit(1);
+                if (nbits) { word <<= (32 - nbits); flushWord(); }
+                st.push_back(0xFF);
+            }
+            uint8_t dst[100];
+            size_t got = 100;
+            int rc0 = parr::up::nrv2b_decompress(parr::up::BitStream::LE32,
+                                                  st.data(), st.size(), dst, &got);
+            check(rc0 == 0 && got == 100,
+                  "sınır bitişik akış (olen+mLen==oend-1) dstLen=100'de TAM çözülür — geçerli ucu daraltmadık",
+                  "rc=" + std::to_string(rc0) + " got=" + std::to_string(got));
+            bool allA = rc0 == 0;
+            for (int i = 0; i < 100; i++) if (dst[i] != 'A') allA = false;
+            check(allA, "sınır akışı içerik olarak 100x'A' üretir (semantik doğru)");
+            got = 99;   // TAŞMA VAKASI: akış 100 bayt istiyor, arabellek 99
+            int rc1 = parr::up::nrv2b_decompress(parr::up::BitStream::LE32,
+                                                  st.data(), st.size(), dst, &got);
+            check(rc1 == -2,
+                  "olen+mLen==oend TAM TAŞMA red'i (-2) — eski kod 1 bayt yazardı (ASAN)",
+                  "rc=" + std::to_string(rc1));
+        }
     }
 
     // ============ aPLib kanonik semantik (4 hata düzeltmesi) ==================
@@ -608,8 +682,10 @@ static int selftestMainImpl(bool verbose) {
         // 1) GERÇEK UPX 4.2.4 ile paketlenmiş PE32+ (kalıcı oracle örneği)
         {
             std::string sp = sample("fd64_upx_default.exe");
-            if (sp.empty()) { check(false, "[UP-1] oracle ornegi tests/oracle_samples icinde", "dosya yok"); }
-            else {
+            if (sp.empty()) {
+                // [v1.1.1] SKIP: FULL_TEST korpusu bu dağıtımda yok (bilinçli ayrım)
+                skip("[UP-1] UPX-PE oracle boru hattı", "fd64_upx_default.exe");
+            } else {
                 UnpackReport r = runUnpackPipeline(sp, work + "/upxpe", nullptr);
                 const UnpackItem* it = findItem(r, "upx-pe");
                 check(r.attempted && it && it->status == "OK",
@@ -646,8 +722,9 @@ static int selftestMainImpl(bool verbose) {
         // 2) GERÇEK UPX ELF örneği
         {
             std::string sp = sample("hello64_upx_default.elf");
-            if (sp.empty()) { check(false, "[UP-2] oracle ELF ornegi yok"); }
-            else {
+            if (sp.empty()) {
+                skip("[UP-2] UPX-ELF oracle boru hattı", "hello64_upx_default.elf");
+            } else {
                 UnpackReport r = runUnpackPipeline(sp, work + "/upxelf", nullptr);
                 const UnpackItem* it = findItem(r, "upx-elf");
                 check(r.attempted && it && it->status == "OK",
@@ -701,9 +778,16 @@ static int selftestMainImpl(bool verbose) {
 
             UnpackReport r = runUnpackPipeline(pyiPath, work + "/pyi", nullptr);
             const UnpackItem* it = findItem(r, "pyinstaller");
-            check(r.attempted && it && it->status == "OK" && it->filesWritten == 2,
-                  "PyInstaller TOC: 2 girdi diske cikarildi (pyc+pyz)",
+            // [v1.1.1 — denetim 6.6] 2/3 girdi çıktı (1 yol-geçişi RED) → OK DEĞİL,
+            // PARTIAL: kısmi çıkarım dürüstçe ayrıldı
+            check(r.attempted && it && it->status == "PARTIAL" && it->filesWritten == 2,
+                  "PyInstaller TOC: 2/3 girdi cikarildi, 1 RED → PARTIAL (OK degil)",
                   it ? it->detail : "modul yok");
+            check(it && it->status != "OK", "kismi cikarim OK SAYILMAZ (durusluk gercegi)");
+            check(it && !it->inputSha256.empty() && it->inputSha256.size() == 64,
+                  "[v1.1.1] kanit zinciri: girdi SHA-256 raporda");
+            check(it && !it->outputSha256.empty() && it->outputSha256.size() == 64,
+                  "[v1.1.1] kanit zinciri: cikti manifest SHA-256 raporda");
             bool pycOk = fs::exists(work + "/pyi/pyinstaller/mymod.pyc");
             bool pyzOk = fs::exists(work + "/pyi/pyinstaller/PYZ-00.pyz");
             bool evOk = fs::exists(work + "/evil.txt");   // ASLA yazilmamali
@@ -718,6 +802,7 @@ static int selftestMainImpl(bool verbose) {
                   "dogrulama metni pyc-sihir kanitini iceriyor");
             const UnpackItem* up = findItem(r, "upx-pe");
             check(up && up->status == "ATLANDI", "UPX olmayan dosyada upx-pe modulu ATLANDI");
+            check(!r.anyOk, "[v1.1.1] PARTIAL/ATLANDI ile anyOk=false (OK sayilmaz)");
         }
         // 3b) aplib-probe: tetikleyici kanıt + bölümde gerçek aPLib akışı → OK
         {
@@ -919,12 +1004,344 @@ static int selftestMainImpl(bool verbose) {
         fs::remove_all(work, ec);
     }
 
+    // ============ [v1.1.1] DENETİM RAPORU DÜZELTMELERİNİN REGRESYONLARI =======
+    // TLS imkânsız maskesi, ELF extended numbering, PE optSize/bölüm tablosu,
+    // UPX-PE bellek sınırı, UPX-ELF başlık sertliği, PyInstaller yol güvenliği.
+    {
+        printf("[v1.1.1] denetim düzeltmeleri: TLS mask / ELF ext / PE optSize / UPX guard\n");
+        namespace fs = std::filesystem;
+
+        // ---- 1) TLS: (p[2] & 0xF8) == 0x4C imkânsızdı → 0x48 (denetim 6.1) ----
+        {
+            using tls::PK_CODE; using tls::PK_UNKNOWN; using tls::classifyProlog;
+            // klasik TLS callback prologu: ilk argümanı (rcx) saklar
+            const uint8_t t1[] = {0x48, 0x89, 0x4C, 0x24, 0x08};  // mov [rsp+8], rcx
+            check(classifyProlog(t1, sizeof t1, true) == PK_CODE,
+                  "TLS prolog 'mov [rsp+8],rcx' (48 89 4C 24 08) KOD — v1.1.0'da HİÇ eşleşmezdi");
+            const uint8_t t2[] = {0x48, 0x89, 0x48, 0x20};        // mov [rax+0x20], rcx
+            check(classifyProlog(t2, sizeof t2, true) == PK_CODE,
+                  "ModRM 0x48 ailesi (mov [rax+disp8],rcx) KOD");
+            const uint8_t t3[] = {0x48, 0x89, 0x4D, 0x10};        // mov [rbp+0x10], rcx
+            check(classifyProlog(t3, sizeof t3, true) == PK_CODE,
+                  "ModRM 0x4D (0x4D&0xF8==0x48 maskesi) KOD");
+            const uint8_t t4[] = {0x48, 0x89, 0x5C, 0x24, 0x08};  // mov [rsp+8], rbx
+            check(classifyProlog(t4, sizeof t4, true) == PK_CODE,
+                  "kardeş prolog 'mov [rsp+8],rbx' (SIB formu, ModRM 0x5C) KOD");
+            // negatif: reg'den reg'e mov (ModRM mod=11) bu kurala girmez
+            const uint8_t t5[] = {0x48, 0x89, 0xC8};               // mov rax, rcx
+            check(classifyProlog(t5, sizeof t5, true) == PK_UNKNOWN,
+                  "reg-to-reg 'mov rax,rcx' (48 89 C8) bellek-kuralına girmez");
+            // 32-bit yolu etkilenmedi
+            const uint8_t t6[] = {0x55, 0x8B, 0xEC};              // push ebp; mov ebp,esp
+            check(classifyProlog(t6, sizeof t6, false) == PK_CODE,
+                  "32-bit prolog (55 8B EC) değişmeden KOD");
+        }
+
+        // ---- 2) ELF extended numbering (denetim 6.7) ---------------------------
+        {
+            printf("  [ELF-EXT] e_shnum=0 / SHN_XINDEX / PN_XNUM çözümü (gABI)\n");
+            // a) e_shnum==0 + shoff!=0 → gerçek sayı Shdr[0].sh_size'ta
+            Bytes a = pfgtest::buildElf64Sects(64, 3, 2);
+            pfgtest::put16(a, 60, 0);          // e_shnum = 0 (extended!)
+            pfgtest::put64(a, 64 + 32, 3);     // Shdr[0].sh_size = 3
+            ElfInfo ea = parseElf(a.data(), a.size());
+            check(ea.valid && ea.extNumbering && ea.sections.size() == 3 &&
+                  !ea.sectionsCorrupt,
+                  "e_shnum=0 → Shdr[0].sh_size(=3) çözüldü; 3 bölüm listelendi",
+                  "err=" + ea.error);
+            check(ea.sections.size() == 3 && ea.sections[1].name == ".text",
+                  "extended shnum ile bölüm İSİMLERİ doğru çözüldü");
+            // b) e_shstrndx == SHN_XINDEX → gerçek indeks Shdr[0].sh_link'te
+            Bytes b = pfgtest::buildElf64Sects(64, 3, 2);
+            pfgtest::put16(b, 62, 0xFFFF);     // SHN_XINDEX
+            pfgtest::put32(b, 64 + 40, 2);     // Shdr[0].sh_link = 2
+            ElfInfo eb = parseElf(b.data(), b.size());
+            check(eb.valid && eb.extNumbering && eb.sections.size() == 3 &&
+                  eb.sections[2].name == ".shstrtab",
+                  "SHN_XINDEX → Shdr[0].sh_link(=2) çözüldü; isimler doğru",
+                  "err=" + eb.error + " n=" + std::to_string(eb.sections.size()));
+            // c) e_phnum == PN_XNUM → gerçek sayı Shdr[0].sh_info'da
+            Bytes c = pfgtest::buildElf64(true);
+            pfgtest::put64(c, 40, 0x100);      // e_shoff → boş bölgede Shdr[0]
+            pfgtest::put16(c, 60, 0);           // e_shnum=0 (extended, 1 shdr)
+            pfgtest::put64(c, 0x100 + 32, 1);  // Shdr[0].sh_size=1 → 1 bölüm
+            pfgtest::put16(c, 56, 0xFFFF);     // e_phnum = PN_XNUM
+            pfgtest::put32(c, 0x100 + 44, 2);  // Shdr[0].sh_info = 2 → gerçek phnum
+            ElfInfo ec = parseElf(c.data(), c.size());
+            check(ec.valid && ec.extNumbering && ec.sections.size() == 1 &&
+                  !ec.sectionsCorrupt,
+                  "PN_XNUM → Shdr[0].sh_info(=2) çözüldü; shdr çizelgesi de çözüldü",
+                  "err=" + ec.error);
+            check(ec.hasGNUStack && ec.gnuStackExec && !ec.hasGNURelro,
+                  "PN_XNUM ile phdr[0..1] okundu (GNU_STACK VAR, RELRO artık kapsanmıyor)");
+            // d) kurgu: e_shnum=0 ama Shdr[0] dosya dışında → GÜVENİLMEZ
+            Bytes d = pfgtest::buildElf64Sects(64, 3, 2);
+            pfgtest::put16(d, 60, 0);
+            pfgtest::put64(d, 40, 0x10000);    // e_shoff dosya dışı
+            ElfInfo ed = parseElf(d.data(), d.size());
+            check(ed.sectionsCorrupt && ed.sections.empty(),
+                  "e_shnum=0 + Shdr[0] okunamıyor → çizelge güvenilmez (kurgu red)");
+            // e) kurgu: sh_size > 0xFFFF → extended çözümü red
+            Bytes e2 = pfgtest::buildElf64Sects(64, 3, 2);
+            pfgtest::put16(e2, 60, 0);
+            pfgtest::put64(e2, 64 + 32, 0x20000ull);   // 131072 bölüm iddiası
+            ElfInfo ee = parseElf(e2.data(), e2.size());
+            check(ee.sectionsCorrupt,
+                  "extended shnum=131072 (>0xFFFF) → güvenilmez işaret");
+            // f) e_phentsize < phdr boyutu → phdrCorrupt (alanlar komşuya taşardı)
+            Bytes f = pfgtest::buildElf64(true);
+            pfgtest::put16(f, 54, 8);          // phentsize=8 < 56
+            ElfInfo ef = parseElf(f.data(), f.size());
+            check(ef.valid && ef.phdrCorrupt && !ef.hasGNUStack,
+                  "e_phentsize=8 (<56) → phdr güvenilmez; PT_GNU_STACK çıkarımı engellendi");
+        }
+
+        // ---- 3) PE: SizeOfOptionalHeader denetimi (denetim 6.4-D) -----------
+        {
+            printf("  [PE-OH] SizeOfOptionalHeader + [PE-ST] kesik bölüm tablosu\n");
+            Bytes b1 = pfgtest::buildPe({});
+            pfgtest::put16(b1, 0x100 + 20, 2);          // optSize=2 kurgu
+            pedetect::PeInfo p1; p1.buf_ = b1;
+            check(!p1.parse() && !p1.isPe,
+                  "optSize=2 (EP/subsystem alanları başlık DIŞINDAN okunurdu) → PE RED");
+            // PE32 asgari: optSize=96 → geçerli ama dizin 0 adede kısıtlanır
+            Bytes b2 = pfgtest::buildPe({});
+            pfgtest::put16(b2, 0x100 + 20, 96);
+            pedetect::PeInfo p2; p2.buf_ = b2;
+            bool ok2 = p2.parse();
+            check(ok2 && p2.isPe, "optSize=96 (PE32 asgari) GEÇERLİ",
+                  "parse=" + std::to_string((int)ok2));
+            check(ok2 && p2.numberOfRvaAndSizes == 0,
+                  "dizin sayısı optSize sınırına kısıtlandı (0) — bölüm tablosuyla örtüşme yok",
+                  "n=" + std::to_string(p2.numberOfRvaAndSizes));
+            // PE32+ asgari: 111 RED, 112 geçerli
+            pfgtest::PeBuildOpts o64;
+            o64.is64 = true;
+            Bytes b3 = pfgtest::buildPe(o64);
+            pfgtest::put16(b3, 0x100 + 20, 111);
+            pedetect::PeInfo p3; p3.buf_ = b3;
+            check(!p3.parse() && !p3.isPe, "PE32+ optSize=111 (<112 sabit blok) → RED");
+            Bytes b4 = pfgtest::buildPe(o64);
+            pfgtest::put16(b4, 0x100 + 20, 112);
+            pedetect::PeInfo p4; p4.buf_ = b4;
+            check(p4.parse() && p4.isPe && p4.numberOfRvaAndSizes == 0,
+                  "PE32+ optSize=112 (asgari) geçerli — dizin 0");
+            // ---- kesik bölüm tablosu: NumberOfSections ile çözülen sayı eşleşmeli
+            Bytes full = pfgtest::buildPe({});     // NSEC=2, tablo 0x1F8..0x248
+            Bytes cut(full.begin(), full.begin() + 0x240);   // 1. başlık sığar, 2. değil
+            pedetect::PeInfo p5; p5.buf_ = cut;
+            bool ok5 = p5.parse();
+            check(!ok5 && !p5.isPe && p5.sectionsTruncated,
+                  "1.5 bölüm başlığı sığan dosya → PE RED + sectionsTruncated bayrağı",
+                  "parse=" + std::to_string((int)ok5) +
+                  " trunc=" + std::to_string((int)p5.sectionsTruncated));
+        }
+
+        // ---- 4) UPX-PE: u_file_size bellek guardı (denetim 6.2) --------------
+        {
+            printf("  [UPX-GUARD] u_file_size sınırı + UPX-ELF başlık sertliği\n");
+            // kurgu "UPX'li PE": UPX0/UPX1 bölümleri + PackHeader (u_file_size=0xFFFFFF00)
+            Bytes fx(0x500, 0);
+            fx[0] = 'M'; fx[1] = 'Z';
+            pfgtest::put32(fx, 0x3C, 0x80);
+            size_t pe = 0x80;
+            fx[pe] = 'P'; fx[pe + 1] = 'E'; fx[pe + 2] = 0; fx[pe + 3] = 0;
+            pfgtest::put16(fx, pe + 4, 0x8664);
+            pfgtest::put16(fx, pe + 6, 2);           // 2 bölüm
+            pfgtest::put16(fx, pe + 20, 240);         // optSize (PE32+)
+            pfgtest::put16(fx, pe + 24, 0x20B);       // magic
+            pfgtest::put32(fx, pe + 24 + 36, 0x200);  // FileAlignment
+            pfgtest::put16(fx, pe + 24 + 108, 16);    // dizin sayısı
+            size_t st = pe + 24 + 240;                // bölüm tablosu
+            memcpy(&fx[st], "UPX0", 4);
+            pfgtest::put32(fx, st + 12, 0x1000); pfgtest::put32(fx, st + 16, 0x100);
+            pfgtest::put32(fx, st + 20, 0x200); pfgtest::put32(fx, st + 36, 0xE0000060);
+            memcpy(&fx[st + 40], "UPX1", 4);
+            pfgtest::put32(fx, st + 52, 0x2000); pfgtest::put32(fx, st + 56, 0x100);
+            pfgtest::put32(fx, st + 60, 0x400); pfgtest::put32(fx, st + 76, 0xE0000060);
+            // PackHeader @ secRaw(1)-64 = 0x3C0: u_len=256, c_len=64, u_file_size=SONSUZ gibi
+            size_t ph = 0x3C0;
+            memcpy(&fx[ph], "UPX!", 4);
+            fx[ph + 4] = 13;      // version
+            fx[ph + 5] = 1;       // format
+            fx[ph + 6] = 2;       // method (NRV2B)
+            fx[ph + 7] = 1;       // level
+            pfgtest::put32(fx, ph + 8, 0);           // u_adler
+            pfgtest::put32(fx, ph + 12, 0);          // c_adler
+            pfgtest::put32(fx, ph + 16, 256);        // u_len
+            pfgtest::put32(fx, ph + 20, 64);         // c_len
+            pfgtest::put32(fx, ph + 24, 0xFFFFFF00u); // u_file_size = ~4 GB (kurgu)
+            fx[ph + 28] = 0; fx[ph + 29] = 0; fx[ph + 30] = 0;
+            unsigned sum = 0;
+            for (int i = 4; i < 31; i++) sum += fx[ph + i];
+            fx[ph + 31] = (uint8_t)(sum % 251);      // header checksum
+            parr::UpxPeOut r = parr::upxPeUnpack(fx.data(), fx.size());
+            check(!r.ok && r.error == "u_file_size akil disi (kurgu PackHeader?)",
+                  "u_file_size=0xFFFFFF00 kurgusu → KONTROLLÜ hata (4GB reserve yok)",
+                  "err='" + r.error + "'");
+            // UPX-ELF sertlik: EI_CLASS/EI_DATA/EI_VERSION/ehsize/phentsize/phoff
+            Bytes el = pfgtest::buildElf64(true);
+            {
+                Bytes t(el); t[4] = 9;
+                parr::UpxElfOut r1 = parr::upxElfUnpack(t.data(), t.size());
+                check(!r1.ok && r1.error.find("EI_CLASS") != std::string::npos,
+                      "UPX-ELF: EI_CLASS=9 sessizce ELF32 sayılmaz → açık hata",
+                      r1.error);
+            }
+            {
+                Bytes t(el); t[5] = 0;
+                parr::UpxElfOut r2 = parr::upxElfUnpack(t.data(), t.size());
+                check(!r2.ok && r2.error.find("EI_DATA") != std::string::npos,
+                      "UPX-ELF: EI_DATA=0 sessizce LE sayılmaz → açık hata", r2.error);
+            }
+            {
+                Bytes t(el); t[6] = 0;
+                parr::UpxElfOut r3 = parr::upxElfUnpack(t.data(), t.size());
+                check(!r3.ok && r3.error.find("EI_VERSION") != std::string::npos,
+                      "UPX-ELF: EI_VERSION=0 açık hata", r3.error);
+            }
+            {
+                Bytes t(el); pfgtest::put16(t, 52, 0);
+                parr::UpxElfOut r4 = parr::upxElfUnpack(t.data(), t.size());
+                check(!r4.ok && r4.error.find("e_ehsize") != std::string::npos,
+                      "UPX-ELF: e_ehsize=0 açık hata (p_lx_elf uyumu)", r4.error);
+            }
+            {
+                Bytes t(el); pfgtest::put16(t, 54, 0);
+                parr::UpxElfOut r5 = parr::upxElfUnpack(t.data(), t.size());
+                check(!r5.ok && r5.error.find("e_phentsize") != std::string::npos,
+                      "UPX-ELF: e_phentsize=0 açık hata", r5.error);
+            }
+            {
+                // e_phoff = 0xFFFFFFFFFFFFFF00 → eski `phoff + phnum*56 > n` toplamı
+                // SARSARAK geçebilirdi; artık ayrık karşılaştırma temiz reddeder
+                Bytes t(el); pfgtest::put64(t, 32, 0xFFFFFFFFFFFFFF00ull);
+                parr::UpxElfOut r6 = parr::upxElfUnpack(t.data(), t.size());
+                check(!r6.ok && r6.error == "phdr tasma",
+                      "UPX-ELF: phoff=0xFFFF...FF00 (taşma tuzası) → 'phdr tasma' (ASAN temiz)",
+                      r6.error);
+            }
+        }
+
+        // ---- 5) PyInstaller yol güvenliği: sürücü/UNC/ikon + symlink (denetim 6.3)
+        {
+            printf("  [PYI-SEC] sürücü/UNC/NUL ad redleri + kanonik/symlink koruması\n");
+            const std::string work = "/tmp/pfgod_v111_sec";
+            std::error_code ec;
+            fs::remove_all(work, ec);
+            fs::create_directories(work, ec);
+            auto put32b = [&](Bytes& bx, uint32_t v) {
+                for (int i = 0; i < 4; i++) bx.push_back((uint8_t)(v >> (8 * i)));
+            };
+            // arşiv kurucu: (ad, hamVeri) çiftleri → cflag=0 (sıkıştırmasız) TOC
+            auto buildPyi = [&](const std::vector<std::pair<std::string, Bytes>>& items) -> Bytes {
+                Bytes body;
+                std::vector<uint32_t> pos(items.size(), 0);
+                for (size_t i = 0; i < items.size(); i++) {
+                    pos[i] = (uint32_t)body.size();
+                    body.insert(body.end(), items[i].second.begin(), items[i].second.end());
+                }
+                Bytes toc;
+                for (size_t i = 0; i < items.size(); i++) {
+                    const std::string& nm = items[i].first;
+                    put32b(toc, (uint32_t)(18 + nm.size()));
+                    put32b(toc, pos[i]);
+                    put32b(toc, (uint32_t)items[i].second.size());
+                    put32b(toc, (uint32_t)items[i].second.size());
+                    toc.push_back(0); toc.push_back('b');
+                    toc.insert(toc.end(), nm.begin(), nm.end());
+                }
+                Bytes py(pfgtest::buildPe({}));
+                py.insert(py.end(), body.begin(), body.end());
+                py.insert(py.end(), toc.begin(), toc.end());
+                const char magic[9] = "MEI\014\013\012\013\016";
+                py.insert(py.end(), magic, magic + 8);
+                put32b(py, (uint32_t)(body.size() + toc.size() + 24));
+                put32b(py, (uint32_t)body.size());
+                put32b(py, (uint32_t)toc.size());
+                put32b(py, 311);
+                return py;
+            };
+            auto writeBin = [&](const std::string& path, const Bytes& b) {
+                FILE* f = fopen(path.c_str(), "wb");
+                fwrite(b.data(), 1, b.size(), f); fclose(f);
+            };
+            auto runPyi = [&](const std::string& in, const std::string& outDir,
+                              UnpackReport& out) -> const UnpackItem* {
+                out = runUnpackPipeline(in, outDir, nullptr);
+                for (auto& x : out.items) if (x.module == "pyinstaller") return &x;
+                return nullptr;
+            };
+            const Bytes good(16, 'G'), evil(8, 'E');
+
+            // a) sürücü harfi / UNC / ':' adları RED; sağlam girdi yazılır → PARTIAL
+            {
+                Bytes py = buildPyi({{"ok.txt", good},
+                                     {"C:/Windows/evil.txt", evil},
+                                     {"//server/share/evil.txt", evil},
+                                     {"C:evil.txt", evil}});
+                writeBin(work + "/tuzak1.exe", py);
+                UnpackReport rep;
+                const UnpackItem* it = runPyi(work + "/tuzak1.exe", work + "/o1", rep);
+                check(it && it->status == "PARTIAL" && it->filesWritten == 1,
+                      "sürücü/UNC adlı 3 tuzak RED + 1 sağlam → PARTIAL, yalnız 1 dosya",
+                      it ? it->detail : "modul yok");
+                size_t n = 0; bool okFile = false;
+                if (fs::exists(work + "/o1/pyinstaller"))
+                    for (auto& e : fs::directory_iterator(work + "/o1/pyinstaller")) {
+                        ++n;
+                        if (e.path().filename() == "ok.txt") okFile = true;
+                    }
+                check(n == 1 && okFile,
+                      "çıkarım kökünde YALNIZ ok.txt var — tuzak yollar diske yansımadı",
+                      "n=" + std::to_string(n));
+            }
+            // b) NUL baytlı ad RED (dizgi kısaltma saldırısı)
+            {
+                std::string nm = std::string("ok\0/../etc/passwd", 17);
+                Bytes py = buildPyi({{nm, good}, {"ok2.txt", good}});
+                writeBin(work + "/tuzak_nul.exe", py);
+                UnpackReport rep;
+                const UnpackItem* it = runPyi(work + "/tuzak_nul.exe", work + "/o_nul", rep);
+                check(it && it->filesWritten == 1 && it->status == "PARTIAL",
+                      "NUL baytlı 'ok\\0/../etc/passwd' adı RED edildi",
+                      it ? it->detail : "modul yok");
+            }
+            // c) symlink TUZAĞI: çıkarım kökünde önceden kurulmuş bağ hedefine
+            //    (çıkarım dizini DIŞINDA bir dosyaya) yazılmamalı
+            {
+                const std::string target = "/tmp/pfgod_v111_disari.bin";
+                fs::remove(target, ec);
+                Bytes py = buildPyi({{"link.txt", good}});
+                writeBin(work + "/tuzak_link.exe", py);
+                fs::remove_all(work + "/o_link", ec);
+                fs::create_directories(work + "/o_link/pyinstaller", ec);
+                fs::create_symlink(fs::path(target), fs::path(work + "/o_link/pyinstaller/link.txt"), ec);
+                if (!ec) {
+                    UnpackReport rep;
+                    const UnpackItem* it = runPyi(work + "/tuzak_link.exe", work + "/o_link", rep);
+                    check(!fs::exists(target),
+                          "symlink tuzası: /tmp hedefine YAZILMADI (kanonik kök denetimi)",
+                          std::string("status=") + (it ? it->status : "?"));
+                    check(it && it->status == "FAILED" && it->filesWritten == 0,
+                          "tek girdi symlink üstüne → FAILED, 0 dosya (dürüst sonuç)",
+                          it ? it->detail : "modul yok");
+                } else {
+                    skip("symlink koruması", "dosya sistemi symlink oluşturamadı");
+                }
+            }
+            fs::remove_all(work, ec);
+        }
+    }
+
     // ---- [v1.1.0 PARITY] 13 geri-kazandırılmış motor testleri
     pfgtest::ParrTestCounts pc = pfgtest::parrSelftestRun();
     g_pass += pc.pass;
     g_fail += pc.fail;
 
-    printf("\n=== SONUC: %d PASS, %d FAIL ===\n", g_pass, g_fail);
+    printf("\n=== SONUC: %d PASS, %d FAIL, %d SKIP ===\n", g_pass, g_fail, g_skip);
+    printf("NOT: SKIP = oracle ornegi bu dagitimda yok (bilincl FULL_TEST ayrımı); "
+           "PASS degildir, FAIL de degildir.\n");
     return g_fail == 0 ? 0 : 1;
 }
 

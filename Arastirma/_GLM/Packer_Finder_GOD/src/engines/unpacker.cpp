@@ -1,10 +1,14 @@
 // ============================================================================
-// PackerFinderGOD v1.1.0 — engines/unpacker.cpp  [--unpack GERÇEK boru hattı]
+// PackerFinderGOD v1.1.1 — engines/unpacker.cpp  [--unpack GERÇEK boru hattı]
 // Modüller: upx-pe (parr/upx_pe — "upx -d" bayt-özdeşi, ORACLE kanıtlı),
 // upx-elf (parr/upx_elf), pyinstaller (TOC → disk + zlib), crypt-pe,
 // aplib-probe (yalnız aile kanıtı tetikler + sıkı doğrulama).
-// Dürüstlük: OK yalnız doğrulama geçerse; her deneme raporlanır; ham/eksik
-// çıktılar asla "açıldı" diye sunulmaz.
+// Dürüstlük sözleşmesi (v1.1.1 — denetim raporu 6.5/6.6 maddeleri):
+//   * OK yalnız TÜM doğrulamalar geçerse (parse + magic + boyut kanıtı birebir)
+//   * entropi düşüşü TEK BAŞINA kanıt DEĞİL → UNVERIFIED
+//   * kısmi çıkarım → PARTIAL (OK sayılmaz, dürüstçe listelenir)
+//   * her deneme raporlanır; ham/eksik çıktılar asla "açıldı" diye sunulmaz
+//   * [v1.1.1] her işlem GİRDİ+ÇIKTI SHA-256, motor, bayt ve kanıt bilgisi taşır
 // ============================================================================
 #include "engines/unpacker.hpp"
 #include "engines/pyinstaller.hpp"
@@ -15,6 +19,7 @@
 #include "binary/format.hpp"
 #include "../parr/engines.hpp"
 #include "../pedetect/pe/PeFile.h"
+#include "../pedetect/hash.h"
 #include <cstdio>
 #include <cstring>
 #include <algorithm>
@@ -86,11 +91,19 @@ static bool looksLikePyc(const std::vector<uint8_t>& b) {
     return b.size() >= 4 && b[2] == 0x0D && b[3] == 0x0A;
 }
 
-// [GÜVENLİK] TOC adları yol-geçişi korumasından geçer:
+// [GÜVENLİK v1.1.1 — denetim raporu 6.3] TOC adları yol-geçişi korumasından geçer:
 //  - '\\' → '/', mutlak yol ve ".." bileşenleri RED
+//  - Windows SÜRÜCÜ öneki RED ("C:/x", "C:x" — ikinci bayt ':')
+//  - UNC paylaşımı RED ("\\\\sunucu\\pay" → "//sunucu/pay" — "//" öneki)
+//  - NUL baytı içeren ad RED (dizgi kısaltma saldırısı)
+//  - ':' herhangi bir konumda RED (Windows'ta geçersiz, zip-slip vektörü)
 static bool sanitizeEntryName(std::string name, std::string& clean) {
+    if (name.find('\0') != std::string::npos) return false;      // gömülü NUL
     std::replace(name.begin(), name.end(), '\\', '/');
     if (!name.empty() && name[0] == '/') return false;          // mutlak yol
+    if (name.size() >= 2 && name.rfind("//", 0) == 0) return false;  // UNC yolu
+    if (name.find(':') != std::string::npos)                     // sürücü harfi + genel
+        return false;
     std::vector<std::string> parts;
     size_t st = 0;
     while (st <= name.size()) {
@@ -107,6 +120,39 @@ static bool sanitizeEntryName(std::string name, std::string& clean) {
     clean = acc;
     return true;
 }
+
+// [GÜVENLİK v1.1.1] kanonik yol sınırlaması: hedef, çıkarım kökünün ALTINDA
+// mi? weakly_canonical varolan sembolik bağları ÇÖZER → önceden kurulmuş
+// bir symlink tuzanınca dizin dışına yazım engellenir. Ayrıca mevcut hedef
+// dosyanın kendisi symlink ise RED (üzerine yazma yerine dışarıda yazar).
+static bool pathInsideRoot(const fs::path& root, const fs::path& dst) {
+    std::error_code ec;
+    fs::path cRoot = fs::weakly_canonical(root, ec);
+    if (ec) return false;
+    fs::path cDst = fs::weakly_canonical(dst, ec);
+    if (ec) return false;
+    std::string r = cRoot.string();
+    if (r.size() && r.back() != '/') r += '/';
+    std::string t = cDst.string();
+    if (t.size() && t.back() == '/') t.pop_back();
+    if (t.rfind(r, 0) != 0) return false;            // önek değil → RED
+    // önek dizgi eşleşmesi yeterli değil: "root-evil" ön ekini ele
+    return t.size() == r.size() - 1 || t[r.size() - 1] == '/';
+}
+
+static bool safeToWrite(const fs::path& sub, const fs::path& dst) {
+    if (!pathInsideRoot(sub, dst)) return false;
+    std::error_code ec;
+    if (fs::exists(fs::symlink_status(dst, ec)) &&
+        fs::is_symlink(fs::symlink_status(dst, ec)))
+        return false;                                 // hedef bir symlink → RED
+    return true;
+}
+
+// [GÜVENLİK v1.1.1] PyInstaller çıkarımı kaynak limitleri (bombalar için):
+static constexpr size_t PYI_MAX_ENTRIES = 20000;        // TOC girdi üst sınırı
+static constexpr size_t PYI_MAX_TOTAL   = 512u << 20;   // toplam çıkarım: 512 MB
+static constexpr size_t PYI_MAX_FILE   = 256u << 20;   // tek dosya: 256 MB
 
 // ---------------------------------------------------------------------------
 // modüller — her biri bir UnpackItem üretir
@@ -140,23 +186,38 @@ static void moduleUpxPe(const std::string& inPath, const uint8_t* d, size_t n,
                      "(u_adler doğrulaması motorda geçmişti; bu boru hattı ek kapısı)";
         return;
     }
-    fs::path out = fs::path(outDir) / (baseNameOf(inPath) + "_upx_acilmis.exe");
+    // [v1.1.1 — denetim raporu 6.5] BOYUT KANITI ARTIK KAPIDIR: PackHeader
+    // u_file_size ile çıktı boyutu BİREBİR uyuşmalı; aksi halde çıktı TAM
+    // açılmış SAYILAMAZ → OK değil, UNVERIFIED + dürüst adla yazılır.
+    const bool sizeProven = (r.unpacked.size() == r.originalSize);
+    std::string suffix = sizeProven ? "_upx_acilmis.exe" : "_upx_acilmis_unverified.bin";
+    fs::path out = fs::path(outDir) / (baseNameOf(inPath) + suffix);
     if (!writeFileBytes(out.string(), r.unpacked.data(), r.unpacked.size())) {
         it.status = "FAILED";
         it.detail = "çıktı yazılamadı: " + out.string();
         return;
     }
-    it.status = "OK";
-    it.detail = "orijinal boyut kanıtı: " + std::to_string(r.originalSize) +
-                " bayt (PackHeader u_file_size)";
     it.outputPath = out.string();
     it.bytesWritten = r.unpacked.size();
     it.filesWritten = 1;
-    it.validation = proof + " | boyut==u_file_size kanıtı birebir";
-    if (r.unpacked.size() == r.originalSize)
-        it.validation += " ✓";
-    else
-        it.validation += " ✗ (fark!)";
+    it.outputSha256 = pedetect::sha256Hex(r.unpacked.data(), r.unpacked.size());
+    if (sizeProven) {
+        it.status = "OK";
+        it.detail = "orijinal boyut kanıtı: " + std::to_string(r.originalSize) +
+                    " bayt (PackHeader u_file_size) — birebir";
+        it.validation = proof + " | boyut==u_file_size kanıtı birebir ✓";
+    } else {
+        // PE yapısı geçerli ama beklenen uzunluk DEĞİL: kısmi açılma olabilir.
+        // Dürüst sonuç: UNVERIFIED — "açtı" iddiası YOK, dosya araştırmaya açık.
+        it.status = "UNVERIFIED";
+        char b[224];
+        snprintf(b, sizeof b,
+                 "boyut kanıtı BAŞARISIZ: çıktı %zu bayt, PackHeader u_file_size %u bekliyor "
+                 "— tam açıldığı kanıtlanamadı, dosya 'unverified' adıyla yazıldı",
+                 r.unpacked.size(), r.originalSize);
+        it.detail = b;
+        it.validation = proof + " | boyut!=u_file_size (fark!) — OK VERİLEMEZ";
+    }
 }
 
 static void moduleUpxElf(const std::string& inPath, const uint8_t* d, size_t n,
@@ -181,18 +242,34 @@ static void moduleUpxElf(const std::string& inPath, const uint8_t* d, size_t n,
         it.detail = "açılım üretildi ancak ELF doğrulaması GEÇMEDİ (makine/tip uyuşmazlığı) — yazılmadı";
         return;
     }
-    fs::path out = fs::path(outDir) / (baseNameOf(inPath) + "_upx_acilmis.elf");
+    // [v1.1.1 — denetim raporu 6.9] ELF tarafında da boyut kanıtı ZORUNLU:
+    // PackHeader u_file_size ile çıktı uzunluğu birebir uyuşmalı.
+    const bool sizeProven = (r.unpacked.size() == r.originalSize);
+    std::string suffix = sizeProven ? "_upx_acilmis.elf" : "_upx_acilmis_unverified.elf";
+    fs::path out = fs::path(outDir) / (baseNameOf(inPath) + suffix);
     if (!writeFileBytes(out.string(), r.unpacked.data(), r.unpacked.size())) {
         it.status = "FAILED";
         it.detail = "çıktı yazılamadı: " + out.string();
         return;
     }
-    it.status = "OK";
-    it.detail = r.info;
     it.outputPath = out.string();
     it.bytesWritten = r.unpacked.size();
     it.filesWritten = 1;
-    it.validation = proof;
+    it.outputSha256 = pedetect::sha256Hex(r.unpacked.data(), r.unpacked.size());
+    if (sizeProven) {
+        it.status = "OK";
+        it.detail = r.info;
+        it.validation = proof + " | boyut==u_file_size kanıtı birebir ✓";
+    } else {
+        it.status = "UNVERIFIED";
+        char b[224];
+        snprintf(b, sizeof b,
+                 "boyut kanıtı BAŞARISIZ: çıktı %zu bayt, PackHeader u_file_size %u bekliyor "
+                 "— tam açıldığı kanıtlanamadı, dosya 'unverified' adıyla yazıldı",
+                 r.unpacked.size(), r.originalSize);
+        it.detail = b;
+        it.validation = proof + " | boyut!=u_file_size — OK VERİLEMEZ";
+    }
 }
 
 static void modulePyinstaller(const std::string& inPath, const uint8_t* d, size_t n,
@@ -211,13 +288,31 @@ static void modulePyinstaller(const std::string& inPath, const uint8_t* d, size_
     fs::create_directories(sub, ec);
     if (ec) { it.status = "FAILED"; it.detail = "çıktı dizini açılamadı: " + sub.string(); return; }
 
-    size_t okCnt = 0, badCnt = 0, pycCnt = 0, pyzCnt = 0;
+    // [GÜVENLİK v1.1.1] TOC girdi sayısı üst sınırı: 20000'i aşan "TOC" bomba/
+    // kurgu olabilir — her girdi diske yazma demek (Disk/DOS riski)
+    if (py.entries.size() > PYI_MAX_ENTRIES) {
+        it.status = "FAILED";
+        it.detail = "TOC girdi sayısı sınırı aşıldı: " + std::to_string(py.entries.size()) +
+                    " > " + std::to_string(PYI_MAX_ENTRIES) + " — kurgu TOC şüphesi, çıkarım yapılmadı";
+        return;
+    }
+
+    size_t okCnt = 0, badCnt = 0, pycCnt = 0, pyzCnt = 0, totalOut = 0;
     std::string firstErr;
+    std::string manifestFeed;   // [v1.1.1] çıktı manifest özeti için: ad+boyut+özet
+    bool limitHit = false;
     for (const auto& e : py.entries) {
         std::string clean;
         if (!sanitizeEntryName(e.name, clean)) {
             ++badCnt;
-            if (firstErr.empty()) firstErr = "ad reddedildi (yol geçişi): '" + e.name + "'";
+            if (firstErr.empty()) firstErr = "ad reddedildi (yol geçişi/sürücü/UNC/':'): '" + e.name + "'";
+            continue;
+        }
+        // [GÜVENLİK v1.1.1] tek-dosya boyut limiti (bildirilen usize ile, yazım öncesi)
+        if (e.usize > PYI_MAX_FILE) {
+            ++badCnt;
+            if (firstErr.empty()) firstErr = "girdi boyut limiti aşıldı: '" + e.name + "' (" +
+                                            std::to_string(e.usize) + " bayt)";
             continue;
         }
         std::vector<uint8_t> out;
@@ -231,15 +326,38 @@ static void modulePyinstaller(const std::string& inPath, const uint8_t* d, size_
             if (firstErr.empty()) firstErr = "boyut uyuşmazlığı: '" + e.name + "'";
             continue;
         }
+        // [GÜVENLİK v1.1.1] toplam çıkarım limiti (açıldıktan sonra gerçek boyutla)
+        if (totalOut + out.size() > PYI_MAX_TOTAL) {
+            ++badCnt;
+            limitHit = true;
+            if (firstErr.empty()) firstErr = "toplam çıkarım limiti (" +
+                                            std::to_string(PYI_MAX_TOTAL >> 20) + " MB) aşıldı";
+            break;
+        }
         fs::path dst = sub / clean;
         fs::create_directories(dst.parent_path(), ec);
+        // [GÜVENLİK v1.1.1] kanonik sınırlama + symlink denetimi: hedef çıkarım
+        // kökünün içinde olmalı ve varolan hedef symlink OLMAMALI (tuzak)
+        if (!safeToWrite(sub, dst)) {
+            ++badCnt;
+            if (firstErr.empty()) firstErr = "hedef yol güvenli değil (kanonik/symlink): '" + clean + "'";
+            continue;
+        }
         if (!writeFileBytes(dst.string(), out.data(), out.size())) {
             ++badCnt;
             if (firstErr.empty()) firstErr = "dosya yazılamadı: " + dst.string();
             continue;
         }
         ++okCnt;
+        totalOut += out.size();
         it.bytesWritten += out.size();
+        // manifest zinciri: ad + uzunluk + içerik özeti (sırayla; tek SHA kaynağı)
+        {
+            uint64_t sz = out.size();
+            manifestFeed.append(clean).push_back('\0');
+            for (int i = 0; i < 8; i++) manifestFeed.push_back((char)(sz >> (8 * i)));
+            manifestFeed.append(pedetect::sha256Hex(out.data(), out.size())).push_back('\0');
+        }
         if ((e.type == 'm' || e.type == 's' || e.type == 'M') && looksLikePyc(out)) ++pycCnt;
         if (e.type == 'z' || e.type == 'Z') ++pyzCnt;
     }
@@ -250,17 +368,24 @@ static void modulePyinstaller(const std::string& inPath, const uint8_t* d, size_
                     " girdi) ancak hiçbiri çıkarılamadı — ilk hata: " + firstErr;
         return;
     }
-    it.status = "OK";
     it.outputPath = sub.string();
+    it.outputSha256 = pedetect::sha256Hex(
+        (const uint8_t*)manifestFeed.data(), manifestFeed.size());
     it.detail = std::to_string(okCnt) + "/" + std::to_string(py.entries.size()) +
                 " girdi çıkarıldı" +
                 (badCnt ? (" (" + std::to_string(badCnt) + " hatalı — dürüstçe listelendi)") : "");
-    char v[160];
+    char v[192];
     snprintf(v, sizeof v, "%zu girdinin boyutu usize kanıtıyla birebir; %zu tanesi geçerli pyc sihri taşıyor",
              okCnt, pycCnt);
     it.validation = v;
+    it.validation += "; çıktı özeti = manifest zinciri (ad+boyut+SHA256) tek SHA-256";
     if (pyzCnt)
         it.validation += "; PYZ arşivi ham verildi (içi marshal gerektirir — bu sürümde açılmaz)";
+    if (limitHit)
+        it.validation += "; TOPLAM LİMİT aşıldı — kalan girdiler DÜRÜSTÇE çıkarılmadı";
+    // [v1.1.1 — denetim raporu 6.6] kısmi çıkarım OK DEĞİLDİR: 10 girdiden 7'si
+    // çıktıysa rapor "OK" değil "PARTIAL" der; özet satırı da öyle sayar.
+    it.status = badCnt ? "PARTIAL" : "OK";
     (void)inPath;
 }
 
@@ -287,8 +412,30 @@ static void moduleCryptPe(const std::string& inPath, const uint8_t* d, size_t n,
         it.detail = b;
         return;
     }
-    std::string ext = peOk ? "_cryptpe_acilmis.exe" : "_cryptpe_acilmis.bin";
-    fs::path out = fs::path(outDir) / (baseNameOf(inPath) + ext);
+    // [v1.1.1 — denetim raporu 6.5] ENTROPİ DÜŞÜŞÜ TEK BAŞINA KANIT DEĞİLDİR:
+    // PE parse GEÇMEDİ ama entropi düştüyse çıktı araştırma değerlidir — ancak
+    // "açıldı VE doğrulandı" DEĞİL → UNVERIFIED olarak, dürüst adla yazılır.
+    if (!peOk) {
+        fs::path out = fs::path(outDir) / (baseNameOf(inPath) + "_cryptpe_unverified.bin");
+        if (!writeFileBytes(out.string(), cr.out.data(), cr.out.size())) {
+            it.status = "FAILED";
+            it.detail = "çıktı yazılamadı: " + out.string();
+            return;
+        }
+        it.status = "UNVERIFIED";
+        char b[192];
+        snprintf(b, sizeof b,
+                 "entropi %.2f → %.2f (düşüş var) ANCAK PE parse GEÇMEDİ — çözümün doğru "
+                 "olduğu KANITLANAMADI; ham ikili 'unverified' adıyla yazıldı", hIn, hOut);
+        it.detail = b;
+        it.outputPath = out.string();
+        it.bytesWritten = cr.out.size();
+        it.filesWritten = 1;
+        it.outputSha256 = pedetect::sha256Hex(cr.out.data(), cr.out.size());
+        it.validation = std::string("MZ yok — OK VERİLEMEZ; entropi düşüşü tek başına kanıt değil");
+        return;
+    }
+    fs::path out = fs::path(outDir) / (baseNameOf(inPath) + "_cryptpe_acilmis.exe");
     if (!writeFileBytes(out.string(), cr.out.data(), cr.out.size())) {
         it.status = "FAILED";
         it.detail = "çıktı yazılamadı: " + out.string();
@@ -296,12 +443,13 @@ static void moduleCryptPe(const std::string& inPath, const uint8_t* d, size_t n,
     }
     it.status = "OK";
     char b[160];
-    snprintf(b, sizeof b, "entropi %.2f → %.2f (düşüş kanıtı)", hIn, hOut);
+    snprintf(b, sizeof b, "entropi %.2f → %.2f (düşüş kanıtı) + PE parse OK", hIn, hOut);
     it.detail = b;
     it.outputPath = out.string();
     it.bytesWritten = cr.out.size();
     it.filesWritten = 1;
-    it.validation = peOk ? proof + " | " + b : std::string("MZ yok — ham ikili olarak yazıldı; ") + b;
+    it.outputSha256 = pedetect::sha256Hex(cr.out.data(), cr.out.size());
+    it.validation = proof + " | " + b;
 }
 
 static void moduleAplibProbe(const std::string& inPath, const uint8_t* d, size_t n,
@@ -351,6 +499,7 @@ static void moduleAplibProbe(const std::string& inPath, const uint8_t* d, size_t
         it.outputPath = out.string();
         it.bytesWritten = ar.out.size();
         it.filesWritten = 1;
+        it.outputSha256 = pedetect::sha256Hex(ar.out.data(), ar.out.size());
         it.validation = proof;
         return;
     }
@@ -373,6 +522,8 @@ UnpackReport runUnpackPipeline(const std::string& inputPath, const std::string& 
         return R;    // attempted=false
     }
     R.attempted = true;
+    // [v1.1.1] her unpack işleminin kanıt zinciri GİRDİ özetiyle başlar
+    R.inputSha256 = pedetect::sha256Hex(d.data(), d.size());
 
     FormatInfo fi = detectFormat(d.data(), d.size());
 
@@ -410,6 +561,7 @@ UnpackReport runUnpackPipeline(const std::string& inputPath, const std::string& 
         it.detail = "girdi PE/ELF görünmüyor (" + fi.desc + ") — upx/aplib modülleri yapısal kanıt gerektirir";
     }
 
+    for (auto& it : R.items) it.inputSha256 = R.inputSha256;   // kanıt zinciri: her öğede
     for (const auto& it : R.items)
         if (it.status == "OK") { R.anyOk = true; break; }
     return R;
@@ -431,12 +583,16 @@ std::string unpackReportToText(const UnpackReport& r) {
     }
     snprintf(b, sizeof b, "  çıktı dizini: %s\n", r.outDir.c_str());
     s += b;
-    int ok = 0, fail = 0, skip = 0;
+    snprintf(b, sizeof b, "  girdi SHA-256: %s\n", r.inputSha256.c_str());
+    s += b;
+    int ok = 0, fail = 0, skip = 0, partial = 0, unverified = 0;
     for (const auto& it : r.items) {
         if (it.status == "OK") ++ok;
+        else if (it.status == "PARTIAL") ++partial;
+        else if (it.status == "UNVERIFIED") ++unverified;
         else if (it.status == "FAILED") ++fail;
         else ++skip;
-        snprintf(b, sizeof b, "  %-12s %-7s %s\n", it.module.c_str(),
+        snprintf(b, sizeof b, "  %-12s %-11s %s\n", it.module.c_str(),
                  it.status == "ATLANDI" ? "ATLANDI" : it.status.c_str(),
                  it.algo.empty() ? "" : it.algo.c_str());
         s += b;
@@ -447,12 +603,21 @@ std::string unpackReportToText(const UnpackReport& r) {
                      it.outputPath.c_str(), it.bytesWritten, it.filesWritten);
             s += b;
         }
-        if (it.status == "FAILED") s += "     NOT: bu modül 'açtı' iddiasında DEĞİL — çıktı güvenilmez/yok\n";
+        if (!it.outputSha256.empty()) {
+            snprintf(b, sizeof b, "     çıktı SHA-256: %s\n", it.outputSha256.c_str());
+            s += b;
+        }
+        if (it.status == "FAILED")
+            s += "     NOT: bu modül 'açtı' iddiasında DEĞİL — çıktı güvenilmez/yok\n";
+        else if (it.status == "UNVERIFIED")
+            s += "     NOT: çıktı üretildi ama tam açıldığı KANITLANAMADI (OK sayılmaz)\n";
+        else if (it.status == "PARTIAL")
+            s += "     NOT: çıkarım KISMİ — hatalı girdiler dürüstçe rapor edildi (OK sayılmaz)\n";
     }
-    snprintf(b, sizeof b, "  özet: %d modül OK, %d FAILED, %d atlandı — %s\n",
-             ok, fail, skip,
-             r.anyOk ? "en az bir çıktı doğrulanarak yazıldı"
-                     : "hiçbir çıktı üretilmedi (dürüst sonuç)");
+    snprintf(b, sizeof b, "  özet: %d modül OK, %d PARTIAL, %d UNVERIFIED, %d FAILED, %d atlandı — %s\n",
+             ok, partial, unverified, fail, skip,
+             r.anyOk ? "en az bir çıktı TÜM doğrulamalardan geçti"
+                     : "hiçbir modül tam-doğrulanmış çıktı üretmedi (dürüst sonuç)");
     s += b;
     return s;
 }
@@ -480,6 +645,7 @@ std::string unpackReportToJson(const UnpackReport& r) {
     s += "\"attempted\":" + std::string(r.attempted ? "true" : "false");
     s += ",\"anyOk\":" + std::string(r.anyOk ? "true" : "false");
     s += ",\"outDir\":\"" + jstr(r.outDir) + "\"";
+    s += ",\"inputSha256\":\"" + jstr(r.inputSha256) + "\"";
     if (!r.error.empty()) s += ",\"error\":\"" + jstr(r.error) + "\"";
     s += ",\"items\":[";
     bool first = true;
@@ -490,6 +656,8 @@ std::string unpackReportToJson(const UnpackReport& r) {
         s += ",\"algo\":\"" + jstr(it.algo) + "\"";
         s += ",\"status\":\"" + jstr(it.status) + "\"";
         s += ",\"detail\":\"" + jstr(it.detail) + "\"";
+        if (!it.inputSha256.empty())  s += ",\"inputSha256\":\"" + jstr(it.inputSha256) + "\"";
+        if (!it.outputSha256.empty()) s += ",\"outputSha256\":\"" + jstr(it.outputSha256) + "\"";
         if (!it.outputPath.empty()) {
             s += ",\"outputPath\":\"" + jstr(it.outputPath) + "\"";
             s += ",\"bytesWritten\":" + std::to_string(it.bytesWritten);

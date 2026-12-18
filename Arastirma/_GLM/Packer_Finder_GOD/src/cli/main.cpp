@@ -20,12 +20,12 @@
 
 namespace pfg {
 int selftestMain(bool verbose);   // tests/selftest.cpp
-static const char* VERSION = "1.1.0";
+static const char* VERSION = "1.1.1";
 }
 
 static void usage() {
     fprintf(stderr,
-        "pfgod — PackerFinderGOD v1.1.0 (packer/protector tespit + statik açma)\n"
+        "pfgod — PackerFinderGOD v1.1.1 (packer/protector tespit + statik açma)\n"
         "  pfgod scan <dosya|dizin> [--json] [--deep] [--no-tls] [--unpack] [--outdir DIR] [--sigdir DIR]\n"
         "      --unpack : gerçek boru hattı — UPX-PE/UPX-ELF/PyInstaller/crypt-pe açıp\n"
         "                 <dosya>.unpacked/ altına YAZAR ve doğrular (yalnız tek dosya)\n"
@@ -43,7 +43,7 @@ int main(int argc, char** argv) {
     if (cmd == "version") {
         printf("PackerFinderGOD %s — birlesik motor (DEV_PLUS + MVPALGORITHM + "
                "MVP_GOD_SSS_TIER_PACKER_FINDER, denetim duzeltmeleriyle)\n"
-               "  [v1.1.0] --unpack GERCEK boru hatti: UPX-PE (upx -d bayt-ozdesi, "
+               "  [v1.1.1] --unpack GERCEK boru hatti: UPX-PE (upx -d bayt-ozdesi, "
                "oracle 24/24) + UPX-ELF + PyInstaller + crypt-pe\n", VERSION);
         return 0;
     }

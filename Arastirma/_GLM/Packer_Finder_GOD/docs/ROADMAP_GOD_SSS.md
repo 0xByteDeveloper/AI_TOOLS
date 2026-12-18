@@ -1,8 +1,12 @@
-# ROADMAP — GOD SSS TIER'a kalan yol (dürüst plan)
+# ROADMAP — GOD SSS TIER'a kalan yol (dürüst plan; v1.1.1 durumu)
 
-Bu sürüm v1.0.0, iki denetim raporundaki P0/P1 maddelerinin tamamını ve
-kalite kalkanlarını uygular. **GOD SSS TIER iddiası için hâlâ gerekenler**
-(aşağıdakiler tamamlanmadan "SSS" yalnızca özellik hedefidir, garanti değil):
+v1.1.1 itibarıyla TAMAMLANAN temel şartlar: statik tespit çekirdeği (3 proje
+birleşimi) + 13 geri-kazandırılmış analiz motoru + GERÇEK unpack boru hattı
+(UPX-PE bayt-özdeş açıcı — "upx -d" ile 24/24 oracle; UPX-ELF; PyInstaller
+çıkarımı; crypt-pe) + parser/unpack sertleştirme (side-audit kapanışı) +
+ASAN/UBSAN + tekrarlanabilir oracle/fuzz altyapısı (371/0 selftest).
+**GOD SSS TIER iddiası için hâlâ gerekenler** (aşağıdakiler tamamlanmadan
+"SSS" yalnızca özellik hedefidir, garanti değil):
 
 ## 1. Dinamik unpack köprüsü (en büyük açık)
 VMProtect/Themida/ASProtect STATİK olarak açılamaz. Unicorn/Qiling veya native
@@ -27,9 +31,12 @@ string kurtarma. (ConfuserEx/Reactor tespiti var; açma yok.)
 libFuzzer/AFL++ harness'ları (parser, nrv, aplib, inflate, dex), OSS-Friend
 CI (Linux+Windows cross), her crash için kalıcı fixture.
 
-## 5. Tam PE rebuild
-UPX-PE tam yeniden kurma (import/TLS/resource/reloc rebuild) — statik
-açılmış blob'dan çalıştırılabilir PE üretimi.
+## 5. ~~Tam PE rebuild~~ (v1.1.0-1.1.1'de TAMAMLANDI)
+UPX-PE tam yeniden kurma (import/TLS/resource/reloc rebuild) teslim edildi:
+`parr/upx_pe.cpp` "upx -d" bayt-özdeşi — gerçek UPX 4.2.4 oracle'ında
+15 PE vakası (fd64/fd32/sqlite3.dll × 5 yöntem) bayt-özdeş doğrulandı.
+Kalan: PE korpusunu genişletmek (resource/relocation ağırlıklı DLL'ler,
+MinGW/MSVC çeşitliliği) — FULL_TEST paketindeki oracle örnekleriyle.
 
 ## 6. Web/API (güvenli tasarım hazır)
 HTTP sunucusu YOK (bilinçli). Eklenirse: localhost bind + token kimlik

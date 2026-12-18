@@ -18,6 +18,12 @@ pfgod CLI
          ├── engines/android.cpp   APK/DEX: kAndroidSo 23 kural, framework,
          │                        DEFLATE'lı classes.dex, carve/repair
          └── engines/unpack helpers: nrv/aplib/crypt_pe/pyinstaller/upx_pe
+         └── engines/unpacker.cpp  GERÇEK --unpack boru hattı (v1.1.1 dürüst
+                        durumlar: OK/PARTIAL/UNVERIFIED/FAILED/ATLANDI;
+                        girdi+çıktı SHA-256 kanıt zinciri; sürücü/UNC/symlink
+                        güvenliği; girdi/boyut limitleri)
+         └── parr/                 13 geri-kazandırılmış analiz motoru +
+                        UPX-PE/UPX-ELF tam açıcılar + asar/wxapkg formats
    └── fusion/fusion.cpp          kanıt birleştirme + karar (tek YETKİLİ karar verici)
 ```
 
@@ -50,7 +56,8 @@ Her motor `DetectionEvidence` üretir; hiçbir motor "PACKED/CLEAN" kararı verm
 1. Her erişim ÖNCE sınır/taşma kontrolü (ByteView / inBounds / readAt).
 2. Bit akışları kaynak uzunluğunu taşır; okumadan önce kontrol, kilitlenir.
 3. Hedef kod ASLA çalıştırılmaz (statik analiz; sandbox-yaklaşım).
-4. Bozuk girdi = temiz hata; ASAN+UBSAN altında 46/46 test + 42-örnek korpus.
+4. Bozuk girdi = temiz hata; ASAN+UBSAN altında 371/371 test + 42-örnek korpus
+   + UPX oracle 24/24 bayt-özdeş + 1600 mutasyonlu fuzz temiz (v1.1.1).
 
 ## Derleme / kullanım
 

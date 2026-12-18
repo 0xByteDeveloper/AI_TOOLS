@@ -86,7 +86,17 @@ PrologKind classifyProlog(const uint8_t* p, size_t n, bool is64) {
     if (n >= 2 && p[0] == 0xEB) return PK_THUNK;                // jmp rel8
     if (n >= 2 && p[0] == 0xFF && (p[1] & 0x38) == 0x20) return PK_THUNK; // jmp [reg]
     if (is64) {
-        if (n >= 4 && p[0] == 0x48 && p[1] == 0x89 && (p[2] & 0xF8) == 0x4C) return PK_CODE; // mov [rsp+..],r
+        // [PFGOD v1.1.1 — DENETİM RAPORU 6.1] v1.1.0 kodundaki
+        // (p[2] & 0xF8) == 0x4C MATEMATİKSEL OLARAK İMKÂNSIZDI: 0x4C'ın alt 3
+        // biti sıfır değil, maskeli sonuç ise hep 8'in katı → desen HİÇ eşleşmezdi
+        // (Clang -Wall bunu "result of comparison is constant" ile de söylüyordu).
+        // Doğrusu 0x48: mod=01, reg=001(rcx) → "mov [rm+disp8], rcx" (ModRM 0x48..0x4F);
+        // TLS callback prologları ilk argümanı (DllHandle=rcx) hep böyle saklar:
+        //   48 89 4C 24 08  = mov [rsp+8], rcx   (0x4C & 0xF8 == 0x48 ✓)
+        if (n >= 4 && p[0] == 0x48 && p[1] == 0x89 && (p[2] & 0xF8) == 0x48) return PK_CODE;
+        // genişletilmiş: "mov [SIB+disp8], r" (mod=01, rm=100; SIB p[3]) — rbx/rsi/rdi
+        // vb. saklayan kardeş prologlar (ör. 48 89 5C 24 08 = mov [rsp+8], rbx)
+        if (n >= 5 && p[0] == 0x48 && p[1] == 0x89 && (p[2] & 0xC7) == 0x44) return PK_CODE;
         if (n >= 4 && p[0] == 0x48 && p[1] == 0x83 && p[2] == 0xEC) return PK_CODE;          // sub rsp
         if (n >= 2 && p[0] == 0x48 && p[1] == 0x8B) return PK_CODE;
         if (n >= 3 && p[0] == 0x40 && p[1] == 0x53) return PK_CODE;                          // push rbx

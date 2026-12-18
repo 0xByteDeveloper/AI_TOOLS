@@ -9,6 +9,12 @@
 //        e+24 toplamı 32-bit taşabilir; inBounds taşma-güvenli toplar)
 //  [D]   opt header okuma      : sihir doğrulandıktan sonra TÜM alan erişimleri
 //        inBounds ile; rvaAndSizes sınırı; data dizin bloğu bütünüyle kontrol
+//  [v1.1.1/OH] optSize denetimi : SizeOfOptionalHeader sabit alan bloğunu
+//        kapsamıyorsa (PE32 <96, PE32+ <112) PE RED; data dizinleri optSize
+//        SINIRINA göre da kısıtlanır (bölüm tablosuyla örtüşme engeli)
+//  [v1.1.1/ST] kesik bölüm tablosu: NumberOfSections adedinin TAMAMI çözüm-
+//        lenemiyorsa PE RED (eski kod `break` ile kısmi listeye true dönerdi)
+//        — unpack sonrası "geçerli PE" kanıtının güvenilirliği için kritik
 //  [E]   PE32 import thunk     : girişte 8 bayt oku → is64 ? 8 : 4 (ofset/ordinal
 //        bayrağı: PE32 0x80000000, PE32+ 0x8000000000000000)
 //  [F]   TLS callbacks VA      : AddressOfCallBacks VA'dır → imageBase düşülür,
@@ -150,6 +156,7 @@ bool PeInfo::parse() {
     debugEntries.clear(); resources = ResourceStats(); loadConfig = LoadConfigInfo();
     tls = TlsInfo(); pdbPath.clear(); fpoRecordCount = -1;
     overlayOffset = overlaySize = 0; authenticodeSigned = false; certTableSize = 0;
+    sectionsTruncated = false;
 
     fileSize = buf_.size();
     V v{buf_.data(), buf_.size()};
@@ -180,6 +187,13 @@ bool PeInfo::parse() {
     if (magic != 0x10B && magic != 0x20B) { isPe = false; return false; }
     isPE32Plus = (magic == 0x20B);
 
+    // [v1.1.1/OH] SizeOfOptionalHeader, okunan TÜM sabit alanları kapsamalı.
+    // PE32 sabit bölüm Magic..NumberOfRvaAndSizes = 96 bayt; PE32+ = 112 bayt.
+    // optSize=2 gibi kurgu başlıklarda eski kod EP/imageBase/subsystem'ı başlık
+    // DIŞINDAN (bölüm verisinden) okuyordu → "parse OK" üretiyordu. Artık RED.
+    const size_t optFixed = isPE32Plus ? 112 : 96;
+    if (optSize < optFixed) { isPe = false; return false; }
+
     entryPointRva  = v.u32(opt + 16);
     imageBase       = isPE32Plus ? v.u64(opt + 24) : v.u32(opt + 28);
     sizeOfImage     = v.u32(opt + 56);
@@ -194,6 +208,10 @@ bool PeInfo::parse() {
     size_t ddOff = isPE32Plus ? opt + 112 : opt + 96;
     numberOfRvaAndSizes = v.u32(ddOff - 4);
     if (numberOfRvaAndSizes > 16) numberOfRvaAndSizes = 16;
+    // [v1.1.1/OH] data dizinleri SizeOfOptionalHeader SINIRINI aşamaz (spec:
+    // bölüm tablosu opt+optSize'tan başlar; ötesi başlık DEĞİL, bölümdür)
+    if (optSize >= optFixed && 8ull * numberOfRvaAndSizes > optSize - optFixed)
+        numberOfRvaAndSizes = (uint32_t)((optSize - optFixed) / 8);
     // [D] data dizin bloğunun TAMAMI görünümde mi (tek tek değil blok bütünü)
     if ((uint64_t)ddOff + 8ull * 16 > v.n) {
         // kırpılmış dosya: yalnız sığan sayıyı oku
@@ -211,9 +229,11 @@ bool PeInfo::parse() {
 
     // ---- bölümler ------------------------------------------------------------
     size_t secOff = opt + optSize;
+    uint16_t sectionsParsed = 0;
     for (uint16_t i = 0; i < numberOfSections; i++) {
         size_t o = secOff + 40ull * i;
         if ((uint64_t)o + 40 > v.n) break;
+        sectionsParsed++;
         SectionInfo s;
         char nb[9] = {0};
         for (int k = 0; k < 8; k++) nb[k] = (char)v.u8(o + k);
@@ -230,6 +250,15 @@ bool PeInfo::parse() {
         if (s.rawSize)
             s.entropy = shannonEntropy(buf_.data() + s.rawOffset, s.rawSize);
         sections.push_back(std::move(s));
+    }
+    // [v1.1.1/ST] NumberOfSections ile ÇÖZÜMLENEN sayı eşleşmeli: tablo kesikse
+    // (1 bölüm bildirir ama 0 başlık sığar) PE "geçerli" sayılamaz. Windows
+    // yükleyicisi de tam tablo ister. Kısmi listeye true dönmek unpack-sonrası
+    // doğrulamada "PE parse OK" üretirdi — denetim raporu 6.4/D maddesi.
+    if (sectionsParsed != numberOfSections) {
+        sectionsTruncated = (sectionsParsed < numberOfSections);
+        isPe = false;
+        return false;
     }
 
     // ---- overlay / imza -------------------------------------------------------

@@ -2179,9 +2179,11 @@ static void testUpxElf() {
         memcpy(&orig[0], "\x7f" "ELF", 4);
         orig[4] = is64 ? 2 : 1;
         orig[5] = 1;
+        orig[6] = 1;                                  // [v1.1.1] EI_VERSION=1 (ABI)
         pfgtest::put16(orig, 16, 2);                       // ET_EXEC
         pfgtest::put16(orig, 18, is64 ? 62 : 3);
         pfgtest::put64(orig, 24, 0x400000);
+        pfgtest::put16(orig, is64 ? 52 : 40, (uint16_t)ehsize);  // [v1.1.1] e_ehsize ABI sabidi
         pfgtest::put64(orig, is64 ? 32 : 28, ehsize);     // phoff
         pfgtest::put16(orig, is64 ? 54 : 42, (uint16_t)phentsize);
         pfgtest::put16(orig, is64 ? 56 : 44, 1);          // phnum
@@ -2269,9 +2271,10 @@ static void testUpxElf() {
         // 3) yüklü ELF: ehdr + 2 PT_LOAD (boş RWX + yüklü RWX) + l_info/p_info/b_info'lar
         Bytes ld(ehsize + 2 * phentsize, 0);
         memcpy(&ld[0], "\x7f" "ELF", 4);
-        ld[4] = is64 ? 2 : 1; ld[5] = 1;
+        ld[4] = is64 ? 2 : 1; ld[5] = 1; ld[6] = 1;         // [v1.1.1] EI_VERSION=1
         pfgtest::put16(ld, 16, 2);
         pfgtest::put16(ld, 18, is64 ? 62 : 3);
+        pfgtest::put16(ld, is64 ? 52 : 40, (uint16_t)ehsize);   // [v1.1.1] e_ehsize ABI sabidi
         pfgtest::put16(ld, is64 ? 54 : 42, (uint16_t)phentsize);
         pfgtest::put16(ld, is64 ? 56 : 44, 2);
         size_t p0 = ehsize, p1 = ehsize + phentsize;

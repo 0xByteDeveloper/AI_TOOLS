@@ -811,6 +811,14 @@ bool upx_pe_unpack(const uint8_t* d, size_t n, std::vector<uint8_t>& out, UpxRes
         (uint64_t)ph.u_len > (uint64_t)n * 273 + 4096) {
         res.error = "u_len akil disi (kurgu PackHeader?)"; return false;
     }
+    // [v1.1.1/GUARD] u_file_size GÜVENİLMEZ dosyadan gelir (uint32 → 4 GB'a kadar).
+    // Eski kod buna koşulsuz reserve() ediyordu → kurgu başlık = anında OOM/bad_alloc.
+    // Gerçek PE görüntüleri için 512 MB üst sınır + 273x oran denetimi.
+    constexpr uint32_t MAX_UNPACKED_PE_FILE = 512u << 20;
+    if (ph.u_file_size > MAX_UNPACKED_PE_FILE ||
+        ((uint64_t)ph.u_file_size > (uint64_t)n * 273 + 4096 && ph.u_file_size != 0)) {
+        res.error = "u_file_size akil disi (kurgu PackHeader?)"; return false;
+    }
 
     // sıkıştırılmış veri konumu
     int64_t base = int64_t(v.secRaw(1)) - 64;
@@ -965,7 +973,13 @@ bool upx_pe_unpack(const uint8_t* d, size_t n, std::vector<uint8_t>& out, UpxRes
     (void)exact;
 
     // ---- çıktı montajı
-    out.reserve(ph.u_file_size ? ph.u_file_size : ph.u_len);
+    // [v1.1.1/GUARD] reserve yalnız İPUCUDUR: 64 MB ile sınırlı (vector gerektiği
+    // gibi büyür); u_file_size zaten yukarıda 512 MB + oran denetiminden geçti.
+    {
+        size_t resHint = ph.u_file_size ? (size_t)ph.u_file_size : (size_t)ph.u_len;
+        if (resHint > (64u << 20)) resHint = 64u << 20;
+        out.reserve(resHint);
+    }
     // DOS bölgesi: packed dosyanın [0, peOffset) — orijinalle aynı
     out.insert(out.end(), d, d + v.peOffset);
     out.insert(out.end(), ohOut.begin(), ohOut.end());

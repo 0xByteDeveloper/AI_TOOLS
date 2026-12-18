@@ -1,9 +1,40 @@
-# BUGFIX LEDGER — PackerFinderGOD v1.0.0
+# BUGFIX LEDGER — PackerFinderGOD (v1.0.0 birleşim + v1.1.0 parity + v1.1.1 hardening)
 
 Bu defter, birleşik motora girişte yapılan **her düzeltmeyi** iki denetim
 raporunun madde numaralarıyla ve **kanıtla** listeler. "Kanıt" sütunu
-`pfgod selftest` içindeki somut regresyon testine karşılık gelir
-(`docs/KANIT_SELFTEST.txt`: 46 PASS / 0 FAIL, ASAN+UBSAN altında).
+`pfgod selftest` içindeki somut regresyon testine karşılık gelir.
+Sürüm kanıt durumları: v1.0.0 → 46/0; v1.1.0 → 332/0; **v1.1.1 → 371/0**
+(Release = ASAN+UBSAN = UBSAN; sayılar KANIT_SELFTEST.txt'te).
+
+---
+
+# v1.1.1 — RELEASE HARDENING & VERIFICATION (side-audit kapanışı)
+
+v1.1.0 ZIP'inin bağımsız teknik denetiminde listelenen TÜM kaynak kodu
+bulguları. Yeniden yazma yok; mimari korundu; her düzeltmenin regresyonu var.
+
+| # | Denetim maddesi | Yer | Düzeltme | Kanıt (selftest) |
+|---|---|---|---|---|
+| 6.1 | TLS `(p[2]&0xF8)==0x4C` matematiksel olarak imkânsızdı → klasik TLS callback prologu (`48 89 4C 24 08`) HİÇ tanınmıyordu | tls/TlsAlgoStatic.cpp:89 | mask `0x48` (mov [rm+disp8],rcx; ModRM 0x48..0x4F) + SIB formu `(p[2]&0xC7)==0x44` (mov [rsp+disp8],r) | `[TLS-MASK]` 6 vaka (4 pozitif + reg-to-reg negatif + 32-bit etkilenmedi) |
+| 6.2 | UPX-PE `out.reserve(u_file_size)` — güvenilmez uint32'e koşulsuz ~4 GB reserve | parr/upx_pe.cpp:968 | u_file_size 512 MB üst sınır + 273x oran denetimi → kontrollü hata; reserve ipucu 64 MB'a bağlandı | `[UPX-GUARD]` u_file_size=0xFFFFFF00 kurgusu → "akil disi" hatası, OOM yok |
+| 6.3 | PyInstaller çıkarımı Windows sürücü/UNC/NUL adlarını reddetmiyordu; symlink tuzağı yoktu | engines/unpacker.cpp | `C:/` `C:` `//` `:` NUL redleri; `weakly_canonical` kök sınırlaması; hedef symlink RED; 20000 girdi / 512 MB toplam / 256 MB tek-dosya limitleri | `[PYI-SEC]` tuzak arşivi (3 tuzak ad RED) + gerçek symlink saldırısı simülasyonu (hedefe yazılmadı) |
+| 6.4-D | PE SizeOfOptionalHeader sabit alanları kapsamıyordu (optSize=2 kurgusu parse OK üretirdi); kesik bölüm tablosu kısmi listeye `true` dönerdi | pedetect/PeFile.cpp | optSize ≥ 96/112 alt sınırı; data dizinleri optSize'a kıstı; `sectionsParsed != NumberOfSections` → RED + `sectionsTruncated` bayrağı | `[PE-OH]` optSize=2 RED / 96 ve 112 geçerli-dizin-0; `[PE-ST]` 1.5 başlık → RED |
+| 6.5 | UPX-PE OK'ı boyut kanıtından ÖNCE veriliyordu (fark! notu OK'ı bozmuyordu); crypt-pe entropi düşüşünü tek başına OK sayıyordu | engines/unpacker.cpp | boyut kanıtı KAPI oldu: uyuşmazsa **UNVERIFIED** + '_unverified' adıyla dürüst yazım; entropi-tek-başına → UNVERIFIED | boru hattı testleri; `anyOk` yalnız OK |
+| 6.6 | PyInstaller 7/10 çıkarım OK gösteriliyordu | engines/unpacker.cpp | kısmi çıkarım → **PARTIAL** (filesWritten dürüst sayaçla) | `[UNPACK-PIPE]` 2/3 çıkarım → PARTIAL; OK değil |
+| 6.7 | ELF extended numbering çözülmemişti (e_shnum=0/SHN_XINDEX/PN_XNUM) | binary/format.hpp | Shdr[0] üzerinden üç özel değer çözümü + kurgu redleri (sh_size>0xFFFF, Shdr[0] okunamıyor) + `extNumbering`/`phdrCorrupt` bayrakları | `[ELF-EXT]` 3 çözüm + 3 kurgu red vakası |
+| 6.8 | UPX-ELF EI_CLASS/EI_DATA/ehsize/phentsize sessiz varsayılıyordu; `phoff+phnum*56` taşabilirdi | parr/upx_elf.cpp | 5 yeni doğrulama (EI_CLASS∈{1,2}, EI_DATA∈{1,2}, EI_VERSION=1, e_ehsize==64/52, e_phentsize==56/32); ayrık taşma-güvenli phdr sınırı | `[UPX-GUARD]` 6 kırmızı vaka (phoff=0xFFFF...FF00 → "phdr tasma", ASAN temiz) |
+| 6.9 | UPX-ELF çıktı boyutu PackHeader originalSize ile doğrulanmıyordu | engines/unpacker.cpp moduleUpxElf | u_file_size == çıktı boyutu zorunlu; değilse UNVERIFIED | boru hattı UP-2 + kod inceleme |
+| 6.10 | Makefile OBJ tanımlı ama kullanılmıyordu; -j etkisizdi | Makefile | pattern-rule object-file derleme + -MMD bağımlılık takibi + ayrı asan/ubsan obje dizinleri | `make -j8` gerçek paralel; GCC 14 -Wall -Wextra **0 uyarı** |
+| FZ | (audit §7 fuzz) rc=1 tek başına güvenli sayılıyordu → sanitizer hataları gizliydi | scripts/pf_upx_oracle.py + up_algo/nrv | stderr'de ASAN/UBSAN deseni taraması eklendi; **sonuç: 3 GERÇEK heap-buffer-overflow yakalandı** (NRV2B/D/E kopya sınırı: `olen+mLen==oend` 1 bayt taşır; `>`→`>=` her iki motorda) | oracle füzesi 1600 mutasyon: düzeltme öncesi 3 ASAN raporu → sonrasında **1600/1600 temiz**; deterministik sınır regresyonu `[B]-4`; oracle 24/24 bayt-özdeş korundu |
+| TS | (audit §4) eksik oracle örneği FAIL basıyordu | tests/selftest.cpp | PASS/FAIL/**SKIP** üç durumu; UP-1/UP-2 + ortam desteği yoksa SKIP | selftest çıktısı: "SONUC: n PASS, n FAIL, n SKIP" |
+| SH | (audit §5) unpack raporlarında girdi/çıktı kimliği yoktu | engines/unpacker.* | girdi SHA-256 + çıktı SHA-256 (tek dosya: dosya özeti; dizin: ad+boyut+özet manifest zinciri) JSON+metinde | `[UNPACK-PIPE]` kanıt zinciri kontrolleri |
+
+Ölçüm (v1.1.1): `pfgod selftest` **371 PASS / 0 FAIL / 0 SKIP**; oracle
+**24/24 bayt-özdeş**; fuzz **1600/1600**; GCC 14 `-Wall -Wextra` 0 uyarı.
+(Clang bu derleme ortamında bulunmuyor; uyarı iddiası GCC 14 ile doğrulandı.)
+
+---
+
 
 ## P0 — Bellek güvenliği (birleştirme ÖNCESİ zorunlu)
 

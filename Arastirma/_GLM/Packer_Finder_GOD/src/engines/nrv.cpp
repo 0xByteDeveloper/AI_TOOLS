@@ -116,7 +116,8 @@ static int nrv2b_core(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t* d
             mLen += 2;
         }
         mLen += (mOff > 0xd00) ? 1 : 0;
-        if (mLen > oend || olen > oend - mLen) { *dstLen = olen; return -2; }
+        // [v1.1.1/FUZZ] UCL kopyasi 1+mLen bayt yazar: olen+mLen==oend TAM 1 bayt tasirirdi
+        if (mLen >= oend || olen >= oend - mLen) { *dstLen = olen; return -2; }
         if (mOff > olen) { *dstLen = olen; return -3; }         // pencere dışına başvuru
         const uint8_t* mPos = dst + olen - mOff;
         dst[olen++] = *mPos++;
@@ -170,7 +171,8 @@ static int nrv2d_core(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t* d
         }
         if (mOff > 0xd00) mLen++;
         mLen += 2;
-        if (mLen > oend || olen > oend - mLen) { *dstLen = olen; return -2; }
+        // [v1.1.1/FUZZ] UCL kopyasi 1+mLen bayt yazar: olen+mLen==oend TAM 1 bayt tasirirdi
+        if (mLen >= oend || olen >= oend - mLen) { *dstLen = olen; return -2; }
         if (mOff > olen) { *dstLen = olen; return -3; }
         const uint8_t* mPos = dst + olen - mOff;
         dst[olen++] = *mPos++;
@@ -224,7 +226,8 @@ static int nrv2e_core(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t* d
         }
         if (mOff > 0xd00) mLen++;
         mLen += 2;
-        if (mLen > oend || olen > oend - mLen) { *dstLen = olen; return -2; }
+        // [v1.1.1/FUZZ] UCL kopyasi 1+mLen bayt yazar: olen+mLen==oend TAM 1 bayt tasirirdi
+        if (mLen >= oend || olen >= oend - mLen) { *dstLen = olen; return -2; }
         if (mOff > olen) { *dstLen = olen; return -3; }
         const uint8_t* mPos = dst + olen - mOff;
         dst[olen++] = *mPos++;

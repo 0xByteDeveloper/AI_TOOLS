@@ -98,7 +98,10 @@ static int nrv2b_impl(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t* d
             mLen += 2;
         }
         mLen += (mOff > 0xd00) ? 1 : 0;
-        if (olen + mLen > oend) { *dstLen = olen; return -2; }
+        // [v1.1.1/FUZZ] UCL tarzı kopya 1+mLen bayt yazar (ilk bayt + do-while):
+        // sınır durumu olen+mLen == oend TAM 1 BAYT TAŞIRIRDI (ASAN füzesi tur 218
+        // bulgusu). Red koşulu bu yüzden '>=' — geçerli akışlar olen+mLen ≤ oend-1 üretir.
+        if (olen + mLen >= oend) { *dstLen = olen; return -2; }
         if (mOff > olen) { *dstLen = olen; return -3; }
         const uint8_t* mPos = dst + olen - mOff;
         dst[olen++] = *mPos++;
@@ -152,7 +155,8 @@ static int nrv2d_impl(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t* d
             mLen += 2;
         }
         mLen += (mOff > 0x500) ? 1 : 0;
-        if (olen + mLen > oend) { *dstLen = olen; return -2; }
+        // [v1.1.1/FUZZ] 1+mLen baytlık kopya sınır düzeltmesi (yukarıya bak)
+        if (olen + mLen >= oend) { *dstLen = olen; return -2; }
         if (mOff > olen) { *dstLen = olen; return -3; }
         const uint8_t* mPos = dst + olen - mOff;
         dst[olen++] = *mPos++;
@@ -209,7 +213,8 @@ static int nrv2e_impl(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t* d
             mLen += 3;
         }
         mLen += (mOff > 0x500) ? 1 : 0;
-        if (olen + mLen > oend) { *dstLen = olen; return -2; }
+        // [v1.1.1/FUZZ] 1+mLen baytlık kopya sınır düzeltmesi (yukarıya bak)
+        if (olen + mLen >= oend) { *dstLen = olen; return -2; }
         if (mOff > olen) { *dstLen = olen; return -3; }
         const uint8_t* mPos = dst + olen - mOff;
         dst[olen++] = *mPos++;

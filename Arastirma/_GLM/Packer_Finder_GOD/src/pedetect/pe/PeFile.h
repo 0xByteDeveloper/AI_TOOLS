@@ -96,6 +96,7 @@ struct PeInfo {
     uint32_t      timeStamp = 0;
     uint16_t      numberOfSections = 0;
     uint32_t      numberOfRvaAndSizes = 0;
+    bool          sectionsTruncated = false;   // [v1.1.1/ST] bildirilen tablo dosyaya sığmadı
 
     // dizinler
     uint32_t dirRVA[16] = {0};
