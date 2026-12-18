@@ -109,8 +109,9 @@ raporlanır; başarısız açıktan çıktı yazılmaz; yol-geçişi adları red
 bilinmeyen biçimlerde çıktı dizini bile kirlenmez. CLI: `scan <dosya> --unpack
 [--outdir DIR]` (dizin modülü bilinçli reddeder); JSON'a `unpack` alanı gömülür.
 
-Kanıt: selftest `[UNPACK-PIPE]` 28 yeni test (gerçek UPX 4.2.4 paketli PE32+ ve
+Kanıt: selftest `[UNPACK-PIPE]` 33 yeni test (gerçek UPX 4.2.4 paketli PE32+ ve
 ELF örnekleri kalıcı repoda; PyInstaller diske çıkarım + `../evil.txt` red +
-pyc sihir doğrulaması; crypt-pe birebir + entropi kanıtı; kesik akışta
-yanlış-OK sıfır; okunamayan girdi attempted=false). Toplam selftest:
-**327 PASS / 0 FAIL** (Release = ASAN = UBSAN).
+pyc sihir doğrulaması; crypt-pe birebir + entropi kanıtı; aplib-probe için
+literal-kodlayıcı birebir + kanıtsız spekülatif yok + tetikli sondaj OK;
+kesik akışta yanlış-OK sıfır; okunamayan girdi attempted=false). Toplam
+selftest: **332 PASS / 0 FAIL** (Release = ASAN = UBSAN).

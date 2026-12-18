@@ -719,6 +719,108 @@ static int selftestMainImpl(bool verbose) {
             const UnpackItem* up = findItem(r, "upx-pe");
             check(up && up->status == "ATLANDI", "UPX olmayan dosyada upx-pe modulu ATLANDI");
         }
+        // 3b) aplib-probe: tetikleyici kanıt + bölümde gerçek aPLib akışı → OK
+        {
+            // aPLib literal-kodlayıcı (encodeAplibABA semantiğinin geneli):
+            // serbest ilk bayt; [0]+literal çiftleri; son: 110 dalı + 0x00 EOS
+            auto aplibLit = [](const Bytes& pay) -> Bytes {
+                Bytes st;
+                if (pay.empty()) return st;
+                st.push_back(pay[0]);
+                std::vector<int> bits;
+                for (size_t i = 1; i < pay.size(); i++) bits.push_back(0);
+                bits.push_back(1); bits.push_back(1); bits.push_back(0);   // EOS dalı
+                Bytes pending;                    // etiket baytının literal'ları
+                size_t bi = 0;
+                while (bi < bits.size()) {
+                    // bu etiket baytına ait 8 bit + literal'ları topla
+                    uint8_t tag = 0;
+                    Bytes lits;
+                    for (int k = 0; k < 8 && bi < bits.size(); k++, bi++) {
+                        if (bits[bi]) tag |= (uint8_t)(1u << (7 - k));
+                        if (bits[bi] == 0 && bi < pay.size() - 1) lits.push_back(pay[bi + 1]);
+                    }
+                    st.push_back(tag);
+                    st.insert(st.end(), lits.begin(), lits.end());
+                }
+                st.push_back(0x00);               // EOS akış baytı
+                return st;
+            };
+            Bytes pePay = pfgtest::buildPe({});
+            Bytes astream = aplibLit(pePay);
+            up::UnpackResult self = up::aplibDecompress(astream.data(), astream.size(), 1 << 20);
+            check(self.ok && self.out == pePay, "aPLib literal kodlayıcı our depacker ile birebir",
+                  self.ok ? "icerik farkli" : self.error);
+            if (self.ok) {
+                // fixture PE: bölüm[1] ham verisi = aPLib akışı
+                pfgtest::PeBuildOpts po;
+                po.is64 = false;
+                Bytes host = pfgtest::buildPe(po);
+                // bölümleri kendimiz kurmak yerine: ham PE sonuna yeni bölüm
+                // eklemek karmaşık — kolay yol: 2-bölümlü PE'yi elle üret
+                Bytes fx(0x200, 0);
+                fx[0] = 'M'; fx[1] = 'Z';
+                pfgtest::put32(fx, 0x3C, 0x80);
+                size_t pe = 0x80;
+                fx[pe] = 'P'; fx[pe+1] = 'E'; fx[pe+2] = 0; fx[pe+3] = 0;
+                pfgtest::put16(fx, pe + 4, 0x14C);
+                pfgtest::put16(fx, pe + 6, 2);          // 2 bölüm
+                pfgtest::put16(fx, pe + 20, 224);       // opt boyut
+                size_t opt = pe + 24;
+                pfgtest::put16(fx, opt, 0x10B);
+                pfgtest::put32(fx, opt + 60, 0x200);     // SizeOfHeaders
+                pfgtest::put32(fx, opt + 36, 0x200);     // FileAlignment
+                pfgtest::put16(fx, opt + 92, 16);
+                size_t st = opt + 224;
+                // bölüm 1: .text (boş ham) — bölüm 2: .data = akış
+                memcpy(&fx[st], ".text", 5);
+                pfgtest::put32(fx, st + 12, 0x1000); pfgtest::put32(fx, st + 16, 0x100);
+                pfgtest::put32(fx, st + 20, 0x200); pfgtest::put32(fx, st + 36, 0x60000020);
+                memcpy(&fx[st + 40], ".adata", 6);
+                pfgtest::put32(fx, st + 52, 0x2000);
+                pfgtest::put32(fx, st + 56, (uint32_t)astream.size());
+                pfgtest::put32(fx, st + 60, 0x300);
+                pfgtest::put32(fx, st + 76, 0xC0000040);
+                fx.resize(0x300 + astream.size(), 0);
+                memcpy(&fx[0x300], astream.data(), astream.size());
+
+                std::string ap = work + "/rlpack_ornek.exe";
+                FILE* f = fopen(ap.c_str(), "wb");
+                fwrite(fx.data(), 1, fx.size(), f); fclose(f);
+
+                // TETİK: aile kanıtı olmadan → ATLANDI (spekülatif yok)
+                UnpackReport r0 = runUnpackPipeline(ap, work + "/aplib0", nullptr);
+                const UnpackItem* a0 = nullptr;
+                for (auto& x : r0.items) if (x.module == "aplib-probe") a0 = &x;
+                check(a0 && a0->status == "ATLANDI",
+                      "aPLib kanit yokken aplib-probe spekulasyon yapmaz");
+                // TETİK: RLPack (aPLib) kanıtı → sondaj ÇALIŞIR ve doğrular
+                DetectionReport rep;
+                DetectionEvidence ev;
+                ev.family = "RLPack 1.20 (aPLib)";
+                ev.description = "RLPack aPLib compression";
+                rep.evidence.push_back(ev);
+                UnpackReport r = runUnpackPipeline(ap, work + "/aplib1", &rep);
+                const UnpackItem* a = nullptr;
+                for (auto& x : r.items) if (x.module == "aplib-probe") a = &x;
+                check(r.attempted && a && a->status == "OK" && a->filesWritten == 1,
+                      "RLPack kaniti + bolumde aPLib akisi → aplib-probe OK",
+                      a ? a->detail : "modul yok");
+                check(a && a->bytesWritten == pePay.size(),
+                      "acilan aPLib yuku orijinal PE boyutuna esit",
+                      a ? std::to_string(a->bytesWritten) : "?");
+                FILE* g = fopen((work + "/aplib1/rlpack_ornek_aplib_acilmis.exe").c_str(), "rb");
+                bool birebir = false;
+                if (g) {
+                    Bytes back(pePay.size());
+                    size_t got = fread(back.data(), 1, back.size(), g);
+                    fclose(g);
+                    birebir = got == pePay.size() &&
+                              !memcmp(back.data(), pePay.data(), pePay.size());
+                }
+                check(birebir, "aplib ciktisi gomulu PE ile birebir");
+            }
+        }
         // 4) crypt-pe sabiti → desifre + entropi kaniti
         {
             Bytes plain = pfgtest::buildPe({});
