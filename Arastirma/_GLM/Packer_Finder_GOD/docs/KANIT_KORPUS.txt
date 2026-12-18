@@ -1,0 +1,45 @@
+KARAR  AILE                         BICIM                    DOSYA
+PROBABLE VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp_340_adlar_degisti.exe
+DETECTED UPX                          PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/upx531_best_win32.exe
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/gercek_vmp_bolum.exe
+PROBABLE PyInstaller                  PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/pyinstaller_cookie_sim.exe
+PROBABLE .NET Reactor                 PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/net_reactor_sentetik.exe
+PROBABLE VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/sahte_demet.exe
+PROBABLE ConfuserEx (.NET) 9.9.9      PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/net_confuserex_sentetik.exe
+PROBABLE es3n1n/obfuscator            PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/es3n1n.exe
+PROBABLE VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/obfusheader_fakesig_GERCEK.exe
+PROBABLE Nocturne                     PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/nocturne.exe
+PROBABLE TinyLoad                     PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/tinyload.exe
+DETECTED UPX                          PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/upx531_lzma_win64.exe
+PROBABLE Babel .NET                   PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/net_babel_sentetik.exe
+DETECTED UPX                          PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/upx531_nrv2b_win32.exe
+PROBABLE Ryujin Protector             PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/ryujin.exe
+PROBABLE obfus.h (DosX)               PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/evren/obfh.exe
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/cift_vmp_hello.exe
+PROBABLE Themida / WinLicense         PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/themida_izi_sentetik.exe
+DETECTED UPX                          PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/upx_dis_vmp_ic.exe
+DETECTED VMProtect                    PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp309_T32E_Move_Virt.exe
+DETECTED UPX                          PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/uclu_upx_vmp_vmp.exe
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/cift_vmp_340_340.exe
+DETECTED UPX                          PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/gercek_UPX.exe
+DETECTED Enigma Protector             PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/wine9/gercek_enigma_780_64.exe
+UNKNOWN                              PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/wine9/girdi_test32_paketsiz.exe
+UNSUPPORTED                              bilinmeyen               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/wine9/themida_proje_tiger32red.tmd
+DETECTED Enigma Protector             PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/wine9/gercek_enigma_780_32.exe
+PROBABLE Themida / WinLicense         PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/wine9/gercek_themida_324_32.exe
+PROBABLE Themida / WinLicense         PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/wine9/gercek_themida_324_64.exe
+UNKNOWN                              PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/wine9/girdi_test64_paketsiz.exe
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp396_T64D_fn0.dll
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/cift_vmp_340ic_394dis.exe
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/cift_vmp_394ic_340dis_v5.exe
+UNKNOWN                              PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/korumasiz_Test_64.exe
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp_ult_340_fn0.exe
+UNKNOWN                              PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/hello_paketsiz.exe
+DETECTED VMProtect                    PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp387_T32D_Move_Mutation.dll
+UNKNOWN                              PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/korumasiz_Test_32.dll
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp_394_hello.exe
+UNKNOWN                              PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/Test_64_paketsiz.exe
+DETECTED VMProtect                    PE32+ (x64)              /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp_ult_309_fn0.exe
+DETECTED VMProtect                    PE32 (x86)               /home/z/my-project/pf_src_dl/MVP_GOD_SSS_TIER_PACKER_FINDER-main/ornekler/vmp394_T32E_fn0.exe
+
+42 dosya, 35 tespit

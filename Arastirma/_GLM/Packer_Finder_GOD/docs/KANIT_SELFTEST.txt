@@ -1,0 +1,63 @@
+=== PackerFinderGOD selftest ===
+[A] PE parser güvenliği
+  [PASS] e_lfanew=0xF0F0F0F0 dosya PE sayilmaz (tasma kontrolu)
+  [PASS] 1-bayt MZ dosyasi parse edilmez
+  [PASS] kesik PE (0x41 bayt) parse edilmez
+[E] PE32/PE32+ import thunk genişligi
+  [PASS] PE32 fixture parse
+  [PASS] PE32 import sayisi = 3 (4-bayt thunk)
+  [PASS] PE32+ import sayisi = 3 (8-bayt thunk)
+  [PASS] PE32 import DLL + fonksiyon ADLARI cozumlendi
+[F] TLS AddressOfCallBacks VA yorumu
+  [PASS] PE32 TLS dizini bulundu
+  [PASS] TLS callback sayisi = 2 (VA'dan RVA'ya dogru cozum)
+  [PASS] TLS motoru (S01..E08) callback=2 buluyor
+  [PASS] [H] TLS guveni < %100 (dizin varligi tek basina yetmiyor)
+[B] NRV acicilari: sinir Once + dogru semantik
+  [PASS] NRV2B_LE32 literal akisi birebir acilir
+  [PASS] NRV2B srcLen=0 → temiz hata (ASAN bulgusu)
+  [PASS] NRV2B/D/E rastgele 200 bozuk akis → sifir crash/limit asimi
+aPLib kanonik (Ibsen depack.c) semantigi
+  [PASS] aPLib: literal+literal+4bit-geriref+EOS = 'ABA'
+  [PASS] aPLib rastgele 200 bozuk akis → sifir crash
+crypt-pe klen maskesi (5/10/20 duzeltmesi)
+  [PASS] sifreli ornekte acik MZ yok
+  [PASS] klen=10 XOR sifreli-PE kurtarildi (eski maske bunu BULAMIYORDU)
+  [PASS] klen=5 XOR sifreli-PE kurtarildi
+PyInstaller TOC (18-bayt girdi, [S] duzeltmesi)
+  [PASS] TOC 2 girdi ayristirildi (18-bayt baslik)
+  [PASS] TOC girdi ADLARI harfi harfine dogru (25-bayt bug regression)
+[C] ELF guvenligi
+  [PASS] ELF64 fixture parse
+  [PASS] PT_GNU_STACK W|X algilandi (flags @+4, ELF64)
+  [PASS] PT_GNU_STACK RW (W|X degil) → FP yok
+  [PASS] 4-bayt magic dosyasi ELF64 SAYILMAZ (rapor [C])
+[ZIP-DEX] APK katmani
+  [PASS] APK tanindi (AndroidManifest.xml)
+  [PASS] classes.dex DEFLATE icinde acildi ve dogrulandi (eski kod sadece method=0)
+  [PASS] libjiagu.so → 360 Jiagu tespiti
+  [PASS] temiz ZIP bicimi dogru
+DEX carve + repair
+  [PASS] sentetik DEX dogrulanir
+  [PASS] gomulu DEX carve edildi
+  [PASS] bozulmus DEX gecersiz sayilir
+  [PASS] dexRepair header+SHA1+adler onarimi basarili
+[K] fusion korelasyon gruplari
+  [PASS] fusion: 2 bagimsiz motor → DETECTED VMProtect
+  [PASS] ayni kanit 3 kez sayilmadi (score sismesi yok)
+  [PASS] tek-motor aile kaniti → PROBABLE (DETECTED degil)
+  [PASS] [G] hata karari NEGATIFE donusmez
+VMP motoru (cipa + katman)
+  [PASS] VMP fixture parse
+  [PASS] .vmp0 bolum algilandi
+  [PASS] aile cipasi birebir eslesti (T32E 512/410 profili)
+  [PASS] aile kapisi T32E (i386 EXE)
+  [PASS] cift .vmp0 (double-protect) katman karari
+fuzz-lite: bozuk girdiler (scanner butunlugu)
+  [PASS] 40 mutasyonlu PE → scanner hicbirinde cokmedi, temiz karar uretti
+  [PASS] 0 bayt dosya → ERROR/UNSUPPORTED (tespitsizlik DEGIL)
+imza veritabani
+  [PASS] peid_master_v3.sig yuklendi (>1000 kayit)
+  [PASS] die_ep_sigs.sig yuklendi (1491 EP deseninden >500)
+
+=== SONUC: 46 PASS, 0 FAIL ===

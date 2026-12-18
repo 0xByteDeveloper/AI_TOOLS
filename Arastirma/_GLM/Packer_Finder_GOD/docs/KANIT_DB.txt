@@ -1,0 +1,5 @@
+imza dizini: ./data/signatures
+  peid_master_v3.sig       8542  kayit  (EP 7866, bolum 0, tam 676 | elf 0, macho 0)
+  die_fmt_sigs.sig         1096  kayit  (EP 1069, bolum 0, tam 27 | elf 96, macho 9)
+  die_ep_sigs.sig          1188  kayit  (EP 1188, bolum 0, tam 0 | elf 95, macho 0)
+  crypto_constants.sig     185   kayit  (EP 0, bolum 0, tam 185 | elf 0, macho 0)
