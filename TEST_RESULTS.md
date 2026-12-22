@@ -1851,3 +1851,20 @@ bu sandbox (Alibaba HK datacenter IP), 17.12.2026 13:35–13:55.
   deneme kodda.
 - Kota (`agent_mode` 8/10 + sıfırlanma) ve `models` (glm-5.4, 5.3-flash, 5.3).
 - Mağaza `chmod 600` + `.gitignore`; token'lar hiçbir çıktıda tam yazılmıyor.
+
+---
+
+## 29. GLM_DENETLEYICI_PRO v2.0 — SOHBET DENETİM KALESİ: paket + tek-dosya + döngü-dedektörü (2026-12-23, yirmi altıncı tur)
+
+**Ne:** chat.z.ai sohbet dökümü + teslimat yakalama + denetçi-beyin girdi paketi üreten mekanik kol (`glm_denetci.py` tek dosya / `glm_denetci_pro/` 14 modül paket) + hükmü veren beyin (`skills/GOD_MOD_DENETCI_SKILL.md` v2.0). v1.0'ın kanıtlanmış motoru (token refresh `X-WebUI-CSRF:1`, ağaç+alternatif dal, TIP 1/2, batch 30'luk+tekil yedek, storage tespit/indirme, GitHub tespit/klon) birebir korunup paketleştirildi; tek dosya artık `tools/build_single.py` ile paketten ÜRETİLİR (py_compile + --help + version + sürüm paritesi her derlemede zorunlu).
+
+**v2.0 yenilikleri (hepsi canlı):**
+- **DÖNGÜ-DEDEKTÖRÜ:** kullanıcı eko'ları (normalize edilmiş aynı istek ≥2), farklı turlarda tekrarlanan "yaptım/çalışıyor" iddiaları, "sıradaki tur/sonraki adımda" erteleme dili, son görev listesinde AÇIK kalan maddeler, özür yoğunluğu, 429/timeout darbeleri → `LOOP_BULGULARI.md` (her sinyal mesaj numarasıyla kanıtlı). Gerçek sohbet testi (Hesap 9): **27 sinyal — "çalışıyor" iddiası 17 farklı turda, 9 erteleme, 7 özür, 1 kullanıcı eko'su**; beyne F3/F4 girdisi + onarım zorunluluğu.
+- **SPARSE-SELECTIVE-INDİRME:** kullanıcı reçetesi (`clone --filter=blob:none --no-checkout` + `sparse-checkout init --cone` + `set <dirs>` + `checkout`) `sparse` alt komutu + `--clone-mode sparse` olarak; git engelliyse codeload zip-carve yedeği (kök şeridi soyulmuş). Canlı: AI_TOOLS'tan SADECE `GLM_Manager` klasörü — 43 dosya.
+- **accounts.json ÇOKLU HESAP:** `--accounts ... --account "Hesap 9"` — glm-model-switcher v2 şeması (13 hesap) + toleranslı varyantlar; tokenler asla log'a tam basılmaz (`eyJh...51tw (530 kr)`).
+- **ZIP BÜTÜNLÜK + ENVANTER:** inen her zip `testzip`'ten geçer — `TEMİZ (testzip) · 36 dosya · üst: CMakeLists.txt, bin, src` sütunu DOSYA_LISTESI.md'de.
+- **DEV-REPO GUARD `--max-repo-mb` (default 512):** 541MB'lik AI_TOOLS + 1431MB'lik reposeninicin klonu ölçümde 500+ sn tıkandı; guard dürüstçe atlayıp sparse reçetesi yazınca uçtan-uca **62,8 sn**'ye indi.
+- **GitHub kota dürüstlüğü:** 403 rate-limit "repo yok" SANILMAZ (bu IP anonim kotası 0/60 ölçüldü) — `BELİRSİZ (kota?)` + `GITHUB_TOKEN` reçetesi; `doctor` kota göstergesi basar. Not: v1.0'da "var: HAYIR" olan reposeninicin bugün EVET olduğu yeniden ölçüldü — veri değişimi dürüstçe raporlandı.
+- **Alt komutlar:** `sparse` · `list-chats` (id bulma) · `doctor` (python/git/ağ/kota/state/accounts tek tablo) · `version`.
+
+**Canlı uçtan-uca (gerçek hesaplar, `accounts.json`dan):** Hesap 13 — 2 gün bayat token oto-yenilendi (59 dk taze), 32/32 mesaj, 4 repo tespit, WorkSpace_2 + unicorn KLON, 2 dev-repo dürüst atlama, 1719 dosya listesi, 18 döngü sinyali — 62,8 sn. Hesap 9 — 93 düğüm, **pencere kuralı: son 50/88**, 1119 dosya tespit, `--filter aegis` 24 seçici indirme, **19 zip testzip TEMİZ / 0 BOZUK** — 65,1 sn. **34/34 offline ünite test** (redaksiyon/JWT/ağaç/pencere/TIP/loop/repo-regex/zip-carve stub/accounts şemaları/build sökümü). Kanıt klasörü: `GLM_Denetleyici_PRO/results/canli_test_2026-12-23/` (sohbet metinleri gizlilik gereği HARİÇ — yalnız mekanik envanterler); kanıt tablosu: `GLM_Denetleyici_PRO/TEST_KANITLARI.md`.

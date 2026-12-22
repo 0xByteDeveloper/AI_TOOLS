@@ -1,0 +1,28 @@
+{
+  "chat": {
+    "title": "FIXTURE Sohbeti — Ünite Testi",
+    "history": {
+      "currentId": "m5",
+      "messages": {
+        "m5": {"id": "m5", "parentId": "m4", "role": "assistant", "createdAt": 1766400005000,
+                "content": [{"type": "text", "content": "Şimdi indiriyorum, hemen düzeltiyorum. Sıradaki turda kalan bölümü yapacağım."}],
+                "tasklist": {"tasks": [
+                    {"content": "çekirdek modül", "status": "done"},
+                    {"content": "test paketi", "status": "in_progress"},
+                    {"content": "dokümantasyon", "status": "pending"}]}},
+        "m5x": {"id": "m5x", "parentId": "m4", "role": "assistant", "createdAt": 1766400006000,
+                 "content": [{"type": "text", "content": "terk edilmiş alternatif dal"}]},
+        "m4": {"id": "m4", "parentId": "m3", "role": "assistant", "createdAt": 1766400004000,
+                "content": [{"type": "reasoning", "content": "gizli düşünce satırı"},
+                            {"type": "tool_calls", "content": [{"function": {"name": "bash", "arguments": "unzip -t aegis.zip"}}]},
+                            {"type": "text", "content": "aegis.zip hazır, github.com/0xByteDeveloper/AI_TOOLS ve github.com/0xByteDeveloper/YOK_REPO repolarına baktım. github.com/about değil repo. tekrar deneyeyim, üzgünüm"}]},
+        "m3": {"id": "m3", "parentId": "m2", "role": "assistant", "createdAt": 1766400003000,
+                "content": "Şimdi indiriyorum, hemen yapıyorum."},
+        "m2": {"id": "m2", "parentId": "m1", "role": "user", "createdAt": 1766400002000,
+                "content": "projeyi bitir, tüm dosyaları ver ve hatayı düzelt"},
+        "m1": {"id": "m1", "parentId": null, "role": "user", "createdAt": 1766400001000,
+                "content": "projeyi bitir, tüm dosyaları ver ve hatayı düzelt"}
+      }
+    }
+  }
+}

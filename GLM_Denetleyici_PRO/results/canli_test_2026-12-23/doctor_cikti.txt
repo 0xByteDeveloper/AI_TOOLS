@@ -1,0 +1,9 @@
+GLM_Denetleyici_PRO v2.0 — DOCTOR
+  python      : 3.12.16 (linux)
+  git         : VAR — /usr/bin/git
+  ağ chat.z.ai : ERİŞİLİR (HTTP 200)
+  GitHub API    : ERİŞİLİR · kota 0/60 — TÜKENDİ: repo varlık testleri 403 atar; GITHUB_TOKEN=... ile açılır
+  state       : yok (glm_denetci_state.json — ilk koşumda oluşur)
+  accounts    : yok (isteğe bağlı)
+  GITHUB_TOKEN: yok (anonim 60 ist/sa)
+  SONUÇ        : UYGUN — çekim koşabilir

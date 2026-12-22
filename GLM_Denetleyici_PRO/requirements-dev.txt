@@ -1,0 +1,13 @@
+# GLM_Denetleyici_PRO v2.0 — bağımlılık beyanı
+#
+# ÇEKİRDEK: SIFIR bağımlılık — yalnız Python 3.8+ stdlib.
+# (urllib, ssl, json, zipfile, subprocess, argparse, unittest, ...)
+#
+# İSTEĞE BAĞLI (hiçbiri gerekli değildir):
+#   unrar / 7z      → rar/7z arşivlerinde bütünlük sütunu ("KONTROL YOK" yerine)
+#   git             → sparse-checkout modu + depth-1 klon (yoksa zip-carve/codeload yedeği)
+#   GITHUB_TOKEN    → api.github.com kota havuzu (anonim 60/sa → tokenlı 5000/sa)
+#
+# GELİŞTİRİCİ için (testler unittest stdlib ile koşar; araç GEREKTİRMEZ):
+#   make test   → tests/run_tests.py (saf stdlib)
+#   make check  → tools/build_single.py --check (saf stdlib)

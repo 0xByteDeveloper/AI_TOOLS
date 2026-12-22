@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "tool": "GLM_Denetleyici_PRO v2.0",
+  "chat_id": "6d952458-5e62-4e3f-926d-1c2b2952d8cd",
+  "title": "GLM_Manager Sohbet İndir ve Analiz",
+  "nodes": 32,
+  "active_path": 32,
+  "orphan_branches": 0,
+  "window": 32,
+  "tip": 1,
+  "depot_filled": 32,
+  "files_found": 1719,
+  "archives_found": 26,
+  "files_downloaded": 0,
+  "archives_verified": 0,
+  "archives_corrupt": 0,
+  "repos_found": 4,
+  "repos_cloned": 2,
+  "repos_missing": [],
+  "loop_signals": 18,
+  "pending_tasks": 0,
+  "user_echoes": 0,
+  "deferrals": 7,
+  "workspace": null,
+  "sparse": {
+    "clone_mode": "full",
+    "sparse_dirs": null
+  },
+  "outdir": "/tmp/canli_h13",
+  "audit_input": "/tmp/canli_h13/denetim_girdisi.md",
+  "elapsed_sec": 62.8
+}

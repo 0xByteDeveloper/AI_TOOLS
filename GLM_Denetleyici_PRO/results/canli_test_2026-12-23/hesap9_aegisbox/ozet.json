@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "tool": "GLM_Denetleyici_PRO v2.0",
+  "chat_id": "a73f594f-e0e7-412c-9410-56a2889f3148",
+  "title": "C++ Sandboxlayıcı Proje Geliştirme",
+  "nodes": 93,
+  "active_path": 92,
+  "orphan_branches": 1,
+  "window": 50,
+  "tip": 1,
+  "depot_filled": 93,
+  "files_found": 1119,
+  "archives_found": 20,
+  "files_downloaded": 24,
+  "archives_verified": 19,
+  "archives_corrupt": 0,
+  "repos_found": 0,
+  "repos_cloned": 0,
+  "repos_missing": [],
+  "loop_signals": 27,
+  "pending_tasks": 0,
+  "user_echoes": 1,
+  "deferrals": 9,
+  "workspace": null,
+  "sparse": {
+    "clone_mode": "full",
+    "sparse_dirs": null
+  },
+  "outdir": "/tmp/canli_h9",
+  "audit_input": "/tmp/canli_h9/denetim_girdisi.md",
+  "elapsed_sec": 65.1
+}

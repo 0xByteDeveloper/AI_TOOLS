@@ -1,0 +1,24 @@
+# GLM_Denetleyici_PRO — .gitignore
+# KİMLİK VE ÇIKTI SIZINTILARI: bunlar ASLA repoya girmez
+accounts.json
+accounts*.json
+*accounts*.json
+glm_denetci_state.json
+*.state.json
+sohbet_ham.json
+sohbet_ham*.json
+
+# koşum çıktıları
+glm_denetci_cikti/
+denetim_cikti/
+denetim_*/
+repolar/
+dosyalar/
+sparse_cikti/
+_ait/
+*.log
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
