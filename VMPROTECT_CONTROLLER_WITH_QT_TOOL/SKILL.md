@@ -307,7 +307,7 @@ ortamınıza uyarlayın (`VMPD`, `WORK`, `AGENT` sabitleri).
 | `kanit/etap_formal_A/B/C.log` | Üç formal koşu (options / compile düğme adayı / ajansız derleme+VM-tespit) |
 | `kanit/bit_deneyi_VIRT.log` | VirtualizationTools bit'inin derleme boyutuna etkisi deneyi |
 | `kanit/kanit_helperdebug_yaratma.log` | **exe oluşturma olay kaydı**: 0 → +12.800 → +7.958.333 → … → 13.536.768 bayt, 110 olay |
-| `ss/*.png` | 14 kanıt SS (etap1-6 + 6 derleme aşaması + Confirmation) — ANALİZDE KULLANILMADI |
+| `ss/*.png` | 13 kanıt SS (etap1-6 + 6 derleme aşaması + Confirmation; etap7 için SS yok — düğme bellekten geo ile çözüldü) — ANALİZDE KULLANILMADI |
 
 **Kaynak repo (ajanın kendisi):** `https://github.com/0xByteDeveloper/UniversalMVPUIAlgorithm_QT`
 (V3.5 — propget/propset/vcall/geo/poke/peek + kanit_v35/ klasöründe bu zincirin repo tarafı kanıtları).
