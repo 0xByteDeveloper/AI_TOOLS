@@ -1,0 +1,69 @@
+{"cmd": "attach", "pid": 4932}
+{"seq":1,"cmd":"attach","ok":true,"data":{"pid":4932,"name":"VMProtect.exe"}}
+{"cmd": "analyze"}
+{"seq":3,"cmd":"analyze","ok":true,"data":{"qt_version":"","era":"Qt5","objects":3798,"widgets":400,"forms":3,"classes":152,"connections":0}}
+{"cmd": "propget", "addr": "0x7ffffee251a0", "prop": "currentIndex"}
+{"seq":4,"cmd":"propget","ok":true,"data":{"prop":"currentIndex","addr":"0x7ffffee251a0","class":"QStackedWidget","type":"raw","ints":["4","32543","0","0"],"bool":true}}
+{"cmd": "objects", "class": "BoolProperty"}
+{"seq":5,"cmd":"objects","ok":true,"data":{"count":20,"objects":[{"address":"0x7ffffe876600","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"LockToSerialNumber"},{"off":48,"value":"LockToSerialNumberHelp"}]},{"address":"0x7ffffe880e30","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"MemoryProtection"},{"off":48,"value":"MemoryProtectionHelp"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe880fc0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ImportProtection"},{"off":48,"value":"ImportProtectionHelp"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe881150","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ResourceProtection"},{"off":48,"value":"ResourceProtectionHelp"}]},{"address":"0x7ffffe8818f0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"PackOutputFile"},{"off":48,"value":"PackOutputFileHelp"}]},{"address":"0x7ffffe881e40","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"VirtualizationTools"},{"off":48,"value":"VirtualizationToolsHelp"}]},{"address":"0x7ffffe883170","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"StripDebugInfo"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe883300","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"StripRelocations"}]},{"address":"0x7ffffe8834e0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ShadowStackCompatible"},{"off":328,"value":"慐"},{"off":344,"value":"Watermark"},{"off":368,"value":"WatermarkHelp"}]},{"address":"0x7ffffe886b90","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromProtection"}]},{"address":"0x7ffffe8872e0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromPacking"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe887a60","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Readable"},{"off":248,"value":"慐"},{"off":264,"value":"Writable"}]},{"address":"0x7ffffe887b50","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Writable"}]},{"address":"0x7ffffe888c00","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Executable"},{"off":328,"value":"慐"},{"off":344,"value":"Shared"}]},{"address":"0x7ffffe888d40","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Shared"},{"off":248,"value":"慐"},{"off":264,"value":"Discardable"}]},{"address":"0x7ffffe888e30","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Discardable"},{"off":248,"value":"慐"},{"off":264,"value":"NotPaged"}]},{"address":"0x7ffffe888f20","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"NotPaged"}]},{"address":"0x7ffffe8891a0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromProtection"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe88b380","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromPacking"}]},{"address":"0x7ffffe88fb80","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Blocked"},{"off":248,"value":"慐"},{"off":264,"value":"SerialNumber"}]}]}}
+{"cmd": "peek", "addr": "0x7ffffe880e68", "size": 1}
+{"seq":6,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe880e68","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe880ff8", "size": 1}
+{"seq":7,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe880ff8","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881188", "size": 1}
+{"seq":8,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881188","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881928", "size": 1}
+{"seq":9,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881928","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881e78", "size": 1}
+{"seq":10,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881e78","val":0,"hex":0}}
+{"cmd": "peek", "addr": "0x7ffffe8831a8", "size": 1}
+{"seq":11,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe8831a8","val":1,"hex":1}}
+{"cmd": "quit"}
+{"seq":12,"cmd":"quit","ok":true,"data":{"bye":true}}
+{"cmd": "quit"}
+{"cmd": "attach", "pid": 5014}
+{"seq":1,"cmd":"attach","ok":true,"data":{"pid":5014,"name":"VMProtect.exe"}}
+{"cmd": "analyze"}
+{"seq":3,"cmd":"analyze","ok":true,"data":{"qt_version":"","era":"Qt5","objects":4294,"widgets":400,"forms":3,"classes":153,"connections":0}}
+{"cmd": "propget", "addr": "0x7ffffee251a0", "prop": "currentIndex"}
+{"seq":4,"cmd":"propget","ok":true,"data":{"prop":"currentIndex","addr":"0x7ffffee251a0","class":"QStackedWidget","type":"raw","ints":["4","32514","0","0"],"bool":true}}
+{"cmd": "objects", "class": "BoolProperty"}
+{"seq":5,"cmd":"objects","ok":true,"data":{"count":20,"objects":[{"address":"0x7ffffe876600","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"LockToSerialNumber"},{"off":48,"value":"LockToSerialNumberHelp"}]},{"address":"0x7ffffe880e30","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"MemoryProtection"},{"off":48,"value":"MemoryProtectionHelp"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe880fc0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ImportProtection"},{"off":48,"value":"ImportProtectionHelp"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe881150","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ResourceProtection"},{"off":48,"value":"ResourceProtectionHelp"}]},{"address":"0x7ffffe8818f0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"PackOutputFile"},{"off":48,"value":"PackOutputFileHelp"}]},{"address":"0x7ffffe881e40","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"VirtualizationTools"},{"off":48,"value":"VirtualizationToolsHelp"}]},{"address":"0x7ffffe883170","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"StripDebugInfo"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe883300","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"StripRelocations"}]},{"address":"0x7ffffe8834e0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ShadowStackCompatible"},{"off":328,"value":"慐"},{"off":344,"value":"Watermark"},{"off":368,"value":"WatermarkHelp"}]},{"address":"0x7ffffe886b90","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromProtection"}]},{"address":"0x7ffffe8872e0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromPacking"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe887a60","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Readable"},{"off":248,"value":"慐"},{"off":264,"value":"Writable"}]},{"address":"0x7ffffe887b50","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Writable"}]},{"address":"0x7ffffe888c00","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Executable"},{"off":328,"value":"慐"},{"off":344,"value":"Shared"}]},{"address":"0x7ffffe888d40","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Shared"},{"off":248,"value":"慐"},{"off":264,"value":"Discardable"}]},{"address":"0x7ffffe888e30","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Discardable"},{"off":248,"value":"慐"},{"off":264,"value":"NotPaged"}]},{"address":"0x7ffffe888f20","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"NotPaged"}]},{"address":"0x7ffffe8891a0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromProtection"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe88b380","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromPacking"}]},{"address":"0x7ffffe88fb80","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Blocked"},{"off":248,"value":"慐"},{"off":264,"value":"SerialNumber"}]}]}}
+{"cmd": "peek", "addr": "0x7ffffe880e68", "size": 1}
+{"seq":6,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe880e68","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe880ff8", "size": 1}
+{"seq":7,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe880ff8","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881188", "size": 1}
+{"seq":8,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881188","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881928", "size": 1}
+{"seq":9,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881928","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881e78", "size": 1}
+{"seq":10,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881e78","val":0,"hex":0}}
+{"cmd": "peek", "addr": "0x7ffffe8831a8", "size": 1}
+{"seq":11,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe8831a8","val":1,"hex":1}}
+{"cmd": "quit"}
+{"seq":12,"cmd":"quit","ok":true,"data":{"bye":true}}
+{"cmd": "quit"}
+{"cmd": "attach", "pid": 6057}
+{"seq":1,"cmd":"attach","ok":true,"data":{"pid":6057,"name":"VMProtect.exe"}}
+{"cmd": "analyze"}
+{"seq":3,"cmd":"analyze","ok":true,"data":{"qt_version":"","era":"Qt5","objects":4269,"widgets":400,"forms":3,"classes":153,"connections":0}}
+{"cmd": "propget", "addr": "0x7ffffee251a0", "prop": "currentIndex"}
+{"seq":4,"cmd":"propget","ok":true,"data":{"prop":"currentIndex","addr":"0x7ffffee251a0","class":"QStackedWidget","type":"raw","ints":["4","32640","0","0"],"bool":true}}
+{"cmd": "objects", "class": "BoolProperty"}
+{"seq":5,"cmd":"objects","ok":true,"data":{"count":20,"objects":[{"address":"0x7ffffe876600","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"LockToSerialNumber"},{"off":48,"value":"LockToSerialNumberHelp"}]},{"address":"0x7ffffe880e30","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"MemoryProtection"},{"off":48,"value":"MemoryProtectionHelp"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe880fc0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ImportProtection"},{"off":48,"value":"ImportProtectionHelp"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe881150","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ResourceProtection"},{"off":48,"value":"ResourceProtectionHelp"}]},{"address":"0x7ffffe8818f0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"PackOutputFile"},{"off":48,"value":"PackOutputFileHelp"}]},{"address":"0x7ffffe881e40","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"VirtualizationTools"},{"off":48,"value":"VirtualizationToolsHelp"}]},{"address":"0x7ffffe883170","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"StripDebugInfo"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe883300","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"StripRelocations"}]},{"address":"0x7ffffe8834e0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ShadowStackCompatible"},{"off":328,"value":"慐"},{"off":344,"value":"Watermark"},{"off":368,"value":"WatermarkHelp"}]},{"address":"0x7ffffe886b90","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromProtection"}]},{"address":"0x7ffffe8872e0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromPacking"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe887a60","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Readable"},{"off":248,"value":"慐"},{"off":264,"value":"Writable"}]},{"address":"0x7ffffe887b50","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Writable"}]},{"address":"0x7ffffe888c00","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Executable"},{"off":328,"value":"慐"},{"off":344,"value":"Shared"}]},{"address":"0x7ffffe888d40","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Shared"},{"off":248,"value":"慐"},{"off":264,"value":"Discardable"}]},{"address":"0x7ffffe888e30","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Discardable"},{"off":248,"value":"慐"},{"off":264,"value":"NotPaged"}]},{"address":"0x7ffffe888f20","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"NotPaged"}]},{"address":"0x7ffffe8891a0","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromProtection"},{"off":408,"value":"慐"}]},{"address":"0x7ffffe88b380","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"ExcludedFromPacking"}]},{"address":"0x7ffffe88fb80","class":"BoolProperty","objectName":"","fields":[{"off":24,"value":"Blocked"},{"off":248,"value":"慐"},{"off":264,"value":"SerialNumber"}]}]}}
+{"cmd": "peek", "addr": "0x7ffffe880e68", "size": 1}
+{"seq":6,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe880e68","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe880ff8", "size": 1}
+{"seq":7,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe880ff8","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881188", "size": 1}
+{"seq":8,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881188","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881928", "size": 1}
+{"seq":9,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881928","val":1,"hex":1}}
+{"cmd": "peek", "addr": "0x7ffffe881e78", "size": 1}
+{"seq":10,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe881e78","val":0,"hex":0}}
+{"cmd": "peek", "addr": "0x7ffffe8831a8", "size": 1}
+{"seq":11,"cmd":"peek","ok":true,"data":{"addr":"0x7ffffe8831a8","val":1,"hex":1}}
+{"cmd": "quit"}
+{"seq":12,"cmd":"quit","ok":true,"data":{"bye":true}}
+{"cmd": "quit"}
