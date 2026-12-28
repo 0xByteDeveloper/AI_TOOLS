@@ -1,0 +1,29 @@
+PID=6057
+grid kontrol: "Yes. CompilationType = **Virtualization**, Complexity = **Default**.",
+        "role": "assistant"
+      }
+    }
+  ],
+ 
+  cift-tik #1: CT = "Mutation",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 17984267
+  cift-tik #2: CT = "Ultra (Mutation + Virtualization)",
+        "role": "assistant"
+      }
+    }
+ 
+[SS] etap9_compilation_type_ultra.png
+Compilation Type = Ultra ✓
+Complexity = "40%",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798426834,
+ 
+[SS] etap10_complexity_40.png
+=== FX6D TAMAM ===
