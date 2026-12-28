@@ -1,0 +1,20 @@
+FunctionDialog: 1 -> {'x': 480, 'y': 309, 'w': 640, 'h': 400, 'gx': 480, 'gy': 309}
+SearchLineEdit: 0x7fffff23ac60
+settext 'deneme': False
+dialog QTreeView: 0x7fffff22d410 rect={'x': 0, 'y': 46, 'w': 620, 'h': 226, 'gx': 490, 'gy': 431}
+Address QLineEdit: 0x7fffff21bd70
+Address metni: 0000000140001000
+[SS] etap7_deneme_secili.png
+dialog AddFunction dugmesi: {'x': 408, 'y': 358, 'w': 114, 'h': 32, 'gx': 888, 'gy': 667}
+-> (945,702)
+FunctionDialog hala acik mi: 1
+ana form basligi: 'KonsolHelloworld_x64.exe.vmp* — VMProtect Ultimate [registered]'
+[SS] etap8_fonksiyon_eklendi.png
+CompilationTypeProperty sayisi: 1
+  0x7ffffe8763d0 fields=[{'off': 24, 'value': 'CompilationType'}, {'off': 48, 'value': 'CompilationTypeHelp'}, {'off': 96, 'value': 'None'}, {'off': 104, 'value': 'Virtualization'}, {'off': 112, 'value': 'Mutation'}, {'off': 120, 'value': 'Ultra (Mutation + Virtualization)'}]
+ValueProperty sayisi: 4
+  ValueProperty: Complexity @ 0x7ffffe872be0 fields=[{'off': 24, 'value': 'Complexity'}, {'off': 56, 'value': '%'}, {'off': 64, 'value': 'Default'}, {'off': 104, 'value': '慐'}, {'off': 120, 'value': 'Instances'}, {'off': 160, 'value': 'Default'}, {'off': 200, 'value': '慐'}, {'off': 216, 'value': 'Complexity'}, {'off': 248, 'value': '%'}, {'off': 256, 'value': 'None'}, {'off': 296, 'value': '慐'}, {'off': 312, 'value': 'OutputFile'}, {'off': 344, 'value': 'ExecutableFiles (*.exe *.dll *.bpl *.ocx *.sys *.scr *.dylib *.so);;AllFiles (*.*)'}, {'off': 352, 'value': 'KonsolHelloworld_x64.vmp.exe'}, {'off': 360, 'value': 'C:\\work\\'}]
+  ValueProperty: Instances @ 0x7ffffe872c40 fields=[{'off': 24, 'value': 'Instances'}, {'off': 64, 'value': 'Default'}, {'off': 104, 'value': '慐'}, {'off': 120, 'value': 'Complexity'}, {'off': 152, 'value': '%'}, {'off': 160, 'value': 'None'}, {'off': 200, 'value': '慐'}, {'off': 216, 'value': 'OutputFile'}, {'off': 248, 'value': 'ExecutableFiles (*.exe *.dll *.bpl *.ocx *.sys *.scr *.dylib *.so);;AllFiles (*.*)'}, {'off': 256, 'value': 'KonsolHelloworld_x64.vmp.exe'}, {'off': 264, 'value': 'C:\\work\\'}, {'off': 400, 'value': '︰'}]
+  ValueProperty: Complexity @ 0x7ffffe872ca0 fields=[{'off': 24, 'value': 'Complexity'}, {'off': 56, 'value': '%'}, {'off': 64, 'value': 'None'}, {'off': 104, 'value': '慐'}, {'off': 120, 'value': 'OutputFile'}, {'off': 152, 'value': 'ExecutableFiles (*.exe *.dll *.bpl *.ocx *.sys *.scr *.dylib *.so);;AllFiles (*.*)'}, {'off': 160, 'value': 'KonsolHelloworld_x64.vmp.exe'}, {'off': 168, 'value': 'C:\\work\\'}, {'off': 304, 'value': '︰'}, {'off': 392, 'value': '慐'}, {'off': 408, 'value': 'FileName'}]
+  ValueProperty: Complexity @ 0x7fffff0c6ec0 fields=[{'off': 24, 'value': 'Complexity'}, {'off': 56, 'value': '%'}, {'off': 64, 'value': 'Default'}]
+=== FX4 TAMAM ===
