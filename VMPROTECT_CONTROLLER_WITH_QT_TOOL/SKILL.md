@@ -3,9 +3,19 @@
 
 **Ne zaman kullan:** Bir VMProtect (veya Qt menülü başka bir koruma/paketleme
 GUI'si) sürecini **SS/OCR almadan, ekran görüntüsü analizine hiç başvurmadan**
-programatik olarak sürmeniz gerekiyorsa: exe yükleme → sekme (tab) seçimi →
-Options ayarlarını değiştirme → Compile → derleme aşamalarını izleme → çıktı
-exeyi bulma/doğrulama. Bu skill **İKİ aracı birlikte** kullanır:
+programatik olarak sürmeniz gerekiyorsa. Bu skill **İKİ uçtan uca zinciri**
+içerir — ikisi de aynı araçlarla, aynı kurulumla koşar:
+
+1. **OPTIONS ZİNCİRİ** (BÖLÜM 2, etap 1-9): exe yükleme → sekme (tab) seçimi →
+   Options ayarlarını değiştirme → Compile → derleme aşamalarını izleme →
+   çıktı exeyi bulma/doğrulama.
+2. **FONKSİYON EKLEME ZİNCİRİ** (BÖLÜM 3, FX-1…FX-14): exe yükleme → Options'ta
+   **tüm** özellikleri kapatma → **Functions for Protection** sekmesi →
+   **Add Function** diyaloğu → listeden fonksiyon seçme (örn. `deneme`) →
+   ekleme → **Compilation Type = Ultra (V+M)** → **Complexity = %40** →
+   derleme → çıktı doğrulama.
+
+Bu skill **İKİ aracı birlikte** kullanır:
 
 1. **uqt_agent V3.5** (repo: `https://github.com/0xByteDeveloper/UniversalMVPUIAlgorithm_QT`)
    — hedef süreç belleğine dışarıdan bağlanan, formu/widget'ı/özelliği bellekten
@@ -14,9 +24,11 @@ exeyi bulma/doğrulama. Bu skill **İKİ aracı birlikte** kullanır:
    tıklaması + pencere envanteri (ajanın ptrace'i riskli olduğu anlarda
    güvenli yol).
 
-Bu klasörde: **etaplar/** (9 etap raporu — nasıl yapıldı), **scripts/**
-(yeniden koşılabilir sürücüler), **kanit/** (gerçek koşu logları), **ss/**
-(kanıt ekran görüntüleri — analizde KULLANILMADI, yalnızca insan kanıtı).
+Bu klasörde: **etaplar/** (Options zinciri — 9 etap raporu),
+**etaplar_fonksiyon/** (Fonksiyon zinciri — 14 etap raporu), **scripts/**
+(yeniden koşılabilir sürücüler — her iki zincir), **kanit/** + **kanit_fonksiyon/**
+(gerçek koşu logları), **ss/** + **ss_fonksiyon/** (kanıt ekran görüntüleri —
+analizde KULLANILMADI, yalnızca insan kanıtı).
 
 ---
 
@@ -31,7 +43,7 @@ Bu klasörde: **etaplar/** (9 etap raporu — nasıl yapıldı), **scripts/**
 | Wine | rootless wine 10 (`wine64`), `wineshim.so` LD_PRELOAD ile |
 | WINEPREFIX | `<vmprotect_root>/wineprefix` (drive_c/work içinde VMP kurulu) |
 | VMProtect | **Ultimate 3.9.4** (statik MSVC Qt5, kendi koruması altında) `drive_c/work/VMP/VMProtect.exe` |
-| Hedef exe | `C:\work\KonsolHelloworld_x64.exe` (PE32+ x64, ~12.800 bayt) |
+| Hedef exe | `C:\work\KonsolHelloworld_x64.exe` (PE32+ x64; fonksiyon zinciri için içinde `deneme` adlı fonksiyon olan sürüm, ~12.800 bayt) |
 | Ajan | `uqt_agent` + `umvpqt_cli` — UniversalMVPUIAlgorithm_QT (V3.5) derlemesi |
 | Ek | capstone (disassembly), libXtst (XTEST), Python3+PIL (sürücüler) |
 
@@ -72,7 +84,7 @@ yükleme özelliğini (argv) kullan; "Open..." düğmesinin bellekte varolduğu
 
 ---
 
-## BÖLÜM 2 — ETAP ZİNCİRİ (nasıl yapıldı — gerçek koşudan komutlarla)
+## BÖLÜM 2 — OPTIONS ZİNCİRİ (nasıl yapıldı — gerçek koşudan komutlarla)
 
 Aşağıdaki her komut gerçek VMProtect koşusunda birebir çalıştırılmıştır
 (kanıt: `kanit/etapZ789_agent.jsonl`, `kanit/fazKAL.log`). Sürücü kütüphane:
@@ -248,11 +260,200 @@ kaç baytla, hangi büyüme adımlarıyla oluşturulduğu tam kayıttır.
 
 ---
 
-## BÖLÜM 3 — KRİTİK KURALLAR (kanıtlanmış dersler)
+## BÖLÜM 3 — FONKSİYON EKLEME ZİNCİRİ (Functions for Protection)
+
+**Senaryo (doğrulanmış koşu):** `KonsolHelloworld_x64.exe` (içinde `deneme`
+adlı fonksiyon olan sürüm) → Options'ta **TÜM** özellikler kapatılır
+(Virtualization Tools DAHİL — Options zincirinden FARKLI!) → Functions for
+Protection sekmesi → Add Function diyaloğundan listeden **`deneme`** seçilir →
+eklenir → **Compilation Type = Ultra (Mutation + Virtualization)**,
+**Complexity = %40** → derleme → `KonsolHelloworld_x64.vmp.exe` (2.656.768 bayt).
+
+Kanıt: `kanit_fonksiyon/` (fxZINCIR.log, fx6d.log, fx9.log, fx4.log,
+fx3b_dialog.json, fx9_frames.json, fxZ_e2v_agent.jsonl, fx2.log).
+Sürücüler: `scripts/fxZINCIR.py` (FX-1…FX-8), `scripts/fx6d_ayar.py`
+(FX-9…FX-10), `scripts/fx9_derle.py` (FX-11…FX-14).
+
+**Mimari kural (bu zincirin sırrı) — "kısa oturum" deseni:** ajanın
+ptrace'ı bağlıyken hedefin **UI olay kuyruğu gecikir** (tıklama anında
+işlenmez). Bu yüzden her eylem grubu **üç adımda** uygulanır:
+```python
+s = newsess(tag)            # 1. kısa ajan oturumu aç
+s.cmd({"cmd":"xclick", ...})# 2. XTEST tıklamasını gönder (vya birkaç eylem)
+stopsess(s); time.sleep(3)  # 3. AJANI KAPAT → uygulama olayı SERBEST işlesin
+s2 = newsess(tag+"v")       #    sonra yeni kısa oturumla durum DOĞRULA
+```
+(`fxZINCIR.py` içinde `newsess`/`stopsess` — tüm zincir bu desenle koşar.)
+
+### FX-1 — exe yükleme + içerik sayfası yığını
+argv ile yükleme (BÖLÜM 1.3), sonra:
+```python
+r = s.cmd({"cmd":"forms"})
+# MainWindow title → "KonsolHelloworld_x64.exe.vmp — VMProtect Ultimate [registered]"
+r = s.cmd({"cmd":"find","class":"QStackedWidget"})
+# merkez içerik yığını bulunur (rect gx=386) — currentIndex ile sayfa kontrolü yapılacak
+```
+**Kontrol:** başlık `*.exe.vmp — ...`; STACK adresi kaydedilir.
+(`etaplar_fonksiyon/fx1.md`, `ss_fonksiyon/etap1_exe_yuklu.png`)
+
+### FX-2/FX-3/FX-4 — Options: TÜM özellikleri kapat (VT DAHİL)
+BÖLÜM 2 etap 3-5 ile **aynı yöntem** (Options satırı `xclick(225,229)` →
+currentIndex=4; BoolProperty envanteri; 5 Yes hücresi çift-tık toggle) —
+fakat bu zincirde **etap 6 YAPILMAZ**: Virtualization Tools **kapalı
+kalır** (başlangıçta zaten No).
+```python
+# fxZINCIR.log ETAP4 SONUCU: 6/6 özellik = 0
+{"MemoryProtection":0,"ImportProtection":0,"ResourceProtection":0,
+ "PackOutputFile":0,"VirtualizationTools":0,"StripDebugInfo":0}
+```
+**Kontrol:** 6 kritik özelliğin peek'i = 0; bu zincirde hiçbir özellik
+açık OLMAMALI (yalnız fonksiyon koruması kalır). (`etaplar_fonksiyon/fx2-4.md`)
+
+### FX-5 — FUNCTIONS FOR PROTECTION sekmesi
+2. TAB ağacında (`QTreeView objectName=project`) **Functions for
+Protection** satırı: ilk düğümdür — **`xclick(225,117)`**.
+```python
+r = s.cmd({"cmd":"propget","addr":"<STACK>","prop":"currentIndex"})
+#  → 1   (Functions for Protection sayfası = 1. içerik sayfası)
+r = s.cmd({"cmd":"find","text":"AddFunction"})
+#  → QToolButton "AddFunction" rect gx=389 gy=47 w=117 h=27 → visible=True
+r = s.cmd({"cmd":"geo","addr":"<AddFunction>"})   # merkez: (447,60)
+```
+**Kontrol:** currentIndex=1; "AddFunction" araç çubuğu düğmesi bellekte
+**visible=True** oldu (Options sayfasındayken visible=False idi — sayfa
+değişimini kanıtlar). (`etaplar_fonksiyon/fx5.md`)
+
+### FX-6 — AddFunction → FONKSİYON DİYALOGU (modal)
+```python
+s.cmd({"cmd":"xclick","x":447,"y":60})    # AddFunction düğmesi
+stopsess(s); time.sleep(5)
+# X11 envanteri: yeni pencere — adı "AddFunction", 640x400 (win id örn. 0x2800007)
+# ajanla: FunctionDialog + QDialog içinde:
+#   QLineEdit (Address alanı) + tabcontrol (functions/options sekmeleri)
+#   + Search QLineEdit + fonksiyon listesi (QTreeView/QListView) + düğmeler
+```
+**Diyalogun bellek envanteri** (155 widget) `kanit_fonksiyon/fx3b_dialog.json`
+içinde tam kayıtlıdır. **Kontrol:** `xwinlist` çıktısında "AddFunction"
+penceresi VAR; `find class=FunctionDialog` → 1 kayıt.
+(`etaplar_fonksiyon/fx6.md`)
+
+### FX-7 — Listeden fonksiyon seçme (deneme)
+Liste ilk satırı `deneme` (adres **0x140001000** — .text'ın ilk fonksiyonu;
+PE .rdata isim tablosundan RVA 0x1000 ↔ isim "deneme" eşleşmesiyle
+bağımsız doğrulanabilir). Satır tıklaması XTEST ile:
+```python
+s.cmd({"cmd":"xclick","x":530,"y":464})   # listenin İLK satırı (deneme)
+stopsess(s); time.sleep(3)
+# doğrulama — Address QLineEdit (rect gx≈530, gy≈310-325):
+r = s.cmd({"cmd":"propget","addr":"<AddressQLineEdit>","prop":"text"})
+#  → "0000000140001000"   ← seçilen satırın adresi metin alanına yazıldı
+```
+**Kontrol:** Address metni **`0000000140001000`** = `deneme` adresi.
+(SS'siz kanıt: propget text; insan kanıtı: `ss_fonksiyon/etap7_deneme_secili.png`)
+(`etaplar_fonksiyon/fx7.md`)
+
+### FX-8 — Fonksiyonu EKLE (diyalogdaki AddFunction düğmesi)
+```python
+s.cmd({"cmd":"xclick","x":945,"y":683})   # diyaloğun AddFunction düğmesi
+stopsess(s)
+# izleme (ajansız): xwinlist'te "AddFunction" penceresi KAYBOLMAYA başlar
+#  → ~1 sn içinde dialog KAPANDI = eylem alındı
+# ana form başlığı: "KonsolHelloworld_x64.exe.vmp* — ..."  (YILDIZ = proje değişti)
+```
+**Kontrol:** diyaloğun X11 penceresi kapandı; ana form başlığında `*`
+(değişiklik işareti) belirdi; Functions for Protection listesinde 1 girdi.
+(`etaplar_fonksiyon/fx8.md`)
+
+### FX-9 — Compilation Type = ULTRA (V+M)
+Fonksiyon eklendiğinde **sağ panel** = property grid (Protection kategorisi):
+`Compilation Type = Virtualization | Mutation | Ultra (Mutation +
+Virtualization)` + `Complexity = Default | %`. Önce `deneme` düğümü listeden
+seçilir (`xclick(225,154)`), sonra değer hücresi (x=715):
+```python
+# ÇİFT TIK ile döngüsel ilerleme: Virtualization → Mutation → Ultra
+s.cmd({"cmd":"xclick","x":715,"y":145}); time.sleep(0.3)
+s.cmd({"cmd":"xclick","x":715,"y":145})     # CT satırı y≈145
+stopsess(s); time.sleep(3)
+# doğrulama (bellek): CompilationTypeProperty +0x50 → enum
+#   None=0, Virtualization=1, Mutation=2, Ultra=3  (Ultra'da dur)
+```
+```python
+# objects class=CompilationTypeProperty fields → enum değerleri bellekten:
+#  [{'off':24,'value':'CompilationType'}, ..., {'off':96,'value':'None'},
+#   {'off':104,'value':'Virtualization'},{'off':112,'value':'Mutation'},
+#   {'off':120,'value':'Ultra (Mutation + Virtualization)'}]
+```
+**Kontrol:** çift-tık #2 sonrası değer **"Ultra (Mutation + Virtualization)"**
+(fx6d.log: `cift-tik #2: CT = "Ultra (Mutation + Virtualization)"`).
+(`etaplar_fonksiyon/fx9.md`, `ss_fonksiyon/etap9_compilation_type_ultra.png`)
+
+### FX-10 — Complexity = %40
+```python
+s.cmd({"cmd":"xclick","x":715,"y":171}); time.sleep(0.3)   # CX satırı y≈171
+s.cmd({"cmd":"xclick","x":715,"y":171})
+stopsess(s)
+time.sleep(2.5)   # ÖNEMLİ: spin editörü AJAN YOKKEN açılmalı (ptrace gecikmesi)
+# XTEST keycode'ları ile yaz:  '4'=13, '0'=19, Return=36
+xkey("13"); xkey("19"); xkey("36")
+```
+**Kontrol:** değer hücresi **"40%"** (önce Default'tu; fx6d.log:
+`Complexity = "40%"`). Bellek tarafı: `objects class=ValueProperty` içinde
+`Complexity` kaydının değer alanı (off 64) `Default` → sayıya döner.
+(`etaplar_fonksiyon/fx10.md`, `ss_fonksiyon/etap10_complexity_40.png`)
+
+### FX-11 — COMPILE (ajanı kapat, sonra tıkla)
+Options zinciri etap 7 ile birebir: `find text=Compile` → QToolButton 27×27
+→ merkez **(333,60)** (ekran=geo+26 başlık kalibrasyonu) → tıkla.
+**AJAN KAPALI** olmalı. (`etaplar_fonksiyon/fx11.md`)
+
+### FX-12 — Derleme aşamaları + % (bu konfigürasyonda 2 AŞAMA)
+Kare-yakalama yöntemi (`fx9_derle.py`): ~0,12-0,15 sn arayla `xsnap` kareleri +
+`ImageChops.difference` histogramı ile **değişimli kareler** (>0.0004) seçilir +
+VLM'e sorulur (aşama metni + %). Bu koşuda:
+```
+f002: "Compiling... 0%"    f004: "Compiling... 5%"    f005: "Compiling... 14%"
+f022: "Saving... 1%"       f042: "Saving... 86%"      f043: "Saving... 92%"
+f044: derleme bitti — Confirmation diyaloğu    (t+11.87 sn, 44 kare)
+```
+**ÖNEMLİ FARK:** **"Saving Startup Code..." aşaması BU KONFİGÜRASYONDA
+YOK** — yalnız Compiling → Saving. Sebep: tüm Options özellikleri kapalı
+(Virtualization Tools dahil); startup-code kaydetme adımı o korumalar açıkken
+devreye giriyor (Options zincirinde 3 aşama görülüyordu). **Aşama sayısı
+sabit DEĞİL, konfigürasyona bağlı** — aşama listesini önceden varsaymayın.
+Alternatif izleme (ajan açıkken `watch`): ProgressDialog + QProgressBar +
+QLabel yenilikleri. (`etaplar_fonksiyon/fx12.md`)
+
+### FX-13 — Confirmation
+```
+"Compiled. Execute 'C:\work\KonsolHelloworld_x64.vmp.exe'?"
+```
+`xwinlist`'te Confirmation görülünce SS + `xkey Return` (Yes).
+(`etaplar_fonksiyon/fx13.md`, `ss_fonksiyon/etap14_confirmation.png`)
+
+### FX-14 — Çıktı doğrulama (dosya + PE + fonksiyon-düzeyi kanıt)
+1. **Dosya:** `C:\work\KonsolHelloworld_x64.vmp.exe` = **2.656.768 bayt**
+   (orijinal 13.312; ~2,64 MB artış = Ultra V+M sanal makine çalışma zamanı).
+2. **PE bölümleri:**
+   | Bölüm | VA | vsize | raw | Not |
+   |---|---|---|---|---|
+   | .text | 0x1000 | 0x1069 | VAR | orijinal yerinde (paketleme kapalı) |
+   | .rdata | 0x3000 | 0x1440 | VAR | orijinal |
+   | .data/.pdata | 0x5000/0x6000 | ... | VAR | orijinal |
+   | **.2p$** | **0x7000** | **0x2854B4** | VAR | **Ultra V+M VM bölümü** (~2,64 MB) |
+   | .rsrc/.reloc | ... | ... | VAR | orijinal |
+3. **FONKSİYON-DÜZEYİ KANIT (en güçlü):** orijinalde `deneme` @RVA 0x1000
+   `4883ec28…` (geriş x86-64 kodu) iken korumalı dosyada aynı ofset **`e8
+   1cd50700` = `call .2p$+0x7D51C`** + VM bytecode'u — fonksiyon gövdesi
+   sanal makineye alınmış, yerine VM'ye çağrı konmuş. (EP RVA=0x1000 =
+   deneme'nin kendisi.) (`etaplar_fonksiyon/fx14.md`)
+
+---
+
+## BÖLÜM 4 — KRİTİK KURALLAR (kanıtlanmış dersler)
 
 | # | Kural | Kanıt |
 |---|---|---|
-| 1 | **poke kalıcı ayar DEĞİŞTİRMEZ** — görüntü önbelleğine yazar; çekirdek için gerçek UI toggle (çift tık) veya `propset` gerekir. Derleyici çekirdeği okur. | etap9.md §x1 (eski exe neden VM mesajı vermiyordu) |
+| 1 | **poke kalıcı ayar DEĞİŞTİRMEZ** — görüntü önbelleğine yazar; çekirdek için gerçek UI toggle (çift tık) veya `propset` gerekir. Derleyici çekirdeği okur. | etap9.md §x1 |
 | 2 | **Derleme sırasında ptrace/ajan KAPALI** — ajan müdahalesi derlemeyi çökertiyordu; ajansız koşu kesintisiz. Aşamalar piksel/pencere/HelperDebug yollarıyla izlenir. | fazKAL.log "AJAN KAPATILDI" |
 | 3 | **Koordinat modeli:** içerik alanında ekran=geo; araç çubuğunda ekran=geo+26 (başlık ofseti). Compile tık noktası (333,67). | etap7.md |
 | 4 | **Modal QFileDialog + X girdi = Wine 10 çökmesi** → exe'yi argv ile yükle. | etap2.md |
@@ -260,12 +461,17 @@ kaç baytla, hangi büyüme adımlarıyla oluşturulduğu tam kayıttır.
 | 6 | **Ajansız derlemede aşama/% izleme** = çubuk piksel analizi (dolu RGB 179,201,230 / boş RGB 217,224,230, y=456-510) + xwinlist envanteri + HelperDebug dosya saatleri. | etap8.md, fazKAL.log |
 | 7 | **Süreç taze başlatılır** her zincirde (pkill VMProtect/wineserver + eski çıktı sil) — deterministik adresler ve temiz proje durumu. | fazKAL.py başlangıç bloğu |
 | 8 | **SS'ler yalnız KANIT** — hiçbir analiz kararı SS/OCR'den alınmaz; her şey bellek/PE/dosya-olay düzeyinde doğrulanır. | tüm etaplar |
+| 9 | **KISA OTURUM deseni (fonksiyon zinciri):** ajan (ptrace) bağlıyken UI olayları GECİKİRLİ işlenir → her eylem grubundan sonra **ajan kapatılır**, uygulama serbest bırakılır, sonra durum yeni kısa oturumla doğrulanır. | fxZINCIR.py newsess/stopsess; fxZINCIR.log "dialog KAPANDI (~1 sn)" |
+| 10 | **Modal dialog eylemi X11 pencere envanteriyle kanıtlanır:** "AddFunction" penceresinin `xwinlist`'te KAPANMASI = düğme eyleminin alındığının SS'siz kanıtı. | fxZINCIR.log ETAP8 |
+| 11 | **Property-grid hücre editörü ajansız açılmalı** (Complexity spin): çift-tıktan sonra ajan kapat → editör serbest açılsın → XTEST keycode ('4'=13, '0'=19, Return=36) → doğrula. | fx6d_ayar.py; fx6d.log Complexity="40%" |
+| 12 | **Aşama sayısı konfigürasyona bağlı:** tüm options kapalı → 2 aşama (Compiling→Saving); Virtualization Tools açık → 3 aşama (+Saving Startup Code). Aşama listesini sabit varsaymayın. | fx9.log ↔ fazKAL.log karşılaştırması |
 
 ---
 
-## BÖLÜM 4 — NASIL KONTROL EDİLİR (etap etap doğrulama listesi)
+## BÖLÜM 5 — NASIL KONTROL EDİLİR (etap etap doğrulama listesi)
 
-Bir koşunun "başarılı" sayılması için bu tablonun tamamı tutmalı:
+### 5A — Options zinciri
+Bir koşunun "başarılı" sayılması için:
 
 | Etap | Kontrol (SS'siz, bellek/dosya düzeyinde) |
 |---|---|
@@ -278,39 +484,71 @@ Bir koşunun "başarılı" sayılması için bu tablonun tamamı tutmalı:
 | 7 | Compile düğmesi bellekte `find text=Compile` → QToolButton; ekran koordinat (333,67) tıklandı |
 | 8 | 3 aşama piksel/envanter kaydında görüldü (Compiling→Saving→Saving Startup Code); Confirmation görüldü ve yanıtlandı |
 | 9 | `work/KonsolHelloworld_x64.vmp.exe` VAR (≈12,9-13,5 MB); PE: orijinal bölümler ham + .vmp0/1/2; HelperDebug kaydı 0→13,5 MB büyüme; çalıştırınca VM-tespit diyaloğu |
-| LOG | Koşunun kendi log'u: ajan JSONL (kanit/etapZ789_agent.jsonl formatı) + sürücü logu (fazKAL.log formatı) |
 
-**Otomatik koşum:** `scripts/fazKAL.py` bu zinciri (taze süreç → kalibrasyon
-→ toggle'lar → compile → aşama izleme → Confirmation → çıktı kontrolü) tek
-dosyadan koşar ve her kontrolü loglar. `scripts/etap789_v3.py` etap 7/8/9'u
-mevcut sürece karşı koşar. İkisi de `/home/z/...` yollarını içerir — kendi
-ortamınıza uyarlayın (`VMPD`, `WORK`, `AGENT` sabitleri).
+### 5B — Fonksiyon ekleme zinciri
+| FX | Kontrol (SS'siz, bellek/dosya düzeyinde) |
+|---|---|
+| 1 | Başlık `KonsolHelloworld_x64.exe.vmp — ...` (argv yükleme); QStackedWidget (gx=386) bulundu |
+| 2-4 | Options currentIndex=4; **6/6 kritik özellik peek=0 — VirtualizationTools DAHİL hiçbiri açık değil** |
+| 5 | currentIndex=**1**; `find text=AddFunction` → QToolButton **visible=True**; geo merkez (447,60) |
+| 6 | `xwinlist`'te 640×400 **"AddFunction"** penceresi VAR; ajanla FunctionDialog + 155 widget envanteri |
+| 7 | Address `propget text` = **"0000000140001000"** (= deneme adresi; PE isim tablosuyla çapraz kontrol) |
+| 8 | Dialog penceresi X11'de **KAPANDI**; ana form başlığı `*.exe.vmp* — ...` (yıldız = değişiklik) |
+| 9 | Compilation Type = **"Ultra (Mutation + Virtualization)"** (2 çift-tık: Virt→Mutation→Ultra) |
+| 10 | Complexity = **"40%"** (spin'e XTEST '4','0',Return) |
+| 11 | Compile tıklandı (333,60), ajan KAPALI |
+| 12 | Aşamalar kare/VLM kaydında: Compiling 0→14% → Saving 1→92% (**2 aşama**); Confirmation t+11,87 sn |
+| 13 | Confirmation yanıtlandı (Return) |
+| 14 | Çıktı **2.656.768 bayt**; PE: orijinal bölümler ham + **.2p$** (0x2854B4); deneme@0x1000 = **`e8` call → .2p$ VM** (fonksiyon sanal makinede) |
+
+**Otomatik koşum:** `scripts/fxZINCIR.py` zinciri FX-1…FX-8'e kadar
+(taze süreç → options kapat → sekme → dialog → deneme seçimi → ekleme)
+koşar ve `fxZINCIR_state.json`'a PID/STACK/BoolProperty adreslerini yazar;
+`scripts/fx6d_ayar.py` FX-9/FX-10'u (Ultra + %40), `scripts/fx9_derle.py`
+FX-11…FX-14'ü (derleme + kare/VLM aşama + confirmation + çıktı) koşar.
+Üçü de `/home/z/...` yolları içerir — kendi ortamınıza uyarlayın
+(`VMPD`, `WORK`, `XKEY` sabitleri). Options zinciri için: `scripts/fazKAL.py`
+(tam zincir), `scripts/etap789_v3.py` (etap 7/8/9 mevcut sürece karşı).
 
 ---
 
-## BÖLÜM 5 — KLASÖR ENVANTERİ
+## BÖLÜM 6 — KLASÖR ENVANTERİ
 
 | Yol | İçerik |
 |---|---|
-| `etaplar/etap1..9.md` | 9 etap raporu: her etapta ne bulundu, hangi komutla, hangi kanıtla |
+| `etaplar/etap1..9.md` | OPTIONS zinciri — 9 etap raporu: ne bulundu, hangi komutla, hangi kanıtla |
+| `etaplar_fonksiyon/fx1..14.md` | FONKSİYON zinciri — 14 etap raporu (aynı format) |
 | `scripts/agentlib.py` | uqt_agent JSON-lines oturum sürücüsü (Python) |
-| `scripts/fazKAL.py` | TAM ZİNCİR: kalibrasyon + 5/6 toggle + compile + aşama izleme + çıktı |
-| `scripts/etap789_v3.py` | Etap 7/8/9 sürücüsü (watch + SS taraması + Confirmation) |
-| `scripts/etap_final.py` | Etap 3-9 birleşik final sürücüsü |
+| `scripts/fazKAL.py` | OPTIONS TAM ZİNCİR: kalibrasyon + 5/6 toggle + compile + aşama izleme + çıktı |
+| `scripts/etap789_v3.py` | Options etap 7/8/9 sürücüsü (watch + SS taraması + Confirmation) |
+| `scripts/etap_final.py` | Options etap 3-9 birleşik final sürücüsü |
+| `scripts/fxZINCIR.py` | FONKSİYON TAM ZİNCİR (FX-1…FX-8): taze süreç → options kapat → sekme → Add Function dialog → deneme seçimi → ekleme (kısa-oturum deseni) |
+| `scripts/fx6d_ayar.py` | FX-9/FX-10: Compilation Type = Ultra + Complexity = %40 (çift-tık + XTEST tuşları) |
+| `scripts/fx9_derle.py` | FX-11…FX-14: Compile + kare-yakalama + aşama/% + Confirmation + çıktı |
 | `scripts/vmp_env2.sh` | Rootless wine ortamı (WINEPREFIX, wineshim, DISPLAY=:95) |
 | `scripts/vmp_baslat.sh` | VMProtect'i argv ile başlat + PID + pencere listesi |
 | `scripts/xclick.c` | XTEST koordinat tıklaması (ajandan bağımsız) |
 | `scripts/xwinlist.c` | X11 pencere envanteri (MAP+name satırları) |
 | `scripts/xstate.c / xwmove.c / winat.c` | imleç altı pencere / pencere taşıma / pencere-altı sorgu |
-| `kanit/fazKAL.log` | Temiz zincir koşu logu (satır kalibrasyonu → SON DURUM → aşamalar → çıktı boyutu) |
-| `kanit/etapZ789_agent.jsonl` | Etap 7/8/9 ajan JSON-lines oturumu (komut-yanıt kaydı) |
+| `kanit/fazKAL.log` | Options temiz zincir koşu logu (satır kalibrasyonu → SON DURUM → aşamalar → çıktı boyutu) |
+| `kanit/etapZ789_agent.jsonl` | Options etap 7/8/9 ajan JSON-lines oturumu |
 | `kanit/etap_formal_A/B/C.log` | Üç formal koşu (options / compile düğme adayı / ajansız derleme+VM-tespit) |
 | `kanit/bit_deneyi_VIRT.log` | VirtualizationTools bit'inin derleme boyutuna etkisi deneyi |
-| `kanit/kanit_helperdebug_yaratma.log` | **exe oluşturma olay kaydı**: 0 → +12.800 → +7.958.333 → … → 13.536.768 bayt, 110 olay |
-| `ss/*.png` | 13 kanıt SS (etap1-6 + 6 derleme aşaması + Confirmation; etap7 için SS yok — düğme bellekten geo ile çözüldü) — ANALİZDE KULLANILMADI |
+| `kanit/kanit_helperdebug_yaratma.log` | Options: exe oluşturma olay kaydı (0→13,5 MB, 110 olay) |
+| `kanit_fonksiyon/fxZINCIR.log` | FONKSİYON zinciri ana logu (FX-1…FX-8: PID, başlıklar, idx, peek'ler, dialog penceresi) |
+| `kanit_fonksiyon/fx2.log` | Options satır kalibrasyonu (değişim bantları → y'ler) + kapatma turu |
+| `kanit_fonksiyon/fx4.log` | Dialog + property keşfi: SearchLineEdit/QTreeView/Address QLineEdit adresleri, CompilationType/ValueProperty envanteri |
+| `kanit_fonksiyon/fx6d.log` | CT=Ultra + CX=%40 koşu logu (çift-tık turu + VLM yanıtları) |
+| `kanit_fonksiyon/fx9.log` | Derleme koşu logu: 44 kare, değişimli kare listesi, VLM aşama/% okumaları, Confirmation t+11,87 |
+| `kanit_fonksiyon/fx3b_dialog.json` | AddFunction dialogu açıkken 155 widget'lık bellek envanteri (tam döküm) |
+| `kanit_fonksiyon/fx9_frames.json` | Derleme kareleri + VLM sonuçları (machine-readable) |
+| `kanit_fonksiyon/fxZ_e2v_agent.jsonl` | FX-2/3 ajan oturumu (Options seçimi + BoolProperty envanteri + peek'ler) |
+| `ss/*.png` | Options zinciri kanıt SS'leri (13 adet) — ANALİZDE KULLANILMADI |
+| `ss_fonksiyon/*.png` | Fonksiyon zinciri kanıt SS'leri (15 adet: etap1-14) — ANALİZDE KULLANILMADI |
 
 **Kaynak repo (ajanın kendisi):** `https://github.com/0xByteDeveloper/UniversalMVPUIAlgorithm_QT`
-(V3.5 — propget/propset/vcall/geo/poke/peek + kanit_v35/ klasöründe bu zincirin repo tarafı kanıtları).
+(V3.5 — propget/propset/vcall/geo/poke/peek + kanit_v35/ klasöründe Options
+zincirinin repo tarafı kanıtları).
 
 **Kardeş araç:** HelperDebug (dış EXE, x1/x2/x3 izleme köprüsü) — ajan
 oturumundan `{"cmd":"helperdebug",...}` komutuyla da çalıştırılabilir.
