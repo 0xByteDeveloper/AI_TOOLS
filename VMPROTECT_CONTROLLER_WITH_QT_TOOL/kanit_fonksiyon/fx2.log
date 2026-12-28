@@ -1,0 +1,12 @@
+pid=4351
+bantlar: [(240, 247), (265, 272), (290, 297), (315, 322), (415, 422), (490, 497)]
+KALIBRE: {'MemoryProtection': 243, 'ImportProtection': 268, 'ResourceProtection': 293, 'PackOutputFile': 318, 'VirtualizationTools': 418, 'StripDebugInfo': 493}
+  MemoryProtection (y=243): 1 -> 0 OK
+  ImportProtection (y=268): 1 -> 0 OK
+  ResourceProtection (y=293): 1 -> 0 OK
+  PackOutputFile (y=318): 1 -> 0 OK
+  StripDebugInfo (y=493): 1 -> 0 OK
+ETAP4 son durum: {'MemoryProtection': 0, 'ImportProtection': 0, 'ResourceProtection': 0, 'PackOutputFile': 0, 'VirtualizationTools': 0, 'StripDebugInfo': 0}
+TUM OZELLIKLER KAPALI MI: EVET
+[SS] etap4_tum_ozellikler_kapali.png
+=== FX2 TAMAM ===
