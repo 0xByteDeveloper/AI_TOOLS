@@ -1,0 +1,49 @@
+Compile tiklandi (333,60)
+t+11.87: Confirmation gorundu — SS + kare durduruluyor
+[SS] etap14_confirmation
+toplam kare: 44, derleme suresi ~11.87s
+degisimli kareler: [2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 24, 26, 28, 29, 30, 31, 32, 33, 37, 38, 39, 40, 41, 42, 43, 44]
+  f002: "Compiling... 0%",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798426900,
+  "id": "2026122811
+  f004: "Compiling... 5%",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798426901,
+  "id": "2026122811
+  f005: "Compiling... 14%",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798426903,
+  "id": "202612281
+  f022: "Saving... 1%",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798426904,
+  "id": "2026122811014
+  f042: "Saving... 86%",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798426906,
+  "id": "202612281101
+  f043: "Saving... 92%",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798426907,
+  "id": "202612281101
+  f044: "Derleme ilerleme diyaloğu yok — derleme tamamlanmış, \"Compiled. Execute ...?\" onay diyaloğu görünüyor (Yes/
+=== FX9 KARE KISMI TAMAM ===
