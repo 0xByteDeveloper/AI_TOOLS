@@ -1,0 +1,23 @@
+PID=6057
+ETAP1 baslik: 'KonsolHelloworld_x64.exe.vmp — VMProtect Ultimate [registered]'
+[SS] etap1_exe_yuklu.png
+ETAP2 Options idx=4
+[SS] etap2_options_secili.png
+ETAP3 degerler: {"MemoryProtection": 1, "ImportProtection": 1, "ResourceProtection": 1, "PackOutputFile": 1, "VirtualizationTools": 0, "StripDebugInfo": 1}
+[SS] etap3_options_listesi.png
+ETAP4 tur 1: {'MemoryProtection': 0, 'ImportProtection': 0, 'ResourceProtection': 0, 'PackOutputFile': 0, 'VirtualizationTools': 0, 'StripDebugInfo': 0}
+ETAP4 SONUC: {'MemoryProtection': 0, 'ImportProtection': 0, 'ResourceProtection': 0, 'PackOutputFile': 0, 'VirtualizationTools': 0, 'StripDebugInfo': 0}
+[SS] etap4_tum_ozellikler_kapali.png
+ETAP5 Functions idx=1
+AddFunction dugmesi vis=True
+[SS] etap5_functions_for_protection.png
+AddFunction geo: (447,60)
+dialog pencere: 0x2800007
+[SS] etap6_add_function_dialog.png
+ETAP7 Address metni: '0000000140001000' (0000000140001000 = deneme adresi)
+[SS] etap7_deneme_secili.png
+dialog KAPANDI (~1 sn)
+ETAP8 dialog kapandi mi: True
+[SS] etap8_fonksiyon_eklendi.png
+ana form basligi: 'KonsolHelloworld_x64.exe.vmp* — VMProtect Ultimate [registered]'
+=== FXZINCIR TAMAM ===
